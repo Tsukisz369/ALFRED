@@ -211,8 +211,9 @@ body::before {
 .item-api {
   display:flex; align-items:center; gap:8px; padding:8px 10px;
   border-radius:8px; background:var(--bg-2); border:1px solid var(--borda);
-  font-size:12px; cursor:default; transition:border-color .2s;
+  font-size:12px; cursor:pointer; transition:border-color .2s, background .2s;
 }
+.item-api:hover   { background:var(--bg-3); }
 .item-api.ativo   { border-color:var(--verde-bord); }
 .item-api.limitado{ border-color:rgba(245,158,11,.3); }
 .item-api.erro    { border-color:rgba(239,68,68,.3); }
@@ -222,6 +223,7 @@ body::before {
 .limitado  .ponto-api { background:var(--aviso); }
 .erro      .ponto-api { background:var(--erro); }
 .verificando .ponto-api { background:var(--roxo-lt); animation:pulso 1s infinite; }
+.nao_verificado .ponto-api { background:var(--fg-3); }
 .nome-api  { font-weight:500; color:var(--fg-1); flex:1; }
 .modelo-api{ font-family:var(--fonte-mono); font-size:10px; color:var(--fg-3); }
 
@@ -306,6 +308,126 @@ body::before {
 }
 .msg.alfred  .balao-msg { background:var(--bg-2); border:1px solid var(--borda); border-radius:4px 16px 16px 16px; }
 .msg.usuario .balao-msg { background:linear-gradient(135deg,var(--roxo),var(--roxo-dk)); color:#fff; border-radius:16px 4px 16px 16px; }
+<!DOCTYPE html>
+      document.querySelectorAll(".chip-ferramenta").forEach(c => c.classList.remove("ativo"));
+      estado.modoAtivo = modo;
+      chip.classList.add("ativo");
+    }
+  });
+});
+
+// Sidebar
+document.getElementById("btn-sidebar").addEventListener("click", () =>
+  document.getElementById("barra-lateral").classList.toggle("recolhida")
+);
+
+// Novo chat
+document.getElementById("btn-novo-chat").addEventListener("click", novaConversa);
+
+// Sair
+document.getElementById("btn-sair").addEventListener("click", async () => {
+  try { await fetch("/api/auth/logout", { method:"POST", credentials:"same-origin" }); } catch {}
+  estado.logado = false;
+  estado.usuario = null;
+  estado.mensagens = [];
+  estado.conversas = [];
+  estado.convAtualId = null;
+  document.getElementById("app").style.display = "none";
+  document.getElementById("tela-login").style.display = "flex";
+  campoSenha.value = "";
+  campoEmail.value = "";
+  renderizarHistorico();
+});
+
+verificarSessao();
+
+// Tema
+let temaAtual = null;
+document.getElementById("btn-tema").addEventListener("click", () => {
+  if (!temaAtual) {
+    document.documentElement.setAttribute("data-tema","claro");
+    temaAtual = "claro";
+  } else {
+    document.documentElement.removeAttribute("data-tema");
+    temaAtual = null;
+  }
+});
+
+// Chips de sugestão
+document.querySelectorAll("<!DOCTYPE html>
+      document.querySelectorAll(".chip-ferramenta").forEach(c => c.classList.remove("ativo"));
+      estado.modoAtivo = modo;
+      chip.classList.add("ativo");
+    }
+  });
+});
+
+// Sidebar
+document.getElementById("btn-sidebar").addEventListener("click", () =>
+  document.getElementById("barra-lateral").classList.toggle("recolhida")
+);
+
+// Novo chat
+document.getElementById("btn-novo-chat").addEventListener("click", novaConversa);
+
+// Sair
+document.getElementById("btn-sair").addEventListener("click", async () => {
+  try { await fetch("/api/auth/logout", { method:"POST", credentials:"same-origin" }); } catch {}
+  estado.logado = false;
+  estado.usuario = null;
+  estado.mensagens = [];
+  estado.conversas = [];
+  estado.convAtualId = null;
+  document.getElementById("app").style.display = "none";
+  document.getElementById("tela-login").style.display = "flex";
+  campoSenha.value = "";
+  campoEmail.value = "";
+  renderizarHistorico();
+});
+
+verificarSessao();
+
+// Tema
+let temaAtual = null;
+document.getElementById("btn-tema").addEventListener("click", () => {
+  if (!temaAtual) {
+    document.documentElement.setAttribute("data-tema","claro");
+    temaAtual = "claro";
+  } else {
+    document.documentElement.removeAttribute("data-tema");
+    temaAtual = null;
+  }
+});
+
+// Chips de sugestão
+document.querySelectorAll(".chip-sugestao").forEach(chip =>
+  chip.addEventListener("click", () => enviarMensagem(chip.dataset.msg))
+);
+
+// Preferências de movimento reduzido
+if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+  document.querySelectorAll("*").forEach(el => {
+    el.style.animationDuration = "0.01ms";
+    el.style.transitionDuration = "0.01ms";
+  });
+}
+</script>
+</body>
+</html>
+.chip-sugestao").forEach(chip =>
+  chip.addEventListener("click", () => enviarMensagem(chip.dataset.msg))
+);
+
+// Preferências de movimento reduzido
+if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+  document.querySelectorAll("*").forEach(el => {
+    el.style.animationDuration = "0.01ms";
+    el.style.transitionDuration = "0.01ms";
+  });
+}
+</script>
+</body>
+</html>
 
 .meta-msg { font-size:11px; color:var(--fg-3); display:flex; align-items:center; gap:6px; font-family:var(--fonte-mono); }
 
@@ -455,7 +577,187 @@ body::before {
         <label for="campo-usuario">E-mail</label>
         <input id="campo-usuario" type="email" autocomplete="username" placeholder="voce@exemplo.com" required>
       </div>
-      <div class="grupo-form">
+      <div class="grupo-form"><!DOCTYPE html>
+      document.querySelectorAll(".chip-ferramenta").forEach(c => c.classList.remove("ativo"));
+      estado.modoAtivo = modo;
+      chip.classList.add("ativo");
+    }
+  });
+});
+
+// Sidebar
+document.getElementById("btn-sidebar").addEventListener("click", () =>
+  document.getElementById("barra-lateral").classList.toggle("recolhida")
+);
+
+// Novo chat
+document.getElementById("btn-novo-chat").addEventListener("click", novaConversa);
+
+// Sair
+document.getElementById("btn-sair").addEventListener("click", async () => {
+  try { await fetch("/api/auth/logout", { method:"POST", credentials:"same-origin" }); } catch {}
+  estado.logado = false;
+  estado.usuario = null;
+  estado.mensagens = [];
+  estado.conversas = [];
+  estado.convAtualId = null;
+  document.getElementById("app").style.display = "none";
+  document.getElementById("tela-login").style.display = "flex";
+  campoSenha.value = "";
+  campoEmail.value = "";
+  renderizarHistorico();
+});
+
+verificarSessao();
+
+// Tema
+let temaAtual = null;
+document.getElementById("btn-tema").addEventListener("click", () => {
+  if (!temaAtual) {
+    document.documentElement.setAttribute("data-tema","claro");
+    temaAtual = "claro";
+  } else {
+    document.documentElement.removeAttribute("data-tema");
+    temaAtual = null;
+  }
+});
+
+// Chips de sugestão
+document.querySelectorAll(".chip-sugestao").forEach(chip =>
+  chip.addEventListener("click", () => enviarMensagem(chip.dataset.msg))
+);<!DOCTYPE html>
+      document.querySelectorAll(".chip-ferramenta").forEach(c => c.classList.remove("ativo"));
+      estado.modoAtivo = modo;
+      chip.classList.add("ativo");
+    }
+  });
+});
+
+// Sidebar
+document.getElementById("btn-sidebar").addEventListener("click", () =>
+  document.getElementById("barra-lateral").classList.toggle("recolhida")
+);
+
+// Novo chat
+document.getElementById("btn-novo-chat").addEventListener("click", novaConversa);
+
+// Sair
+document.getElementById("btn-sair").addEventListener("click", async () => {
+  try { await fetch("/api/auth/logout", { method:"POST", credentials:"same-origin" }); } catch {}
+  estado.logado = false;
+  estado.usuario = null;
+  estado.mensagens = [];
+  estado.conversas = [];
+  estado.convAtualId = null;
+  document.getElementById("app").style.display = "none";
+  document.getElementById("tela-login").style.display = "flex";
+  campoSenha.value = "";
+  campoEmail.value = "";
+  renderizarHistorico();
+});
+
+verificarSessao();
+
+// Tema
+let temaAtual = null;
+document.getElementById("btn-tema").addEventListener("click", () => {
+  if (!temaAtual) {
+    document.documentElement.setAttribute("data-tema","claro");
+    temaAtual = "claro";
+  } else {
+    document.documentElement.removeAttribute("data-tema");
+    temaAtual = null;
+  }
+});
+
+// Chips de sugestão
+document.querySelectorAll(".chip-sugestao").forEach(chip =>
+  chip.addEventListener("click", () => enviarMensagem(chip.dataset.msg))
+);<!DOCTYPE html>
+      document.querySelectorAll(".chip-ferramenta").forEach(c => c.classList.remove("ativo"));
+      estado.modoAtivo = modo;
+      chip.classList.add("ativo");
+    }
+  });
+});
+
+// Sidebar
+document.getElementById("btn-sidebar").addEventListener("click", () =>
+  document.getElementById("barra-lateral").classList.toggle("recolhida")
+);
+
+// Novo chat
+document.getElementById("btn-novo-chat").addEventListener("click", novaConversa);
+
+// Sair
+document.getElementById("btn-sair").addEventListener("click", async () => {
+  try { await fetch("/api/auth/logout", { method:"POST", credentials:"same-origin" }); } catch {}
+  estado.logado = false;
+  estado.usuario = null;
+  estado.mensagens = [];
+  estado.conversas = [];
+  estado.convAtualId = null;
+  document.getElementById("app").style.display = "none";
+  document.getElementById("tela-login").style.display = "flex";
+  campoSenha.value = "";
+  campoEmail.value = "";
+  renderizarHistorico();
+});
+
+verificarSessao();
+
+// Tema
+let temaAtual = null;
+document.getElementById("btn-tema").addEventListener("click", () => {
+  if (!temaAtual) {
+    document.documentElement.setAttribute("data-tema","claro");
+    temaAtual = "claro";
+  } else {
+    document.documentElement.removeAttribute("data-tema");
+    temaAtual = null;
+  }
+});
+
+// Chips de sugestão
+document.querySelectorAll(".chip-sugestao").forEach(chip =>
+  chip.addEventListener("click", () => enviarMensagem(chip.dataset.msg))
+);
+
+// Preferências de movimento reduzido
+if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+  document.querySelectorAll("*").forEach(el => {
+    el.style.animationDuration = "0.01ms";
+    el.style.transitionDuration = "0.01ms";
+  });
+}
+</script>
+</body>
+</html>
+
+
+// Preferências de movimento reduzido
+if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+  document.querySelectorAll("*").forEach(el => {
+    el.style.animationDuration = "0.01ms";
+    el.style.transitionDuration = "0.01ms";
+  });
+}
+</script>
+</body>
+</html>
+
+
+// Preferências de movimento reduzido
+if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+  document.querySelectorAll("*").forEach(el => {
+    el.style.animationDuration = "0.01ms";
+    el.style.transitionDuration = "0.01ms";
+  });
+}
+</script>
+</body>
+</html>
+
         <label for="campo-senha">Senha (mínimo de 10 caracteres)</label>
         <input id="campo-senha" type="password" autocomplete="current-password" minlength="10" placeholder="••••••••••" required>
       </div>
@@ -534,6 +836,7 @@ body::before {
             <option value="groq-gemma">Groq Gemma 2 9B</option>
             <option value="groq-mistral">Groq Mixtral 8x7B</option>
             <option value="openrouter-free">OpenRouter (Grátis)</option>
+            <option value="minimax">MiniMax Text-01</option>
           </select>
         </div>
       </div>
@@ -546,7 +849,7 @@ body::before {
 <script>
 /* ================================================================
    ALFRED — Motor de Inteligência v1.1 — PT-BR
-   Backend: /api/chat  /api/search  /api/status
+   Backend: /api/chat  /api/search
    ================================================================ */
 
 // A autenticação é validada exclusivamente pelo servidor Cloudflare.
@@ -557,8 +860,8 @@ const PROVIDERS = {
   gemini: {
     nome: "Gemini",
     modelos: {
-      "gemini-flash": "gemini-2.0-flash-exp",
-      "gemini-pro":   "gemini-1.5-flash",
+      "gemini-flash": "gemini-2.5-flash",
+      "gemini-pro":   "gemini-2.5-pro",
     },
     limite_diario_tokens: 1_400_000,
   },
@@ -566,8 +869,8 @@ const PROVIDERS = {
     nome: "Groq",
     modelos: {
       "groq-llama":   "llama-3.3-70b-versatile",
-      "groq-gemma":   "gemma2-9b-it",
-      "groq-mistral": "mixtral-8x7b-32768",
+      "groq-gemma":   "llama-3.1-8b-instant",
+      "groq-mistral": "qwen/qwen3-32b",
     },
     limite_diario_tokens: 130_000,
   },
@@ -580,7 +883,9 @@ const PROVIDERS = {
   },
   minimax: {
     nome: "MiniMax",
-    modelos: { "minimax": "MiniMax-Text-01" },
+    modelos: {
+      "minimax": "MiniMax-Text-01",
+    },
     limite_diario_tokens: 900_000,
   },
 };
@@ -607,6 +912,10 @@ const estado = {
   modeloSelecionado: "auto",
   pensando: false,
   statusApis: {},
+  erroApis: {},
+  versaoStatusApis: {},
+  requisicoesAtivas: {},
+  verificandoApis: {},
   uso: carregarUso(),
 };
 
@@ -625,9 +934,17 @@ function salvarUso() {
     localStorage.setItem("alfred_uso", JSON.stringify(estado.uso));
   } catch {}
 }
-function registrarUso(provider, tokens) {
+function registrarUso(provider, tokens, textoEntrada = "", textoSaida = "") {
   if (!estado.uso[provider]) estado.uso[provider] = { tokens: 0, chamadas: 0 };
-  estado.uso[provider].tokens  += tokens || 150;
+  const tokensInformados = Number(tokens);
+  let tokensComputados = 0;
+  if (Number.isFinite(tokensInformados) && tokensInformados > 0) {
+    tokensComputados = Math.round(tokensInformados);
+  } else {
+    const totalChars = String(textoEntrada).length + String(textoSaida).length;
+    tokensComputados = totalChars > 0 ? Math.max(1, Math.ceil(totalChars / 4)) : 0;
+  }
+  estado.uso[provider].tokens  += tokensComputados;
   estado.uso[provider].chamadas += 1;
   salvarUso();
 }
@@ -741,98 +1058,205 @@ async function verificarSessao() {
 function iniciarApp(usuario) {
   document.getElementById("tela-login").style.display = "none";
   document.getElementById("app").style.display = "flex";
+  inicializarStatusApis();
   carregarConversas();
-  verificarTodasApis();
-  renderizarListaApis();
   toast(`Bem-vindo, ${usuario}. Alfred ao seu serviço.`, "sucesso");
 }
 
-// ── VERIFICAÇÃO DE APIs ───────────────────────────────────
+// ── DISPONIBILIDADE DE APIs (SOB DEMANDA) ─────────────────
+function modeloPadraoProvider(nome) {
+  const modelos = PROVIDERS[nome]?.modelos;
+  if (!modelos) return "";
+  return Object.values(modelos)[0] || "";
+}
+
+async function extrairDetalheErro(r) {
+  let corpo = null;
+  try {
+    corpo = await r.json();
+  } catch {
+    try {
+      const txt = await r.text();
+      if (txt) corpo = { error: txt.trim().slice(0, 240) };
+    } catch {}
+  }
+  const msgServidor = corpo?.error || corpo?.message || corpo?.detail || "";
+  return msgServidor ? `${msgServidor} (HTTP ${r.status})` : `Falha na resposta da API (HTTP ${r.status})`;
+}
+
+function inicializarStatusApis() {
+  Object.keys(PROVIDERS).forEach(nome => {
+    const statusInicial = atingiuLimite(nome) ? "limitado" : "nao_verificado";
+    atualizarStatusApi(nome, statusInicial, "");
+  });
+}
+
 async function verificarApi(nome) {
-  atualizarStatusApi(nome, "verificando");
+  if (estado.verificandoApis[nome] || (estado.requisicoesAtivas[nome] || 0) > 0) {
+    return;
+  }
+
+  const modeloTeste = modeloPadraoProvider(nome);
+  if (!modeloTeste) {
+    atualizarStatusApi(nome, "erro", "Nenhum modelo mapeado para este provedor.");
+    return;
+  }
+
+  estado.verificandoApis[nome] = true;
+  const epoca = atualizarStatusApi(nome, "verificando", "");
+  const payloadTeste = {
+    messages: [{ role: "user", content: "ping" }],
+    provider: nome,
+    model: modeloTeste,
+    systemPrompt: "Responda apenas: pong",
+  };
+
   try {
     const r = await fetch("/api/chat", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        messages:   [{ role: "user", content: "ping" }],
-        provider:    nome,
-        model:       Object.values(PROVIDERS[nome]?.modelos || {})[0] || "default",
-        systemPrompt: "Responda apenas: pong",
-      }),
+      credentials: "same-origin",
+      body: JSON.stringify(payloadTeste),
     });
-    if (r.ok || r.status === 400) {
-      atualizarStatusApi(nome, atingiuLimite(nome) ? "limitado" : "ativo");
-    } else {
-      atualizarStatusApi(nome, r.status === 429 ? "limitado" : "erro");
+
+    if ((estado.requisicoesAtivas[nome] || 0) > 0 || estado.versaoStatusApis[nome] !== epoca) {
+      return;
     }
-  } catch {
-    atualizarStatusApi(nome, "erro");
+
+    if (r.ok) {
+      let dados = {};
+      try { dados = await r.json(); } catch {}
+      const textoResposta = dados.text || dados.reply || dados.content || "pong";
+      const tokensRecebidos = dados.tokens ?? dados.usage?.total_tokens;
+      registrarUso(nome, tokensRecebidos, "pingResponda apenas: pong", textoResposta);
+      atualizarStatusApi(nome, atingiuLimite(nome) ? "limitado" : "ativo", "");
+      return;
+    }
+
+    const detalhe = await extrairDetalheErro(r);
+    if (r.status === 429) {
+      atualizarStatusApi(nome, "limitado", detalhe);
+    } else {
+      atualizarStatusApi(nome, "erro", detalhe);
+    }
+  } catch (err) {
+    if ((estado.requisicoesAtivas[nome] || 0) > 0 || estado.versaoStatusApis[nome] !== epoca) {
+      return;
+    }
+    atualizarStatusApi(nome, "erro", err?.message ? `Erro de conexão: ${err.message}` : "Erro de conexão com o servidor");
+  } finally {
+    estado.verificandoApis[nome] = false;
   }
 }
 
-function verificarTodasApis() {
-  Object.keys(PROVIDERS).forEach(nome => verificarApi(nome));
-  setInterval(() => Object.keys(PROVIDERS).forEach(verificarApi), 300_000);
-}
-
-function atualizarStatusApi(nome, status) {
+function atualizarStatusApi(nome, status, detalheErro = "") {
+  const proximaVersao = (estado.versaoStatusApis[nome] || 0) + 1;
+  estado.versaoStatusApis[nome] = proximaVersao;
   estado.statusApis[nome] = status;
+  if (status === "ativo") {
+    delete estado.erroApis[nome];
+  } else if (detalheErro) {
+    estado.erroApis[nome] = detalheErro;
+  }
   renderizarListaApis();
+  return proximaVersao;
 }
 
 function renderizarListaApis() {
   const c = document.getElementById("lista-apis");
   if (!c) return;
   c.innerHTML = Object.entries(PROVIDERS).map(([key, cfg]) => {
-    const st = estado.statusApis[key] || "verificando";
+    const st = estado.statusApis[key] || (atingiuLimite(key) ? "limitado" : "nao_verificado");
     const uso = estado.uso[key];
     const usadoK = uso ? Math.round(uso.tokens / 1000) : 0;
-    const labels = { ativo:"ativo", limitado:"limitado", erro:"erro", verificando:"verificando..." };
-    return `<div class="item-api ${st}" title="${cfg.nome}: ${st}${uso ? ` — ~${usadoK}k tokens hoje` : ''}">
+    const labels = {
+      ativo: "ativo",
+      limitado: "limitado",
+      erro: "erro",
+      verificando: "verificando...",
+      nao_verificado: "não verificado",
+    };
+    const detalhe = estado.erroApis[key] ? ` — ${estado.erroApis[key]}` : "";
+    const infoUso = uso ? ` — ~${usadoK}k tokens hoje` : "";
+    return `<div class="item-api ${st}" data-provider="${escaparHtml(key)}" title="${escaparHtml(`${cfg.nome}: ${labels[st] || st}${infoUso}${detalhe} (clique para testar)`) }">
       <span class="ponto-api"></span>
-      <span class="nome-api">${cfg.nome}</span>
-      <span class="modelo-api">${labels[st] || st}</span>
+      <span class="nome-api">${escaparHtml(cfg.nome)}</span>
+      <span class="modelo-api">${escaparHtml(labels[st] || st)}</span>
     </div>`;
   }).join('');
+
+  c.querySelectorAll(".item-api").forEach(item => {
+    item.addEventListener("click", () => {
+      const prov = item.dataset.provider;
+      if (prov) verificarApi(prov);
+    });
+  });
 }
 
 // ── SELEÇÃO DE MODELO ─────────────────────────────────────
+function primeiroPresetDisponivel() {
+  for (const [provider, cfg] of Object.entries(PROVIDERS)) {
+    const primeiraChave = Object.keys(cfg.modelos || {})[0];
+    if (primeiraChave) {
+      return { provider, model: cfg.modelos[primeiraChave], preset: primeiraChave };
+    }
+  }
+  return { provider: "groq", model: "", preset: "auto" };
+}
+
 function selecionarModelo(modo, preferencia) {
-  if (preferencia !== "auto") return resolverModelo(preferencia);
-  if (modo === "imagem") return { provider: "hf", model: "image", especial: "imagem" };
+  if (preferencia && preferencia !== "auto") {
+    const escolhido = resolverModelo(preferencia);
+    const statusAtual = estado.statusApis[escolhido.provider];
+    const indisponivel = statusAtual === "erro" || statusAtual === "limitado" || atingiuLimite(escolhido.provider);
+    return {
+      ...escolhido,
+      indisponivel,
+      motivoIndisponibilidade: indisponivel
+        ? (estado.erroApis[escolhido.provider] || (statusAtual === "limitado" || atingiuLimite(escolhido.provider) ? "limite diário atingido" : "provedor marcado com erro"))
+        : "",
+    };
+  }
+  if (modo === "imagem") {
+    return { provider: "hf", model: "image", especial: "imagem" };
+  }
 
   const ativos = Object.entries(estado.statusApis)
     .filter(([k,v]) => v === "ativo" && !atingiuLimite(k))
     .map(([k]) => k);
 
   if (modo === "codigo" || modo === "visao") {
-    if (ativos.includes("gemini")) return resolverModelo("gemini-flash");
-    if (ativos.includes("groq"))   return resolverModelo("groq-llama");
+    if (ativos.includes("gemini")) return resolverModelo(preferenciaParaProvider("gemini"));
+    if (ativos.includes("groq"))   return resolverModelo(preferenciaParaProvider("groq"));
   }
-  if (ativos.includes("groq"))       return resolverModelo("groq-gemma");
-  if (ativos.includes("gemini"))     return resolverModelo("gemini-flash");
-  if (ativos.includes("openrouter")) return resolverModelo("openrouter-free");
-  if (ativos.includes("minimax"))    return { provider: "minimax", model: "MiniMax-Text-01" };
-  return { provider: "groq", model: "gemma2-9b-it" }; // fallback final
+  for (const prov of ["groq", "gemini", "openrouter", "minimax"]) {
+    if (ativos.includes(prov)) {
+      return resolverModelo(preferenciaParaProvider(prov));
+    }
+  }
+  return primeiroPresetDisponivel();
 }
 
 function resolverModelo(pref) {
-  const mapa = {
-    "gemini-flash":   { provider:"gemini",     model:"gemini-2.0-flash-exp" },
-    "gemini-pro":     { provider:"gemini",     model:"gemini-1.5-flash" },
-    "groq-llama":     { provider:"groq",       model:"llama-3.3-70b-versatile" },
-    "groq-gemma":     { provider:"groq",       model:"gemma2-9b-it" },
-    "groq-mistral":   { provider:"groq",       model:"mixtral-8x7b-32768" },
-    "openrouter-free":{ provider:"openrouter", model:"meta-llama/llama-3.2-3b-instruct:free" },
-  };
-  return mapa[pref] || { provider:"groq", model:"gemma2-9b-it" };
+  for (const [provider, cfg] of Object.entries(PROVIDERS)) {
+    if (cfg.modelos && Object.prototype.hasOwnProperty.call(cfg.modelos, pref)) {
+      return { provider, model: cfg.modelos[pref], preset: pref };
+    }
+  }
+  return primeiroPresetDisponivel();
+}
+
+function preferenciaParaProvider(provider) {
+  const modelos = PROVIDERS[provider]?.modelos;
+  if (!modelos) return "auto";
+  const primeiraChave = Object.keys(modelos)[0];
+  return primeiraChave || "auto";
 }
 
 // ── BUSCA ─────────────────────────────────────────────────
 async function buscarNaWeb(consulta) {
   try {
-    const r = await fetch(`/api/search?q=${encodeURIComponent(consulta)}`);
+    const r = await fetch(`/api/search?q=${encodeURIComponent(consulta)}`, { credentials: "same-origin" });
     const data = await r.json();
     return data.results || [];
   } catch { return []; }
@@ -848,7 +1272,8 @@ async function enviarMensagem(texto) {
 
   esconderBoasVindas();
   estado.pensando = true;
-  document.getElementById("btn-enviar").disabled = true;
+  const btnEnviar = document.getElementById("btn-enviar");
+  if (btnEnviar) btnEnviar.disabled = true;
   document.getElementById("input-chat").value = "";
   redimensionarTextarea();
 
@@ -856,114 +1281,259 @@ async function enviarMensagem(texto) {
   estado.mensagens.push({ role:"user", content:texto });
 
   const elPensando = adicionarPensando();
-  const modo = estado.modoAtivo;
-  const pref = document.getElementById("select-modelo").value;
-  const infoModelo = selecionarModelo(modo, pref);
-  atualizarBarraStatus(infoModelo);
 
-  let resultadosBusca = [];
-  let contextoBusca = "";
+  try {
+    const modo = estado.modoAtivo;
+    const selectModeloEl = document.getElementById("select-modelo");
+    const pref = selectModeloEl ? selectModeloEl.value : estado.modeloSelecionado;
+    estado.modeloSelecionado = pref;
 
-  if (modo !== "imagem" && (modo === "busca" || pareceFactual(texto))) {
-    resultadosBusca = await buscarNaWeb(texto);
-    if (resultadosBusca.length) {
-      contextoBusca = resultadosBusca
-        .map((r,i) => `[${i+1}] ${r.title}\n${r.snippet}\nURL: ${r.url}`)
-        .join('\n\n');
-      toast(`🔍 ${resultadosBusca.length} fontes encontradas`, "info");
+    const infoModelo = selecionarModelo(modo, pref);
+    atualizarBarraStatus(infoModelo);
+
+    if (pref !== "auto" && infoModelo.indisponivel && modo !== "imagem") {
+      const nomeProv = PROVIDERS[infoModelo.provider]?.nome || infoModelo.provider;
+      toast(`Aviso: ${nomeProv} está marcado como indisponível (${infoModelo.motivoIndisponibilidade}). Tentando envio manual…`, "info");
     }
+
+    let resultadosBusca = [];
+    let contextoBusca = "";
+
+    if (modo !== "imagem" && (modo === "busca" || pareceFactual(texto))) {
+      resultadosBusca = await buscarNaWeb(texto);
+      if (resultadosBusca.length) {
+        contextoBusca = resultadosBusca
+          .map((r,i) => `[${i+1}] ${r.title}\n${r.snippet}\nURL: ${r.url}`)
+          .join('\n\n');
+        toast(`🔍 ${resultadosBusca.length} fontes encontradas`, "info");
+      }
+    }
+
+    let resposta;
+    if (modo === "imagem") {
+      resposta = { text: gerarRespostaImagem(texto), model: infoModelo.model };
+    } else {
+      resposta = await chamarBackend(estado.mensagens, infoModelo, contextoBusca, {
+        permitirFallback: pref === "auto",
+        tentados: new Set(),
+      });
+    }
+
+    const modeloFinal = resposta.model || infoModelo.model;
+    const dadosMsg = {
+      role: "assistant",
+      content: resposta.text,
+      model: modeloFinal,
+      sources: resultadosBusca,
+      timestamp: Date.now(),
+    };
+    estado.mensagens.push({ role:"assistant", content:resposta.text });
+    adicionarMensagem(dadosMsg);
+    await salvarConversaAtual(texto);
+  } catch (err) {
+    console.error("Erro inesperado ao enviar mensagem:", err);
+    const msgFalha = err?.message || "Erro inesperado no processamento da mensagem.";
+    toast(msgFalha, "erro");
+    adicionarMensagem({
+      role: "assistant",
+      content: `Peço perdão, senhor — ocorreu uma falha inesperada ao processar sua solicitação.\n\n**Diagnóstico:** ${msgFalha}`,
+      timestamp: Date.now(),
+    });
+  } finally {
+    if (elPensando && elPensando.parentNode) elPensando.remove();
+    estado.pensando = false;
+    if (btnEnviar) btnEnviar.disabled = false;
   }
-
-  let resposta;
-  if (modo === "imagem") {
-    resposta = { text: gerarRespostaImagem(texto) };
-  } else {
-    resposta = await chamarBackend(estado.mensagens, infoModelo, contextoBusca);
-  }
-
-  elPensando.remove();
-
-  const dadosMsg = {
-    role: "assistant",
-    content: resposta.text,
-    model: infoModelo.model,
-    sources: resultadosBusca,
-    timestamp: Date.now(),
-  };
-  estado.mensagens.push({ role:"assistant", content:resposta.text });
-  adicionarMensagem(dadosMsg);
-
-  estado.pensando = false;
-  document.getElementById("btn-enviar").disabled = false;
-  salvarConversaAtual(texto);
 }
 
-async function chamarBackend(mensagens, infoModelo, contextoBusca) {
+function diagnosticarFalha(err, provider) {
+  const nomeProvider = PROVIDERS[provider]?.nome || provider;
+  const msg = err?.message || "Erro desconhecido";
+  if (/failed to fetch|networkerror|load failed/i.test(msg)) {
+    return `${nomeProvider}: falha de rede ou conexão com /api/chat (${msg})`;
+  }
+  if (/api.?key|chave|missing|not configured|não configurad|unauthorized|401|403/i.test(msg)) {
+    return `${nomeProvider}: possível problema de configuração ou credencial na API (${msg})`;
+  }
+  return `${nomeProvider}: ${msg}`;
+}
+
+function proximoProviderFallback(tentados) {
+  const candidatos = Object.keys(PROVIDERS).filter(
+    k => !tentados.has(k) && estado.statusApis[k] === "ativo" && !atingiuLimite(k)
+  );
+  return candidatos[0] || null;
+}
+
+async function chamarBackend(mensagens, infoModelo, contextoBusca, opcoes = {}) {
   const { provider, model } = infoModelo;
+  const permitirFallback = Boolean(opcoes.permitirFallback);
+  const tentados = opcoes.tentados instanceof Set ? opcoes.tentados : new Set();
+  tentados.add(provider);
 
   if (atingiuLimite(provider)) {
-    const fallback = Object.entries(estado.statusApis)
-      .find(([k,v]) => v === "ativo" && !atingiuLimite(k) && k !== provider);
-    if (fallback) {
-      toast(`Limite do ${PROVIDERS[provider]?.nome} atingido — trocando para ${PROVIDERS[fallback[0]]?.nome}`, "info");
-      const pref = fallback[0] === "gemini" ? "gemini-flash" : fallback[0] === "groq" ? "groq-gemma" : "openrouter-free";
-      return chamarBackend(mensagens, resolverModelo(pref), contextoBusca);
+    atualizarStatusApi(provider, "limitado", "Limite diário estimado atingido");
+    if (permitirFallback) {
+      const provFallback = proximoProviderFallback(tentados);
+      if (provFallback) {
+        const proximoModelo = resolverModelo(preferenciaParaProvider(provFallback));
+        atualizarBarraStatus(proximoModelo);
+        toast(`Limite do ${PROVIDERS[provider]?.nome} atingido — trocando para ${PROVIDERS[provFallback]?.nome}`, "info");
+        return chamarBackend(mensagens, proximoModelo, contextoBusca, { permitirFallback, tentados });
+      }
     }
-    return { text:"Peço mil desculpas, senhor — todos os canais de inteligência atingiram os limites diários. Talvez devêssemos retomar amanhã." };
+    return {
+      text: `Peço mil desculpas, senhor — o canal **${PROVIDERS[provider]?.nome || provider}** atingiu o limite diário estimado de tokens.`,
+      model,
+    };
   }
 
   const sistema = PROMPT_SISTEMA + (contextoBusca ? `\n\nRESULTADOS DA BUSCA:\n${contextoBusca}` : "");
+  const textoEntrada = sistema + mensagens.map(m => m.content || "").join("");
+
+  estado.requisicoesAtivas[provider] = (estado.requisicoesAtivas[provider] || 0) + 1;
+  let falhouPorLimite = false;
 
   try {
     const r = await fetch("/api/chat", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
+      credentials: "same-origin",
       body: JSON.stringify({ messages: mensagens, provider, model, systemPrompt: sistema }),
     });
 
-    const dados = await r.json();
-
     if (!r.ok) {
+      const detalheErro = await extrairDetalheErro(r);
       if (r.status === 429) {
-        atualizarStatusApi(provider, "limitado");
-        const fallback = Object.entries(estado.statusApis)
-          .find(([k,v]) => v === "ativo" && !atingiuLimite(k) && k !== provider);
-        if (fallback) {
-          toast(`${PROVIDERS[provider]?.nome} limitado — tentando ${PROVIDERS[fallback[0]]?.nome}`, "info");
-          const pref = fallback[0] === "gemini" ? "gemini-flash" : fallback[0] === "groq" ? "groq-gemma" : "openrouter-free";
-          return chamarBackend(mensagens, resolverModelo(pref), contextoBusca);
-        }
+        falhouPorLimite = true;
+        atualizarStatusApi(provider, "limitado", detalheErro);
+      } else {
+        atualizarStatusApi(provider, "erro", detalheErro);
       }
-      throw new Error(dados.error || `Erro ${r.status}`);
+      throw new Error(detalheErro);
     }
 
-    registrarUso(provider, dados.tokens);
-    return { text: dados.text || "(sem resposta)" };
+    let dados = {};
+    try {
+      dados = await r.json();
+    } catch {
+      throw new Error("Resposta inválida do servidor (JSON malformado)");
+    }
+
+    const textoResposta = dados.text || dados.reply || dados.content || "(sem resposta)";
+    const tokensRecebidos = dados.tokens ?? dados.usage?.total_tokens;
+    registrarUso(provider, tokensRecebidos, textoEntrada, textoResposta);
+    atualizarStatusApi(provider, atingiuLimite(provider) ? "limitado" : "ativo", "");
+
+    return {
+      text: textoResposta,
+      model: dados.model || model,
+    };
 
   } catch (err) {
+    const diagnostico = diagnosticarFalha(err, provider);
     console.error(`Erro ${provider}:`, err);
-    atualizarStatusApi(provider, "erro");
-
-    const fallback = Object.entries(estado.statusApis)
-      .find(([k,v]) => v === "ativo" && !atingiuLimite(k) && k !== provider);
-    if (fallback) {
-      toast(`${provider} falhou — tentando ${PROVIDERS[fallback[0]]?.nome}`, "info");
-      const pref = fallback[0] === "gemini" ? "gemini-flash" : fallback[0] === "groq" ? "groq-gemma" : "openrouter-free";
-      return chamarBackend(mensagens, resolverModelo(pref), contextoBusca);
+    if (!falhouPorLimite) {
+      atualizarStatusApi(provider, "erro", diagnostico);
     }
-    return { text: `Peço perdão, senhor — todos os canais estão temporariamente indisponíveis. (${err.message})` };
+
+    if (permitirFallback) {
+      const provFallback = proximoProviderFallback(tentados);
+      if (provFallback) {
+        const proximoModelo = resolverModelo(preferenciaParaProvider(provFallback));
+        atualizarBarraStatus(proximoModelo);
+        toast(`${PROVIDERS[provider]?.nome || provider} falhou — tentando ${PROVIDERS[provFallback]?.nome}`, "info");
+        return chamarBackend(mensagens, proximoModelo, contextoBusca, { permitirFallback, tentados });
+      }
+    }
+
+    toast(diagnostico, "erro");
+    return {
+      text: `Peço perdão, senhor — não foi possível concluir a consulta com **${PROVIDERS[provider]?.nome || provider}** (\`${model}\`).\n\n**Diagnóstico:** ${diagnostico}`,
+      model,
+    };
+  } finally {
+    estado.requisicoesAtivas[provider] = Math.max(0, (estado.requisicoesAtivas[provider] || 1) - 1);
   }
 }
 
+function sanitizarPromptMarkdown(prompt) {
+  return String(prompt || "")
+    .replace(/\r?\n+/g, " ")
+    .replace(/([\\`*_\[\]#>])/g, "\\$1")
+    .trim();
+}
+
 function gerarRespostaImagem(prompt) {
+  const promptSeguro = sanitizarPromptMarkdown(prompt);
   return `Certamente, senhor. Para geração de imagem com esse prompt, recomendo estes serviços — sem necessidade de login:\n\n` +
     `**[HuggingFace Open Vision](https://huggingface.co/spaces/hugging-apps/open-vision-banana)**\n` +
     `**[MiniMax H3 Image](https://huggingface.co/spaces/MiniMaxAI/minimax-h3-image)**\n\n` +
-    `Seu prompt sugerido: *"${prompt}"*\n\nAbra o link, cole o prompt e gere. Deseja que eu refine o prompt para melhores resultados?`;
+    `Seu prompt sugerido: *"${promptSeguro}"*\n\nAbra o link, cole o prompt e gere. Deseja que eu refine o prompt para melhores resultados?`;
 }
 
 // ── RENDERIZAR MENSAGENS ──────────────────────────────────
-function adicionarMensagem(msg) {
+function adicionarMensagem(msg) {<!DOCTYPE html>
+      document.querySelectorAll(".chip-ferramenta").forEach(c => c.classList.remove("ativo"));
+      estado.modoAtivo = modo;
+      chip.classList.add("ativo");
+    }
+  });
+});
+
+// Sidebar
+document.getElementById("btn-sidebar").addEventListener("click", () =>
+  document.getElementById("barra-lateral").classList.toggle("recolhida")
+);
+
+// Novo chat
+document.getElementById("btn-novo-chat").addEventListener("click", novaConversa);
+
+// Sair
+document.getElementById("btn-sair").addEventListener("click", async () => {
+  try { await fetch("/api/auth/logout", { method:"POST", credentials:"same-origin" }); } catch {}
+  estado.logado = false;
+  estado.usuario = null;
+  estado.mensagens = [];
+  estado.conversas = [];
+  estado.convAtualId = null;
+  document.getElementById("app").style.display = "none";
+  document.getElementById("tela-login").style.display = "flex";
+  campoSenha.value = "";
+  campoEmail.value = "";
+  renderizarHistorico();
+});
+
+verificarSessao();
+
+// Tema
+let temaAtual = null;
+document.getElementById("btn-tema").addEventListener("click", () => {
+  if (!temaAtual) {
+    document.documentElement.setAttribute("data-tema","claro");
+    temaAtual = "claro";
+  } else {
+    document.documentElement.removeAttribute("data-tema");
+    temaAtual = null;
+  }
+});
+
+// Chips de sugestão
+document.querySelectorAll(".chip-sugestao").forEach(chip =>
+  chip.addEventListener("click", () => enviarMensagem(chip.dataset.msg))
+);
+
+// Preferências de movimento reduzido
+if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+  document.querySelectorAll("*").forEach(el => {
+    el.style.animationDuration = "0.01ms";
+    el.style.transitionDuration = "0.01ms";
+  });
+}
+</script>
+</body>
+</html>
+
   const c = document.getElementById("mensagens");
   const eAlfred = msg.role === "assistant";
   const el = document.createElement("div");
@@ -977,7 +1547,7 @@ function adicionarMensagem(msg) {
     fontesHTML = `<div class="caixa-fontes">
       <div class="titulo-fontes">📎 Fontes</div>
       ${msg.sources.filter(s => s.url).map((s,i) =>
-        `<a href="${s.url}" target="_blank" rel="noopener">[${i+1}] ${s.title || s.url}</a>`
+        `<a href="${escaparHtml(s.url)}" target="_blank" rel="noopener">[${i+1}] ${escaparHtml(s.title || s.url)}</a>`
       ).join('')}
     </div>`;
   }
@@ -985,12 +1555,12 @@ function adicionarMensagem(msg) {
   el.innerHTML = `
     <div class="avatar-msg">${eAlfred ? "🎩" : "👤"}</div>
     <div class="conteudo-msg">
-      <div class="nome-msg">${eAlfred ? "Alfred" : estado.usuario || "Você"}</div>
+      <div class="nome-msg">${eAlfred ? "Alfred" : escaparHtml(estado.usuario || "Você")}</div>
       <div class="balao-msg">${eAlfred ? renderMarkdown(msg.content) : escaparHtml(msg.content)}</div>
       ${fontesHTML}
       <div class="meta-msg">
         ${hora}
-        ${msg.model ? `<span class="emblema-modelo">⚡ ${msg.model}</span>` : ""}
+        ${msg.model ? `<span class="emblema-modelo">⚡ ${escaparHtml(msg.model)}</span>` : ""}
       </div>
     </div>`;
 
@@ -1021,7 +1591,7 @@ function esconderBoasVindas() {
 
 // ── MARKDOWN LEVE ─────────────────────────────────────────
 function renderMarkdown(txt) {
-  return txt
+  const html = String(txt || "")
     .replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")
     .replace(/```(\w*)\n([\s\S]*?)```/g, (_,l,c) => `<pre><code>${c}</code></pre>`)
     .replace(/`([^`]+)`/g,"<code>$1</code>")
@@ -1032,14 +1602,25 @@ function renderMarkdown(txt) {
     .replace(/^# (.+)$/gm,"<h1>$1</h1>")
     .replace(/^> (.+)$/gm,"<blockquote>$1</blockquote>")
     .replace(/^- (.+)$/gm,"<li>$1</li>")
-    .replace(/(<li>[\s\S]*?<\/li>)/g,"<ul>$1</ul>")
+    .replace(/((?:<li>.*<\/li>\s*)+)/g, bloco => `\n\n<ul>${bloco.replace(/\n+/g, "")}</ul>\n\n`)
     .replace(/\[([^\]]+)\]\(([^)]+)\)/g,'<a href="$2" target="_blank" rel="noopener">$1</a>')
-    .replace(/---/g,"<hr>")
-    .replace(/\n\n/g,"</p><p>").replace(/\n/g,"<br>")
-    .replace(/^(.+)$/, "<p>$1</p>");
+    .replace(/^---$/gm,"<hr>");
+
+  return html
+    .split(/\n{2,}/)
+    .map(bloco => {
+      const limpo = bloco.trim();
+      if (!limpo) return "";
+      if (/^<(h[1-3]|ul|pre|blockquote|hr)\b/i.test(limpo)) {
+        return limpo;
+      }
+      return `<p>${limpo.replace(/\n/g, "<br>")}</p>`;
+    })
+    .filter(Boolean)
+    .join("");
 }
 function escaparHtml(t) {
-  return t.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+  return String(t).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
 }
 
 // ── CONVERSAS ─────────────────────────────────────────────
@@ -1078,7 +1659,7 @@ function renderizarHistorico() {
   if (!el) return;
   el.innerHTML = estado.conversas.map(c =>
     `<div class="item-historico ${c.id === estado.convAtualId ? "ativo" : ""}"
-      data-id="${c.id}" title="${c.titulo}">${c.titulo}</div>`
+      data-id="${escaparHtml(c.id)}" title="${escaparHtml(c.titulo)}">${escaparHtml(c.titulo)}</div>`
   ).join('');
   el.querySelectorAll(".item-historico").forEach(item =>
     item.addEventListener("click", () => carregarConversa(item.dataset.id))
@@ -1141,6 +1722,16 @@ document.getElementById("input-chat").addEventListener("keydown", e => {
 document.getElementById("btn-enviar").addEventListener("click", () =>
   enviarMensagem(document.getElementById("input-chat").value)
 );
+
+document.getElementById("select-modelo").addEventListener("change", (e) => {
+  estado.modeloSelecionado = e.target.value;
+  if (e.target.value === "auto") {
+    const el = document.getElementById("status-modelo");
+    if (el) el.textContent = "— Seleção automática —";
+  } else {
+    atualizarBarraStatus(resolverModelo(e.target.value));
+  }
+});
 
 // Chips de modo
 document.querySelectorAll(".chip-ferramenta").forEach(chip => {
