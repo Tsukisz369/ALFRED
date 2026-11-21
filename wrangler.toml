@@ -1,0 +1,12 @@
+name = "alfred"
+compatibility_date = "2026-11-21"
+pages_build_output_dir = "public"
+
+# Configure o binding D1 no painel do Cloudflare Pages:
+# Settings > Functions > D1 database bindings
+# Variable name: DB
+# D1 database: alfred-db
+
+# Configure as chaves de IA em Settings > Variables and Secrets:
+# GEMINI_API_KEY, GROQ_API_KEY, OPENROUTER_API_KEY, MINIMAX_API_KEY
+# Use sempre o tipo Secret. Nunca coloque valores neste arquivo.

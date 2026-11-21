@@ -1,0 +1,213 @@
+import { json, getUser, rateLimit } from "../_auth.js";
+/**
+ * Alfred — Worker Backend (Cloudflare Pages Functions)
+ * Arquivo: functions/api/chat.js
+ *
+ * Rota: POST /api/chat
+ * Responsabilidade: proxy seguro para todas as LLMs,
+ * roteamento automático por task type, controle de limites via KV.
+ */
+
+export async function onRequestPost(context) {
+  const { request, env } = context;
+  const user = await getUser(request, env);
+  if (!user) return json({ error: "Não autenticado." }, 401);
+  const rate = await rateLimit(request, env, `chat:${user.id}`, 30, 60);
+  if (!rate.ok) return json({ error: "Você atingiu o limite de 30 mensagens por minuto. Aguarde um pouco." }, 429);
+  const headers = { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" };
+
+  // Lê o body
+  let body;
+  try {
+    body = await request.json();
+  } catch {
+    return new Response(JSON.stringify({ error: "Body inválido" }), { status: 400, headers });
+  }
+
+  const { messages, provider, model, systemPrompt } = body;
+
+  if (!messages || !provider || !model) {
+    return new Response(JSON.stringify({ error: "Parâmetros ausentes" }), { status: 400, headers });
+  }
+
+  // Chaves das APIs via variáveis de ambiente do Cloudflare
+  const KEYS = {
+    gemini: env.GEMINI_API_KEY,
+    groq: env.GROQ_API_KEY,
+    openrouter: env.OPENROUTER_API_KEY,
+    minimax: env.MINIMAX_API_KEY,
+  };
+
+  if (!Object.prototype.hasOwnProperty.call(KEYS, provider)) return json({ error: "Provedor desconhecido." }, 400);
+  if (!KEYS[provider]) return json({ error: `A chave do provedor ${provider} não foi configurada no Cloudflare.` }, 503);
+  if (!Array.isArray(messages) || messages.length > 100 || messages.some(m => !m || !["user", "assistant"].includes(m.role) || typeof m.content !== "string" || m.content.length > 30000)) return json({ error: "Histórico de mensagens inválido." }, 400);
+
+  // Controle de uso via KV (se configurado)
+  const today = new Date().toISOString().slice(0, 10);
+  const usageKey = `usage:${provider}:${today}`;
+  let currentUsage = 0;
+
+  if (env.ALFRED_KV) {
+    try {
+      const stored = await env.ALFRED_KV.get(usageKey);
+      currentUsage = stored ? parseInt(stored, 10) : 0;
+    } catch {}
+  }
+
+  // Limites diários por provider (tokens estimados)
+  const DAILY_LIMITS = {
+    gemini:     1_400_000,  // Flash free tier
+    groq:       130_000,    // tokens/dia estimado free
+    openrouter: 180_000,
+    minimax:    900_000,
+  };
+
+  if (currentUsage >= (DAILY_LIMITS[provider] || 100_000)) {
+    return new Response(JSON.stringify({
+      error: "limite_diario",
+      message: `Limite diário do ${provider} atingido. Tente outro provedor.`,
+    }), { status: 429, headers });
+  }
+
+  // ── Chamadas às APIs ──
+  let result;
+
+  try {
+    if (provider === "gemini") {
+      result = await callGemini(KEYS.gemini, model, messages, systemPrompt);
+    } else if (provider === "groq") {
+      result = await callGroq(KEYS.groq, model, messages, systemPrompt);
+    } else if (provider === "openrouter") {
+      result = await callOpenRouter(KEYS.openrouter, model, messages, systemPrompt);
+    } else if (provider === "minimax") {
+      result = await callMiniMax(KEYS.minimax, model, messages, systemPrompt);
+    } else {
+      return new Response(JSON.stringify({ error: "Provedor desconhecido" }), { status: 400, headers });
+    }
+  } catch (err) {
+    return new Response(JSON.stringify({ error: err.message }), { status: 502, headers });
+  }
+
+  // Salva uso estimado no KV
+  if (env.ALFRED_KV && result.tokens) {
+    try {
+      await env.ALFRED_KV.put(usageKey, String(currentUsage + result.tokens), {
+        expirationTtl: 60 * 60 * 25, // expira em 25h
+      });
+    } catch {}
+  }
+
+  return new Response(JSON.stringify({
+    text:     result.text,
+    tokens:   result.tokens,
+    provider,
+    model,
+  }), { headers });
+}
+
+export async function onRequestOptions() { return new Response(null, { status: 204 }); }
+
+// ── Implementações das APIs ──
+
+async function callGemini(key, model, messages, system) {
+  // Monta histórico no formato Gemini
+  const history = [];
+  if (system) {
+    history.push({ role: "user",  parts: [{ text: system + "\n\nEntendido?" }] });
+    history.push({ role: "model", parts: [{ text: "Sim, compreendido. Alfred ao seu serviço." }] });
+  }
+  messages.forEach(m => {
+    history.push({
+      role:  m.role === "assistant" ? "model" : "user",
+      parts: [{ text: m.content }],
+    });
+  });
+
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${key}`;
+  const r = await fetch(url, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      contents: history,
+      generationConfig: { maxOutputTokens: 1800, temperature: 0.7 },
+      safetySettings: [
+        { category: "HARM_CATEGORY_HARASSMENT",    threshold: "BLOCK_ONLY_HIGH" },
+        { category: "HARM_CATEGORY_HATE_SPEECH",   threshold: "BLOCK_ONLY_HIGH" },
+        { category: "HARM_CATEGORY_DANGEROUS_CONTENT", threshold: "BLOCK_ONLY_HIGH" },
+      ],
+    }),
+  });
+
+  const data = await r.json();
+  if (!r.ok) throw new Error(data.error?.message || `Gemini ${r.status}`);
+
+  return {
+    text:   data.candidates?.[0]?.content?.parts?.[0]?.text || "(sem resposta)",
+    tokens: data.usageMetadata?.totalTokenCount || 200,
+  };
+}
+
+async function callGroq(key, model, messages, system) {
+  const msgs = [];
+  if (system) msgs.push({ role: "system", content: system });
+  msgs.push(...messages);
+
+  const r = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
+    body: JSON.stringify({ model, messages: msgs, max_tokens: 1800, temperature: 0.7 }),
+  });
+
+  const data = await r.json();
+  if (!r.ok) throw new Error(data.error?.message || `Groq ${r.status}`);
+
+  return {
+    text:   data.choices?.[0]?.message?.content || "(sem resposta)",
+    tokens: data.usage?.total_tokens || 200,
+  };
+}
+
+async function callOpenRouter(key, model, messages, system) {
+  const msgs = [];
+  if (system) msgs.push({ role: "system", content: system });
+  msgs.push(...messages);
+
+  const r = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization:  `Bearer ${key}`,
+      "HTTP-Referer": "https://www.kimpierre.com.br/alfred",
+      "X-Title":      "Alfred Butler",
+    },
+    body: JSON.stringify({ model, messages: msgs, max_tokens: 1500 }),
+  });
+
+  const data = await r.json();
+  if (!r.ok) throw new Error(data.error?.message || `OpenRouter ${r.status}`);
+
+  return {
+    text:   data.choices?.[0]?.message?.content || "(sem resposta)",
+    tokens: data.usage?.total_tokens || 150,
+  };
+}
+
+async function callMiniMax(key, model, messages, system) {
+  const msgs = [];
+  if (system) msgs.push({ role: "system", name: "alfred_sys", content: system });
+  messages.forEach(m => msgs.push({ ...m, name: m.role === "assistant" ? "alfred" : "user" }));
+
+  const r = await fetch("https://api.minimax.chat/v1/text/chatcompletion_v2", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
+    body: JSON.stringify({ model, messages: msgs, max_tokens: 1500, temperature: 0.7 }),
+  });
+
+  const data = await r.json();
+  if (!r.ok) throw new Error(data.base_resp?.status_msg || `MiniMax ${r.status}`);
+
+  return {
+    text:   data.choices?.[0]?.message?.content || "(sem resposta)",
+    tokens: data.usage?.total_tokens || 150,
+  };
+}
