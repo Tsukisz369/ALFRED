@@ -21,8 +21,9 @@ function stripHtml(value) {
 }
 
 function attribute(tag, name) {
-  const match = tag.match(new RegExp("\\b" + name + "\\s*=\\s*([\\"'])([\\s\\S]*?)\\1", "i"));
-  return match ? decodeHtml(match[2]) : "";
+  const attributes = [...tag.matchAll(/([a-z:-]+)\\s*=\\s*(?:"([^"]*)"|'([^']*)')/gi)];
+  const found = attributes.find(item => item[1].toLowerCase() === name.toLowerCase());
+  return decodeHtml(found?.[2] ?? found?.[3] ?? "");
 }
 
 function resolveDuckDuckGoUrl(raw) {
