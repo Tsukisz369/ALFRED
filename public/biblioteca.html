@@ -14,17 +14,17 @@ button.secondary{background:#292933}button.danger{background:#7f1d1d}.panel{marg
 #status{margin-top:12px;color:var(--muted);font-size:13px}.file{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:14px 0;border-bottom:1px solid var(--line)}.file:last-child{border-bottom:0}.file strong{display:block;overflow-wrap:anywhere}.actions{display:flex;gap:8px;flex-shrink:0}.actions button{padding:8px 10px;font-size:12px}
 @media(max-width:600px){main{margin:24px auto}.file{align-items:flex-start;flex-direction:column}.actions{width:100%}}
 </style>
-  <link rel="stylesheet" href="/design-system.css?v=1">
+  <link rel="stylesheet" href="/design-system.css?v=2">
 </head>
 <body><main>
-<div class="top"><div><h1>📚 Biblioteca pessoal</h1><div class="muted">Seus arquivos privados, separados dos demais usuários.</div></div><a href="/">← Voltar ao Alfred</a></div>
+<div class="top"><div><h1> Biblioteca pessoal</h1><div class="muted">Seus arquivos privados, separados dos demais usuários.</div></div><a href="/">← Voltar ao Alfred</a></div>
 <section class="panel">
 <h2 style="font-size:17px;margin-top:0">Adicionar arquivo</h2>
 <div class="uploadrow"><input id="file" type="file"><button id="upload">Enviar arquivo</button></div>
 <div id="status">A biblioteca usa armazenamento privado R2 quando o bucket estiver conectado. Limite atual por arquivo: 25 MB.</div>
 </section>
 <section class="panel">
-<div class="top"><div><h2 style="font-size:17px;margin:0">☁️ Google Drive</h2><div class="muted">Armazenamento na sua própria conta Google.</div></div><button id="driveConnect">Conectar Google Drive</button></div>
+<div class="top"><div><h2 style="font-size:17px;margin:0"> Google Drive</h2><div class="muted">Armazenamento na sua própria conta Google.</div></div><button id="driveConnect">Conectar Google Drive</button></div>
 <div id="driveStatus" class="muted" style="margin-top:12px">Verificando conexão…</div>
 <div id="driveControls" style="display:none;margin-top:12px">
 <div class="uploadrow"><input id="driveFile" type="file"><button id="driveUpload">Enviar ao Drive</button><button class="secondary" id="driveRefresh">Atualizar</button></div>
@@ -32,7 +32,7 @@ button.secondary{background:#292933}button.danger{background:#7f1d1d}.panel{marg
 </div>
 </section>
 <section class="panel">
-<h2 style="font-size:17px;margin-top:0">🧠 Contribuir para a memória coletiva</h2>
+<h2 style="font-size:17px;margin-top:0"> Contribuir para a memória coletiva</h2>
 <p class="muted">Compartilhe uma resposta acompanhada de uma fonte. Ela só será usada por outros usuários depois de revisão e validação.</p>
 <div style="display:grid;gap:10px">
 <input id="kq" placeholder="Pergunta ou fato que o Alfred deve aprender" style="padding:11px;background:#0b0b10;color:white;border:1px solid var(--line);border-radius:8px">
