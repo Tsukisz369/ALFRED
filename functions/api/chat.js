@@ -20,7 +20,7 @@ export function erroDoProvedor(provider, model, status, data) {
   return error;
 }
 
-function limiteTokensDeSaida(messages, provider) {
+export function limiteTokensDeSaida(messages, provider) {
   const history = Array.isArray(messages) ? messages : [];
   const lastUser = [...history].reverse().find(message => message?.role === "user")?.content || "";
   const totalChars = history.reduce((sum, message) => sum + String(message?.content || "").length, 0);
