@@ -88,7 +88,7 @@ function parseJsonResponse(raw) {
 const PROVIDERS = {
   gemini:{key:"GEMINI_API_KEY",model:"gemini-3.8-flash"},
   groq:{key:"GROQ_API_KEY",model:"openai/gpt-oss-20b"},
-  minimax:{key:"MINIMAX_API_KEY",model:"MiniMax-Text-01"},
+  minimax:{key:"MINIMAX_API_KEY",model:"MiniMax-M2.5"},
   openrouter:{key:"OPENROUTER_API_KEY",model:"openrouter/free"},
   cohere:{key:"COHERE_API_KEY",model:"command-r7b-12-2024"}
 };
@@ -112,14 +112,31 @@ async function callProvider(env,provider,input,system,role) {
     text=(data.message?.content||[]).map(x=>typeof x==="string"?x:x?.text||"").join("\n");
   } else {
     const endpoint=provider==="groq"?"https://api.groq.com/openai/v1/chat/completions":provider==="minimax"?"https://api.minimax.io/v1/text/chatcompletion_v2":"https://openrouter.ai/api/v1/chat/completions";
-    const headers={"Content-Type":"application/json",Authorization:"Bearer "+key};
+    const normalizedKey=String(key||"").trim().replace(/^Bearer\\s+/i,"");
+    if(!normalizedKey)throw new Error(cfg.key+" está vazia.");
+    const headers={"Content-Type":"application/json",Authorization:"Bearer "+normalizedKey};
     if(provider==="openrouter"){headers["HTTP-Referer"]="https://www.kimpierre.com.br/alfred";headers["X-Title"]="Alfred Prometheus";}
-    response=await fetch(endpoint,{method:"POST",headers,signal:AbortSignal.timeout(60000),body:JSON.stringify({model,messages:[{role:"system",content:system},{role:"user",content:input}],max_tokens:role==="supervisor"?3000:2200,temperature:0.2})});
+    const payload={model,messages:[{role:"system",content:system},{role:"user",content:input}],temperature:0.2};
+    if(provider==="groq"){
+      payload.max_completion_tokens=role==="supervisor"?1800:2000;
+      if(model.startsWith("openai/gpt-oss-"))payload.include_reasoning=false;
+      else payload.max_tokens=role==="supervisor"?1800:2000;
+    }else{
+      payload.max_tokens=role==="supervisor"?1800:2000;
+    }
+    response=await fetch(endpoint,{method:"POST",headers,signal:AbortSignal.timeout(60000),body:JSON.stringify(payload)});
     data=await response.json().catch(()=>({}));
     if(!response.ok)throw new Error(data.error?.message||data.base_resp?.status_msg||provider+" HTTP "+response.status);
-    if(provider==="minimax"&&data.base_resp&&Number(data.base_resp.status_code)!==0)throw new Error(data.base_resp.status_msg||"MiniMax retornou erro.");
-    const content=data.choices?.[0]?.message?.content;
-    text=Array.isArray(content)?content.map(x=>typeof x==="string"?x:x?.text||"").join("\n"):content||"";
+    if(provider==="minimax"&&data.base_resp&&Number(data.base_resp.status_code)!==0)throw new Error("MiniMax "+data.base_resp.status_code+": "+(data.base_resp.status_msg||"erro informado pelo provedor"));
+    const choice=data.choices?.[0];
+    const content=choice?.message?.content;
+    text=Array.isArray(content)?content.map(x=>typeof x==="string"?x:x?.text||"").join("\\n"):content||"";
+    if(provider==="groq"&&!String(text||"").trim()){
+      const finish=choice?.finish_reason||"desconhecido";
+      const usage=data.usage?JSON.stringify(data.usage).slice(0,240):"sem dados de uso";
+      const reasoningPresent=Boolean(choice?.message?.reasoning);
+      throw new Error("Groq não retornou texto final (finish_reason="+finish+", reasoning_field="+reasoningPresent+", "+usage+"). O campo de raciocínio não é usado como resposta.");
+    }
   }
   if(!String(text||"").trim())throw new Error(provider+" retornou uma resposta vazia.");
   return {text:String(text).trim(),provider,model};
