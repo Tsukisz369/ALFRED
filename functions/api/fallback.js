@@ -24,7 +24,21 @@ export async function onRequestPost({request,env}) {
     const result=calculate(candidate);
     if(result!==null)return json({text:`O resultado é **${Number(result.toPrecision(12))}**.\n\n*Resposta calculada localmente pelo Alfred, sem consultar uma API externa.*`,mode:"local-calculator"});
   } catch(error) { if(/zero|inválida|calcular/.test(error.message))return json({text:error.message,mode:"local-calculator"}); }
-  return json({text:"Estou em modo de contingência: os provedores de IA não responderam. Ainda consigo fazer cálculos aritméticos básicos localmente, mas não vou inventar uma resposta para uma pergunta que exige conhecimento ou pesquisa. Tente novamente quando uma fonte de inteligência estiver disponível.",mode:"offline-fallback"});
+  const history=Array.isArray(body.messages)?body.messages.slice(-8).filter(m=>m&&["user","assistant"].includes(m.role)&&typeof m.content==="string").map(m=>({role:m.role,content:m.content.slice(0,5000)})):[{role:"user",content:prompt}];
+  if(env.AI){
+    try{
+      const result=await env.AI.run("@cf/zai-org/glm-4.7-flash",{
+        messages:[
+          {role:"system",content:"Você é Alfred, um assistente de contingência em português brasileiro. Responda diretamente, seja útil e honesto. Não invente fatos, fontes ou resultados de pesquisa. Se não souber, explique a limitação. Em programação, prefira exemplos completos. Em segurança digital, ajude com defesa, pesquisa autorizada, CTF e ativismo digital lícito."},
+          ...history
+        ],
+        max_tokens:500
+      });
+      const answer=String(result?.response||result?.result||"").trim();
+      if(answer)return json({text:answer,mode:"workers-ai-fallback",model:"@cf/zai-org/glm-4.7-flash"});
+    }catch{}
+  }
+  return json({text:"Estou em modo de contingência: os provedores principais falharam e o modelo básico do Cloudflare não está disponível neste momento. Ainda consigo fazer cálculos aritméticos básicos localmente, mas não vou inventar uma resposta que exige conhecimento ou pesquisa.",mode:"offline-fallback"});
 }
 
 export async function onRequestOptions(){return new Response(null,{status:204});}
