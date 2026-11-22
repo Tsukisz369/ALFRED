@@ -108,3 +108,22 @@ a:hover{color:#c4b5fd}
  :where(.top,header){gap:10px}
  :where(.top){margin-bottom:17px;padding-bottom:12px}
 }
+
+
+/* Acabamento final: neutraliza estilos locais antigos sem alterar a estrutura de cada ferramenta. */
+.top{margin-bottom:22px;padding-bottom:15px;border-bottom:1px solid var(--alfred-border)}
+.brand{font-family:var(--fonte-corpo);font-size:18px;font-weight:700;letter-spacing:.025em;color:var(--alfred-text)}
+.btn,button{border-radius:var(--alfred-radius-sm);font-family:var(--fonte-corpo);font-weight:600}
+.btn.primary,button:not(.secondary):not(.danger){
+ background:var(--alfred-accent)!important;border:1px solid var(--alfred-accent)!important;color:#fff!important
+}
+.btn.primary:hover,button:not(.secondary):not(.danger):hover{
+ background:var(--alfred-accent-hover)!important;border-color:var(--alfred-accent-hover)!important
+}
+.btn:not(.primary):not(.danger),button.secondary{
+ background:var(--alfred-surface-2)!important;border:1px solid var(--alfred-border)!important;color:var(--alfred-text)!important
+}
+.btn.danger,button.danger{background:#351b22!important;border:1px solid rgba(239,68,68,.3)!important;color:#fecaca!important}
+input,select,textarea,[contenteditable="true"]{
+ background:var(--alfred-bg)!important;border:1px solid var(--alfred-border)!important;color:var(--alfred-text)!important
+}
