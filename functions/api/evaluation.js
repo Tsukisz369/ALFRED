@@ -17,6 +17,12 @@ async function ensure(db) {
     event_type TEXT NOT NULL,title TEXT NOT NULL,detail TEXT NOT NULL DEFAULT '',
     metadata_json TEXT,source TEXT NOT NULL DEFAULT 'alfred',created_at TEXT NOT NULL
   )`).run();
+  await db.prepare(`CREATE TABLE IF NOT EXISTS knowledge_entries (
+    id TEXT PRIMARY KEY,owner_id TEXT REFERENCES users(id) ON DELETE SET NULL,
+    question TEXT NOT NULL,answer TEXT NOT NULL,source_url TEXT NOT NULL,
+    source_title TEXT,status TEXT NOT NULL DEFAULT 'pending',
+    created_at TEXT NOT NULL,verified_at TEXT,expires_at TEXT
+  )`).run();
 }
 
 async function test(name, fn) {
