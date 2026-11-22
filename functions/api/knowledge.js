@@ -54,9 +54,11 @@ export async function onRequestPut({request,env}) {
   let b;try{b=await request.json();}catch{return json({error:"Dados inválidos."},400);}
   const id=clean(b.id,80),status=b.status==="verified"?"verified":b.status==="rejected"?"rejected":null;
   if(!id||!status)return json({error:"ID ou status inválido."},400);
+  let expiresAt=null;
+  if(b.expires_at){const date=new Date(b.expires_at);if(Number.isNaN(date.getTime())||date.getTime()<=Date.now())return json({error:"A validade precisa ser uma data futura válida."},400);expiresAt=date.toISOString();}
   await ensure(env.DB);
   const now=new Date().toISOString();
-  await env.DB.prepare("UPDATE knowledge_entries SET status=?, verified_at=? WHERE id=?").bind(status,status==="verified"?now:null,id).run();
+  await env.DB.prepare("UPDATE knowledge_entries SET status=?, verified_at=?, expires_at=COALESCE(?,expires_at) WHERE id=?").bind(status,status==="verified"?now:null,expiresAt,id).run();
   let githubArchived=false,githubError=null;
   if(status==="verified"&&env.ALFRED_KNOWLEDGE_GITHUB_TOKEN){
     try{
