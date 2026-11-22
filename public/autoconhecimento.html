@@ -52,7 +52,7 @@ $("refresh").addEventListener("click",async()=>{await load();await loadRepoEvolu
 $("proposal").addEventListener("submit",async e=>{e.preventDefault();const f=new FormData(e.currentTarget);$("form-status").textContent="Salvando…";try{const r=await fetch("/api/self-awareness",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({title:f.get("title"),description:f.get("description")})});const d=await r.json();if(!r.ok)throw Error(d.error||"Falha ao salvar");e.currentTarget.reset();$("form-status").textContent="Proposta salva.";await load();}catch(err){$("form-status").textContent=err.message;}});
 $("proposals").addEventListener("click",async e=>{const b=e.target.closest("[data-delete]");if(!b)return;if(!confirm("Excluir esta proposta?"))return;const r=await fetch("/api/self-awareness",{method:"DELETE",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:b.dataset.delete})});const d=await r.json();if(!r.ok)alert(d.error||"Falha ao excluir");else await load();});
 
-async function architectureScan(){
+async async function architectureScan(){
  const status=$("arch-status"),filesBox=$("arch-files");$("arch-scan").disabled=true;status.textContent="Lendo árvore e arquivos do GitHub…";
  try{
   const tr=await fetch("/api/github?tree=1",{credentials:"same-origin",cache:"no-store"});const td=await tr.json();if(!tr.ok||!td.connected)throw Error(td.error||"Conecte o GitHub para ler a árvore.");
