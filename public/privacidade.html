@@ -50,7 +50,7 @@
 <tr><td>Conversas, perfil e memória</td><td><span class="status warn">Sem cifra individual no Alfred</span></td><td>Ficam em formato legível pela aplicação dentro do D1, que mantém criptografia de infraestrutura em repouso. Não é criptografia ponta a ponta.</td></tr>
 <tr><td>Arquivos no R2</td><td><span class="status warn">Depende da configuração</span></td><td>O recurso só funciona com o bucket e binding configurados. Verifique o estado abaixo.</td></tr>
 </tbody></table></div>
-<p class="muted">A criptografia em repouso do D1 é fornecida pela plataforma Cloudflare e não significa que o próprio Alfred não consiga ler os dados durante o processamento. A aplicação precisa descriptografar/processar credenciais autorizadas e ler conversas para funcionar.</p>
+<p class="muted">A criptografia em repouso do D1 é fornecida pela plataforma Cloudflare (<a href="https://developers.cloudflare.com/d1/reference/data-security/" target="_blank" rel="noopener noreferrer">documentação de segurança do D1</a>) e não significa que o próprio Alfred não consiga ler os dados durante o processamento. A aplicação precisa descriptografar/processar credenciais autorizadas e ler conversas para funcionar.</p>
 </section>
 
 <section class="card">
@@ -79,7 +79,7 @@
 <li><strong>Memórias e eventos:</strong> use a área de memória para remover registros individuais quando a função estiver disponível.</li>
 <li><strong>Perfil:</strong> os campos do perfil podem ser atualizados nas configurações do próprio perfil.</li>
 <li><strong>Arquivos:</strong> a biblioteca possui exclusão individual de arquivos, quando o armazenamento R2 estiver ativo.</li>
-<li><strong>GitHub e Drive:</strong> desconecte a integração nas configurações correspondentes; isso remove a credencial armazenada pela integração, sem revogar necessariamente o token no serviço de origem.</li>
+<li><strong>GitHub e Drive:</strong> GitHub: a opção de desconexão remove a credencial armazenada pelo Alfred, mas não revoga necessariamente o token no GitHub. Google Drive: não foi identificado um botão de desconexão próprio nesta revisão; revogue o acesso nas permissões da sua Conta Google e solicite a remoção do vínculo armazenado no Alfred.</li>
 </ul>
 <p class="muted">Não foi identificado, nesta revisão, um fluxo completo de autoexclusão da conta e de todos os dados associados. Não afirmamos que todos os registros operacionais ou cópias de terceiros sejam apagados por um único botão.</p>
 </section>
