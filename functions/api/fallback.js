@@ -1,3 +1,4 @@
+import { buildOfflineKnowledgeContext, searchKnowledge, KNOWLEDGE_BASE_VERSION } from "../_knowledge-base.js";
 import { json, getUser, rateLimit } from "../_auth.js";
 
 function calculate(source) {
@@ -25,20 +26,29 @@ export async function onRequestPost({request,env}) {
     if(result!==null)return json({text:`O resultado é **${Number(result.toPrecision(12))}**.\n\n*Resposta calculada localmente pelo Alfred, sem consultar uma API externa.*`,mode:"local-calculator"});
   } catch(error) { if(/zero|inválida|calcular/.test(error.message))return json({text:error.message,mode:"local-calculator"}); }
   const history=Array.isArray(body.messages)?body.messages.slice(-8).filter(m=>m&&["user","assistant"].includes(m.role)&&typeof m.content==="string").map(m=>({role:m.role,content:m.content.slice(0,5000)})):[{role:"user",content:prompt}];
+  const knowledgeContext=buildOfflineKnowledgeContext(prompt,4);
   if(env.AI){
     try{
       const result=await env.AI.run("@cf/zai-org/glm-4.7-flash",{
         messages:[
-          {role:"system",content:"Você é Alfred, um assistente de contingência em português brasileiro. Responda diretamente, seja útil e honesto. Não invente fatos, fontes ou resultados de pesquisa. Se não souber, explique a limitação. Em programação, prefira exemplos completos. Em segurança digital, ajude com defesa, pesquisa autorizada, CTF e ativismo digital lícito."},
+          {role:"system",content:"Você é Alfred, um assistente de contingência em português brasileiro. Responda diretamente, com clareza e profundidade proporcional. Use a base local fornecida como referência, mas não a trate como verdade absoluta nem como informação atualizada. Não invente fatos, fontes, cálculos ou resultados de pesquisa. Diferencie conhecimento geral de fatos atuais. Se não souber, diga o que falta. Em programação, prefira exemplos completos. Em segurança digital, ajude com defesa, pesquisa autorizada e CTF lícito.\n\n"+knowledgeContext},
           ...history
         ],
-        max_tokens:500
+        max_tokens:900
       });
       const answer=String(result?.response||result?.result||"").trim();
       if(answer)return json({text:answer,mode:"workers-ai-fallback",model:"@cf/zai-org/glm-4.7-flash"});
     }catch{}
   }
-  return json({text:"Estou em modo de contingência: os provedores principais falharam e o modelo básico do Cloudflare não está disponível neste momento. Ainda consigo fazer cálculos aritméticos básicos localmente, mas não vou inventar uma resposta que exige conhecimento ou pesquisa.",mode:"offline-fallback"});
+  const local=searchKnowledge(prompt,2);
+  if(local.length && local[0].coverage>=0.5){
+    return json({
+      text:"**Referência da base local — "+local[0].title+"**\\n\\n"+local[0].content+"\\n\\n*Consultei a base de conhecimento offline do Alfred (versão "+KNOWLEDGE_BASE_VERSION+"). O texto é uma referência geral, não uma verificação de fatos atuais.*",
+      mode:"offline-knowledge",
+      knowledgeBaseVersion:KNOWLEDGE_BASE_VERSION
+    });
+  }
+  return json({text:"Estou em modo de contingência. Os provedores principais e o modelo básico do Cloudflare não estão disponíveis. A base local não encontrou material suficientemente relacionado à pergunta, então não vou inventar uma resposta. Posso continuar com cálculos básicos e assuntos cobertos pela biblioteca offline.",mode:"offline-fallback",knowledgeBaseVersion:KNOWLEDGE_BASE_VERSION});
 }
 
 export async function onRequestOptions(){return new Response(null,{status:204});}
