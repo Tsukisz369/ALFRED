@@ -1,25 +1,38 @@
 # Prometheus — configuração
 
-O Prometheus cria sessões isoladas nas quais o GPT supervisiona o desenvolvimento e o Alfred participa como aprendiz. As sessões e mensagens ficam no D1, separadas por usuário.
+O Prometheus cria sessões isoladas nas quais Alfred aprende, recebe avaliações e propõe melhorias para o próprio projeto. As sessões e mensagens ficam no D1, separadas por usuário.
 
-## 1. Secrets no Cloudflare Pages
+## 1. Provedores de IA
 
-Em **Workers & Pages → alfred → Settings → Variables and Secrets**, adicione:
+O Prometheus não exige OpenAI API nem uma assinatura paga do ChatGPT.
 
-- `OPENAI_API_KEY` — chave da OpenAI API. A API tem cobrança independente da assinatura ChatGPT.
-- `PROMETHEUS_CRON_SECRET` — segredo aleatório compartilhado com o GitHub Actions.
+Alfred pode alternar automaticamente entre os provedores cujas chaves estejam configuradas no Cloudflare:
 
-O projeto já precisa ter `GEMINI_API_KEY`, `GITHUB_TOKEN_ENCRYPTION_KEY` e o binding D1 `DB` configurados. O usuário também precisa conectar seu repositório pelo painel GitHub do Alfred.
+- `GEMINI_API_KEY` — Gemini (também é o primeiro supervisor).
+- `GROQ_API_KEY` — Groq.
+- `MINIMAX_API_KEY` — MiniMax.
+- `OPENROUTER_API_KEY` — OpenRouter.
+- `COHERE_API_KEY` — Cohere (opcional).
 
-Opcionalmente, configure:
-- `PROMETHEUS_GPT_MODEL` — padrão `gpt-6.2-astra`.
-- `PROMETHEUS_LEARNER_MODEL` — padrão `gemini-3.8-flash`.
+O aprendiz percorre os provedores disponíveis, variando a prioridade a cada rodada. Se um provedor falhar, estiver indisponível ou retornar resposta vazia, o sistema tenta os demais. O supervisor usa Gemini primeiro e também possui fallback para os outros provedores.
 
-Depois de alterar secrets, aguarde a propagação do Cloudflare.
+Configure somente as chaves que você já possui em **Cloudflare → Workers & Pages → alfred → Settings → Variables and Secrets**. Não é necessário criar `OPENAI_API_KEY`.
 
-## 2. Agendamento automático
+Modelos padrão podem ser substituídos por variáveis opcionais:
 
-Gere um segredo localmente, por exemplo:
+- `PROMETHEUS_GEMINI_MODEL`
+- `PROMETHEUS_GROQ_MODEL`
+- `PROMETHEUS_MINIMAX_MODEL`
+- `PROMETHEUS_OPENROUTER_MODEL`
+- `PROMETHEUS_COHERE_MODEL`
+
+A ordem preferencial também pode ser definida por `PROMETHEUS_PROVIDER_ORDER`, por exemplo: `gemini,groq,minimax,openrouter,cohere`. Provedores sem chave configurada são ignorados.
+
+O projeto também precisa manter `GITHUB_TOKEN_ENCRYPTION_KEY`, o binding D1 `DB` e a conexão do repositório GitHub no painel do Alfred.
+
+## 2. Agendamento automático (opcional)
+
+Para habilitar o workflow automático, crie um segredo aleatório localmente:
 
 ```bash
 openssl rand -hex 32
@@ -27,21 +40,20 @@ openssl rand -hex 32
 
 Use o mesmo valor em:
 1. Cloudflare Pages secret `PROMETHEUS_CRON_SECRET`.
-2. GitHub → Settings → Secrets and variables → Actions → New repository secret, com o nome `PROMETHEUS_CRON_SECRET`.
+2. GitHub → Settings → Secrets and variables → Actions → New repository secret, também chamado `PROMETHEUS_CRON_SECRET`.
 
-O workflow `.github/workflows/prometheus.yml` chama o endpoint a cada seis horas. Ele processa no máximo três sessões por execução e somente sessões em que o usuário ativou explicitamente a automação no painel. Também pode ser iniciado manualmente pela aba Actions.
+O workflow `.github/workflows/prometheus.yml` chama o endpoint a cada seis horas. Ele processa no máximo três sessões por execução e somente sessões em que você ativou explicitamente a automação. Também pode ser iniciado manualmente pela aba Actions.
 
 ## 3. Utilização
 
-Acesse `/prometheus.html` pelo menu **Mais recursos → Prometheus**. Inicie uma sessão, escolha o número de rodadas e, opcionalmente, marque a automação.
+Acesse `/prometheus.html` pelo menu **Mais recursos → Prometheus**. Inicie uma sessão e escolha o número de rodadas. O painel mostra quais provedores estão disponíveis.
 
-O GPT avalia as respostas do Alfred e pode produzir propostas de alteração. Ao aprovar uma proposta, o Alfred cria uma branch e um Pull Request no GitHub. A proposta não é incorporada automaticamente à branch principal.
+Ao aprovar uma proposta, o sistema cria uma branch e um Pull Request no GitHub. Nada é incorporado diretamente à branch principal.
 
-## 4. Limites importantes
+## 4. Limites
 
-- A leitura do código é estática e limitada a arquivos selecionados; não é execução nem teste do projeto.
-- O GPT e o Gemini são chamados por suas APIs e podem gerar custos/consumo de cotas.
-- O histórico é persistido no D1 e associado à conta autenticada.
-- O agendamento depende dos dois secrets e do GitHub Actions habilitado.
-- Uma chave presente no Cloudflare não comprova saldo, validade ou disponibilidade do provedor.
-- A aprovação cria um Pull Request para revisão humana; revise o diff e execute testes antes de mesclar.
+- A leitura do código é estática e limitada a arquivos selecionados; não equivale à execução nem a testes.
+- Cada provedor tem seus próprios limites, disponibilidade, modelos e eventuais custos. O fallback não cria cotas gratuitas.
+- O histórico fica no D1 e é associado à conta autenticada.
+- O agendamento é opcional e depende do secret compartilhado com o GitHub Actions.
+- Propostas de código precisam de revisão e testes antes de serem mescladas.
