@@ -1445,7 +1445,7 @@ async function respostaDeContingencia(mensagens) {
     }
   } catch {}
   try {
-    const r = await fetch("/api/fallback", { method:"POST", headers:{"Content-Type":"application/json"}, credentials:"same-origin", body:JSON.stringify({prompt:pergunta}) });
+    const r = await fetch("/api/fallback", { method:"POST", headers:{"Content-Type":"application/json"}, credentials:"same-origin", body:JSON.stringify({prompt:pergunta,messages:mensagens.slice(-8)}) });
     const data = await r.json();
     if (r.ok && data.text) return { text:data.text, model:data.mode || "alfred-offline" };
   } catch {}
