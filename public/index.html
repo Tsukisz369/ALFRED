@@ -823,6 +823,76 @@ html,body,#app,.corpo-app,.area-chat,.barra-lateral{background-color:#000}
 }
 @media(max-width:360px){.auth-acoes{grid-template-columns:1fr}.auth-acoes .btn-entrar{height:40px;min-height:40px}.status-modelo{display:none}}
 
+/* ALFRED 2026 — acabamento visual unificado e preto absoluto */
+:root{
+ --bg-0:#000!important;--bg-1:#030303!important;--bg-2:#070707!important;
+ --bg-3:#0c0c0c!important;--bg-4:#111!important;
+ --alfred-bg:#000!important;--alfred-surface:#030303!important;--alfred-surface-2:#080808!important;
+}
+html,body,#app,.corpo-app,.area-chat,.mensagens,.barra-lateral,.barra-topo,
+.area-input,.historico-chat,.secao-lateral,.envoltorio-input,
+#tela-login,.modal-perfil,.modal-github,.cartao-login,.cartao-perfil,.cartao-github{
+ background-color:#000!important;
+}
+#app .barra-topo,#app .barra-lateral,#app .area-input{background:#000!important}
+#app .envoltorio-input,#app .item-api,#app .item-historico,
+#app .chip-sugestao,#app .emblema-modelo{background:#050505!important}
+#app .msg.alfred .balao-msg{background:#050505!important}
+#app .menu-modelos{position:relative;flex:0 0 auto}
+#app .menu-modelos>summary{
+ min-width:104px!important;width:auto!important;height:34px!important;min-height:34px!important;
+ padding:0 12px!important;display:flex;align-items:center;justify-content:center;gap:8px;
+ border:1px solid #292333!important;border-radius:10px!important;background:#080808!important;
+ color:#e8e3f2!important;font-size:12px!important;font-weight:600;letter-spacing:.01em;
+}
+#app .menu-modelos>summary:hover{border-color:#7652b7!important;background:#0b0b0b!important}
+#app .menu-modelos[open]>summary{border-color:#8b5cf6!important;color:#c4b5fd!important}
+#app .menu-modelos .painel-menu{
+ position:absolute!important;z-index:120!important;right:0!important;left:auto!important;
+ bottom:calc(100% + 10px)!important;top:auto!important;
+ width:min(350px,calc(100vw - 24px))!important;min-width:260px!important;max-width:calc(100vw - 24px)!important;
+ max-height:min(68dvh,560px)!important;overflow-y:auto!important;overscroll-behavior:contain;
+ padding:9px!important;display:flex!important;flex-direction:column!important;gap:8px!important;
+ background:#030303!important;border:1px solid #242129!important;border-radius:14px!important;
+ box-shadow:0 22px 70px rgba(0,0,0,.82)!important;
+}
+#app .grupo-modelo-auto{padding-bottom:7px;border-bottom:1px solid #202020}
+#app .grupo-modelo{display:flex;flex-direction:column;gap:3px}
+#app .grupo-modelo-cabecalho{
+ display:flex;align-items:center;justify-content:space-between;padding:7px 9px 4px;
+ color:#8e8a98;font-size:10px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;
+}
+#app .grupo-modelo-cabecalho span+span{
+ color:#5f5b66;font:10px var(--fonte-mono);letter-spacing:0
+}
+#app .menu-modelos .painel-menu button.opcao-modelo{
+ display:flex!important;flex-direction:column!important;align-items:stretch!important;justify-content:center!important;
+ gap:3px!important;width:100%;min-height:47px!important;padding:8px 10px!important;
+ border:1px solid transparent!important;border-radius:9px!important;
+ background:transparent!important;color:#dedbe4!important;text-align:left!important;
+}
+#app .menu-modelos .painel-menu button.opcao-modelo:hover{
+ background:#0b0b0b!important;border-color:#222!important
+}
+#app .menu-modelos .painel-menu button.opcao-modelo.selecionado{
+ background:rgba(124,58,237,.13)!important;border-color:rgba(139,92,246,.38)!important;
+ color:#d8c8ff!important;
+}
+#app .opcao-modelo-titulo{font-size:12px;font-weight:600;line-height:1.3}
+#app .opcao-modelo-detalhe{
+ display:block!important;margin:0!important;color:#777!important;font:10px/1.4 var(--fonte-mono)!important;
+ white-space:normal;overflow-wrap:anywhere
+}
+#app .opcao-modelo.selecionado .opcao-modelo-detalhe{color:#a99ac8!important}
+#app .composer-menu .painel-menu{
+ background:#030303!important;border:1px solid #242129!important;box-shadow:0 22px 70px rgba(0,0,0,.82)!important
+}
+#app .composer-menu .painel-menu button{min-height:36px!important}
+@media(max-width:640px){
+ #app .menu-modelos .painel-menu{width:min(340px,calc(100vw - 18px))!important;max-height:min(62dvh,480px)!important;right:0!important}
+ #app .menu-modelos>summary{min-width:94px!important;padding:0 10px!important}
+ #app .opcao-modelo-detalhe{font-size:9px!important}
+}
 </style>
   <link rel="stylesheet" href="/design-system.css?v=6">
 </head>
@@ -1493,30 +1563,49 @@ function renderizarOpcoesModelos() {
   const select = document.getElementById("select-modelo");
   if (!menu || !select) return;
   const atual = select.value || estado.modeloSelecionado || "auto";
-  const opcoes = [{ value: "auto", label: "Auto", detail: "Escolha automática" }];
+  const opcoes = [{ value: "auto", label: "Automático", detail: "O Alfred escolhe o melhor modelo disponível." }];
+  const grupos = [];
   for (const [provider, config] of Object.entries(PROVIDERS)) {
-    for (const [key, model] of Object.entries(config.modelos || {})) {
+    const modelos = Object.entries(config.modelos || {}).map(([key, model]) => {
       const quota = provider === "groq" ? config.limitesModelos?.[model] : null;
-      const quotaLabel = quota?.rpm ? ` · ${quota.rpm} RPM · ${Number(quota.rpd).toLocaleString("pt-BR")} RPD · ${Number(quota.tpm).toLocaleString("pt-BR")} TPM · ${Number(quota.tpd).toLocaleString("pt-BR")} TPD` : "";
-      opcoes.push({ value: key, label: rotuloModelo(provider, key, model), detail: model + quotaLabel });
-    }
+      const detalhe = quota?.rpm
+        ? `${quota.rpm} RPM · ${Number(quota.rpd).toLocaleString("pt-BR")} RPD  /  ${Number(quota.tpm).toLocaleString("pt-BR")} TPM · ${Number(quota.tpd).toLocaleString("pt-BR")} TPD`
+        : model;
+      return { value:key, label:rotuloModelo(provider,key,model), detail:detalhe, model };
+    });
+    if (modelos.length) grupos.push({ provider, label:config.nome || provider, modelos });
+    opcoes.push(...modelos);
   }
   select.replaceChildren(...opcoes.map(item => {
-    const option = document.createElement("option"); option.value = item.value; option.textContent = item.label; return option;
+    const option=document.createElement("option"); option.value=item.value; option.textContent=item.label; return option;
   }));
-  menu.replaceChildren(...opcoes.map(item => {
-    const button = document.createElement("button");
-    button.type = "button"; button.className = "opcao-modelo"; button.dataset.modelo = item.value;
-    button.append(document.createTextNode(item.label));
-    if (item.detail) { const small = document.createElement("small"); small.textContent = item.detail; button.append(small); }
-    button.classList.toggle("selecionado", item.value === atual);
-    button.addEventListener("click", () => {
+  const criarOpcao = item => {
+    const button=document.createElement("button");
+    button.type="button"; button.className="opcao-modelo"; button.dataset.modelo=item.value;
+    const title=document.createElement("span"); title.className="opcao-modelo-titulo"; title.textContent=item.label;
+    const detail=document.createElement("small"); detail.className="opcao-modelo-detalhe"; detail.textContent=item.detail || "";
+    button.append(title,detail);
+    button.classList.toggle("selecionado",item.value===atual);
+    button.setAttribute("role","menuitemradio"); button.setAttribute("aria-checked",String(item.value===atual));
+    button.addEventListener("click",()=>{
       atualizarSeletorModelo(item.value);
       document.getElementById("menu-modelos")?.removeAttribute("open");
     });
     return button;
-  }));
-  if (!opcoes.some(item => item.value === atual)) atualizarSeletorModelo("auto");
+  };
+  const fragment=document.createDocumentFragment();
+  const auto=document.createElement("div"); auto.className="grupo-modelo-auto"; auto.append(criarOpcao(opcoes[0])); fragment.append(auto);
+  for (const grupo of grupos) {
+    const section=document.createElement("section"); section.className="grupo-modelo";
+    const heading=document.createElement("div"); heading.className="grupo-modelo-cabecalho";
+    const name=document.createElement("span"); name.textContent=grupo.label;
+    const count=document.createElement("span"); count.textContent=String(grupo.modelos.length).padStart(2,"0");
+    heading.append(name,count); section.append(heading);
+    for (const item of grupo.modelos) section.append(criarOpcao(item));
+    fragment.append(section);
+  }
+  menu.replaceChildren(fragment);
+  if (!opcoes.some(item=>item.value===atual)) atualizarSeletorModelo("auto");
 }
 
 // ── DISPONIBILIDADE DE APIs (SOB DEMANDA) ─────────────────
@@ -1943,6 +2032,15 @@ async function registrarEventoOperacional(eventType, title, detail) {
   } catch (error) { console.warn("Não foi possível registrar evento:", error?.message || error); }
 }
 
+function ehPedidoDeGeracaoDeImagem(texto) {
+  const t=String(texto||"").trim();
+  if (!t) return false;
+  const acao=/\\b(?:gere|gerar|gera|crie|criar|cria|faça|faca|fazer|desenhe|desenhar|desenha|ilustre|ilustrar|produza|produzir|renderize|renderizar|quero|crie-me)\\b/i;
+  const formato=/\\b(?:imagem|foto|fotografia|ilustração|ilustracao|desenho|arte digital|figura)\\b/i;
+  return (acao.test(t) && formato.test(t))
+    || /^\\s*(?:uma?\\s+)?(?:imagem|foto|ilustração|ilustracao|desenho)\\s+(?:de|do|da|com)\\b/i.test(t);
+}
+
 // ── ENVIAR MENSAGEM ───────────────────────────────────────
 async function enviarMensagem(texto) {
   const imagem = estado.imagemPendente;
@@ -1967,12 +2065,17 @@ async function enviarMensagem(texto) {
   const elPensando = adicionarPensando();
 
   try {
-    const modo = imagem ? "visao" : estado.modoAtivo;
+    const pedidoImagem = !imagem && ehPedidoDeGeracaoDeImagem(texto);
+    const modo = imagem ? "visao" : (estado.modoAtivo === "imagem" || pedidoImagem ? "imagem" : estado.modoAtivo);
     const selectModeloEl = document.getElementById("select-modelo");
     const pref = selectModeloEl ? selectModeloEl.value : estado.modeloSelecionado;
     estado.modeloSelecionado = pref;
 
-    const infoModelo = imagem ? { provider:"gemini", model:"gemini-3.1-flash-lite", nivelComplexidade:"alta", fallbackOrder:["gemini"] } : selecionarModelo(modo, pref, texto);
+    const infoModelo = imagem
+      ? { provider:"gemini", model:"gemini-3.1-flash-lite", nivelComplexidade:"alta", fallbackOrder:["gemini"] }
+      : modo === "imagem"
+        ? { provider:"cloudflare-ai", model:"FLUX.1 schnell", nivelComplexidade:"baixa", fallbackOrder:[] }
+        : selecionarModelo(modo, pref, texto);
     atualizarBarraStatus(infoModelo);
     atualizarPensando(elPensando, infoModelo.nivelComplexidade === "alta" ? "Analisando a complexidade da solicitação..." : infoModelo.nivelComplexidade === "media" ? "Escolhendo o modelo adequado..." : "Preparando uma resposta rápida...");
 
