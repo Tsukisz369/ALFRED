@@ -1036,7 +1036,10 @@ async function navegarNaWeb(texto) {
 }
 
 function pareceFactual(texto) {
-  const t = String(texto || "").toLowerCase();
+  const t = String(texto || "").toLowerCase().trim();
+  // Conversa social/opinião sobre o próprio Alfred não é uma solicitação de pesquisa.
+  if (/\b(como (você )?(está|vai)|o que achou|o que acha|o que pensa|qual sua opinião|sua opinião|gostou das|achou das)\b/i.test(t)
+      && !/\b(pesquise|pesquisa|fontes?|dados|estatísticas|notícias|fatos)\b/i.test(t)) return false;
   return /\b(o que|quem|quando|onde|como|por que|porquê|qual|quais|liste|listar|todos|todas|ordem|cronolog|filmograf|discograf|bibliograf|episód|temporada|filme|filmes|série|séries|livro|livros|álbum|música|canção|obra|obras|personagem|elenco|lançamento|estreia|data|ano|década|história|histórico|histórica|aconteceu|ocorreu|fundou|criou|inventou|morreu|nasceu|presidente|governador|prefeito|eleição|lei|artigo|pesquise|pesquisa|compare|comparação|diferença|estatística|número|preço|resultado|notícia|hoje|agora|fonte|referência|tradução|título oficial)\b/i.test(t)
     || /\b(19|20)\d{2}\b/.test(t)
     || /\b(quem foi|quem é|quando foi|em que ano|qual a ordem|ordem de lançamento|lista completa|todos os filmes|todas as obras)\b/i.test(t);
