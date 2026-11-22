@@ -4,11 +4,11 @@ A base editorial fica em `functions/_knowledge-base.js` e é distribuída junto 
 
 ## Conteúdo
 
-Inclui artigos introdutórios e de referência sobre conversação, raciocínio crítico, método científico, história e historiografia, história do Brasil, África e diáspora, filosofia, economia, matemática, programação, arquitetura web, segurança defensiva, modelos de IA, escrita, direito brasileiro, alfabetização em saúde, aprendizagem, geografia, política, clima, design de interface, dados, resolução de problemas e ética.
+Inclui 61 artigos editoriais sobre conversação e intenção, didática, escrita, empatia, criatividade, história e historiografia, filosofia, literatura, estatística, biologia, química, física, geografia, economia, idiomas, planejamento, alfabetização digital e midiática, saúde, relações humanas, matemática, programação, arquitetura web, segurança defensiva, direito, política, clima, design e ética.
 
 ## Como a recuperação funciona
 
-A função `searchKnowledge` normaliza acentos e pontua termos presentes em títulos, tags, categorias e corpo dos artigos. A API `/api/knowledge?q=...` combina resultados locais com contribuições coletivas verificadas no D1. O chat injeta apenas os trechos relevantes no contexto do modelo. Se os provedores externos falharem, `/api/fallback` também consulta a base; se o modelo de contingência estiver indisponível, pode devolver diretamente o melhor artigo quando a correspondência for suficientemente forte.
+A função `searchKnowledge` normaliza acentos e pontua termos presentes em títulos, tags, categorias e corpo dos artigos. A API `/api/knowledge?q=...` combina resultados locais com contribuições coletivas verificadas no D1. O chat injeta apenas os trechos relevantes no contexto do modelo. Se os provedores externos falharem, `/api/fallback` consulta a base e tenta o modelo de contingência Cloudflare Workers AI (`@cf/zai-org/glm-4.7-flash`) para conversas abertas. A rota também responde localmente a saudações, agradecimentos, despedidas e perguntas comuns sobre a identidade do Alfred. Se o modelo de contingência estiver indisponível, pode devolver diretamente o melhor artigo quando a correspondência for suficientemente forte.
 
 ## Limites
 
