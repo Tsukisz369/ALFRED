@@ -54,7 +54,7 @@ export function localSupervisorReview(context, learner, failure) {
     corrections.push("O rateLimit de _auth.js usa rate_limits no D1; não deve ser confundido com o contador diário opcional em KV.");
   if(/RETURNING\s+hits/i.test(auth)&&/RETURNING\s+hits.{0,180}(antes|before)|((antes|before).{0,180}RETURNING\s+hits)/is.test(String(learner||"")))
     corrections.push("A afirmação de que RETURNING hits devolve o valor anterior à atualização está incorreta. Em SQLite, RETURNING devolve os valores das linhas modificadas pela instrução; no UPSERT, o valor retornado corresponde ao resultado da operação. A instrução única não prova ausência de toda condição de concorrência, mas não há fundamento para dizer que o retorno é pré-UPDATE.");
-  if(/rate_limits/.test(auth)&&/window_start\s*<=\s*\\?/.test(auth)&&/(contador.{0,80}(preso|não reseta|não reinicia)|janela.{0,80}(não expira|nunca expira))/i.test(String(learner||"")))
+  if(/rate_limits/.test(auth)&&/window_start\s*<=\s*\?/.test(auth)&&/(contador.{0,80}(preso|não reseta|não reinicia)|janela.{0,80}(não expira|nunca expira))/i.test(String(learner||"")))
     corrections.push("A afirmação de que a janela fica presa está incorreta no trecho observado: o UPSERT compara window_start com now - windowSeconds e redefine hits para 1 quando a janela expira. A ausência de limpeza periódica pode acumular buckets antigos, mas é um problema de retenção, não de bloqueio permanente do contador.");
   if(!corrections.length)corrections.push("Não foi possível confirmar uma afirmação específica como falsa nos trechos disponíveis; esta avaliação é parcial.");
   return {
