@@ -526,7 +526,7 @@ body::before {
           <button type="button" class="btn-social" data-oauth="google" disabled>Google</button>
           <button type="button" class="btn-social" data-oauth="apple" disabled>Apple</button>
           <button type="button" class="btn-social" data-oauth="facebook" disabled>Facebook</button>
-          <button type="button" class="btn-social" data-oauth="twitter" disabled>X</button>
+          <button type="button" class="btn-social" data-oauth="x" disabled>X</button>
         </div>
         <div class="grupo-form" id="grupo-auth-telefone" style="display:none;margin-top:12px">
           <label for="auth-telefone">Entrar com telefone</label>
@@ -2326,7 +2326,7 @@ document.getElementById("auth-enviar-codigo").addEventListener("click",async()=>
   const btn=document.getElementById("auth-enviar-codigo");btn.disabled=true;
   statusAuthExterno("Solicitando código SMS…");
   try{
-    const {error}=await clienteAuthExterno.auth.signInWithOtp({phone,options:{channel:"sms"}});
+    const {error}=await clienteAuthExterno.auth.signInWithOtp({phone});
     if(error)throw error;
     document.getElementById("auth-confirmar-telefone").style.display="block";
     statusAuthExterno("Solicitação aceita pelo Supabase. Verifique o SMS; a entrega depende do provedor de mensagens configurado.");
