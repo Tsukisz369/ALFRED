@@ -1,4 +1,4 @@
-import { json, sameOrigin, createSession } from "../../_auth.js";
+import { json, sameOrigin, createSession, rateLimit } from "../../_auth.js";
 
 async function ensureIdentityTable(db) {
   await db.prepare(`
@@ -14,6 +14,8 @@ async function ensureIdentityTable(db) {
 
 export async function onRequestPost({ request, env }) {
   if (!sameOrigin(request)) return json({ error: "Origem não permitida." }, 403);
+  const rate = await rateLimit(request, env, "supabase-login", 20, 60);
+  if (!rate.ok) return json({ error: "Muitas tentativas de autenticação. Aguarde um minuto." }, 429);
   if (!env.DB || !env.SUPABASE_URL || !env.SUPABASE_ANON_KEY) {
     return json({ error: "Login externo ainda não foi configurado no Cloudflare." }, 503);
   }
@@ -48,9 +50,7 @@ export async function onRequestPost({ request, env }) {
       ? String(identity.email).trim().toLowerCase()
       : "external-" + subject.replace(/[^a-z0-9]/gi, "").toLowerCase() + "@accounts.alfred.invalid";
     const name = String(identity.user_metadata?.full_name || identity.user_metadata?.name || identity.user_metadata?.display_name || identity.phone || (emailVerified ? email.split("@")[0] : "Usuário Alfred")).slice(0, 60);
-    user = emailVerified
-      ? await env.DB.prepare("SELECT id, email, name FROM users WHERE email=?").bind(email).first()
-      : null;
+    user = await env.DB.prepare("SELECT id, email, name FROM users WHERE email=?").bind(email).first();
     if (!user) {
       const id = crypto.randomUUID();
       const placeholder = crypto.randomUUID().replace(/-/g, "");
