@@ -2169,7 +2169,7 @@ function renderMarkdown(txt) {
   let paragraph = [], list = null, code = null;
   const escape = value => String(value).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
   const inline = value => {
-    let x = escape(value).replace(/\\\|/g,"|");
+    let x = escape(value).replace(/\\([\\\x60*_\[\]#>])/g,"$1").replace(/\\\|/g,"|");
     const stash = [];
     const hold = html => { const key = "\u0000"+stash.length+"\u0000"; stash.push(html); return key; };
     x = x.replace(/\x60([^\x60]+)\x60/g,(_,v)=>hold("<code>"+v+"</code>"));
@@ -2180,7 +2180,7 @@ function renderMarkdown(txt) {
   };
   const flushParagraph = () => { if(paragraph.length){out.push("<p>"+paragraph.map(inline).join("<br>")+"</p>");paragraph=[];} };
   const flushList = () => { if(list){out.push("<"+list.type+">"+list.items.map(x=>"<li>"+inline(x)+"</li>").join("")+"</"+list.type+">");list=null;} };
-  const cleanTableLine = line => String(line).trim().replace(/^\*+/,"").replace(/\*+$/,"").replace(/\\\|/g,"|").replace(/\\$/,"");
+  const cleanTableLine = line => String(line).trim().replace(/\\$/,"").replace(/^\*+/,"").replace(/\*+$/,"").replace(/\\\|/g,"|");
   const isTableSep = line => /^\s*\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)+\|?\s*$/.test(cleanTableLine(line));
   const cells = line => cleanTableLine(line).replace(/^\|/,"").replace(/\|$/,"").split("|").map(c=>c.trim());
   const renderTable = (head, rows) => "<div class=\"tabela-responsiva\"><table><thead><tr>"+cells(head).map(c=>"<th>"+inline(c)+"</th>").join("")+"</tr></thead><tbody>"+rows.map(row=>"<tr>"+cells(row).map(c=>"<td>"+inline(c)+"</td>").join("")+"</tr>").join("")+"</tbody></table></div>";
