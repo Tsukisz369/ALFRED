@@ -1640,7 +1640,7 @@ function rotuloModelo(provider, key, model) {
 }
 
 function renderizarOpcoesModelos() {
-  const menu = document.querySelector("#menu-modelos .painel-menu");
+  const menu = document.querySelector("#menu-modelos .painel-menu") || document.querySelector(".menu-modelos-painel-portal");
   const select = document.getElementById("select-modelo");
   if (!menu || !select) return;
   const atual = select.value || estado.modeloSelecionado || "auto";
