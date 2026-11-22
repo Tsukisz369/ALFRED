@@ -1069,7 +1069,39 @@ function primeiroPresetDisponivel() {
   return { provider: "groq", model: "", preset: "auto" };
 }
 
-function selecionarModelo(modo, preferencia) {
+function classificarComplexidadePergunta(texto, modo) {
+  const t = String(texto || "").trim();
+  if (modo === "codigo" || modo === "visao" || modo === "github" || modo === "conselho") return "alta";
+  const sinaisAltos = /\b(analise|análise|compare|comparar|em profundidade|detalhadamente|passo a passo|projeto|arquitetura|programa|programação|código|debug|depurar|pesquisa|artigo|monografia|tese|dissertação|cronologia|lista completa|todos os|todas as|calcule|resolva|equação|integral|derivada|prova|demonstre)\b/i;
+  const sinaisMedios = /\b(explique|explicar|como funciona|como faço|como fazer|por que|porque|diferença|resumo|organize|planeje|planejar|recomende|avalie|avalie|história|contexto|motivo|causa|consequência)\b/i;
+  if (sinaisAltos.test(t) || t.length > 650 || (t.match(/\?/g) || []).length >= 3) return "alta";
+  if (sinaisMedios.test(t) || t.length > 180 || (t.match(/\n/g) || []).length >= 3) return "media";
+  return "baixa";
+}
+
+function planoModelosAutomatico(texto, modo) {
+  const nivel = classificarComplexidadePergunta(texto, modo);
+  const planos = {
+    baixa: [
+      ["groq", "groq-gemma"], ["groq", "groq-llama"], ["openrouter", "openrouter-free"],
+      ["gemini", "gemini-lite"], ["cohere", "cohere-r7b"], ["gemini", "gemini-flash"]
+    ],
+    media: [
+      ["groq", "groq-llama"], ["gemini", "gemini-lite"], ["openrouter", "openrouter-free"],
+      ["groq", "groq-mistral"], ["cohere", "cohere-r7b"], ["gemini", "gemini-flash"]
+    ],
+    alta: [
+      ["gemini", "gemini-flash"], ["groq", "groq-mistral"], ["openrouter", "openrouter-free"],
+      ["gemini", "gemini-lite"], ["groq", "groq-llama"], ["cohere", "cohere-r7b"]
+    ]
+  };
+  const candidatos = planos[nivel].map(([provider, preset]) => ({...resolverModelo(preset), provider, preset}));
+  const elegivel = candidatos.find(x => estado.statusApis[x.provider] !== "nao_configurado"
+    && estado.statusApis[x.provider] !== "limitado" && !atingiuLimite(x.provider));
+  return { nivel, candidatos, escolhido: elegivel || candidatos[0] };
+}
+
+function selecionarModelo(modo, preferencia, texto = "") {
   if (preferencia && preferencia !== "auto") {
     const escolhido = resolverModelo(preferencia);
     const statusAtual = estado.statusApis[escolhido.provider];
@@ -1077,29 +1109,16 @@ function selecionarModelo(modo, preferencia) {
     return {
       ...escolhido,
       indisponivel,
+      fallbackOrder: [escolhido.provider, "gemini", "groq", "openrouter", "cohere"],
       motivoIndisponibilidade: indisponivel
         ? (estado.erroApis[escolhido.provider] || (statusAtual === "limitado" || atingiuLimite(escolhido.provider) ? "limite diário atingido" : "provedor marcado com erro"))
         : "",
     };
   }
-  if (modo === "imagem") {
-    return { provider: "hf", model: "image", especial: "imagem" };
-  }
-
-  const ativos = Object.entries(estado.statusApis)
-    .filter(([k,v]) => v === "ativo" && !atingiuLimite(k))
-    .map(([k]) => k);
-
-  if (modo === "codigo" || modo === "visao") {
-    if (ativos.includes("gemini")) return resolverModelo(preferenciaParaProvider("gemini"));
-    if (ativos.includes("groq"))   return resolverModelo(preferenciaParaProvider("groq"));
-  }
-  for (const prov of ["groq", "gemini", "openrouter", "minimax"]) {
-    if (ativos.includes(prov)) {
-      return resolverModelo(preferenciaParaProvider(prov));
-    }
-  }
-  return primeiroPresetDisponivel();
+  if (modo === "imagem") return { provider: "hf", model: "image", especial: "imagem" };
+  const plano = planoModelosAutomatico(texto, modo);
+  const escolhido = plano.escolhido;
+  return {...escolhido, nivelComplexidade:plano.nivel, fallbackOrder:plano.candidatos.map(x=>x.provider).filter((p,i,a)=>a.indexOf(p)===i)};
 }
 
 function resolverModelo(pref) {
@@ -1250,8 +1269,9 @@ async function enviarMensagem(texto) {
     const pref = selectModeloEl ? selectModeloEl.value : estado.modeloSelecionado;
     estado.modeloSelecionado = pref;
 
-    const infoModelo = selecionarModelo(modo, pref);
+    const infoModelo = selecionarModelo(modo, pref, texto);
     atualizarBarraStatus(infoModelo);
+    atualizarPensando(elPensando, infoModelo.nivelComplexidade === "alta" ? "Analisando a complexidade da solicitação..." : infoModelo.nivelComplexidade === "media" ? "Escolhendo o modelo adequado..." : "Preparando uma resposta rápida...");
 
     if (pref !== "auto" && infoModelo.indisponivel && modo !== "imagem") {
       const nomeProv = PROVIDERS[infoModelo.provider]?.nome || infoModelo.provider;
@@ -1301,6 +1321,7 @@ async function enviarMensagem(texto) {
       resposta = await chamarBackend(estado.mensagens, infoModelo, contextoBusca, {
         permitirFallback: true,
         tentados: new Set(),
+        fallbackOrder: infoModelo.fallbackOrder,
       });
       if (pesquisaObrigatoria && resultadosBusca.length) {
         const urlsPermitidas = new Set(resultadosBusca.map(r => r.url));
@@ -1342,6 +1363,7 @@ async function enviarMensagem(texto) {
       timestamp: Date.now(),
     });
   } finally {
+    if (elPensando?._pensandoTimer) clearInterval(elPensando._pensandoTimer);
     if (elPensando && elPensando.parentNode) elPensando.remove();
     estado.pensando = false;
     if (btnEnviar) btnEnviar.disabled = false;
@@ -1360,10 +1382,9 @@ function diagnosticarFalha(err, provider) {
   return `${nomeProvider}: ${msg}`;
 }
 
-async function proximoProviderFallback(tentados) {
-  // Prioriza os provedores gratuitos já testados; verifica sob demanda os ainda não verificados.
-  // MiniMax fica fora da rotação enquanto não houver saldo/crédito confirmado.
-  const prioridade = ["gemini", "groq", "openrouter", "cohere"];
+async function proximoProviderFallback(tentados, fallbackOrder = []) {
+  // Respeita a ordem calculada para a pergunta; se ela acabar, tenta os demais gratuitos.
+  const prioridade = [...new Set([...fallbackOrder, "gemini", "groq", "openrouter", "cohere"])];
   for (const nome of prioridade) {
     const status = estado.statusApis[nome];
     if (tentados.has(nome) || atingiuLimite(nome) || status === "nao_configurado" || status === "limitado") continue;
@@ -1405,17 +1426,18 @@ async function chamarBackend(mensagens, infoModelo, contextoBusca, opcoes = {}) 
   const { provider, model } = infoModelo;
   const permitirFallback = Boolean(opcoes.permitirFallback);
   const tentados = opcoes.tentados instanceof Set ? opcoes.tentados : new Set();
+  const fallbackOrder = Array.isArray(opcoes.fallbackOrder) ? opcoes.fallbackOrder : infoModelo.fallbackOrder || [];
   tentados.add(provider);
 
   if (atingiuLimite(provider)) {
     atualizarStatusApi(provider, "limitado", "Limite diário estimado atingido");
     if (permitirFallback) {
-      const provFallback = await proximoProviderFallback(tentados);
+      const provFallback = await proximoProviderFallback(tentados, fallbackOrder);
       if (provFallback) {
         const proximoModelo = resolverModelo(preferenciaParaProvider(provFallback));
         atualizarBarraStatus(proximoModelo);
         toast(`Limite do ${PROVIDERS[provider]?.nome} atingido — trocando para ${PROVIDERS[provFallback]?.nome}`, "info");
-        return chamarBackend(mensagens, proximoModelo, contextoBusca, { permitirFallback, tentados });
+        return chamarBackend(mensagens, proximoModelo, contextoBusca, { permitirFallback, tentados, fallbackOrder });
       }
     }
     return {
@@ -1437,6 +1459,7 @@ async function chamarBackend(mensagens, infoModelo, contextoBusca, opcoes = {}) 
       method: "POST",
       headers: { "Content-Type": "application/json" },
       credentials: "same-origin",
+      signal: AbortSignal.timeout(22000),
       body: JSON.stringify({ messages: mensagens, provider, model, systemPrompt: sistema }),
     });
 
@@ -1476,12 +1499,12 @@ async function chamarBackend(mensagens, infoModelo, contextoBusca, opcoes = {}) 
     }
 
     if (permitirFallback) {
-      const provFallback = await proximoProviderFallback(tentados);
+      const provFallback = await proximoProviderFallback(tentados, fallbackOrder);
       if (provFallback) {
         const proximoModelo = resolverModelo(preferenciaParaProvider(provFallback));
         atualizarBarraStatus(proximoModelo);
         toast(`${PROVIDERS[provider]?.nome || provider} falhou — tentando ${PROVIDERS[provFallback]?.nome}`, "info");
-        return chamarBackend(mensagens, proximoModelo, contextoBusca, { permitirFallback, tentados });
+        return chamarBackend(mensagens, proximoModelo, contextoBusca, { permitirFallback, tentados, fallbackOrder });
       }
     }
 
@@ -1681,11 +1704,24 @@ function adicionarPensando() {
     <div class="avatar-msg">🎩</div>
     <div class="conteudo-msg">
       <div class="nome-msg">Alfred</div>
-      <div class="pensando"><span></span><span></span><span></span></div>
+      <div class="pensando"><span></span><span></span><span></span><span class="pensando-texto">Analisando...</span></div>
     </div>`;
   c.appendChild(el);
   c.scrollTop = c.scrollHeight;
+  el._pensandoTimer = setInterval(() => {
+    const atual = el.querySelector(".pensando-texto");
+    if (!atual) return;
+    const frases = ["Analisando...", "Fazendo as conexões...", "Selecionando o modelo...", "Pensando...", "Elaborando a resposta..."];
+    const indice = Number(el.dataset.etapa || 0);
+    atual.textContent = frases[indice % frases.length];
+    el.dataset.etapa = String(indice + 1);
+  }, 1900);
   return el;
+}
+
+function atualizarPensando(el, texto) {
+  const atual = el?.querySelector(".pensando-texto");
+  if (atual && texto) atual.textContent = texto;
 }
 
 function esconderBoasVindas() {
