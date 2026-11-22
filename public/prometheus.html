@@ -26,6 +26,11 @@ main{width:min(100% - 32px,1040px);margin:0 auto;padding:32px 0 64px}.top{displa
     <p class="notice">Alfred tenta Gemini, Groq, MiniMax, OpenRouter e Cohere. A presença de uma chave não comprova validade, cota ou disponibilidade. Se todos falharem, o Prometheus usa uma auditoria local determinística baseada nos arquivos do repositório, sem depender de API externa.</p>
   </section>
   <section class="panel">
+    <div class="row between"><h2 style="font-size:16px;margin:0">Modelo operacional de Alfred</h2><span class="pill" id="modelUpdated">Ainda não registrado</span></div>
+    <div id="selfModel" class="notice" style="margin-top:12px">O modelo será criado na próxima rodada, com base nos arquivos acessíveis do repositório.</div>
+    <div id="observations" class="notice" style="margin-top:12px"></div>
+  </section>
+  <section class="panel">
     <h2 style="font-size:16px;margin:0 0 12px">Nova sessão</h2>
     <div class="row">
       <input id="sessionTitle" style="flex:1;min-width:210px" maxlength="140" value="Maturação inicial do Alfred" aria-label="Título da sessão">
@@ -51,7 +56,7 @@ main{width:min(100% - 32px,1040px);margin:0 auto;padding:32px 0 64px}.top{displa
   <p id="feedback" class="muted" role="status" aria-live="polite"></p>
 </main>
 <script>
-const $=id=>document.getElementById(id);let state={sessions:[],proposals:[],messages:[],current:null,busy:false,pendingEvaluation:false};
+const $=id=>document.getElementById(id);let state={sessions:[],proposals:[],messages:[],observations:[],selfModel:null,selfModelUpdatedAt:null,current:null,busy:false,pendingEvaluation:false};
 function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function statusLabel(s){return ({active:"Ativa",paused:"Pausada",completed:"Concluída",proposta:"Aguardando revisão",pull_request:"Pull Request criado"})[s]||s||"—";}
 async function api(method,body){const r=await fetch("/api/prometheus",{method,headers:{"Content-Type":"application/json"},body:body?JSON.stringify(body):undefined,credentials:"same-origin"});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||"Falha HTTP "+r.status);return d;}
@@ -67,10 +72,18 @@ function render(){
  $("pause").disabled=!s||s.status!=="active"||state.busy;
  $("resume").disabled=!s||s.status!=="paused"||state.busy; $("autoToggle").disabled=!s||state.busy; $("autoToggle").textContent=s&&Number(s.auto_enabled)?"Desativar automação":"Ativar automação";
  $("messages").innerHTML=state.messages.length?state.messages.map(m=>'<article class="message '+(m.role==="learner"?"learner":"")+'"><div class="role">'+(m.role==="learner"?"Alfred — aprendiz":"Supervisor — avaliação")+'</div><p>'+esc(m.content)+'</p></article>').join(""):'<p class="muted">Nenhuma mensagem nesta sessão.</p>';
+ const model=state.selfModel;
+ if(model){
+   $("modelUpdated").textContent=state.selfModelUpdatedAt?new Date(state.selfModelUpdatedAt).toLocaleString("pt-BR"):"Registrado";
+   const caps=model.capabilities||{};
+   $("selfModel").innerHTML='<p><strong>Natureza:</strong> '+esc(model.identity?.nature||"não descrita")+'</p><p><strong>Repositório:</strong> '+esc(model.source?.repository||"não conectado")+' · <strong>Commit:</strong> '+esc(String(model.source?.commit||"—").slice(0,12))+'</p><div class="row">'+Object.entries(caps).map(([key,value])=>'<span class="pill">'+esc(key)+': '+esc(value.status||value.mode||"registrado")+'</span>').join("")+'</div><p><strong>Limites:</strong> '+(model.limitations||[]).map(esc).join(" · ")+'</p><p><strong>Métricas definidas:</strong> '+Object.keys(model.metrics||{}).map(esc).join(", ")+'</p>';
+ }else{$("modelUpdated").textContent="Ainda não registrado";$("selfModel").textContent="O modelo será criado na próxima rodada.";}
+ $("observations").innerHTML=state.observations.length?'<strong>Registros recentes:</strong><ul>'+state.observations.map(o=>'<li>'+esc(o.statement)+' <span class="muted">('+esc(o.category)+')</span></li>').join("")+'</ul>':'';
+
  $("proposals").innerHTML=state.proposals.length?state.proposals.map(p=>'<article class="proposal"><div class="row between"><h3>'+esc(p.title)+'</h3><span class="pill">'+esc(statusLabel(p.status))+'</span></div><p>'+esc(p.summary)+'</p>'+(p.evaluation?'<details><summary>Ver avaliação</summary><p>'+esc(p.evaluation)+'</p></details>':'')+(p.pull_request_url?'<a href="'+esc(p.pull_request_url)+'" target="_blank" rel="noopener">Abrir Pull Request</a>':p.status==="proposta"?'<button class="btn primary approve" data-id="'+esc(p.id)+'" data-session="'+esc(p.session_id)+'">Aprovar e criar Pull Request</button>':'')+'</article>').join(""):'<p class="muted">Nenhuma proposta ainda.</p>';
  document.querySelectorAll(".approve").forEach(b=>b.addEventListener("click",()=>approve(b.dataset.id,b.dataset.session)));
 }
-async function load(){try{const d=await api("GET");state.sessions=d.sessions||[];state.proposals=d.proposals||[];state.messages=d.messages||[];state.pendingEvaluation=Boolean(d.pendingEvaluation);const c=d.configured||{};const providers=c.providers||[];$("connection").textContent=d.githubConnected?"GitHub conectado":"GitHub não conectado";$("configText").textContent="Chaves detectadas (disponibilidade não testada): "+(providers.length?providers.join(", "):"nenhuma")+" · Agendamento: "+(c.cron?"secret detectado":"não configurado")+" · Repositório: "+(d.repository||"não conectado")+". O estado real de cada API só é conhecido após uma chamada.";render();}catch(e){$("feedback").textContent=e.message;}}
+async function load(){try{const d=await api("GET");state.sessions=d.sessions||[];state.proposals=d.proposals||[];state.messages=d.messages||[];state.pendingEvaluation=Boolean(d.pendingEvaluation);state.selfModel=d.selfModel||null;state.selfModelUpdatedAt=d.selfModelUpdatedAt||null;state.observations=d.observations||[];const c=d.configured||{};const providers=c.providers||[];$("connection").textContent=d.githubConnected?"GitHub conectado":"GitHub não conectado";$("configText").textContent="Chaves detectadas (disponibilidade não testada): "+(providers.length?providers.join(", "):"nenhuma")+" · Agendamento: "+(c.cron?"secret detectado":"não configurado")+" · Repositório: "+(d.repository||"não conectado")+". O estado real de cada API só é conhecido após uma chamada.";render();}catch(e){$("feedback").textContent=e.message;}}
 async function act(body){if(state.busy)return;state.busy=true;$("feedback").textContent="Processando...";render();try{const d=await api("POST",body);$("feedback").textContent=d.pull_request_url?"Pull Request criado.":d.status?"Rodada concluída: "+d.status:"Operação concluída.";await load();}catch(e){$("feedback").textContent=e.message;await load();if(state.pendingEvaluation)$("feedback").textContent+=" A resposta de Alfred foi preservada; clique em “Retomar avaliação”. O modo local poderá concluir a avaliação se as APIs continuarem indisponíveis.";}finally{state.busy=false;render();}}
 async function approve(id,sessionId){if(!confirm("Criar uma branch e um Pull Request com esta proposta? Nada será incorporado diretamente à main."))return;await act({action:"approve",session_id:sessionId,proposal_id:id});}
 $("create").addEventListener("click",()=>act({action:"create",title:$("sessionTitle").value,max_rounds:Number($("rounds").value),auto_enabled:$("auto").checked}));
