@@ -22,6 +22,19 @@ button.secondary{background:#292933}button.danger{background:#7f1d1d}.panel{marg
 <div class="uploadrow"><input id="file" type="file"><button id="upload">Enviar arquivo</button></div>
 <div id="status">A biblioteca usa armazenamento privado R2 quando o bucket estiver conectado. Limite atual por arquivo: 25 MB.</div>
 </section>
+<section class="panel">
+<h2 style="font-size:17px;margin-top:0">🧠 Contribuir para a memória coletiva</h2>
+<p class="muted">Compartilhe uma resposta acompanhada de uma fonte. Ela só será usada por outros usuários depois de revisão e validação.</p>
+<div style="display:grid;gap:10px">
+<input id="kq" placeholder="Pergunta ou fato que o Alfred deve aprender" style="padding:11px;background:#0b0b10;color:white;border:1px solid var(--line);border-radius:8px">
+<textarea id="ka" placeholder="Resposta objetiva, com contexto suficiente" rows="4" style="padding:11px;background:#0b0b10;color:white;border:1px solid var(--line);border-radius:8px;font:inherit"></textarea>
+<input id="ks" placeholder="URL da fonte (https://...)" style="padding:11px;background:#0b0b10;color:white;border:1px solid var(--line);border-radius:8px">
+<input id="kt" placeholder="Título da fonte (opcional)" style="padding:11px;background:#0b0b10;color:white;border:1px solid var(--line);border-radius:8px">
+<button id="submitKnowledge" style="justify-self:start">Enviar para revisão</button>
+</div>
+<div id="knowledgeStatus" class="muted" style="margin-top:10px"></div>
+<div id="myKnowledge" class="muted" style="margin-top:12px"></div>
+</section>
 <section class="panel"><div class="top"><h2 style="font-size:17px;margin:0">Meus arquivos</h2><button class="secondary" id="refresh">Atualizar</button></div><div id="files" class="muted" style="margin-top:12px">Carregando…</div></section>
 </main>
 <script>
@@ -48,5 +61,23 @@ $("upload").onclick=async()=>{
 };
 async function downloadFile(id){location.href="/api/library/"+encodeURIComponent(id)}
 async function deleteFile(id){if(!confirm("Apagar este arquivo definitivamente?"))return;try{const r=await fetch("/api/library?id="+encodeURIComponent(id),{method:"DELETE",credentials:"same-origin"});const d=await r.json();if(!r.ok)throw new Error(d.error||"Falha ao apagar");status("Arquivo apagado.");await load()}catch(e){status(e.message)}}
-$("refresh").onclick=load;load();
+async function loadKnowledge(){
+ try{
+  const r=await fetch("/api/knowledge?mine=1",{credentials:"same-origin",cache:"no-store"});
+  if(!r.ok)return;
+  const d=await r.json();const rows=d.entries||[];
+  $("myKnowledge").innerHTML=rows.length?"<strong>Suas contribuições</strong><br>"+rows.map(x=>escapeHtml(x.question)+" — <span>"+(x.status==="verified"?"Verificada":x.status==="rejected"?"Recusada":"Aguardando revisão")+"</span>").join("<br>"):"Nenhuma contribuição enviada.";
+ }catch{}
+}
+$("submitKnowledge").onclick=async()=>{
+ const payload={question:$("kq").value,answer:$("ka").value,source_url:$("ks").value,source_title:$("kt").value};
+ $("submitKnowledge").disabled=true;
+ try{
+  const r=await fetch("/api/knowledge",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
+  const d=await r.json();if(!r.ok)throw new Error(d.error||"Falha ao enviar");
+  $("knowledgeStatus").textContent=d.message||"Enviado para revisão.";
+  ["kq","ka","ks","kt"].forEach(id=>$(id).value="");await loadKnowledge();
+ }catch(e){$("knowledgeStatus").textContent=e.message}finally{$("submitKnowledge").disabled=false}
+};
+$("refresh").onclick=load;load();loadKnowledge();
 </script></body></html>
