@@ -184,3 +184,39 @@ O arquivo automático das contribuições verificadas em `knowledge/verified/` n
 10. Teste o agente local e os sensores apenas quando estiver diante do equipamento correspondente.
 
 A bateria do painel não chama modelos de IA externos por padrão. Isso é deliberado para evitar consumir cotas ou gerar cobrança enquanto faz diagnóstico.
+
+## 17. Login social e por telefone (Supabase Auth)
+
+A tela de login suporta cadastro tradicional por e-mail/senha e, quando configurados, Google, Apple, Facebook, X e telefone. Os botões externos ficam desabilitados até o cliente Supabase inicializar; provedores não habilitados são ocultados e a tela informa o motivo.
+
+### Variáveis no Cloudflare Pages
+
+Em **Workers & Pages → alfred → Settings → Variables and Secrets**, configure no ambiente Production:
+
+- `SUPABASE_URL`: URL do projeto Supabase.
+- `SUPABASE_ANON_KEY`: chave publicável/anon do projeto (não use a `service_role`).
+- `SUPABASE_ENABLED_PROVIDERS`: lista separada por vírgula dos provedores ativados no Supabase, por exemplo `google,apple,facebook,x`.
+- `SUPABASE_PHONE_ENABLED`: `true` somente quando o login por telefone estiver ativado e o provedor de SMS estiver configurado.
+
+O identificador atual do X é `x`. Para compatibilidade, o valor antigo `twitter` nessa variável também é convertido automaticamente para `x`.
+
+Depois de salvar variáveis, faça novo deployment do Pages para garantir que a versão de produção receba a configuração.
+
+### Configuração no painel Supabase
+
+1. Em **Authentication → URL Configuration**, defina **Site URL** como a origem pública do Alfred e acrescente essa mesma origem à lista **Redirect URLs**. O código retorna para `window.location.origin`; portanto, autorize a origem exata usada no navegador.
+2. Em **Authentication → Providers**, habilite cada provedor desejado e informe suas credenciais OAuth. Não liste um provedor em `SUPABASE_ENABLED_PROVIDERS` antes de terminar essa configuração.
+3. Copie o **Callback URL** mostrado pelo Supabase para cada provedor e cadastre-o também no painel desse provedor externo. Em projetos hospedados, esse endereço normalmente segue o formato `https://<project-ref>.supabase.co/auth/v1/callback`.
+4. Para telefone, habilite Phone em Authentication e configure um serviço de SMS compatível, como Twilio, Vonage ou MessageBird. O envio real depende desse serviço e pode gerar custos por mensagem; não ative essa opção sem conferir as tarifas.
+
+A allowlist de Redirect URLs controla o destino de retorno do usuário. O callback do provedor externo é outro endereço: ele deve apontar para o Supabase, e não diretamente para o Alfred.
+
+### Teste funcional
+
+- Abra a tela em janela anônima e confira que o link **Criar uma conta** está acessível mesmo em telas baixas; em dispositivos menores, a tela de login rola verticalmente.
+- Teste o cadastro por e-mail com uma conta de teste. O cadastro tradicional continua usando Cloudflare D1 e Turnstile, independentemente do Supabase.
+- Teste cada provedor social individualmente. O botão deve abrir a página de autorização do respectivo serviço e retornar ao Alfred.
+- Teste SMS somente com um número que você controla. Solicite o código e confirme-o antes de considerar o login funcional.
+
+A presença de variáveis no Cloudflare não comprova que um provedor OAuth ou SMS esteja operacional; isso só fica confirmado após concluir o fluxo real.
+
