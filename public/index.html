@@ -3330,6 +3330,8 @@ function definirEstadoChamada(state,status,subtitle) {
 async function alternarChamada() {
   if(chamadaAtiva){encerrarChamada();return;}
   chamadaAtiva=true;
+  // Ativa a permissão de áudio ainda dentro do gesto do usuário (Safari/iOS).
+  if("speechSynthesis" in window && typeof SpeechSynthesisUtterance!=="undefined"){try{const unlock=new SpeechSynthesisUtterance(" ");unlock.volume=0;window.speechSynthesis.speak(unlock);window.speechSynthesis.cancel();}catch{}}
   const overlay=document.getElementById("voice-call-overlay");
   overlay.hidden=false;
   document.body.classList.add("voice-call-open");
@@ -3525,22 +3527,7 @@ async function reproduzirRespostaChamada(texto) {
       return;
     }catch(error){console.warn("Voz nativa indisponível:",error?.message||error);}
   }
-  try{
-    const response=await fetch("/api/voice/speak",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({text:textoFalado.slice(0,4500)})});
-    if(!response.ok)throw new Error("Síntese indisponível");
-    if(!chamadaAtiva)return;
-    const blob=await response.blob();if(!blob.size)throw new Error("Áudio vazio");
-    if(urlAudioChamada)URL.revokeObjectURL(urlAudioChamada);
-    urlAudioChamada=URL.createObjectURL(blob);audioRespostaChamada=new Audio(urlAudioChamada);
-    audioRespostaChamada.playsInline=true;audioRespostaChamada.preload="auto";
-    audioRespostaChamada.onended=()=>{processandoChamada=false;retomarEscutaChamada();};
-    audioRespostaChamada.onerror=()=>{processandoChamada=false;retomarEscutaChamada();};
-    await audioRespostaChamada.play();
-  }catch(error){
-    console.warn("Síntese de voz indisponível:",error?.message||error);
-    document.getElementById("voice-transcript").textContent="Não consegui reproduzir a resposta em áudio. Você pode ler a resposta no histórico.";
-    processandoChamada=false;if(chamadaAtiva)retomarEscutaChamada();
-  }
+  await reproduzirAudioServidor(textoFalado);
 }
 function retomarEscutaChamada() {
   if(!chamadaAtiva)return;
