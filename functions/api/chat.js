@@ -55,6 +55,7 @@ export async function onRequestPost(context) {
   // Chaves das APIs via variáveis de ambiente do Cloudflare
   const KEYS = {
     gemini: env.GEMINI_API_KEY,
+    antigravity: env.GEMINI_API_KEY,
     groq: env.GROQ_API_KEY,
     openrouter: env.OPENROUTER_API_KEY,
     minimax: env.MINIMAX_API_KEY,
@@ -84,6 +85,7 @@ export async function onRequestPost(context) {
   // Limites diários por provider (tokens estimados)
   const DAILY_LIMITS = {
     gemini:     1_400_000,  // Flash free tier
+    antigravity: 120_000,   // orçamento local; o limite real é controlado pelo Gemini API
     groq:       130_000,    // tokens/dia estimado free
     openrouter: 180_000,
     minimax:    900_000,
@@ -103,6 +105,8 @@ export async function onRequestPost(context) {
   try {
     if (provider === "gemini") {
       result = await callGemini(KEYS.gemini, model, messages, systemPrompt, outputLimit);
+    } else if (provider === "antigravity") {
+      result = await callAntigravity(KEYS.antigravity, model, messages, systemPrompt, outputLimit);
     } else if (provider === "groq") {
       result = await callGroq(KEYS.groq, model, messages, systemPrompt, outputLimit);
     } else if (provider === "openrouter") {
@@ -143,7 +147,60 @@ export async function onRequestPost(context) {
 
 export async function onRequestOptions() { return new Response(null, { status: 204 }); }
 
-// ── Implementações das APIs ──
+// Antigravity Managed Agent — API oficial Interactions do Google AI Studio.
+// A chave GEMINI_API_KEY autentica o endpoint; o agente roda no sandbox remoto do Google.
+export function formatarHistoricoAntigravity(messages, system) {
+  const history = (Array.isArray(messages) ? messages : []).slice(-40).map(message => {
+    const role = message?.role === "assistant" ? "ALFRED" : "USUÁRIO";
+    const content = String(message?.content || "").slice(-12000);
+    return `[${role}]\n${content}`;
+  }).join("\\n\\n").slice(-56000);
+  return [
+    "INSTRUÇÕES DO ALFRED (preserve esta persona e responda em português brasileiro, salvo pedido em outro idioma):",
+    String(system || "Você é Alfred, assistente pessoal útil, rigoroso e cordial.").slice(0, 14000),
+    "HISTÓRICO DA CONVERSA:", history,
+    "Responda à última mensagem do usuário. Use ferramentas de pesquisa, navegação ou execução apenas quando forem pertinentes à tarefa. Não afirme que executou algo que não executou."
+  ].join("\\n\\n");
+}
+
+export function extrairTextoAntigravity(data) {
+  if (typeof data?.output_text === "string" && data.output_text.trim()) return data.output_text.trim();
+  const outputs = Array.isArray(data?.outputs) ? data.outputs : [];
+  const text = outputs.map(item => item?.text || item?.content?.map?.(part => part?.text || "").join("") || "").filter(Boolean).join("\\n\\n");
+  return text.trim();
+}
+
+async function callAntigravity(key, model, messages, system, maxOutputTokens = 1800) {
+  const token = String(key || "").trim();
+  if (!token) throw new Error("GEMINI_API_KEY não está configurada para o Antigravity.");
+  const input = formatarHistoricoAntigravity(messages, system);
+  const totalBudget = maxOutputTokens >= 3000 ? 24000 : 16000;
+  const r = await fetch("https://generativelanguage.googleapis.com/v1beta/interactions", {
+    method: "POST",
+    signal: AbortSignal.timeout(180000),
+    headers: {
+      "Content-Type": "application/json",
+      "x-goog-api-key": token,
+      "Api-Revision": "2026-05-20",
+    },
+    body: JSON.stringify({
+      agent: "antigravity-preview-09-2026",
+      input,
+      environment: "remote",
+      agent_config: {
+        type: "antigravity",
+        model: model || "gemini-4-hydrogen",
+        max_total_tokens: totalBudget,
+      },
+    }),
+  });
+  let data = {};
+  try { data = await r.json(); } catch {}
+  if (!r.ok) throw erroDoProvedor("Antigravity", model, r.status, data);
+  const text = extrairTextoAntigravity(data);
+  if (!text) throw new Error(`Antigravity terminou sem texto utilizável (status: ${data.status || "desconhecido"}).`);
+  return { text, tokens: Number(data.usage?.total_tokens || data.usage?.totalTokens || 0) || Math.ceil((input.length + text.length) / 4) };
+}
 
 async function callGemini(key, model, messages, system, maxOutputTokens = 1800) {
   // Instruções de sistema nativas: não simular uma conversa usuário/modelo.
