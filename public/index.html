@@ -1365,17 +1365,12 @@ async function proximoProviderFallback(tentados) {
   // MiniMax fica fora da rotação enquanto não houver saldo/crédito confirmado.
   const prioridade = ["gemini", "groq", "openrouter", "cohere"];
   for (const nome of prioridade) {
-    if (tentados.has(nome) || atingiuLimite(nome) || estado.statusApis[nome] === "nao_configurado") continue;
+    const status = estado.statusApis[nome];
+    if (tentados.has(nome) || atingiuLimite(nome) || status === "nao_configurado" || status === "limitado") continue;
 
-    if (estado.statusApis[nome] !== "ativo" && estado.statusApis[nome] !== "erro" && estado.statusApis[nome] !== "limitado") {
-      await verificarApi(nome);
-    }
-
-    // Um teste inicial pode falhar por timeout transitório. Em vez de bloquear
-    // o provedor para sempre, tentamos a chamada real e deixamos a API confirmar.
-    if (!tentados.has(nome) && (estado.statusApis[nome] === "ativo" || estado.statusApis[nome] === "erro") && !atingiuLimite(nome)) {
-      return nome;
-    }
+    // O teste de entrada é apenas indicativo. Não bloqueie uma IA por timeout
+    // ou por ainda estar sendo testada: a chamada real confirma a disponibilidade.
+    return nome;
   }
   return null;
 }
