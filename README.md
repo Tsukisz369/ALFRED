@@ -80,3 +80,13 @@ A integração limita o token a um repositório, mas a permissão Contents: Read
 - A busca pontua a correspondência entre os termos da pergunta e título/trecho. Quando não encontra resultados, o Alfred ainda pode responder com conhecimento geral e sinalizar brevemente o que não conseguiu confirmar, sem fingir que pesquisou.
 - O Conselho de IAs compara respostas de provedores configurados; consenso entre modelos não substitui fonte primária.
 - O pré-cálculo local cobre expressões matemáticas suportadas e operações aritméticas em linguagem natural simples (por exemplo, 12 vezes 8). O Alfred deve continuar tentando explicar problemas textuais e métodos que não sejam cobertos pela calculadora, indicando as incertezas reais sem recusar automaticamente.
+
+
+## Base de conhecimento offline
+
+- O módulo `functions/_knowledge-base.js` contém 39 artigos editoriais versionados no repositório, cobrindo raciocínio, ciência, história, filosofia, economia, matemática, tecnologia, IA, direito, saúde, aprendizagem, geografia, política, comunicação, dados e ética.
+- A recuperação local normaliza acentos e classifica artigos por correspondência em título, tags, categoria e conteúdo.
+- O chat consulta automaticamente os trechos relevantes e os acrescenta ao contexto do modelo, sem misturar a biblioteca geral com memórias privadas.
+- Se os provedores principais falharem, o endpoint de contingência consulta a mesma base e tenta usar Cloudflare Workers AI; se esse modelo também estiver indisponível, pode entregar o artigo local mais pertinente quando a correspondência for suficiente.
+- A biblioteca é conteúdo de referência, não um modelo de linguagem local completo. Sem qualquer modelo disponível, Alfred não improvisa diálogo generativo: recupera material relacionado e informa os limites. Fatos atuais, legislação vigente, preços e notícias exigem verificação recente.
+- Contribuições de usuários permanecem pendentes até revisão; somente entradas aprovadas são tratadas como conhecimento coletivo verificado. Memórias pessoais ficam isoladas por conta e não são publicadas no repositório.
