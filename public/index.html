@@ -1258,7 +1258,9 @@ async function chamarBackend(mensagens, infoModelo, contextoBusca, opcoes = {}) 
     };
   }
 
-  const sistema = PROMPT_SISTEMA + (contextoBusca ? `\n\nRESULTADOS DA BUSCA:\n${contextoBusca}` : "");
+  const p = estado.perfil || {};
+  const personalizacao = p.onboarding_completed ? `\n\nPERFIL INDIVIDUAL DO USUÁRIO (use com discrição e somente quando relevante):\nNome preferido: ${p.display_name || estado.usuario || "não informado"}\nForma de tratamento escolhida: ${p.treatment || "Você"}\nIdentidade de gênero (autodeclarada): ${p.gender_identity || "não informada"}\nOcupação: ${p.occupation || "não informada"}\nFormação: ${p.education || "não informada"}\nInteresses: ${p.interests || "não informados"}\nObjetivos: ${p.goals || "não informados"}\nOutras preferências: ${p.about || "não informadas"}\nNão deduza informações ausentes nem mencione dados pessoais sem pertinência.` : "";
+  const sistema = PROMPT_SISTEMA + personalizacao + (contextoBusca ? `\n\nRESULTADOS DA BUSCA:\n${contextoBusca}` : "");
   const textoEntrada = sistema + mensagens.map(m => m.content || "").join("");
 
   estado.requisicoesAtivas[provider] = (estado.requisicoesAtivas[provider] || 0) + 1;
