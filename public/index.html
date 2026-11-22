@@ -944,6 +944,7 @@ html,body,#app,.corpo-app,.area-chat,.barra-lateral{background-color:#000}
                   <button type="button" class="chip-ferramenta" data-modo="navegador"><i data-lucide="globe" aria-hidden="true"></i> Abrir site</button>
                   <button type="button" class="chip-ferramenta" data-modo="imagem"><i data-lucide="image" aria-hidden="true"></i> Gerar imagem</button>
                   <button type="button" class="chip-ferramenta" data-modo="estudo"><i data-lucide="graduation-cap" aria-hidden="true"></i> Estudo guiado</button>
+                  <button type="button" class="chip-ferramenta" data-modo="dados"><i data-lucide="chart-no-axes-combined" aria-hidden="true"></i> Analisar dados</button>
                   <button type="button" class="chip-ferramenta" data-modo="github"><i data-lucide="github" aria-hidden="true"></i> GitHub</button>
                 </div>
               </details>
@@ -1416,7 +1417,7 @@ function primeiroPresetDisponivel() {
 
 function classificarComplexidadePergunta(texto, modo) {
   const t = String(texto || "").trim();
-  if (modo === "visao" || modo === "github" || modo === "conselho") return "alta";
+  if (modo === "visao" || modo === "github" || modo === "conselho" || modo === "dados") return "alta";
   const sinaisAltos = /\b(analise|análise|compare|comparar|em profundidade|detalhadamente|passo a passo|projeto|arquitetura|programa|programação|código|debug|depurar|pesquisa|artigo|monografia|tese|dissertação|cronologia|lista completa|todos os|todas as|calcule|resolva|equação|integral|derivada|prova|demonstre)\b/i;
   const sinaisMedios = /\b(explique|explicar|como funciona|como faço|como fazer|por que|porque|diferença|resumo|organize|planeje|planejar|recomende|avalie|avalie|história|contexto|motivo|causa|consequência)\b/i;
   if (sinaisAltos.test(t) || t.length > 650 || (t.match(/\?/g) || []).length >= 3) return "alta";
@@ -1738,6 +1739,9 @@ async function enviarMensagem(texto) {
 
     if(modo==="estudo"){
       contextoBusca+=(contextoBusca?"\n\n":"")+"MODO ESTUDO GUIADO: ensine em etapas curtas e progressivas. Explique o conceito com um exemplo, proponha uma pergunta ou exercício para o usuário tentar e ofereça feedback construtivo. Adapte a dificuldade ao que o usuário demonstrar saber. Se ele pedir apenas uma resposta direta, respeite.";
+    }
+    if(modo==="dados"){
+      contextoBusca+=(contextoBusca?"\n\n":"")+"MODO ANÁLISE DE DADOS: trate arquivos CSV, JSON, tabelas e números fornecidos como conjunto de dados. Identifique colunas, unidades, valores ausentes, duplicatas e limitações; calcule estatísticas somente quando os dados permitirem; explique fórmulas e premissas; apresente resultados em tabela Markdown quando útil. Nunca invente linhas, valores, gráficos ou conclusões. Se o arquivo for grande ou estiver truncado, informe isso.";
     }
 
     let resposta;
