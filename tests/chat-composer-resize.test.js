@@ -6,8 +6,8 @@ const html = await readFile(new URL("../public/index.html", import.meta.url), "u
 
 test("campo de mensagem cresce com o conteúdo e passa a rolar após o limite", () => {
   assert.match(html, /function redimensionarTextarea\(\)/);
-  assert.match(html, /ta\.style\.height = "0px"/);
-  assert.match(html, /Math\.min\(240, Math\.max\(120, alturaViewport \* 0\.35\)\)/);
+  assert.match(html, /ta\.style\.height = "auto"/);
+  assert.match(html, /Math\.max\(120, Math\.min\(240, viewport \* 0\.35\)\)/);
   assert.match(html, /ta\.style\.overflowY = alturaConteudo > limite \? "auto" : "hidden"/);
   assert.match(html, /\.input-chat\{width:100%;min-height:28px;max-height:none/);
 });

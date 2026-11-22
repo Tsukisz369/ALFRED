@@ -39,9 +39,11 @@ test("barra lateral mantém recursos úteis e exibe painel funcional de provedor
   assert.match(html,/btn-verificar-todos-apis/);
   assert.match(html,/Promise\.allSettled\(nomes\.map\(nome => verificarApi\(nome\)\)\)/);
   assert.doesNotMatch(sidebar,/Diagnóstico do Alfred|Sensores e dispositivos|Matemática avançada|Evolução e memória/);
-  assert.match(html,/data-modo="busca"/);
-  assert.match(html,/data-modo="estudo"/);
-  assert.match(html,/data-modo="dados"/);
+  const menuFerramentas=html.slice(html.indexOf('<details class="menu-compacto menu-ferramentas'),html.indexOf("</details>",html.indexOf('<details class="menu-compacto menu-ferramentas')));
+  assert.doesNotMatch(menuFerramentas,/data-modo="busca"|data-modo="estudo"|data-modo="dados"|data-modo="imagem"|data-modo="navegador"/);
+  assert.match(menuFerramentas,/data-modo="github"/);
+  assert.match(menuFerramentas,/id="btn-camera"/);
+  assert.match(menuFerramentas,/id="btn-arquivo"/);
   assert.match(html,/MODO ANÁLISE DE DADOS/);
   assert.doesNotMatch(html,/data-modo="conselho"/);
 });
