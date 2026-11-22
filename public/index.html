@@ -658,6 +658,8 @@ body::before {
             <option value="groq-gemma">Groq GPT-OSS 20B</option>
             <option value="groq-mistral">Groq GPT-OSS 120B</option>
             <option value="openrouter-free">OpenRouter — seleção gratuita</option>
+            <option value="deepseek-flash">DeepSeek V4.1 Flash</option>
+            <option value="deepseek-pro">DeepSeek V4 Pro</option>
             <option value="openrouter-north">Cohere North Mini Code (OpenRouter grátis)</option>
             <option value="cohere-r7b">Cohere Command R7B (trial pessoal)</option>
             <option value="minimax">MiniMax Text-01</option>
@@ -708,6 +710,11 @@ const PROVIDERS = {
       "openrouter-north": "cohere/north-mini-code:free",
     },
     limite_diario_tokens: 180_000,
+  },
+  deepseek: {
+    nome: "DeepSeek",
+    modelos: { "deepseek-flash": "deepseek-flash", "deepseek-pro": "deepseek-v4-pro" },
+    limite_diario_tokens: 500_000,
   },
   cohere: {
     nome: "Cohere",
@@ -912,7 +919,7 @@ function iniciarApp(usuario) {
   carregarConversas();
   carregarPerfil();
   // Testa os provedores gratuitos em paralelo assim que o usuário entra.
-  Promise.allSettled(["gemini", "groq", "openrouter"].map(nome => verificarApi(nome)));
+  Promise.allSettled(["gemini", "groq", "openrouter", "deepseek"].map(nome => verificarApi(nome)));
   toast(`Bem-vindo, ${usuario}. Alfred ao seu serviço.`, "sucesso");
 }
 
@@ -1088,7 +1095,7 @@ function selecionarModelo(modo, preferencia) {
     if (ativos.includes("gemini")) return resolverModelo(preferenciaParaProvider("gemini"));
     if (ativos.includes("groq"))   return resolverModelo(preferenciaParaProvider("groq"));
   }
-  for (const prov of ["groq", "gemini", "openrouter", "minimax"]) {
+  for (const prov of ["groq", "gemini", "openrouter", "deepseek", "minimax"]) {
     if (ativos.includes(prov)) {
       return resolverModelo(preferenciaParaProvider(prov));
     }
@@ -1349,7 +1356,7 @@ function diagnosticarFalha(err, provider) {
 async function proximoProviderFallback(tentados) {
   // Prioriza os provedores gratuitos já testados; verifica sob demanda os ainda não verificados.
   // MiniMax fica fora da rotação enquanto não houver saldo/crédito confirmado.
-  const prioridade = ["gemini", "groq", "openrouter"];
+  const prioridade = ["gemini", "groq", "openrouter", "deepseek"];
   for (const nome of prioridade) {
     if (tentados.has(nome) || atingiuLimite(nome)) continue;
 
