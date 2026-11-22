@@ -976,6 +976,25 @@ html,body,#app,.corpo-app,.area-chat,.mensagens,.barra-lateral,.barra-topo,
   background:#050505!important;
   background-color:#050505!important;
 }
+
+/* Ajustes de ergonomia mobile e perfil */
+#app .secao-provedores{padding:8px 10px 9px;flex:0 0 auto;max-height:35vh;overflow:auto}
+#app .secao-provedores .titulo-secao{font-size:9px;margin-bottom:6px;letter-spacing:.08em}
+#app .lista-apis{gap:4px}
+#app .item-api{padding:5px 7px;min-height:27px;font-size:10px;border-radius:7px}
+#app .item-api .modelo-api{font-size:9px}
+.perfil-foto-editor{display:flex;align-items:center;gap:14px;padding:12px;border:1px solid var(--borda);border-radius:13px;background:#070707;margin:14px 0 18px}
+.foto-upload-trigger{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:10px 13px;border:1px solid #493276;border-radius:10px;background:#171020;color:#e9ddff;font-size:13px;font-weight:600;cursor:pointer}
+.foto-upload-trigger svg{width:17px;height:17px}
+.foto-acoes input[type=file]{display:none!important}
+.foto-botoes{display:flex;flex-wrap:wrap;gap:7px;margin-top:8px}
+.acoes-perfil{justify-content:center;align-items:center;gap:10px}
+.acoes-perfil button{min-width:125px}
+.btn-cancelar-perfil{background:#171717!important;border:1px solid #38333f!important;box-shadow:none!important;color:#ddd!important}
+.voice-orb{border:0}
+.voice-orb svg{width:52px;height:52px}
+@media(max-width:640px){#app .secao-provedores{max-height:27vh;padding:7px 9px}#app .item-api{min-height:25px;padding:4px 6px}.perfil-foto-editor{align-items:center}.acoes-perfil{justify-content:center}}
+
 </style>
   <link rel="stylesheet" href="/design-system.css?v=6">
 </head>
@@ -1051,7 +1070,7 @@ html,body,#app,.corpo-app,.area-chat,.mensagens,.barra-lateral,.barra-topo,
       <div class="foto-preview-wrap"><img id="foto-perfil-preview" alt="Prévia da foto de perfil" hidden><i data-lucide="user-round" id="foto-perfil-placeholder" aria-hidden="true"></i></div>
       <div class="foto-acoes">
         <label for="foto-perfil-input">Foto de perfil</label>
-        <input id="foto-perfil-input" type="file" accept="image/jpeg,image/png,image/webp">
+        <label class="foto-upload-trigger" for="foto-perfil-input"><i data-lucide="image-plus" aria-hidden="true"></i><span>Escolher foto</span></label><input id="foto-perfil-input" type="file" accept="image/jpeg,image/png,image/webp" hidden>
         <div class="foto-botoes"><button type="button" class="btn-foto-confirmar" id="foto-perfil-confirmar" disabled>Confirmar foto</button><button type="button" class="btn-foto-remover" id="foto-perfil-remover">Remover foto</button></div>
         <small id="foto-perfil-status">A foto aparece ao lado das suas mensagens e fica salva na sua conta.</small>
       </div>
@@ -1059,14 +1078,14 @@ html,body,#app,.corpo-app,.area-chat,.mensagens,.barra-lateral,.barra-topo,
     <div class="grade-perfil">
       <div class="grupo-form"><label for="perfil-nome">Como prefere ser chamado(a)?</label><input id="perfil-nome" maxlength="60" autocomplete="name" placeholder="Nome ou apelido"></div>
       <div class="grupo-form"><label for="perfil-genero">Como você define seu gênero?</label><select id="perfil-genero"><option value="">Prefiro não informar</option><option>Mulher</option><option>Homem</option><option>Pessoa não-binária</option><option>Agênero</option><option>Outro</option></select></div>
-      <div class="grupo-form"><label for="perfil-tratamento">Forma de tratamento/pronome</label><select id="perfil-tratamento"><option value="Você">Você</option><option value="Senhor">Senhor</option><option value="Senhora">Senhora</option><option value="Senhorita">Senhorita</option><option value="Senhorio">Senhorio</option><option value="Mestre">Mestre</option><option value="Doutor">Doutor</option><option value="Doutora">Doutora</option></select></div>
+      <div class="grupo-form"><label for="perfil-tratamento">Forma de tratamento/pronome</label><select id="perfil-tratamento"><option value="Você">Você</option><option value="Senhor">Senhor</option><option value="Senhora">Senhora</option><option value="Senhorita">Senhorita</option><option value="Senhorio">Senhorio</option><option value="Mestre">Mestre</option><option value="Doutor">Doutor</option><option value="Doutora">Doutora</option><option value="Chefe">Chefe</option><option value="Chefa">Chefa</option></select></div>
       <div class="grupo-form"><label for="perfil-profissao">Profissão / ocupação</label><input id="perfil-profissao" maxlength="100" placeholder="Ex.: estudante, professora"></div>
       <div class="grupo-form"><label for="perfil-formacao">Formação / área de estudo</label><input id="perfil-formacao" maxlength="120" placeholder="Ex.: História, Matemática"></div>
       <div class="grupo-form completo"><label for="perfil-interesses">Interesses</label><input id="perfil-interesses" maxlength="500" placeholder="Assuntos, hobbies, áreas de interesse"></div>
       <div class="grupo-form completo"><label for="perfil-objetivos">Objetivos com o Alfred</label><input id="perfil-objetivos" maxlength="500" placeholder="Ex.: estudar, programar, pesquisar, organizar tarefas"></div>
       <div class="grupo-form completo"><label for="perfil-sobre">Outras informações (opcional)</label><textarea id="perfil-sobre" rows="3" maxlength="700" placeholder="Preferências de resposta, contexto que o Alfred deve lembrar..."></textarea></div>
     </div>
-    <div class="acoes-perfil"><button class="btn-icone" id="fechar-perfil" type="button" title="Mais tarde">×</button><button class="btn-entrar" id="salvar-perfil" type="button" style="width:auto;padding:11px 20px">Salvar perfil</button></div>
+    <div class="acoes-perfil"><button class="btn-entrar btn-cancelar-perfil" id="fechar-perfil" type="button" style="width:auto;padding:11px 20px">Cancelar</button><button class="btn-entrar" id="salvar-perfil" type="button" style="width:auto;padding:11px 20px">Salvar preferências</button></div>
   </div>
 </div>
 
@@ -1138,9 +1157,8 @@ html,body,#app,.corpo-app,.area-chat,.mensagens,.barra-lateral,.barra-topo,
         <details class="menu-compacto menu-mais-recursos" style="margin-top:8px">
           <summary title="Mais recursos" aria-label="Mais recursos"><i data-lucide="plus" aria-hidden="true"></i> <span style="font:12px var(--fonte-corpo);margin-left:5px">Mais recursos</span></summary>
           <div class="painel-menu">
-            <a href="/biblioteca.html"><i data-lucide="folder" aria-hidden="true"></i> Biblioteca e arquivos</a>
+            <a href="/configuracoes.html"><i data-lucide="settings" aria-hidden="true"></i> Configurações</a>
             <a href="/codex.html"><i data-lucide="code-2" aria-hidden="true"></i> Programação</a>
-            <a href="/privacidade.html"><i data-lucide="shield-check" aria-hidden="true"></i> Privacidade e dados</a>
           </div>
         </details>
       </div>
@@ -1240,6 +1258,7 @@ html,body,#app,.corpo-app,.area-chat,.mensagens,.barra-lateral,.barra-topo,
 
 <script src="/composer.js"></script>
 <script src="/model-menu.js"></script>
+<script src="/i18n.js"></script>
 <script src="https://unpkg.com/lucide@1.77.0/dist/umd/lucide.js"></script>
 <script>
 /* ================================================================
@@ -3405,7 +3424,7 @@ function iniciarDetectorSilencio() {
       analisadorChamada.getByteTimeDomainData(dados);
       let soma=0;for(let i=0;i<dados.length;i++){const v=(dados[i]-128)/128;soma+=v*v;}
       const rms=Math.sqrt(soma/dados.length),agora=Date.now();
-      if(rms>0.018){if(!inicioFalaChamada)inicioFalaChamada=agora;ultimaVozChamada=agora;}
+      if(rms>0.009){if(!inicioFalaChamada)inicioFalaChamada=agora;ultimaVozChamada=agora;}
       if(inicioFalaChamada&&agora-inicioFalaChamada>650&&agora-ultimaVozChamada>1550&&agora-inicioFalaChamada>1600){
         monitorSilencioAtivo=false;try{gravadorChamada.stop();}catch{}return;
       }
@@ -3463,30 +3482,38 @@ async function processarFalaChamada(fala) {
 async function reproduzirRespostaChamada(texto) {
   if(!chamadaAtiva)return;
   definirEstadoChamada("speaking","Alfred está falando","Você pode interromper ou encerrar a chamada.");
-  try {
-    const response=await fetch("/api/voice/speak",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({text:texto.slice(0,4500)})});
+  const textoFalado=String(texto).replace(/https?:\/\/\S+/g," link ").replace(/[#*_>]/g," ").replace(/\s+/g," ").trim();
+  // No iPhone, a voz nativa costuma ser mais confiável do que iniciar um áudio remoto
+  // depois de vários segundos de captura/transcrição.
+  if("speechSynthesis" in window && typeof SpeechSynthesisUtterance!=="undefined"){
+    try{
+      window.speechSynthesis.cancel();
+      const utterance=new SpeechSynthesisUtterance(textoFalado.slice(0,4500));
+      utterance.lang="pt-BR";utterance.rate=1;utterance.pitch=1;
+      const voices=window.speechSynthesis.getVoices();
+      const pt=voices.find(v=>/^pt(-|_)/i.test(v.lang));
+      if(pt)utterance.voice=pt;
+      utterance.onend=()=>{if(chamadaAtiva){processandoChamada=false;retomarEscutaChamada();}};
+      utterance.onerror=()=>{if(chamadaAtiva){processandoChamada=false;retomarEscutaChamada();}};
+      window.speechSynthesis.speak(utterance);
+      return;
+    }catch(error){console.warn("Voz nativa indisponível:",error?.message||error);}
+  }
+  try{
+    const response=await fetch("/api/voice/speak",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({text:textoFalado.slice(0,4500)})});
     if(!response.ok)throw new Error("Síntese indisponível");
     if(!chamadaAtiva)return;
-    const blob=await response.blob();
-    if(!chamadaAtiva)return;
-    if(!blob.size)throw new Error("Áudio vazio");
+    const blob=await response.blob();if(!blob.size)throw new Error("Áudio vazio");
     if(urlAudioChamada)URL.revokeObjectURL(urlAudioChamada);
-    urlAudioChamada=URL.createObjectURL(blob);
-    audioRespostaChamada=new Audio(urlAudioChamada);
-    audioRespostaChamada.playsInline=true;
-    audioRespostaChamada.preload="auto";
+    urlAudioChamada=URL.createObjectURL(blob);audioRespostaChamada=new Audio(urlAudioChamada);
+    audioRespostaChamada.playsInline=true;audioRespostaChamada.preload="auto";
     audioRespostaChamada.onended=()=>{processandoChamada=false;retomarEscutaChamada();};
     audioRespostaChamada.onerror=()=>{processandoChamada=false;retomarEscutaChamada();};
     await audioRespostaChamada.play();
   }catch(error){
-    console.warn("TTS do servidor indisponível; usando voz do navegador:",error?.message||error);
-    if("speechSynthesis"in window){
-      const fala=new SpeechSynthesisUtterance(String(texto).replace(/https?:\/\/\S+/g," link ").replace(/[#*_>]/g," ").replace(/\s+/g," ").trim());
-      fala.lang="pt-BR";fala.rate=1;
-      fala.onend=()=>{processandoChamada=false;retomarEscutaChamada();};
-      fala.onerror=()=>{processandoChamada=false;retomarEscutaChamada();};
-      window.speechSynthesis.cancel();window.speechSynthesis.speak(fala);
-    }else{processandoChamada=false;retomarEscutaChamada();}
+    console.warn("Síntese de voz indisponível:",error?.message||error);
+    document.getElementById("voice-transcript").textContent="Não consegui reproduzir a resposta em áudio. Você pode ler a resposta no histórico.";
+    processandoChamada=false;if(chamadaAtiva)retomarEscutaChamada();
   }
 }
 function retomarEscutaChamada() {
@@ -3927,7 +3954,7 @@ async function salvarPerfil() {
     toast("Preferências salvas na sua conta.", "sucesso");
     saudarPrimeiroAcesso();
   } catch(err) { toast(err.message, "erro"); }
-  finally { btn.disabled=false; btn.textContent="Salvar perfil"; }
+  finally { btn.disabled=false; btn.textContent="Salvar preferências"; }
 }
 document.getElementById("btn-perfil").addEventListener("click", abrirPerfil);
 document.getElementById("salvar-perfil").addEventListener("click", salvarPerfil);
