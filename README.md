@@ -39,3 +39,30 @@ Os limites usam a tabela `rate_limits` do D1. São limites simples por janela, s
 - Não há recuperação de senha, verificação de e-mail nem exclusão de conta nesta versão.
 - O histórico fica no D1 da conta Cloudflare; mensagens enviadas ao chat também são encaminhadas ao provedor de IA selecionado. Não é criptografia ponta a ponta.
 - As chaves antigas apareceram nos arquivos originais enviados à conversa. Removê-las do código evita nova publicação, mas não torna essas chaves confidenciais novamente. Se decidir mantê-las ativas, monitore o consumo e estabeleça limites nos painéis dos provedores; a opção mais segura continua sendo substituí-las.
+
+## Perfil individual e autenticação externa (opcional)
+
+- O endpoint `/api/profile` cria e mantém um perfil separado para cada usuário no D1: nome preferido, gênero autodeclarado, forma de tratamento, ocupação, formação, interesses, objetivos e preferências.
+- A primeira entrada apresenta a tela de personalização. O perfil pode ser alterado pelo botão de usuário na barra superior.
+- O login atual por e-mail/senha continua funcionando.
+- Para ativar Google, Apple, Facebook e X, crie um projeto Supabase e configure os provedores em Authentication > Sign In / Providers. No Cloudflare Pages, configure as variáveis de texto `SUPABASE_URL`, `SUPABASE_ANON_KEY`, e `SUPABASE_ENABLED_PROVIDERS` (por exemplo: `google,apple,facebook,twitter`). Configure também em Supabase Authentication > URL Configuration a URL de retorno do Alfred, por exemplo `https://alfred-2m6.pages.dev`.
+- Para login por telefone, configure um provedor SMS no Supabase e defina `SUPABASE_PHONE_ENABLED=true`. O disparo de SMS depende do serviço contratado/configurado e pode gerar custos. Não habilite o canal até testar envio, limites e CAPTCHA.
+- `/api/auth/supabase` verifica o access token junto ao Supabase e cria uma sessão HTTP-only própria do Alfred. Não confia em dados de perfil enviados livremente pelo navegador.
+
+## Calculadora matemática
+
+- A página `/calculadora.html` usa Math.js 15.2.0 no navegador para expressões, números complexos, matrizes, unidades, estatística, simplificação, derivadas simbólicas, integrais numéricas (Simpson) e procura numérica de raízes reais.
+- O botão Calculadora fica na barra de ferramentas. Cálculos aritméticos simples e algumas equações/derivadas/integrais também podem ser pré-calculados localmente antes de a pergunta chegar ao modelo.
+- Se Math.js não carregar, a calculadora mostra uma indicação de erro. Integrais e raízes numéricas são aproximações; raízes tangenciais/complexas podem não ser detectadas. O mecanismo não substitui um CAS simbólico completo.
+
+## Conectar o GitHub (por repositório)
+
+1. Gere um Fine-grained Personal Access Token na sua conta GitHub.
+2. Em Repository access, escolha **Only select repositories** e selecione apenas o repositório que pretende permitir ao Alfred.
+3. Conceda somente **Metadata: Read-only** e **Contents: Read and write**. Não use um token clássico com acesso amplo.
+4. No Cloudflare Pages > Settings > Variables and Secrets, adicione `GITHUB_TOKEN_ENCRYPTION_KEY` como Secret com 64 caracteres hexadecimais aleatórios (32 bytes).
+5. Abra o Alfred > botão GitHub, informe owner/repository e token. O Alfred valida acesso e guarda o token criptografado no D1 da conta.
+6. Leia um arquivo, use-o com Alfred e solicite uma alteração. A resposta deve trazer o arquivo completo em um bloco de código; confirme explicitamente em **Aplicar no GitHub** para criar o commit.
+7. A conexão é individual por conta Alfred. O usuário pode desconectar para apagar o token criptografado armazenado.
+
+A integração limita o token a um repositório, mas a permissão Contents: Read and write permite modificar qualquer arquivo desse repositório. Revise a diff/commit no GitHub. Arquivos acima de 22 mil caracteres não são enviados ao modelo para substituição integral, e a edição pelo chat fica limitada a arquivos de até 300 KB no endpoint.
