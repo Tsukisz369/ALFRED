@@ -1,3 +1,4 @@
+import { searchKnowledge, KNOWLEDGE_BASE_VERSION } from "../_knowledge-base.js";
 import { json, sameOrigin, getUser, rateLimit } from "../_auth.js";
 
 async function ensure(db) {
@@ -27,16 +28,27 @@ export async function onRequestGet({request,env}) {
     const mine=await env.DB.prepare("SELECT id,question,source_url,source_title,status,created_at FROM knowledge_entries WHERE owner_id=? ORDER BY created_at DESC LIMIT 50").bind(user.id).all();
     return json({entries:mine.results||[]});
   }
-  const q=clean(url.searchParams.get("q"),180);
-  if(!q)return json({entries:[]});
-  const terms=q.toLocaleLowerCase("pt-BR").split(/\s+/).filter(x=>x.length>2).slice(0,5);
-  if(!terms.length)return json({entries:[]});
-  const clauses=terms.map(()=>"(question LIKE ? OR answer LIKE ?)").join(" AND ");
-  const binds=[new Date().toISOString(),...terms.flatMap(term=>[`%${term}%`,`%${term}%`])];
-  const rows=await env.DB.prepare(`SELECT id,question,answer,source_url,source_title,verified_at,expires_at FROM knowledge_entries
-    WHERE status='verified' AND (expires_at IS NULL OR expires_at > ?) AND ${clauses}
-    ORDER BY verified_at DESC LIMIT 8`).bind(...binds).all();
-  return json({entries:rows.results||[]});
+  const q=clean(url.searchParams.get("q"),220);
+  if(!q)return json({entries:[],knowledgeBaseVersion:KNOWLEDGE_BASE_VERSION});
+  const limit=Math.max(1,Math.min(8,Number(url.searchParams.get("limit"))||5));
+  const offline=searchKnowledge(q,limit).map(item=>({
+    id:"offline:"+item.id,question:item.title,answer:item.content,source_url:null,
+    source_title:"Base local do Alfred · "+item.category,kind:"offline",
+    score:item.score,coverage:item.coverage
+  }));
+  let verified=[];
+  try {
+    const terms=q.toLocaleLowerCase("pt-BR").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").split(/[^a-z0-9]+/).filter(x=>x.length>2).slice(0,5);
+    if(terms.length){
+      const clauses=terms.map(()=>"(question LIKE ? OR answer LIKE ?)").join(" AND ");
+      const binds=[new Date().toISOString(),...terms.flatMap(term=>[`%${term}%`,`%${term}%`])];
+      const rows=await env.DB.prepare(`SELECT id,question,answer,source_url,source_title,verified_at,expires_at FROM knowledge_entries
+        WHERE status='verified' AND (expires_at IS NULL OR expires_at > ?) AND ${clauses}
+        ORDER BY verified_at DESC LIMIT 8`).bind(...binds).all();
+      verified=(rows.results||[]).map(item=>({...item,kind:"verified"}));
+    }
+  } catch(error) { console.warn("Memória coletiva D1 indisponível; usando base local:",error?.message||error); }
+  return json({entries:[...verified,...offline].slice(0,limit),knowledgeBaseVersion:KNOWLEDGE_BASE_VERSION});
 }
 
 export async function onRequestPost({request,env}) {

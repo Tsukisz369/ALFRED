@@ -3,7 +3,7 @@
 <style>
 :root{color-scheme:dark;--bg:#09090c;--panel:#15151d;--line:#2c2b37;--fg:#f4f4f5;--muted:#a1a1aa;--purple:#8b5cf6;--green:#4ade80;--red:#f87171}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:15px Inter,system-ui,sans-serif;line-height:1.55}main{max-width:1100px;margin:28px auto;padding:0 18px}.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}h1{font-size:26px;margin:0}h2{font-size:17px;margin:0 0 10px}a{color:#c4b5fd;text-decoration:none}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;margin-top:16px}.panel{background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:16px;margin-top:14px}.metric{font-size:29px;font-weight:750}.muted{color:var(--muted);font-size:13px}input,textarea,select{width:100%;padding:10px;border:1px solid var(--line);border-radius:8px;background:#0b0b10;color:white;font:inherit}textarea{min-height:85px;resize:vertical}label{display:block;margin:10px 0 5px}button{border:0;border-radius:8px;padding:9px 13px;background:var(--purple);color:white;font-weight:650;cursor:pointer}button.secondary{background:#30303a}button.danger{background:#6b2028}.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.entry{padding:12px 0;border-top:1px solid var(--line)}.entry:first-child{border-top:0}.entry strong{display:block}.tag{font-size:11px;color:#c4b5fd}.status-pass{color:var(--green)}.status-fail{color:var(--red)}.status-skip{color:#fbbf24}.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px}@media(max-width:600px){main{margin:18px auto}}
-</style>  <link rel="stylesheet" href="/design-system.css?v=2">
+</style>  <link rel="stylesheet" href="/design-system.css?v=3">
 </head><body><main>
 <div class="top"><div><h1> ALFRED 2.0 — Evolução operacional</h1><div class="muted">Memória individual, avaliação, aprendizado validado e iniciativa agendada.</div></div><a href="/">← Voltar ao chat</a></div>
 <div class="grid">
@@ -45,7 +45,7 @@
 <section class="panel"><h2>Linha do tempo operacional</h2><div id="events" class="muted">Carregando…</div></section>
 <section class="panel"><h2>Memórias recuperáveis</h2><div id="memories" class="muted">Carregando…</div><h2 style="margin-top:18px">Rotinas agendadas</h2><div id="tasks" class="muted">Carregando…</div></section>
 </div>
-<section class="panel"><h2>Outros módulos</h2><div class="row"><a href="/autoconhecimento.html">Autoconhecimento e diagnóstico</a><span>·</span><a href="/codex.html">Codex multi-arquivo</a><span>·</span><a href="/visao.html">Visão por imagem</a><span>·</span><a href="/dispositivos.html">Sensores e dispositivos</a><span>·</span><a href="/biblioteca.html">Biblioteca / Drive / conhecimento coletivo</a></div></section>
+<section class="panel"><h2>Ferramentas complementares</h2><div class="row"><a href="/codex.html">Codex · editar repositórios</a><span>·</span><a href="/biblioteca.html">Biblioteca pessoal e Drive</a></div></section>
 </main>
 <script>
 const $=id=>document.getElementById(id);
