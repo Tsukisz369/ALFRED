@@ -5,6 +5,7 @@ import { readFile } from "node:fs/promises";
 const html=await readFile(new URL("../public/index.html",import.meta.url),"utf8");
 const css=await readFile(new URL("../public/design-system.css",import.meta.url),"utf8");
 const search=await readFile(new URL("../functions/api/search.js",import.meta.url),"utf8");
+const settings=await readFile(new URL("../public/configuracoes.html",import.meta.url),"utf8");
 
 function extractFunction(name){
   const match=html.match(new RegExp("function "+name+"\\([^)]*\\) \\{[\\s\\S]*?\\n\\}"));
@@ -30,9 +31,11 @@ test("pesquisa é acionada por pedido explícito e informação atual",()=>{
 
 test("barra lateral mantém recursos úteis e exibe painel funcional de provedores",()=>{
   const sidebar=html.slice(html.indexOf('id="barra-lateral"'),html.indexOf('<div class="area-chat">'));
-  assert.match(sidebar,/Biblioteca e arquivos/);
+  assert.match(sidebar,/href="\/configuracoes\.html"/);
   assert.match(sidebar,/Programação/);
-  assert.match(sidebar,/Privacidade e dados/);
+  assert.match(settings,/Biblioteca de arquivos/);
+  assert.match(settings,/Privacidade e dados/);
+  assert.doesNotMatch(sidebar,/Privacidade e dados/);
   assert.match(sidebar,/Fontes de Inteligência/);
   assert.equal((html.match(/id="lista-apis"/g)||[]).length,1);
   assert.match(html,/function renderizarListaApis\(\)/);
