@@ -21,7 +21,7 @@ function stripHtml(value) {
 }
 
 function attribute(tag, name) {
-  const attributes = [...tag.matchAll(/([a-z:-]+)\\s*=\\s*(?:"([^"]*)"|'([^']*)')/gi)];
+  const attributes = [...tag.matchAll(/([a-z:-]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/gi)];
   const found = attributes.find(item => item[1].toLowerCase() === name.toLowerCase());
   return decodeHtml(found?.[2] ?? found?.[3] ?? "");
 }
