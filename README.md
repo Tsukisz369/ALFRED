@@ -49,11 +49,11 @@ Os limites usam a tabela `rate_limits` do D1. São limites simples por janela, s
 - Para login por telefone, configure um provedor SMS no Supabase e defina `SUPABASE_PHONE_ENABLED=true`. O disparo de SMS depende do serviço contratado/configurado e pode gerar custos. Não habilite o canal até testar envio, limites e CAPTCHA.
 - `/api/auth/supabase` verifica o access token junto ao Supabase e cria uma sessão HTTP-only própria do Alfred. Não confia em dados de perfil enviados livremente pelo navegador.
 
-## Calculadora matemática
+## Ferramentas integradas ao chat
 
-- A página `/calculadora.html` usa Math.js 15.2.0 no navegador para expressões, números complexos, matrizes, unidades, estatística, simplificação, derivadas simbólicas, integrais numéricas (Simpson) e procura numérica de raízes reais.
-- O botão Calculadora fica na barra de ferramentas. Cálculos aritméticos simples e algumas equações/derivadas/integrais também podem ser pré-calculados localmente antes de a pergunta chegar ao modelo.
-- Se Math.js não carregar, a calculadora mostra uma indicação de erro. Integrais e raízes numéricas são aproximações; raízes tangenciais/complexas podem não ser detectadas. O mecanismo não substitui um CAS simbólico completo.
+- Cálculos são identificados automaticamente e, quando possível, verificados localmente com Math.js antes da resposta do modelo.
+- Fotos são capturadas/anexadas pelo ícone de câmera no campo de mensagem e analisadas na própria conversa; a imagem não é persistida no histórico do Alfred.
+- Documentos e arquivos de código podem ser anexados pelo botão de clipe.
 
 ## Conectar o GitHub (por repositório)
 
