@@ -154,19 +154,19 @@ export function formatarHistoricoAntigravity(messages, system) {
     const role = message?.role === "assistant" ? "ALFRED" : "USUÁRIO";
     const content = String(message?.content || "").slice(-12000);
     return `[${role}]\n${content}`;
-  }).join("\\n\\n").slice(-56000);
+  }).join("\n\n").slice(-56000);
   return [
     "INSTRUÇÕES DO ALFRED (preserve esta persona e responda em português brasileiro, salvo pedido em outro idioma):",
     String(system || "Você é Alfred, assistente pessoal útil, rigoroso e cordial.").slice(0, 14000),
     "HISTÓRICO DA CONVERSA:", history,
     "Responda à última mensagem do usuário. Use ferramentas de pesquisa, navegação ou execução apenas quando forem pertinentes à tarefa. Não afirme que executou algo que não executou."
-  ].join("\\n\\n");
+  ].join("\n\n");
 }
 
 export function extrairTextoAntigravity(data) {
   if (typeof data?.output_text === "string" && data.output_text.trim()) return data.output_text.trim();
   const outputs = Array.isArray(data?.outputs) ? data.outputs : [];
-  const text = outputs.map(item => item?.text || item?.content?.map?.(part => part?.text || "").join("") || "").filter(Boolean).join("\\n\\n");
+  const text = outputs.map(item => item?.text || item?.content?.map?.(part => part?.text || "").join("") || "").filter(Boolean).join("\n\n");
   return text.trim();
 }
 
