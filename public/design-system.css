@@ -26,8 +26,8 @@ button:active,.btn:active{transform:translateY(1px)}
 :where(.card,.panel) h2{letter-spacing:-.02em}
 :where(.btn,button){border-radius:var(--alfred-radius-sm)}
 :where(.btn:not(.primary):not(.danger),button.secondary){background:var(--alfred-surface-2);border:1px solid var(--alfred-border);color:var(--alfred-text)}
-:where(.btn.primary,button:not(.secondary):not(.danger)){background:#6d28d9;border:1px solid #7c3aed;color:#fff}
-:where(.btn.primary,button:not(.secondary):not(.danger)):hover{background:#7c3aed}
+:where(.btn.primary,button.primary){background:#6d28d9;border:1px solid #7c3aed;color:#fff}
+:where(.btn.primary,button.primary):hover{background:#7c3aed}
 :where(.btn.danger,button.danger){background:#351b22;border:1px solid rgba(239,68,68,.24);color:#fecaca}
 :where(.btn,button):focus-visible{outline:2px solid var(--alfred-accent-hover);outline-offset:2px}
 :where(input,select,textarea){background:var(--alfred-bg);border:1px solid var(--alfred-border);border-radius:var(--alfred-radius-sm);color:var(--alfred-text)}
@@ -43,3 +43,19 @@ button:active,.btn:active{transform:translateY(1px)}
  :where(.card,.panel){padding:15px}
  :where(main,.wrap){padding-left:15px;padding-right:15px}
 }
+
+/* Consistência entre páginas: mesma base, sem fundos decorativos ou excesso de destaque. */
+body{background:var(--alfred-bg)!important;color:var(--alfred-text)}
+:where(.hero,.card,.panel,.live-item,.arch-node){background:var(--alfred-surface)!important;border:1px solid var(--alfred-border)!important;box-shadow:none!important;border-radius:var(--alfred-radius)}
+:where(.hero){padding:clamp(18px,3vw,26px)}
+:where(.hero h1,h1){font-family:inherit;font-weight:650;letter-spacing:-.035em}
+:where(.top){gap:14px}
+:where(.brand){font-size:18px;font-weight:650;letter-spacing:.015em}
+:where(.eyebrow,.tag){color:var(--alfred-muted);letter-spacing:.06em}
+:where(.btn,button){font-weight:550;box-shadow:none}
+:where(.btn:not(.primary):not(.danger),button.secondary){background:transparent;border:1px solid var(--alfred-border);color:var(--alfred-text)}
+:where(.btn:not(.primary):not(.danger),button.secondary):hover{background:var(--alfred-surface-2);border-color:var(--alfred-border-hover)}
+:where(.notice,.warning){background:var(--alfred-surface-2)!important;border-color:var(--alfred-border)!important;color:var(--alfred-text)!important}
+:where(.status.ok,.good){color:#86efac}
+:where(.status.warn){color:#fcd34d}
+:where(.status.bad,.error){color:#fca5a5}
