@@ -36,7 +36,7 @@ main{width:min(100% - 32px,1040px);margin:0 auto;padding:32px 0 64px}.top{displa
   </section>
   <section class="panel">
     <div class="row between"><h2 style="font-size:16px;margin:0">Sessão atual</h2><span class="pill" id="sessionStatus">Nenhuma sessão</span></div>
-    <div class="row" style="margin:12px 0"><button class="btn primary" id="run" disabled>Executar próxima rodada</button><button class="btn" id="pause" disabled>Pausar</button><button class="btn" id="resume" disabled>Retomar</button><span class="muted" id="roundLabel"></span></div>
+    <div class="row" style="margin:12px 0"><button class="btn primary" id="run" disabled>Executar próxima rodada</button><button class="btn" id="pause" disabled>Pausar</button><button class="btn" id="resume" disabled>Retomar</button><button class="btn" id="autoToggle" disabled>Automação</button><span class="muted" id="roundLabel"></span></div>
     <div id="messages" class="messages"><p class="muted">Nenhuma sessão iniciada.</p></div>
   </section>
   <section class="panel">
@@ -64,7 +64,7 @@ function render(){
  $("roundLabel").textContent=s?"Rodada "+s.current_round+" / "+s.max_rounds:"";
  $("run").disabled=!s||s.status==="completed"||state.busy;
  $("pause").disabled=!s||s.status!=="active"||state.busy;
- $("resume").disabled=!s||s.status!=="paused"||state.busy;
+ $("resume").disabled=!s||s.status!=="paused"||state.busy; $("autoToggle").disabled=!s||state.busy; $("autoToggle").textContent=s&&Number(s.auto_enabled)?"Desativar automação":"Ativar automação";
  $("messages").innerHTML=state.messages.length?state.messages.map(m=>'<article class="message '+(m.role==="learner"?"learner":"")+'"><div class="role">'+(m.role==="learner"?"Alfred — aprendiz":"GPT — supervisor")+'</div><p>'+esc(m.content)+'</p></article>').join(""):'<p class="muted">Nenhuma mensagem nesta sessão.</p>';
  $("proposals").innerHTML=state.proposals.length?state.proposals.map(p=>'<article class="proposal"><div class="row between"><h3>'+esc(p.title)+'</h3><span class="pill">'+esc(statusLabel(p.status))+'</span></div><p>'+esc(p.summary)+'</p>'+(p.evaluation?'<details><summary>Ver avaliação</summary><p>'+esc(p.evaluation)+'</p></details>':'')+(p.pull_request_url?'<a href="'+esc(p.pull_request_url)+'" target="_blank" rel="noopener">Abrir Pull Request</a>':p.status==="proposta"?'<button class="btn primary approve" data-id="'+esc(p.id)+'" data-session="'+esc(p.session_id)+'">Aprovar e criar Pull Request</button>':'')+'</article>').join(""):'<p class="muted">Nenhuma proposta ainda.</p>';
  document.querySelectorAll(".approve").forEach(b=>b.addEventListener("click",()=>approve(b.dataset.id,b.dataset.session)));
@@ -75,7 +75,7 @@ async function approve(id,sessionId){if(!confirm("Criar uma branch e um Pull Req
 $("create").addEventListener("click",()=>act({action:"create",title:$("sessionTitle").value,max_rounds:Number($("rounds").value),auto_enabled:$("auto").checked}));
 $("run").addEventListener("click",()=>act({action:"run",session_id:state.current.id}));
 $("pause").addEventListener("click",()=>act({action:"pause",session_id:state.current.id}));
-$("resume").addEventListener("click",()=>act({action:"resume",session_id:state.current.id}));
+$("resume").addEventListener("click",()=>act({action:"resume",session_id:state.current.id}));\n$("autoToggle").addEventListener("click",()=>act({action:"auto",session_id:state.current.id,enabled:!Number(state.current.auto_enabled)}));
 $("refresh").addEventListener("click",load);
 load();
 </script>
