@@ -636,6 +636,9 @@ body::before {
 .mensagens{width:100%;overscroll-behavior:contain}
 .msg{width:100%}
 .barra-lateral{z-index:60}
+.mobile-sidebar-head{display:none}
+.sidebar-backdrop[hidden]{display:none!important}
+.sidebar-backdrop{position:fixed;inset:0;z-index:55;background:rgba(0,0,0,.58);backdrop-filter:blur(2px)}
 .envoltorio-input{display:flex;flex-direction:column;align-items:stretch;gap:6px;padding:11px 12px 8px;border-radius:22px}
 .input-chat{width:100%;min-height:28px;max-height:180px;padding:1px 2px;display:block}
 .composer-acoes{display:flex;align-items:center;gap:5px;min-height:38px}
@@ -710,7 +713,11 @@ body::before {
  .composer-acoes .btn-icone,.composer-acoes .btn-voz,.composer-acoes .btn-enviar{width:34px;height:34px;min-width:34px;min-height:34px;flex-basis:34px}
  .composer-menu summary,.menu-modelos summary{height:34px;min-width:34px}
  .imagem-pendente{margin-top:6px}
- .barra-lateral.aberta-mobile{width:min(88vw,340px);max-width:340px;padding-bottom:env(safe-area-inset-bottom)}
+ .barra-lateral.aberta-mobile{display:flex;position:fixed;inset:0 auto 0 0;width:min(88vw,340px);max-width:340px;padding-bottom:env(safe-area-inset-bottom);box-shadow:18px 0 48px rgba(0,0,0,.36)}
+ .mobile-sidebar-head{display:flex;align-items:center;justify-content:space-between;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;border-bottom:1px solid var(--borda);font-size:14px}
+ .mobile-sidebar-head button{width:34px;height:34px;border:1px solid var(--borda);border-radius:50%;background:var(--bg-2);color:var(--fg-1);display:grid;place-items:center}
+ .mobile-sidebar-head svg{width:17px;height:17px}
+ body.mobile-sidebar-open{overflow:hidden}
  .cartao-perfil,.cartao-github{max-height:calc(100dvh - 24px);padding:17px;border-radius:16px}
  #container-toast{left:12px;right:12px;bottom:calc(74px + env(safe-area-inset-bottom));align-items:stretch}
  .toast{max-width:100%;font-size:12px}
@@ -839,7 +846,9 @@ body::before {
   </div>
 
   <div class="corpo-app">
+    <div class="sidebar-backdrop" id="sidebar-backdrop" hidden></div>
     <div class="barra-lateral" id="barra-lateral">
+      <div class="mobile-sidebar-head"><strong>Menu</strong><button type="button" id="btn-sidebar-fechar" aria-label="Fechar menu"><i data-lucide="x" aria-hidden="true"></i></button></div>
       <div class="secao-lateral">
         <button class="btn-novo-chat" id="btn-novo-chat"><i data-lucide="plus" aria-hidden="true"></i> Nova Conversa</button>
         <details class="menu-compacto menu-mais-recursos" style="margin-top:8px">
@@ -2420,7 +2429,7 @@ function renderizarHistorico() {
     </div>`
   ).join('');
   el.querySelectorAll(".item-historico").forEach(item =>
-    item.addEventListener("click", () => carregarConversa(item.dataset.id))
+    item.addEventListener("click", () => { carregarConversa(item.dataset.id); fecharSidebar(); })
   );
   el.querySelectorAll("[data-apagar-id]").forEach(botao =>
     botao.addEventListener("click", async (evento) => {
@@ -3175,13 +3184,29 @@ document.getElementById("salvar-perfil").addEventListener("click", salvarPerfil)
 document.getElementById("fechar-perfil").addEventListener("click", fecharPerfil);
 document.getElementById("modal-perfil").addEventListener("click", e => { if(e.target.id==="modal-perfil") fecharPerfil(); });
 
-// Sidebar
-document.getElementById("btn-sidebar").addEventListener("click", () =>
-  document.getElementById("barra-lateral").classList.toggle("recolhida")
-);
+// Sidebar adaptativa: painel lateral no desktop e drawer com backdrop no celular.
+function fecharSidebar() {
+  const sidebar=document.getElementById("barra-lateral");
+  sidebar.classList.remove("aberta-mobile");
+  document.getElementById("sidebar-backdrop").hidden=true;
+  document.body.classList.remove("mobile-sidebar-open");
+}
+function alternarSidebar() {
+  const sidebar=document.getElementById("barra-lateral");
+  if(window.matchMedia("(max-width: 640px)").matches){
+    const abrir=!sidebar.classList.contains("aberta-mobile");
+    sidebar.classList.toggle("aberta-mobile",abrir);
+    document.getElementById("sidebar-backdrop").hidden=!abrir;
+    document.body.classList.toggle("mobile-sidebar-open",abrir);
+  }else sidebar.classList.toggle("recolhida");
+}
+document.getElementById("btn-sidebar").addEventListener("click",alternarSidebar);
+document.getElementById("btn-sidebar-fechar").addEventListener("click",fecharSidebar);
+document.getElementById("sidebar-backdrop").addEventListener("click",fecharSidebar);
+window.addEventListener("resize",()=>{if(!window.matchMedia("(max-width: 640px)").matches)fecharSidebar();},{passive:true});
 
 // Novo chat
-document.getElementById("btn-novo-chat").addEventListener("click", novaConversa);
+document.getElementById("btn-novo-chat").addEventListener("click", () => { novaConversa(); fecharSidebar(); });
 document.getElementById("btn-apagar-todas").addEventListener("click", apagarTodasConversas);
 
 // Sair
