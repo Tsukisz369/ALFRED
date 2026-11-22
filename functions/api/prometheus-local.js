@@ -46,7 +46,7 @@ export function localSupervisorReview(context, learner, failure) {
   const corrections=[];
   if(/ensureTables.{0,80}(nunca|não) (é )?chamad/i.test(String(learner||""))&&/await\s+ensureTables\(env\.DB\)/.test(awareness))
     corrections.push("A resposta afirmou que ensureTables nunca é chamado, mas self-awareness.js contém chamadas explícitas a await ensureTables(env.DB).");
-  if(/(currentUsage\+\+|nunca incrementa|não incrementa)/i.test(String(learner||""))&&/currentUsage\s*\+\s*result\.tokens/.test(chat))
+  if(/(currentUsage\+\+|nunca incrementa|não incrementa|contador.{0,60}(estático|não incrementa|nunca))/i.test(String(learner||""))&&/currentUsage\s*\+\s*result\.tokens/.test(chat))
     corrections.push("A resposta afirmou que o contador nunca é incrementado. chat.js grava currentUsage + result.tokens no KV; a limitação é que isso só opera se env.ALFRED_KV existir.");
   if(!/binding\s*=\s*["']ALFRED_KV["']/.test(wrangler)&&/env\.ALFRED_KV/.test(chat))
     corrections.push("wrangler.toml não declara ALFRED_KV, enquanto chat.js trata o binding como opcional. Verifique também os bindings no painel Cloudflare antes de concluir que está ausente em produção.");
