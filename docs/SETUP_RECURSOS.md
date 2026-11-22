@@ -54,10 +54,26 @@ As contribuições são enviadas pela Biblioteca e ficam como `pending`. Só ent
 
 Não armazene conversas privadas completas no repositório. A memória coletiva deve guardar apenas conhecimento selecionado, com fonte e revisão.
 
-## 5. Agente local
+## 5. Sandbox de código (Codex)
+
+O Worker de execução isolada está em `code-sandbox/`.
+
+1. No terminal, entre em `code-sandbox/` e execute `npx wrangler deploy`.
+2. No Worker `alfred-code-sandbox`, crie o secret `SANDBOX_SECRET`.
+3. No Pages **alfred**, crie o secret `ALFRED_CODE_SANDBOX_SECRET` com o mesmo valor.
+4. Em Pages → Settings → Functions → Service bindings, adicione:
+   - Variable name: `ALFRED_CODE_SANDBOX`
+   - Service: `alfred-code-sandbox`
+   - Environment: `production`
+5. Faça um novo deployment do Pages.
+
+Quando uma resposta do Alfred contiver um bloco JavaScript, aparecerá **Executar no sandbox**. O usuário precisa clicar e confirmar. O Dynamic Worker é criado para aquela execução, não recebe bindings e fica sem acesso de rede; o limite de CPU está configurado em 1 segundo.
+
+## 6. Agente local
+
 
 O código está em `local-agent/alfred_agent.py`. Ele roda somente em `127.0.0.1`, limita as operações a uma pasta de trabalho e pergunta no terminal antes de gravar ou executar. Ainda precisa ser pareado e conectado à interface do Alfred; não fica ativo automaticamente só por visitar o site.
 
-## 6. Próximas integrações
+## 7. Próximas integrações
 
 O modo Codex completo ainda exige o sandbox efêmero de execução (Cloudflare Dynamic Workers / Worker Loader), integração de leitura e diff dos projetos, execução de testes, revisão das alterações e aprovação antes de gravar. O recurso existente de GitHub continua disponível, mas não deve ser confundido com um agente Codex completo.
