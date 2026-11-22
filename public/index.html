@@ -2702,7 +2702,7 @@ async function alternarChamada() {
   try {
     if(!navigator.mediaDevices?.getUserMedia)throw new Error("Este navegador não permite acesso ao microfone. Abra o Alfred em HTTPS num navegador atualizado.");
     streamChamada=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
-    if(!chamadaAtiva)return;
+    if(!chamadaAtiva){streamChamada.getTracks().forEach(track=>track.stop());streamChamada=null;return;}
     const AudioCtx=window.AudioContext||window.webkitAudioContext;
     if(AudioCtx){contextoAudioChamada=new AudioCtx();await contextoAudioChamada.resume().catch(()=>{});}
     const Speech=suporteReconhecimentoVoz();
@@ -2821,6 +2821,7 @@ async function processarFalaChamada(fala) {
   definirEstadoChamada("thinking","Alfred está pensando","Preparando uma resposta");
   try {
     const resposta=await enviarMensagem(fala);
+    if(!chamadaAtiva)return;
     const texto=String(resposta?.content||"").trim();
     if(!texto)throw new Error("Alfred não conseguiu produzir uma resposta.");
     document.getElementById("voice-transcript").textContent="Alfred: "+texto.slice(0,220);
@@ -2837,7 +2838,9 @@ async function reproduzirRespostaChamada(texto) {
   try {
     const response=await fetch("/api/voice/speak",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({text:texto.slice(0,4500)})});
     if(!response.ok)throw new Error("Síntese indisponível");
+    if(!chamadaAtiva)return;
     const blob=await response.blob();
+    if(!chamadaAtiva)return;
     if(!blob.size)throw new Error("Áudio vazio");
     if(urlAudioChamada)URL.revokeObjectURL(urlAudioChamada);
     urlAudioChamada=URL.createObjectURL(blob);
