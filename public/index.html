@@ -2749,13 +2749,21 @@ if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
 }
 
 
-// Ícones vetoriais Lucide: renderiza também os elementos criados dinamicamente no chat.
-function atualizarIconesLucide(raiz=document) {
-  if (window.lucide?.createIcons) window.lucide.createIcons({attrs:{"stroke-width":1.8}});
+// Ícones Lucide: processa apenas quando novos elementos de ícone são inseridos.
+// Evita varrer a página inteira a cada alteração do chat ou da tela de login.
+function atualizarIconesLucide() {
+  if (window.lucide?.createIcons) {
+    window.lucide.createIcons({attrs:{"stroke-width":1.8}});
+  }
 }
-if (window.lucide?.createIcons) atualizarIconesLucide();
-const observadorIcones = new MutationObserver(() => atualizarIconesLucide());
-observadorIcones.observe(document.body,{childList:true,subtree:true});
+atualizarIconesLucide();
+const observadorIcones = new MutationObserver(registros => {
+  const novosIcones = registros.some(registro => [...registro.addedNodes].some(no =>
+    no.nodeType === 1 && (no.matches?.("i[data-lucide]") || no.querySelector?.("i[data-lucide]"))
+  ));
+  if (novosIcones) atualizarIconesLucide();
+});
+if (document.body) observadorIcones.observe(document.body,{childList:true,subtree:true});
 </script>
 </body>
 </html>
