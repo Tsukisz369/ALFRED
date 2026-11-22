@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Biblioteca · Alfred</title>
+<style>
+:root{color-scheme:dark;--bg:#0a0a0b;--panel:#15151b;--line:#292933;--fg:#f4f4f5;--muted:#a1a1aa;--purple:#8b5cf6;--red:#ef4444}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:15px Inter,system-ui,sans-serif}
+main{max-width:920px;margin:40px auto;padding:0 18px}.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+h1{font-size:26px;margin:0 0 6px}.muted{color:var(--muted);font-size:13px}
+a{color:#c4b5fd;text-decoration:none}button,.upload{background:var(--purple);border:0;border-radius:9px;color:white;padding:10px 14px;cursor:pointer;font-weight:600}
+button.secondary{background:#292933}button.danger{background:#7f1d1d}.panel{margin-top:22px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px}
+.uploadrow{display:flex;gap:12px;align-items:center;flex-wrap:wrap}.uploadrow input{max-width:100%}
+#status{margin-top:12px;color:var(--muted);font-size:13px}.file{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:14px 0;border-bottom:1px solid var(--line)}.file:last-child{border-bottom:0}.file strong{display:block;overflow-wrap:anywhere}.actions{display:flex;gap:8px;flex-shrink:0}.actions button{padding:8px 10px;font-size:12px}
+@media(max-width:600px){main{margin:24px auto}.file{align-items:flex-start;flex-direction:column}.actions{width:100%}}
+</style>
+</head>
+<body><main>
+<div class="top"><div><h1>📚 Biblioteca pessoal</h1><div class="muted">Seus arquivos privados, separados dos demais usuários.</div></div><a href="/">← Voltar ao Alfred</a></div>
+<section class="panel">
+<h2 style="font-size:17px;margin-top:0">Adicionar arquivo</h2>
+<div class="uploadrow"><input id="file" type="file"><button id="upload">Enviar arquivo</button></div>
+<div id="status">A biblioteca usa armazenamento privado R2 quando o bucket estiver conectado. Limite atual por arquivo: 25 MB.</div>
+</section>
+<section class="panel"><div class="top"><h2 style="font-size:17px;margin:0">Meus arquivos</h2><button class="secondary" id="refresh">Atualizar</button></div><div id="files" class="muted" style="margin-top:12px">Carregando…</div></section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+function status(t){$("status").textContent=t}
+async function load(){
+ $("files").textContent="Carregando…";
+ try{
+  const r=await fetch("/api/library",{credentials:"same-origin",cache:"no-store"});
+  if(r.status===401){$("files").innerHTML='Você precisa <a href="/">entrar no Alfred</a> primeiro.';return}
+  const d=await r.json();if(!r.ok)throw new Error(d.error||"Falha ao carregar");
+  if(!d.available)status("O catálogo está pronto, mas o armazenamento de arquivos ainda depende do bucket R2 e do binding FILES no Cloudflare.");
+  const items=d.files||[];
+  $("files").innerHTML=items.length?items.map(f=>'<div class="file"><div><strong>'+escapeHtml(f.name)+'</strong><span class="muted">'+formatSize(f.size)+' · '+new Date(f.created_at).toLocaleString("pt-BR")+'</span></div><div class="actions"><button class="secondary" onclick="downloadFile(\''+f.id+'\')">Baixar</button><button class="danger" onclick="deleteFile(\''+f.id+'\')">Apagar</button></div></div>').join(""):'Nenhum arquivo salvo ainda.';
+ }catch(e){$("files").textContent=e.message}
+}
+function escapeHtml(v){return String(v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function formatSize(n){return n<1024?n+" B":n<1048576?(n/1024).toFixed(1)+" KB":(n/1048576).toFixed(1)+" MB"}
+$("upload").onclick=async()=>{
+ const file=$("file").files[0];if(!file){status("Escolha um arquivo primeiro.");return}
+ const fd=new FormData();fd.append("file",file);
+ $("upload").disabled=true;status("Enviando…");
+ try{const r=await fetch("/api/library",{method:"POST",credentials:"same-origin",body:fd});const d=await r.json();if(!r.ok)throw new Error(d.error||"Falha no envio");status("Arquivo salvo na sua biblioteca.");$("file").value="";await load()}catch(e){status(e.message)}finally{$("upload").disabled=false}
+};
+async function downloadFile(id){location.href="/api/library/"+encodeURIComponent(id)}
+async function deleteFile(id){if(!confirm("Apagar este arquivo definitivamente?"))return;try{const r=await fetch("/api/library?id="+encodeURIComponent(id),{method:"DELETE",credentials:"same-origin"});const d=await r.json();if(!r.ok)throw new Error(d.error||"Falha ao apagar");status("Arquivo apagado.");await load()}catch(e){status(e.message)}}
+$("refresh").onclick=load;load();
+</script></body></html>
