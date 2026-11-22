@@ -2035,10 +2035,10 @@ async function registrarEventoOperacional(eventType, title, detail) {
 function ehPedidoDeGeracaoDeImagem(texto) {
   const t=String(texto||"").trim();
   if (!t) return false;
-  const acao=/\\b(?:gere|gerar|gera|crie|criar|cria|faça|faca|fazer|desenhe|desenhar|desenha|ilustre|ilustrar|produza|produzir|renderize|renderizar|quero|crie-me)\\b/i;
-  const formato=/\\b(?:imagem|foto|fotografia|ilustração|ilustracao|desenho|arte digital|figura)\\b/i;
+  const acao=/\b(?:gere|gerar|gera|crie|criar|cria|faça|faca|fazer|desenhe|desenhar|desenha|ilustre|ilustrar|produza|produzir|renderize|renderizar|quero|crie-me)\b/i;
+  const formato=/\b(?:imagem|foto|fotografia|ilustração|ilustracao|desenho|arte digital|figura)\b/i;
   return (acao.test(t) && formato.test(t))
-    || /^\\s*(?:uma?\\s+)?(?:imagem|foto|ilustração|ilustracao|desenho)\\s+(?:de|do|da|com)\\b/i.test(t);
+    || /^\s*(?:uma?\s+)?(?:imagem|foto|ilustração|ilustracao|desenho)\s+(?:de|do|da|com)\b/i.test(t);
 }
 
 // ── ENVIAR MENSAGEM ───────────────────────────────────────
