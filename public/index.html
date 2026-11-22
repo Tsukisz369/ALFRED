@@ -950,7 +950,7 @@ function selecionarModelo(modo, preferencia) {
     if (ativos.includes("gemini")) return resolverModelo(preferenciaParaProvider("gemini"));
     if (ativos.includes("groq"))   return resolverModelo(preferenciaParaProvider("groq"));
   }
-  for (const prov of ["groq", "gemini", "openrouter", "minimax"]) {
+  for (const prov of ["groq", "gemini", "openrouter", "cohere", "minimax"]) {
     if (ativos.includes(prov)) {
       return resolverModelo(preferenciaParaProvider(prov));
     }
