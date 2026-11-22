@@ -112,7 +112,7 @@ async function callProvider(env,provider,input,system,role) {
     text=(data.message?.content||[]).map(x=>typeof x==="string"?x:x?.text||"").join("\n");
   } else {
     const endpoint=provider==="groq"?"https://api.groq.com/openai/v1/chat/completions":provider==="minimax"?"https://api.minimax.io/v1/text/chatcompletion_v2":"https://openrouter.ai/api/v1/chat/completions";
-    const normalizedKey=String(key||"").trim().replace(/^Bearer\\s+/i,"");
+    const normalizedKey=String(key||"").trim().replace(/^Bearer\s+/i,"");
     if(!normalizedKey)throw new Error(cfg.key+" está vazia.");
     const headers={"Content-Type":"application/json",Authorization:"Bearer "+normalizedKey};
     if(provider==="openrouter"){headers["HTTP-Referer"]="https://www.kimpierre.com.br/alfred";headers["X-Title"]="Alfred Prometheus";}
@@ -130,7 +130,7 @@ async function callProvider(env,provider,input,system,role) {
     if(provider==="minimax"&&data.base_resp&&Number(data.base_resp.status_code)!==0)throw new Error("MiniMax "+data.base_resp.status_code+": "+(data.base_resp.status_msg||"erro informado pelo provedor"));
     const choice=data.choices?.[0];
     const content=choice?.message?.content;
-    text=Array.isArray(content)?content.map(x=>typeof x==="string"?x:x?.text||"").join("\\n"):content||"";
+    text=Array.isArray(content)?content.map(x=>typeof x==="string"?x:x?.text||"").join("\n"):content||"";
     if(provider==="groq"&&!String(text||"").trim()){
       const finish=choice?.finish_reason||"desconhecido";
       const usage=data.usage?JSON.stringify(data.usage).slice(0,240):"sem dados de uso";
