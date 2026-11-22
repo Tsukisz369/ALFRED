@@ -11,8 +11,7 @@ export async function onRequestGet({ env }) {
     configuredProviders: {
       gemini: Boolean(env.GEMINI_API_KEY), groq: Boolean(env.GROQ_API_KEY),
       openrouter: Boolean(env.OPENROUTER_API_KEY), minimax: Boolean(env.MINIMAX_API_KEY),
-      cohere: Boolean(env.COHERE_API_KEY), deepseek: Boolean(env.DEEPSEEK_API_KEY),
-      openai: Boolean(env.OPENAI_API_KEY),
+      cohere: Boolean(env.COHERE_API_KEY),
     },
   });
 }
