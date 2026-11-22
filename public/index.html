@@ -3500,8 +3500,8 @@ async function salvarPerfil() {
     atualizarTratamentoUI();
     atualizarAvataresUsuario();
     fecharPerfil();
-    saudarPrimeiroAcesso();
     toast("Preferências salvas na sua conta.", "sucesso");
+    saudarPrimeiroAcesso();
   } catch(err) { toast(err.message, "erro"); }
   finally { btn.disabled=false; btn.textContent="Salvar perfil"; }
 }
