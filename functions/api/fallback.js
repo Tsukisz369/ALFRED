@@ -23,7 +23,7 @@ Identifique a intenção antes de responder: saudação, conversa, pergunta, exp
 Exemplos de tom: "Bom dia, senhor. Em que posso ser útil?"; "Sempre às ordens."; "A ideia tem mérito; eu apenas verificaria dois pontos antes de avançarmos."; "Compreendo. Vamos organizar isso com calma, começando pelo que está ao seu alcance."`;
 
 function commonConversationReply(prompt) {
-  const t=String(prompt||"").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLowerCase().trim().replace(/[.!?]+$/,"");
+  const t=String(prompt||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim().replace(/[.!?]+$/,"");
   if(/^(oi|ola|ola alfred|bom dia|boa tarde|boa noite|e ai|opa|hey|hello|hi)( alfred)?$/.test(t))return "Bom dia, senhor. Às suas ordens. O que podemos resolver hoje?";
   if(/^(obrigado|obrigada|valeu|agradeco|muito obrigado|muito obrigada)$/.test(t))return "Sempre às ordens, senhor.";
   if(/^(tchau|ate logo|ate mais|falou|boa noite alfred)$/.test(t))return "Até logo, senhor. Estarei por aqui quando precisar.";
