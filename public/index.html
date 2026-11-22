@@ -2750,7 +2750,7 @@ async function iniciarGravacaoChamada() {
   }catch(err){toast(err.message||"Não foi possível capturar o áudio.","erro");encerrarChamada();}
 }
 function iniciarDetectorSilencio() {
-  if(!streamChamada||!window.AudioContext)return;
+  if(!streamChamada)return;
   try {
     const AudioCtx=window.AudioContext||window.webkitAudioContext;
     if(!AudioCtx){temporizadorGravacaoFallback=setTimeout(()=>{if(gravadorChamada?.state==="recording")gravadorChamada.stop();},8500);return;}
