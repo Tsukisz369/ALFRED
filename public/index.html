@@ -798,7 +798,7 @@ body::before {
           <div class="envoltorio-input">
             <textarea class="input-chat" id="input-chat" placeholder="Instruir Alfred…" rows="1"></textarea>
             <button class="btn-icone btn-camera" id="btn-camera" type="button" title="Tirar ou anexar foto" aria-label="Tirar ou anexar foto"><i data-lucide="camera" aria-hidden="true"></i></button>
-            <input type="file" id="input-imagem" accept="image/*" capture="environment" hidden>
+            <input type="file" id="input-imagem" accept="image/jpeg,image/png,image/webp" capture="environment" hidden>
             <button class="btn-voz" id="btn-microfone" title="Falar e enviar em texto" aria-label="Gravar mensagem de voz"><i data-lucide="mic" aria-hidden="true"></i></button>
             <button class="btn-enviar" id="btn-enviar" title="Enviar"><i data-lucide="arrow-up" aria-hidden="true"></i></button>
           </div>
@@ -1423,7 +1423,7 @@ async function calcularMatematicaLocal(texto) {
     const result=avaliarExpressaoSegura(math,expr);
     return "Resultado calculado deterministicamente pelo Math.js 15.2.0: "+math.format(result,{precision:14})+". Não altere esse resultado; explique o procedimento e a precisão apropriada.";
   } catch(err) {
-    return "O motor matemático foi acionado, mas não conseguiu resolver esta expressão automaticamente: "+err.message+". Não invente um resultado; explique o que falta para calcular ou oriente o uso da calculadora avançada.";
+    return "O motor matemático foi acionado, mas não conseguiu resolver esta expressão automaticamente: "+err.message+". Não invente um resultado; explique o que falta para calcular ou explique o que falta ou peça uma expressão mais explícita.";
   }
 }
 
@@ -2385,7 +2385,7 @@ function atualizarImagemPendente() {
 document.getElementById("btn-camera").addEventListener("click",()=>document.getElementById("input-imagem").click());
 document.getElementById("input-imagem").addEventListener("change",event=>{
   const file=event.target.files?.[0]; event.target.value=""; if(!file)return;
-  if(!file.type.startsWith("image/")){toast("Escolha uma imagem válida.","erro");return;}
+  if(!["image/jpeg","image/png","image/webp"].includes(file.type)){toast("Use uma foto em JPEG, PNG ou WebP.","erro");return;}
   if(file.size>4*1024*1024){toast("A imagem deve ter até 4 MB.","erro");return;}
   const reader=new FileReader(); reader.onload=()=>{if(estado.imagemPendente?.previewUrl)URL.revokeObjectURL(estado.imagemPendente.previewUrl);estado.imagemPendente={file,dataUrl:String(reader.result),mime:file.type,previewUrl:URL.createObjectURL(file)};atualizarImagemPendente();document.getElementById("input-chat").focus();}; reader.onerror=()=>toast("Não foi possível ler a imagem.","erro"); reader.readAsDataURL(file);
 });
@@ -2418,7 +2418,6 @@ document.getElementById("select-modelo").addEventListener("change", (e) => {
 document.querySelectorAll(".chip-ferramenta").forEach(chip => {
   chip.addEventListener("click", () => {
     const modo = chip.dataset.modo;
-    if (modo === "visao") { window.location.href = "/visao.html"; return; }
     if (modo === "github") abrirGitHub();
     if (estado.modoAtivo === modo) {
       estado.modoAtivo = null;
