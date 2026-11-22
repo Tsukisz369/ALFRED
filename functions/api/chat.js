@@ -202,7 +202,7 @@ async function callMiniMax(key, model, messages, system) {
   if (system) msgs.push({ role: "system", name: "alfred_sys", content: system });
   messages.forEach(m => msgs.push({ ...m, name: m.role === "assistant" ? "alfred" : "user" }));
 
-  const r = await fetch("https://api.minimax.chat/v1/text/chatcompletion_v2", {
+  const r = await fetch("https://api.minimax.io/v1/text/chatcompletion_v2", {
     method: "POST",
     signal: AbortSignal.timeout(45000),
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
