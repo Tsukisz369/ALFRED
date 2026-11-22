@@ -1922,7 +1922,7 @@ async function chamarBackend(mensagens, infoModelo, contextoBusca, opcoes = {}) 
     }
 
     toast("Todos os provedores falharam. Ativando contingência local.", "info");
-    return await respostaDeContingencia(mensagens);
+    return await respostaDeContingencia(mensagens, contextoBusca);
   } finally {
     estado.requisicoesAtivas[provider] = Math.max(0, (estado.requisicoesAtivas[provider] || 1) - 1);
   }
