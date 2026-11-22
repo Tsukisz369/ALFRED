@@ -758,8 +758,55 @@ html,body,#app,.corpo-app,.area-chat,.barra-lateral{background-color:#000}
  #app .btn-lixeira-chat{width:18px!important;height:18px!important;min-width:18px!important;min-height:18px!important}
 }
 
+
+/* Polimento mobile + identidade visual consistente */
+:root{--bg-0:#000;--bg-1:#050505;--bg-2:#0a0a0a;--bg-3:#111;--fg-0:#f5f5f7;--fg-1:#b8b8c2;--fg-2:#858591;--fg-3:#5e5e69;--roxo:#7c3aed;--roxo-lt:#a78bfa;--roxo-dk:#5b21b6;--borda:rgba(255,255,255,.085);--borda-hover:rgba(255,255,255,.15)}
+.barra-topo{background:#050505!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+.barra-lateral,.barra-lateral.aberta-mobile{background:#050505!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;filter:none!important;opacity:1!important;isolation:isolate;-webkit-font-smoothing:antialiased;text-rendering:geometricPrecision}
+.sidebar-backdrop{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background:rgba(0,0,0,.72)!important}
+.auth-acoes{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:9px}
+.auth-acoes .btn-entrar{width:100%;min-width:0;min-height:42px;height:42px;margin:0;padding:0 10px;display:flex;align-items:center;justify-content:center;gap:7px;font-size:13px;line-height:1.15;white-space:nowrap;box-shadow:none}
+.auth-acoes .auth-botao-secundario{background:#111;border:1px solid var(--borda);color:var(--fg-0)}
+.auth-acoes .auth-botao-secundario:hover{background:#181818;border-color:var(--borda-hover)}
+.foto-auth[hidden]{display:none!important}
+.foto-escolha,.perfil-foto-editor{display:flex;align-items:center;gap:13px}
+.perfil-foto-editor{padding:12px;margin:0 0 16px;background:#090909;border:1px solid var(--borda);border-radius:14px}
+.foto-preview-wrap{width:64px;height:64px;flex:0 0 64px;border-radius:50%;overflow:hidden;background:#17131f;border:1px solid rgba(167,139,250,.35);display:flex;align-items:center;justify-content:center;color:var(--roxo-lt)}
+.foto-preview-wrap img{width:100%;height:100%;object-fit:cover;max-width:none}
+.foto-preview-wrap img[hidden],.foto-preview-wrap [hidden]{display:none!important}
+.foto-preview-wrap svg{width:25px;height:25px}
+.foto-acoes{min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:6px;flex:1}
+.foto-acoes label{margin:0}
+.foto-acoes input[type=file]{font:11px var(--fonte-corpo);max-width:100%;color:var(--fg-2)}
+.foto-acoes small{font-size:10px;line-height:1.4;color:var(--fg-3)}
+.foto-botoes{display:flex;flex-wrap:wrap;gap:7px}
+.btn-foto-confirmar,.btn-foto-remover{min-height:30px;padding:6px 10px;border-radius:8px;font:600 11px var(--fonte-corpo);cursor:pointer}
+.btn-foto-confirmar{background:var(--roxo);border:1px solid var(--roxo);color:white}
+.btn-foto-confirmar:disabled{opacity:.45;cursor:not-allowed}
+.btn-foto-remover{background:transparent;border:1px solid var(--borda);color:var(--fg-2)}
+.avatar-msg img{width:100%;height:100%;object-fit:cover;border-radius:50%}
+@media(max-width:640px){
+ html,body{width:100%;height:100%;overflow:hidden;overscroll-behavior:none}
+ #app{height:var(--altura-visual,100dvh);min-height:0}
+ .barra-topo{height:calc(52px + env(safe-area-inset-top,0px));gap:7px;padding-left:max(10px,env(safe-area-inset-left));padding-right:max(10px,env(safe-area-inset-right))}
+ .logo-topo{font-size:14px;letter-spacing:.09em}.status-modelo{max-width:29vw;font-size:9px}.acoes-topo{gap:4px}
+ .btn-icone,#btn-sidebar{width:34px;height:34px;min-width:34px;min-height:34px}
+ .barra-lateral.aberta-mobile{display:flex!important;position:fixed!important;inset:0 auto 0 0!important;width:min(88vw,340px)!important;height:100dvh!important;max-height:100dvh;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom);z-index:70!important;overflow:hidden!important;border-right:1px solid #24202e;box-shadow:18px 0 50px rgba(0,0,0,.65);transition:transform .2s ease}
+ .barra-lateral.aberta-mobile .historico-chat{overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+ .sidebar-backdrop{z-index:65!important}body.mobile-sidebar-open{overflow:hidden!important}
+ .secao-lateral{padding:13px 12px}.historico-chat{padding:7px}.item-historico{padding:9px 10px;font-size:12px}
+ .mensagens{padding:18px 12px 20px;scroll-padding-bottom:16px}.msg{gap:8px;margin-bottom:19px}.conteudo-msg{max-width:calc(100% - 38px);gap:5px}.balao-msg{font-size:14px;line-height:1.65}
+ .area-input{padding:8px max(10px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left))}
+ .envoltorio-input{padding:9px 10px 7px;border-radius:20px;gap:4px}.composer-acoes{min-height:34px}
+ .composer-acoes .btn-icone,.composer-acoes .btn-voz,.composer-acoes .btn-enviar{width:32px;height:32px;min-width:32px;min-height:32px;flex-basis:32px}
+ .boas-vindas{min-height:52vh;gap:13px}.boas-vindas h2{font-size:22px}.boas-vindas p{font-size:13px;padding-inline:8px}.chip-sugestao{font-size:11px;padding:7px 9px}
+ .cartao-login{padding:23px 18px;border-radius:18px}.logo-login{margin-bottom:23px}.auth-acoes{gap:7px}.auth-acoes .btn-entrar{height:42px;min-height:42px;font-size:12px;padding:0 6px}
+ .foto-escolha{align-items:flex-start}.perfil-foto-editor{align-items:flex-start;padding:10px}.cartao-perfil{padding:17px 14px;border-radius:16px;max-height:calc(100dvh - 24px)}
+}
+@media(max-width:360px){.auth-acoes{grid-template-columns:1fr}.auth-acoes .btn-entrar{height:40px;min-height:40px}.status-modelo{display:none}}
+
 </style>
-  <link rel="stylesheet" href="/design-system.css?v=5">
+  <link rel="stylesheet" href="/design-system.css?v=6">
 </head>
 <body>
 
@@ -776,6 +823,17 @@ html,body,#app,.corpo-app,.area-chat,.barra-lateral{background-color:#000}
         <label for="campo-nome">Como devemos chamá-lo?</label>
         <input id="campo-nome" type="text" autocomplete="name" placeholder="Seu nome">
       </div>
+      <div class="grupo-form foto-auth" id="grupo-foto-cadastro" hidden>
+        <label for="foto-cadastro-input">Foto de perfil (opcional)</label>
+        <div class="foto-escolha">
+          <div class="foto-preview-wrap"><img id="foto-cadastro-preview" alt="Prévia da foto de perfil" hidden><i data-lucide="user-round" id="foto-cadastro-placeholder" aria-hidden="true"></i></div>
+          <div class="foto-acoes">
+            <input id="foto-cadastro-input" type="file" accept="image/jpeg,image/png,image/webp">
+            <button type="button" class="btn-foto-confirmar" id="foto-cadastro-confirmar" disabled>Confirmar foto</button>
+            <small id="foto-cadastro-status">Escolha uma imagem e confirme antes de criar a conta.</small>
+          </div>
+        </div>
+      </div>
       <div class="grupo-form">
         <label for="campo-usuario">E-mail</label>
         <input id="campo-usuario" type="email" autocomplete="username" placeholder="voce@exemplo.com" required>
@@ -785,8 +843,10 @@ html,body,#app,.corpo-app,.area-chat,.barra-lateral{background-color:#000}
         <input id="campo-senha" type="password" autocomplete="current-password" minlength="10" placeholder="••••••••••" required>
       </div>
       <div id="turnstile-container" style="display:none;margin:14px 0;min-height:65px"></div>
-      <button type="submit" class="btn-entrar" id="btn-auth">Entrar no Escritório <i data-lucide="arrow-right" aria-hidden="true"></i></button>
-      <button type="button" id="btn-alternar-auth" style="width:100%;margin-top:12px;background:transparent;border:0;color:var(--roxo);cursor:pointer">Criar uma conta</button>
+      <div class="auth-acoes">
+        <button type="submit" class="btn-entrar auth-botao-principal" id="btn-auth">Entrar no Escritório <i data-lucide="arrow-right" aria-hidden="true"></i></button>
+        <button type="button" class="btn-entrar auth-botao-secundario" id="btn-alternar-auth">Criar uma conta</button>
+      </div>
       <div id="auth-externa" style="display:none;margin-top:16px">
         <div style="display:flex;align-items:center;gap:10px;color:var(--fg-3);font-size:11px;margin:10px 0"><span style="height:1px;background:var(--borda);flex:1"></span>OU ENTRE COM<span style="height:1px;background:var(--borda);flex:1"></span></div>
         <div class="grade-login-social">
@@ -815,6 +875,15 @@ html,body,#app,.corpo-app,.area-chat,.barra-lateral{background-color:#000}
   <div class="cartao-perfil">
     <h2 id="titulo-perfil">Vamos personalizar o Alfred</h2>
     <p class="descricao-perfil">Estas informações são individuais e ficam associadas somente à sua conta. Preencha apenas o que desejar.</p>
+    <div class="perfil-foto-editor">
+      <div class="foto-preview-wrap"><img id="foto-perfil-preview" alt="Prévia da foto de perfil" hidden><i data-lucide="user-round" id="foto-perfil-placeholder" aria-hidden="true"></i></div>
+      <div class="foto-acoes">
+        <label for="foto-perfil-input">Foto de perfil</label>
+        <input id="foto-perfil-input" type="file" accept="image/jpeg,image/png,image/webp">
+        <div class="foto-botoes"><button type="button" class="btn-foto-confirmar" id="foto-perfil-confirmar" disabled>Confirmar foto</button><button type="button" class="btn-foto-remover" id="foto-perfil-remover">Remover foto</button></div>
+        <small id="foto-perfil-status">A foto aparece ao lado das suas mensagens e fica salva na sua conta.</small>
+      </div>
+    </div>
     <div class="grade-perfil">
       <div class="grupo-form"><label for="perfil-nome">Como prefere ser chamado(a)?</label><input id="perfil-nome" maxlength="60" autocomplete="name" placeholder="Nome ou apelido"></div>
       <div class="grupo-form"><label for="perfil-genero">Como você define seu gênero?</label><select id="perfil-genero"><option value="">Prefiro não informar</option><option>Mulher</option><option>Homem</option><option>Pessoa não-binária</option><option>Agênero</option><option>Outro</option></select></div>
@@ -1003,6 +1072,12 @@ html,body,#app,.corpo-app,.area-chat,.barra-lateral{background-color:#000}
 
 // A autenticação é validada exclusivamente pelo servidor Cloudflare.
 let modoCadastro = false;
+let fotoCadastroData = "";
+let fotoCadastroSelecionada = false;
+let fotoCadastroConfirmada = false;
+let fotoPerfilPendente = null;
+let fotoPerfilConfirmada = false;
+let removerFotoPerfil = false;
 let clienteAuthExterno = null;
 let loginExternoEmAndamento = false;
 
@@ -1192,6 +1267,7 @@ async function prepararTurnstile() {
 document.getElementById("btn-alternar-auth").addEventListener("click", () => {
   modoCadastro = !modoCadastro;
   document.getElementById("grupo-nome").style.display = modoCadastro ? "block" : "none";
+  document.getElementById("grupo-foto-cadastro").hidden = !modoCadastro;
   document.getElementById("btn-auth").textContent = modoCadastro ? "Criar minha conta →" : "Entrar no Escritório →";
   document.getElementById("btn-alternar-auth").textContent = modoCadastro ? "Já tenho uma conta" : "Criar uma conta";
   campoSenha.autocomplete = modoCadastro ? "new-password" : "current-password";
@@ -1205,6 +1281,11 @@ formLogin.addEventListener("submit", async (e) => {
   const payload = { email: campoEmail.value.trim(), password: campoSenha.value };
   if (modoCadastro) {
     payload.name = campoNome.value.trim();
+    if (fotoCadastroSelecionada && !fotoCadastroConfirmada) {
+      erroLogin.textContent = "Confirme a prévia da foto ou remova a seleção antes de continuar.";
+      erroLogin.style.display = "block"; return;
+    }
+    if (fotoCadastroConfirmada) payload.avatar_data = fotoCadastroData;
     if (!turnstileToken) {
       erroLogin.textContent = "Conclua a verificação antirobô antes de criar sua conta.";
       erroLogin.style.display = "block";
@@ -2129,7 +2210,7 @@ function adicionarMensagem(msg) {
   }
 
   el.innerHTML = `
-    <div class="avatar-msg">${eAlfred ? '<i data-lucide="shield-check" class="icone-marca" aria-hidden="true"></i>' : '<i data-lucide="user-round" aria-hidden="true"></i>'}</div>
+    <div class="avatar-msg">${eAlfred ? '<i data-lucide="shield-check" class="icone-marca" aria-hidden="true"></i>' : (estado.perfil?.avatar_data ? `<img src="${escaparHtml(estado.perfil.avatar_data)}" alt="Foto de perfil">` : '<i data-lucide="user-round" aria-hidden="true"></i>')}</div>
     <div class="conteudo-msg">
       <div class="nome-msg">${eAlfred ? "Alfred" : escaparHtml(estado.usuario || "Você")}</div>
       <div class="balao-msg">${eAlfred ? renderMarkdown(msg.content) : escaparHtml(msg.content)}</div>
@@ -3187,8 +3268,72 @@ document.getElementById("github-save-file").addEventListener("click",salvarArqui
 document.getElementById("github-disconnect").addEventListener("click",desconectarGitHub);
 
 // ── PERFIL INDIVIDUAL ─────────────────────────────────────
+async function prepararFotoPerfil(file) {
+  if (!file || !/^image\/(jpeg|png|webp)$/.test(file.type)) throw new Error("Escolha uma imagem JPG, PNG ou WebP.");
+  if (file.size > 12 * 1024 * 1024) throw new Error("A imagem original deve ter até 12 MB.");
+  const original = await new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => { const img = new Image(); img.onload = () => resolve(img); img.onerror = reject; img.src = reader.result; };
+    reader.onerror = reject; reader.readAsDataURL(file);
+  });
+  const lado = Math.min(original.naturalWidth, original.naturalHeight);
+  const sx = (original.naturalWidth - lado) / 2, sy = (original.naturalHeight - lado) / 2;
+  const canvas = document.createElement("canvas"); canvas.width = 256; canvas.height = 256;
+  canvas.getContext("2d", { alpha:false }).drawImage(original, sx, sy, lado, lado, 0, 0, 256, 256);
+  let data = canvas.toDataURL("image/jpeg", 0.76);
+  if (data.length > 160000) data = canvas.toDataURL("image/jpeg", 0.58);
+  if (data.length > 160000) throw new Error("Não foi possível compactar a foto. Escolha outra imagem.");
+  return data;
+}
+function mostrarPreviaFoto(imgId, placeholderId, data) {
+  const img = document.getElementById(imgId), placeholder = document.getElementById(placeholderId);
+  img.src = data || ""; img.hidden = !data; placeholder.hidden = Boolean(data);
+}
+document.getElementById("foto-cadastro-input").addEventListener("change", async event => {
+  const file = event.target.files?.[0]; if (!file) return;
+  const status = document.getElementById("foto-cadastro-status"), confirm = document.getElementById("foto-cadastro-confirmar");
+  confirm.disabled = true; fotoCadastroConfirmada = false; status.textContent = "Preparando imagem…";
+  try {
+    fotoCadastroData = await prepararFotoPerfil(file); fotoCadastroSelecionada = true;
+    mostrarPreviaFoto("foto-cadastro-preview", "foto-cadastro-placeholder", fotoCadastroData);
+    confirm.disabled = false; confirm.textContent = "Confirmar foto"; status.textContent = "Confira a prévia e confirme a foto.";
+  } catch (error) { status.textContent = error.message; fotoCadastroSelecionada = false; }
+});
+document.getElementById("foto-cadastro-confirmar").addEventListener("click", () => {
+  fotoCadastroConfirmada = true;
+  document.getElementById("foto-cadastro-status").textContent = "Foto confirmada. Ela será salva ao criar sua conta.";
+  document.getElementById("foto-cadastro-confirmar").textContent = "Foto confirmada ✓";
+});
+document.getElementById("foto-perfil-input").addEventListener("change", async event => {
+  const file = event.target.files?.[0]; if (!file) return;
+  const status = document.getElementById("foto-perfil-status"), confirm = document.getElementById("foto-perfil-confirmar");
+  confirm.disabled = true; fotoPerfilConfirmada = false; removerFotoPerfil = false; status.textContent = "Preparando imagem…";
+  try {
+    fotoPerfilPendente = await prepararFotoPerfil(file);
+    mostrarPreviaFoto("foto-perfil-preview", "foto-perfil-placeholder", fotoPerfilPendente);
+    confirm.disabled = false; confirm.textContent = "Confirmar foto";
+    status.textContent = "Confira a prévia e confirme para aplicar ao salvar o perfil.";
+  } catch (error) { status.textContent = error.message; }
+});
+document.getElementById("foto-perfil-confirmar").addEventListener("click", () => {
+  fotoPerfilConfirmada = true; removerFotoPerfil = false;
+  document.getElementById("foto-perfil-status").textContent = "Nova foto confirmada. Ela será salva ao clicar em Salvar perfil.";
+  document.getElementById("foto-perfil-confirmar").textContent = "Foto confirmada ✓";
+});
+document.getElementById("foto-perfil-remover").addEventListener("click", () => {
+  fotoPerfilPendente = ""; fotoPerfilConfirmada = true; removerFotoPerfil = true;
+  mostrarPreviaFoto("foto-perfil-preview", "foto-perfil-placeholder", "");
+  document.getElementById("foto-perfil-confirmar").disabled = true;
+  document.getElementById("foto-perfil-status").textContent = "A foto será removida ao salvar o perfil.";
+});
 function abrirPerfil() {
   const p = estado.perfil || {};
+  fotoPerfilPendente = null; fotoPerfilConfirmada = false; removerFotoPerfil = false;
+  document.getElementById("foto-perfil-input").value = "";
+  document.getElementById("foto-perfil-confirmar").disabled = true;
+  document.getElementById("foto-perfil-confirmar").textContent = "Confirmar foto";
+  document.getElementById("foto-perfil-status").textContent = "A foto aparece ao lado das suas mensagens e fica salva na sua conta.";
+  mostrarPreviaFoto("foto-perfil-preview", "foto-perfil-placeholder", p.avatar_data || "");
   document.getElementById("titulo-perfil").textContent = p.onboarding_completed ? "Meu perfil e preferências" : "Vamos personalizar o Alfred";
   document.getElementById("perfil-nome").value = p.display_name || estado.usuario || "";
   document.getElementById("perfil-genero").value = p.gender_identity || "";
@@ -3199,6 +3344,14 @@ function abrirPerfil() {
   document.getElementById("perfil-objetivos").value = p.goals || "";
   document.getElementById("perfil-sobre").value = p.about || "";
   document.getElementById("modal-perfil").classList.add("aberto");
+}
+function atualizarAvataresUsuario() {
+  document.querySelectorAll(".msg.usuario .avatar-msg").forEach(el => {
+    el.innerHTML = estado.perfil?.avatar_data
+      ? `<img src="${escaparHtml(estado.perfil.avatar_data)}" alt="Foto de perfil">`
+      : '<i data-lucide="user-round" aria-hidden="true"></i>';
+  });
+  if (window.lucide?.createIcons) window.lucide.createIcons();
 }
 function atualizarTratamentoUI() {
   const p=estado.perfil||{};
@@ -3217,6 +3370,7 @@ async function carregarPerfil() {
     estado.perfil = data.profile;
     if (estado.perfil?.display_name) estado.usuario = estado.perfil.display_name;
     atualizarTratamentoUI();
+    atualizarAvataresUsuario();
     if (!estado.perfil || !estado.perfil.onboarding_completed) abrirPerfil();
   } catch(err) { console.warn("Perfil:", err.message); }
 }
@@ -3232,6 +3386,7 @@ async function salvarPerfil() {
     interests: document.getElementById("perfil-interesses").value,
     goals: document.getElementById("perfil-objetivos").value,
     about: document.getElementById("perfil-sobre").value,
+    avatar_data: removerFotoPerfil ? "" : (fotoPerfilConfirmada ? (fotoPerfilPendente || "") : (estado.perfil?.avatar_data || "")),
     onboarding_completed: true,
   };
   try {
@@ -3241,6 +3396,7 @@ async function salvarPerfil() {
     estado.perfil = data.profile;
     estado.usuario = data.profile.display_name || estado.usuario;
     atualizarTratamentoUI();
+    atualizarAvataresUsuario();
     fecharPerfil();
     toast("Preferências salvas na sua conta.", "sucesso");
   } catch(err) { toast(err.message, "erro"); }

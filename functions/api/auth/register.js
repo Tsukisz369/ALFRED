@@ -10,6 +10,10 @@ export async function onRequestPost({ request, env }) {
   const name = String(body.name || "").trim().slice(0, 60);
   const email = String(body.email || "").trim().toLowerCase();
   const password = String(body.password || "");
+  const avatarData = String(body.avatar_data || "");
+  if (avatarData && (!/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/]+=*$/.test(avatarData) || avatarData.length > 160000)) {
+    return json({ error: "Imagem de perfil inválida. Use JPG, PNG ou WebP de até 120 KB." }, 400);
+  }
   const captcha = await verifyTurnstile(request, env, body.turnstileToken);
   if (captcha.unavailable) return json({ error: "Proteção antirobô ainda não foi configurada. Tente mais tarde." }, 503);
   if (!captcha.ok) return json({ error: "Verificação antirobô inválida. Tente novamente." }, 403);
@@ -21,6 +25,29 @@ export async function onRequestPost({ request, env }) {
   const id = crypto.randomUUID();
   const pass = await hashPassword(password);
   await env.DB.prepare("INSERT INTO users (id, email, name, password_hash, password_salt, created_at) VALUES (?, ?, ?, ?, ?, ?)").bind(id, email, name, pass.hash, pass.salt, new Date().toISOString()).run();
+  await env.DB.prepare(`
+    CREATE TABLE IF NOT EXISTS user_profiles (
+      user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+      display_name TEXT,
+      gender_identity TEXT,
+      treatment TEXT,
+      occupation TEXT,
+      education TEXT,
+      interests TEXT,
+      goals TEXT,
+      about TEXT,
+      avatar_data TEXT,
+      onboarding_completed INTEGER NOT NULL DEFAULT 0,
+      updated_at TEXT NOT NULL
+    )
+  `).run();
+  const profileColumns = await env.DB.prepare("PRAGMA table_info(user_profiles)").all();
+  if (!(profileColumns.results || []).some(column => column.name === "avatar_data")) {
+    await env.DB.prepare("ALTER TABLE user_profiles ADD COLUMN avatar_data TEXT").run();
+  }
+  if (avatarData) {
+    await env.DB.prepare("INSERT INTO user_profiles (user_id, avatar_data, updated_at) VALUES (?, ?, ?)").bind(id, avatarData, new Date().toISOString()).run();
+  }
   const cookie = await createSession(id, env.DB);
   return json({ user: { id, email, name } }, 201, { "Set-Cookie": cookie });
 }
