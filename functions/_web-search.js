@@ -81,7 +81,7 @@ export async function searchWeb(query) {
   if (!cleanQuery) return { results: [], query: cleanQuery, searched: false, sufficientResults: false };
   const queries = [cleanQuery];
   if (/smogon|pok[eé]mon|pokemon|competitive pok[eé]mon/i.test(cleanQuery) && !/site:smogon\.com/i.test(cleanQuery)) {
-    const terms = cleanQuery.replace(/\b(qual|quais|quem|trajet[oó]ria|hist[oó]ria|do|da|de|na|no|sobre)\b/gi, " ").replace(/\s+/g, " ").trim();
+    const terms = cleanQuery.replace(/\b(qual|quais|quem|trajet[oó]ria|hist[oó]ria|do|da|de|na|no|sobre|smogon|pok[eé]mon|pokemon|competitive)\b/gi, " ").replace(/\s+/g, " ").trim();
     queries.push('site:smogon.com/forums "' + terms.replace(/["']/g, "") + '"');
   }
   const responses = await Promise.allSettled(queries.map(async q => {
