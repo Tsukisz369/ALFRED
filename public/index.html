@@ -2065,10 +2065,18 @@ async function registrarEventoOperacional(eventType, title, detail) {
 function ehPedidoDeGeracaoDeImagem(texto) {
   const t=String(texto||"").trim();
   if (!t) return false;
-  const acao=/\b(?:gere|gerar|gera|crie|criar|cria|faça|faca|fazer|desenhe|desenhar|desenha|ilustre|ilustrar|produza|produzir|renderize|renderizar|quero|crie-me)\b/i;
-  const formato=/\b(?:imagem|foto|fotografia|ilustração|ilustracao|desenho|arte digital|figura)\b/i;
-  return (acao.test(t) && formato.test(t))
-    || /^\s*(?:uma?\s+)?(?:imagem|foto|ilustração|ilustracao|desenho)\s+(?:de|do|da|com)\b/i.test(t);
+
+  // A intenção deve aparecer na mesma frase. Não combine, por exemplo,
+  // "Crie uma proposta..." com "fotografia" em outra pergunta de um questionário.
+  const frases=t.split(/[\\n.!?;]+/).map(x=>x.trim()).filter(Boolean);
+  const acao=/\\b(?:gere|gerar|gera|crie|criar|cria|faça|faca|fazer|desenhe|desenhar|desenha|ilustre|ilustrar|produza|produzir|renderize|renderizar|quero|mostre|mostrar)\\b/i;
+  const formato=/\\b(?:imagem|foto|fotografia|ilustração|ilustracao|desenho|arte digital|figura)\\b/i;
+  return frases.some(frase => {
+    // Limita a distância para evitar falsos positivos em mensagens compostas.
+    if (frase.length > 240) return false;
+    return (acao.test(frase) && formato.test(frase))
+      || /^\\s*(?:uma?\\s+)?(?:imagem|foto|ilustração|ilustracao|desenho)\\s+(?:de|do|da|com)\\b/i.test(frase);
+  });
 }
 
 // ── ENVIAR MENSAGEM ───────────────────────────────────────
