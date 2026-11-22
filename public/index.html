@@ -1016,7 +1016,7 @@ async function enviarMensagem(texto) {
       resposta = { text: gerarRespostaImagem(texto), model: infoModelo.model };
     } else {
       resposta = await chamarBackend(estado.mensagens, infoModelo, contextoBusca, {
-        permitirFallback: pref === "auto",
+        permitirFallback: true,
         tentados: new Set(),
       });
     }
@@ -1060,11 +1060,22 @@ function diagnosticarFalha(err, provider) {
   return `${nomeProvider}: ${msg}`;
 }
 
-function proximoProviderFallback(tentados) {
-  const candidatos = Object.keys(PROVIDERS).filter(
-    k => !tentados.has(k) && estado.statusApis[k] === "ativo" && !atingiuLimite(k)
-  );
-  return candidatos[0] || null;
+async function proximoProviderFallback(tentados) {
+  // Prioriza os provedores gratuitos já testados; verifica sob demanda os ainda não verificados.
+  // MiniMax fica fora da rotação enquanto não houver saldo/crédito confirmado.
+  const prioridade = ["gemini", "groq", "openrouter"];
+  for (const nome of prioridade) {
+    if (tentados.has(nome) || atingiuLimite(nome)) continue;
+
+    if (estado.statusApis[nome] !== "ativo" && estado.statusApis[nome] !== "erro" && estado.statusApis[nome] !== "limitado") {
+      await verificarApi(nome);
+    }
+
+    if (!tentados.has(nome) && estado.statusApis[nome] === "ativo" && !atingiuLimite(nome)) {
+      return nome;
+    }
+  }
+  return null;
 }
 
 async function chamarBackend(mensagens, infoModelo, contextoBusca, opcoes = {}) {
@@ -1076,7 +1087,7 @@ async function chamarBackend(mensagens, infoModelo, contextoBusca, opcoes = {}) 
   if (atingiuLimite(provider)) {
     atualizarStatusApi(provider, "limitado", "Limite diário estimado atingido");
     if (permitirFallback) {
-      const provFallback = proximoProviderFallback(tentados);
+      const provFallback = await proximoProviderFallback(tentados);
       if (provFallback) {
         const proximoModelo = resolverModelo(preferenciaParaProvider(provFallback));
         atualizarBarraStatus(proximoModelo);
@@ -1140,7 +1151,7 @@ async function chamarBackend(mensagens, infoModelo, contextoBusca, opcoes = {}) 
     }
 
     if (permitirFallback) {
-      const provFallback = proximoProviderFallback(tentados);
+      const provFallback = await proximoProviderFallback(tentados);
       if (provFallback) {
         const proximoModelo = resolverModelo(preferenciaParaProvider(provFallback));
         atualizarBarraStatus(proximoModelo);
