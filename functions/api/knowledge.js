@@ -17,6 +17,12 @@ export async function onRequestGet({request,env}) {
   const user=await getUser(request,env); if(!user)return json({error:"Não autenticado."},401);
   await ensure(env.DB);
   const url=new URL(request.url);
+  if(url.searchParams.get("pending")==="1"){
+    const adminKey=env.ALFRED_KNOWLEDGE_ADMIN_KEY;
+    if(!adminKey||request.headers.get("X-Alfred-Admin-Key")!==adminKey)return json({error:"Revisão administrativa não autorizada."},403);
+    const pending=await env.DB.prepare("SELECT id,question,answer,source_url,source_title,created_at FROM knowledge_entries WHERE status='pending' ORDER BY created_at ASC LIMIT 50").all();
+    return json({entries:pending.results||[]});
+  }
   if(url.searchParams.get("mine")==="1"){
     const mine=await env.DB.prepare("SELECT id,question,source_url,source_title,status,created_at FROM knowledge_entries WHERE owner_id=? ORDER BY created_at DESC LIMIT 50").bind(user.id).all();
     return json({entries:mine.results||[]});
