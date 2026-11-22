@@ -72,7 +72,7 @@ Quando uma resposta do Alfred contiver um bloco JavaScript, aparecerá **Executa
 ## 6. Agente local
 
 
-O código está em `local-agent/alfred_agent.py`. Ele roda somente em `127.0.0.1`, limita as operações a uma pasta de trabalho e pergunta no terminal antes de gravar ou executar. Ainda precisa ser pareado e conectado à interface do Alfred; não fica ativo automaticamente só por visitar o site.
+O código está em `local-agent/alfred_agent.py`. Ele roda somente em `127.0.0.1`, limita as operações a uma pasta de trabalho e pergunta no terminal antes de executar. Quando uma resposta do Alfred contiver um bloco Python ou JavaScript, aparece **Executar no computador**. O navegador pede confirmação e solicita o código de pareamento mostrado no terminal; o agente pede uma segunda confirmação antes de executar.
 
 ## 7. Próximas integrações
 
