@@ -26,10 +26,14 @@ test("modo desenvolvedor usa controle compacto e persiste a preferência", async
 
 test("catálogo de plugins identifica referências reais sem fingir instalação", async () => {
   const page = await read("../public/plugins.html");
-  assert.match(page, /ainda não possui um cliente MCP universal/);
-  assert.match(page, /open-webui\/open-webui/);
-  assert.match(page, /BitCodeHub\/mcphub/);
-  assert.match(page, /vaibhav4046\/mcp-marketplace/);
+  assert.match(page, /MCP Registry oficial/);
+  assert.match(page, /googleworkspace-mcp/);
+  assert.match(page, /github\/github-mcp-server/);
+  assert.match(page, /plugin-search/);
+  const api = await read("../functions/api/plugins.js");
+  assert.match(api, /registry\.modelcontextprotocol\.io/);
+  assert.match(api, /version/);
+  assert.match(api, /3 caracteres/);
 });
 
 test("Codex diferencia editor GitHub de terminal Linux real", async () => {
