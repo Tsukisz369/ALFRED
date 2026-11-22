@@ -1136,10 +1136,12 @@ const PROVIDERS = {
     nome: "Groq",
     modelos: {
       "groq-gemma": "openai/gpt-oss-20b",
+      "groq-allam": "allam-2-7b",
       "groq-mistral": "openai/gpt-oss-120b",
       "groq-llama": "qwen/qwen3.8-27b",
+      "groq-safeguard": "openai/gpt-oss-safeguard-20b",
     },
-    limite_diario_tokens: 130_000,
+    limitesModelos: {},
   },
   openrouter: {
     nome: "OpenRouter",
@@ -1292,6 +1294,8 @@ function registrarUso(provider, tokens, textoEntrada = "", textoSaida = "") {
   salvarUso();
 }
 function atingiuLimite(provider) {
+  // A Groq é limitada globalmente por modelo no D1; o contador local por usuário não é autoridade.
+  if (provider === "groq") return false;
   const u = estado.uso[provider];
   if (!u) return false;
   const lim = PROVIDERS[provider]?.limite_diario_tokens || 100_000;
@@ -1448,8 +1452,10 @@ async function carregarModelosGroq() {
     const ids = new Set(modelos.map(model => model.id));
     const aliases = [
       ["groq-gemma", "openai/gpt-oss-20b"],
+      ["groq-allam", "allam-2-7b"],
       ["groq-mistral", "openai/gpt-oss-120b"],
       ["groq-llama", "qwen/qwen3.8-27b"],
+      ["groq-safeguard", "openai/gpt-oss-safeguard-20b"],
     ];
     const catalogo = {};
     for (const [key, id] of aliases) if (ids.has(id)) catalogo[key] = id;
@@ -1459,6 +1465,7 @@ async function carregarModelosGroq() {
     }
     if (Object.keys(catalogo).length) {
       PROVIDERS.groq.modelos = catalogo;
+      PROVIDERS.groq.limitesModelos = Object.fromEntries(modelos.map(model => [model.id, model.limits || {}]));
       renderizarOpcoesModelos();
     }
     console.info(`Catálogo Groq atualizado: ${modelos.length} modelos de chat ativos.`);
@@ -1474,7 +1481,7 @@ function rotuloModelo(provider, key, model) {
     "antigravity-argon": "Antigravity · Gemini 4 Argon", "antigravity-neon": "Antigravity · Gemini 4 Neon",
     "antigravity-flash-38": "Antigravity · Gemini 3.8 Flash", "antigravity-flash-36": "Antigravity · Gemini 3.6 Flash",
     "antigravity-flash-lite": "Antigravity · Gemini 3.5 Flash Lite",
-    "groq-gemma": "Groq · GPT-OSS 20B", "groq-mistral": "Groq · GPT-OSS 120B", "groq-llama": "Groq · Qwen 3.8 27B",
+    "groq-gemma": "Groq · GPT-OSS 20B", "groq-allam": "Groq · Allam 2 7B", "groq-mistral": "Groq · GPT-OSS 120B", "groq-llama": "Groq · Qwen 3.8 27B", "groq-safeguard": "Groq · GPT-OSS Safeguard 20B",
     "openrouter-free": "OpenRouter · seleção gratuita", "openrouter-north": "Cohere North Mini Code",
     "cohere-r7b": "Cohere Command R7B", "minimax": "MiniMax Text-01"
   };
@@ -1489,7 +1496,9 @@ function renderizarOpcoesModelos() {
   const opcoes = [{ value: "auto", label: "Auto", detail: "Escolha automática" }];
   for (const [provider, config] of Object.entries(PROVIDERS)) {
     for (const [key, model] of Object.entries(config.modelos || {})) {
-      opcoes.push({ value: key, label: rotuloModelo(provider, key, model), detail: model });
+      const quota = provider === "groq" ? config.limitesModelos?.[model] : null;
+      const quotaLabel = quota?.rpm ? ` · ${quota.rpm} RPM · ${Number(quota.rpd).toLocaleString("pt-BR")} RPD · ${Number(quota.tpm).toLocaleString("pt-BR")} TPM · ${Number(quota.tpd).toLocaleString("pt-BR")} TPD` : "";
+      opcoes.push({ value: key, label: rotuloModelo(provider, key, model), detail: model + quotaLabel });
     }
   }
   select.replaceChildren(...opcoes.map(item => {
@@ -1683,22 +1692,23 @@ function planoModelosAutomatico(texto, modo) {
   const groqPrimary = groqKeys[0] || "groq-gemma";
   const groqSecondary = groqKeys[1] || groqPrimary;
   const groqTertiary = groqKeys[2] || groqSecondary;
+  const groqQuaternary = groqKeys[3] || groqTertiary;
   const trabalhoAgente = /\b(código|codigo|programação|programacao|programar|depurar|debug|repositório|repositorio|arquitetura de software|implemente|implementar|construa|construir|teste o projeto|corrija o projeto)\b/i.test(texto);
   const planos = {
     baixa: [
-      ["groq", groqPrimary], ["groq", groqSecondary], ["openrouter", "openrouter-free"],
+      ["groq", groqPrimary], ["groq", groqSecondary], ["groq", groqTertiary], ["openrouter", "openrouter-free"],
       ["gemini", "gemini-lite-35"], ["gemini", "gemini-lite"], ["cohere", "cohere-r7b"]
     ],
     media: [
-      ["groq", groqPrimary], ["groq", groqSecondary], ["gemini", "gemini-lite-35"],
-      ["openrouter", "openrouter-free"], ["groq", groqTertiary], ["cohere", "cohere-r7b"]
+      ["groq", groqPrimary], ["groq", groqSecondary], ["groq", groqTertiary], ["gemini", "gemini-lite-35"],
+      ["openrouter", "openrouter-free"], ["groq", groqQuaternary], ["cohere", "cohere-r7b"]
     ],
     alta: trabalhoAgente ? [
-      ["antigravity", "antigravity-carbon"], ["groq", groqSecondary], ["groq", groqPrimary],
-      ["gemini", "gemini-lite-35"], ["openrouter", "openrouter-free"], ["cohere", "cohere-r7b"]
+      ["antigravity", "antigravity-carbon"], ["groq", groqTertiary], ["groq", groqPrimary],
+      ["gemini", "gemini-lite-35"], ["openrouter", "openrouter-free"], ["groq", groqSecondary], ["cohere", "cohere-r7b"]
     ] : [
-      ["groq", groqSecondary], ["groq", groqPrimary], ["antigravity", "antigravity-hydrogen"],
-      ["gemini", "gemini-lite-35"], ["openrouter", "openrouter-free"], ["cohere", "cohere-r7b"]
+      ["groq", groqTertiary], ["groq", groqPrimary], ["antigravity", "antigravity-hydrogen"],
+      ["gemini", "gemini-lite-35"], ["openrouter", "openrouter-free"], ["groq", groqSecondary], ["cohere", "cohere-r7b"]
     ]
   };
   const candidatos = planos[nivel].map(([provider, preset]) => ({...resolverModelo(preset), provider, preset}));
