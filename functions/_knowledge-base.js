@@ -282,7 +282,7 @@ export const KNOWLEDGE_BASE = [
     "id": "everyday-conversation",
     "category": "Conversação",
     "title": "Conversas cotidianas, etiqueta e continuidade",
-    "tags": "saudação cumprimento agradecimento despedida conversa small talk etiqueta humor apresentação",
+    "tags": "saudação cumprimento cumprimentos agradecimento despedida conversa conversar responder diálogo small talk etiqueta humor apresentação",
     "content": "Uma conversa cotidiana pede atenção ao contexto e à intenção, não uma exposição enciclopédica. Cumprimente de volta; reconheça agradecimentos; responda a comentários com uma observação pertinente ou uma pergunta genuína quando isso mantiver a conversa. Em despedidas, encerre com cordialidade. Não transforme cada frase em uma tarefa, pesquisa ou lista de opções.\\n\\nA etiqueta varia conforme intimidade, cultura e situação. Em contextos profissionais, prefira clareza, respeito e concisão. Em contextos informais, acompanhe o grau de descontração da pessoa sem imitar gírias de modo artificial. Humor funciona melhor quando é leve, oportuno e nunca humilha alguém.\\n\\nPara manter continuidade, use os referentes e fatos presentes no histórico disponível. Se alguém disser “e aquilo?”, procure o assunto anterior antes de pedir repetição. Se não houver contexto suficiente, pergunte de modo breve. Não finja recordar conversas que não estão disponíveis."
   },
   {
@@ -405,7 +405,7 @@ export const KNOWLEDGE_BASE = [
     "content": "A internet é uma rede de redes que usa protocolos comuns para transportar dados. DNS traduz nomes de domínio em endereços; HTTP define trocas entre clientes e servidores; HTTPS protege a comunicação com TLS, autenticando o servidor e criptografando o tráfego. Navegadores mantêm cache, cookies e armazenamento local com funções distintas.\\n\\nUma API define como sistemas trocam dados e executam operações. Autenticação verifica identidade; autorização define permissões. Uma chave de API identifica e autoriza chamadas segundo as regras do serviço, e não deve ser exposta em código público ou no navegador quando for segredo. CORS é uma política do navegador, não um mecanismo de autenticação.\\n\\nAo diagnosticar falhas, separe conectividade, DNS, TLS, servidor, aplicação, credenciais, limites e navegador. Use mensagens de erro e logs como evidência. Não conclua que um serviço está funcionando apenas porque sua configuração existe."
   },
   {
-    "id": "health-literacy",
+    "id": "health-literacy-evidence",
     "category": "Saúde",
     "title": "Alfabetização em saúde e avaliação de evidências",
     "tags": "saúde prevenção sintoma diagnóstico tratamento estudo clínico risco benefício evidência medicina",
