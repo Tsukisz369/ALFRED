@@ -280,6 +280,7 @@ export async function onRequestPost(context) {
     provider,
     model,
     rateLimits: result.rateLimits || null,
+    finishReason: result.finishReason || null,
   }), { headers });
 }
 
@@ -368,7 +369,8 @@ async function callGemini(key, model, messages, system, maxOutputTokens = 1800) 
   if (!r.ok) throw erroDoProvedor("Gemini", model, r.status, data);
 
   return {
-    text:   data.candidates?.[0]?.content?.parts?.[0]?.text || "(sem resposta)",
+    text: data.candidates?.[0]?.content?.parts?.map(part => part?.text || "").join("") || "(sem resposta)",
+    finishReason: data.candidates?.[0]?.finishReason || null,
     tokens: data.usageMetadata?.totalTokenCount || 200,
   };
 }
@@ -394,6 +396,7 @@ async function callGroq(key, model, messages, system, maxOutputTokens = 1800) {
 
   return {
     text: data.choices?.[0]?.message?.content || "(sem resposta)",
+    finishReason: data.choices?.[0]?.finish_reason || null,
     tokens: Number(data.usage?.total_tokens || 0) || Math.ceil((msgs.reduce((sum, message) => sum + String(message.content || "").length, 0) + 0) / 4),
     rateLimits: extrairCabecalhosLimiteGroq(r.headers),
   };
@@ -422,7 +425,8 @@ async function callOpenRouter(key, model, messages, system, maxOutputTokens = 15
   if (!r.ok) throw erroDoProvedor("OpenRouter", model, r.status, data);
 
   return {
-    text:   data.choices?.[0]?.message?.content || "(sem resposta)",
+    text: data.choices?.[0]?.message?.content || "(sem resposta)",
+    finishReason: data.choices?.[0]?.finish_reason || null,
     tokens: data.usage?.total_tokens || 150,
   };
 }
@@ -451,6 +455,7 @@ async function callCohere(key, model, messages, system, maxOutputTokens = 1800) 
   const usage = data.usage?.tokens || data.usage || {};
   return {
     text,
+    finishReason: data.finish_reason || data.message?.finish_reason || null,
     tokens: Number(usage.input_tokens || 0) + Number(usage.output_tokens || 0) || 200,
   };
 }
@@ -483,6 +488,7 @@ async function callMiniMax(key, model, messages, system, maxOutputTokens = 1500)
 
   return {
     text,
+    finishReason: data.choices?.[0]?.finish_reason || data.finish_reason || null,
     tokens: data.usage?.total_tokens || 150,
   };
 }
