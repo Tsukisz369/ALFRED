@@ -1,0 +1,61 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const html=await readFile(new URL("../public/index.html",import.meta.url),"utf8");
+const css=await readFile(new URL("../public/design-system.css",import.meta.url),"utf8");
+const search=await readFile(new URL("../functions/api/search.js",import.meta.url),"utf8");
+
+function extractFunction(name){
+  const match=html.match(new RegExp("function "+name+"\\([^)]*\\) \\{[\\s\\S]*?\\n\\}"));
+  assert.ok(match,"Função "+name+" encontrada");
+  return new Function(match[0]+"; return "+name+";")();
+}
+
+test("pesquisa automática não é acionada por conversa ou perguntas conceituais",()=>{
+  const shouldSearch=extractFunction("pareceFactual");
+  assert.equal(shouldSearch("O que é o conselho de IAs no parâmetro?"),false);
+  assert.equal(shouldSearch("Como você se sente?"),false);
+  assert.equal(shouldSearch("Explique o que é memória de trabalho."),false);
+  assert.equal(shouldSearch("Qual a diferença entre metáfora e metonímia?"),false);
+});
+
+test("pesquisa é acionada por pedido explícito e informação atual",()=>{
+  const shouldSearch=extractFunction("pareceFactual");
+  assert.equal(shouldSearch("Pesquise fontes sobre a Revolta dos Malês."),true);
+  assert.equal(shouldSearch("Quais são as últimas notícias de hoje?"),true);
+  assert.equal(shouldSearch("Qual é o preço atual do dólar?"),true);
+  assert.equal(shouldSearch("O que está acontecendo no mundo hoje?"),true);
+});
+
+test("barra lateral mantém somente recursos úteis e remove painel técnico de provedores",()=>{
+  const sidebar=html.slice(html.indexOf('id="barra-lateral"'),html.indexOf('<div class="area-chat">'));
+  assert.match(sidebar,/Biblioteca e arquivos/);
+  assert.match(sidebar,/Programação/);
+  assert.match(sidebar,/Privacidade e dados/);
+  assert.doesNotMatch(sidebar,/Fontes de Inteligência|lista-apis|Diagnóstico do Alfred|Sensores e dispositivos|Matemática avançada|Evolução e memória/);
+  assert.match(html,/data-modo="busca"/);
+  assert.match(html,/data-modo="estudo"/);
+  assert.doesNotMatch(html,/data-modo="conselho"/);
+});
+
+test("a interface não revela identificadores técnicos de modelos nas mensagens",()=>{
+  assert.match(html,/nomeAmigavelModelo\(msg\.model\)/);
+  assert.match(html,/function nomeAmigavelModelo/);
+  assert.doesNotMatch(html,/status-modelo.*info\.provider.*info\.model/s);
+});
+
+test("fontes são discretas, recolhidas e limitadas a três",()=>{
+  assert.match(html,/<details class="caixa-fontes">/);
+  assert.match(html,/msg\.sources\.filter\(s => s\.url\)\.slice\(0,3\)/);
+  assert.match(search,/if\(finais\.length===3\)break/);
+  assert.match(search,/item\.coverage>=0\.5&&item\.relevance>=0\.5/);
+});
+
+test("tema preto AMOLED é fixo e botões laterais são compactos",()=>{
+  assert.match(html,/<html lang="pt-BR" data-tema="escuro">/);
+  assert.doesNotMatch(html,/@media \(prefers-color-scheme: light\)|data-tema="claro"|id="btn-tema"/);
+  assert.match(html,/--bg-0: #000000/);
+  assert.match(html,/#app \.btn-lixeira-chat\{width:20px!important/);
+  assert.match(css,/--alfred-bg:#000000/);
+});
