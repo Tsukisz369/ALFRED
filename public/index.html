@@ -1174,7 +1174,8 @@ async function calcularMatematicaLocal(texto) {
     if (/\bderivada\b|\bderivar\b/i.test(original)) {
       const expr=original.replace(/^.*?\b(?:derivada de|derivar)\s*/i,"").replace(/\s+(?:em|no ponto)\s+x\s*=.*$/i,"").replace(/[?!.]+$/,"").trim();
       if(!expr || expr.length>250) return "";
-      const derivada=math.derivative(compilarExpressaoSegura(math,expr,{x:0}),"x");
+      compilarExpressaoSegura(math,expr,{x:0});
+      const derivada=math.derivative(math.parse(expr),"x");
       const at=original.match(/\bx\s*=\s*(-?\d+(?:[.,]\d+)?)/i);
       let resultado="Derivada calculada simbolicamente: f'(x) = "+derivada.toString();
       if(at) resultado+="; no ponto x="+at[1]+" resulta "+math.format(derivada.evaluate({x:Number(at[1].replace(",","."))}),{precision:14});
