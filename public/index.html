@@ -622,7 +622,7 @@ body::before {
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}}
 
 </style>
-  <link rel="stylesheet" href="/design-system.css?v=1">
+  <link rel="stylesheet" href="/design-system.css?v=2">
 </head>
 <body>
 
@@ -1942,7 +1942,7 @@ function adicionarMensagem(msg) {
       ${fontesHTML}
       <div class="meta-msg">
         ${hora}
-        ${msg.model ? `<span class="emblema-modelo">⚡ ${escaparHtml(msg.model)}</span>` : ""}
+        ${msg.model ? `<span class="emblema-modelo"> ${escaparHtml(msg.model)}</span>` : ""}
       </div>
     </div>`;
 
@@ -2346,7 +2346,7 @@ function novaConversa() {
 // ── UI ────────────────────────────────────────────────────
 function atualizarBarraStatus(info) {
   const el = document.getElementById("status-modelo");
-  if (el) el.textContent = `⚡ ${info.provider}/${info.model}`;
+  if (el) el.textContent = ` ${info.provider}/${info.model}`;
 }
 
 function toast(msg, tipo="info") {
