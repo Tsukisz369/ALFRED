@@ -1082,6 +1082,8 @@ let fotoPerfilConfirmada = false;
 let removerFotoPerfil = false;
 let clienteAuthExterno = null;
 let loginExternoEmAndamento = false;
+let carregamentoSdkAuth = null;
+let tokenLoginExternoConcluido = null;
 
 // ── Configuração de modelos e providers ──────────────────────
 const PROVIDERS = {
@@ -3087,77 +3089,119 @@ function encerrarChamada() {
 // ── LOGIN SOCIAL / TELEFONE (Supabase Auth opcional) ──────
 function statusAuthExterno(mensagem, tipo="info") {
   const el=document.getElementById("auth-externa-status");
+  if(!el)return;
   el.textContent=mensagem;
   el.dataset.tipo=tipo;
 }
-function bloquearAuthExterno(mensagem) {
+function bloquearAuthExterno(mensagem, detalhe) {
   clienteAuthExterno=null;
   document.querySelectorAll("[data-oauth],#auth-enviar-codigo,#auth-verificar-codigo").forEach(b=>b.disabled=true);
+  if(detalhe)console.error("[Alfred Auth]",detalhe);
   statusAuthExterno(mensagem,"erro");
 }
 async function carregarSdkAuth() {
-  if (window.supabase?.createClient) return window.supabase;
-  await new Promise((resolve,reject)=>{
-    const existente=document.querySelector('script[data-alfred-supabase-sdk="1"]');
-    if(existente){existente.addEventListener("load",resolve,{once:true});existente.addEventListener("error",()=>reject(new Error("Não foi possível carregar o SDK de autenticação.")),{once:true});return;}
-    const s=document.createElement("script");
-    s.dataset.alfredSupabaseSdk="1";
-    s.src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js";
-    s.onload=resolve; s.onerror=()=>reject(new Error("Não foi possível carregar o SDK de autenticação. Verifique a conexão ou o bloqueador de conteúdo."));
-    document.head.appendChild(s);
-  });
-  if (!window.supabase?.createClient) throw new Error("O SDK do Supabase carregou, mas não disponibilizou o cliente.");
+  if(window.supabase?.createClient)return window.supabase;
+  if(!carregamentoSdkAuth){
+    carregamentoSdkAuth=new Promise((resolve,reject)=>{
+      let s=document.querySelector('script[data-alfred-supabase-sdk="1"]');
+      if(s){
+        if(window.supabase?.createClient)return resolve();
+        if(s.dataset.carregado==="true")return reject(new Error("O SDK do Supabase foi carregado, mas não criou o cliente esperado."));
+      }else{
+        s=document.createElement("script");
+        s.dataset.alfredSupabaseSdk="1";
+        s.src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js";
+        document.head.appendChild(s);
+      }
+      s.addEventListener("load",()=>{s.dataset.carregado="true";resolve();},{once:true});
+      s.addEventListener("error",()=>reject(new Error("Não foi possível baixar o SDK do Supabase pelo jsDelivr.")),{once:true});
+    });
+  }
+  try{await carregamentoSdkAuth;}
+  catch(err){carregamentoSdkAuth=null;throw err;}
+  if(!window.supabase?.createClient)throw new Error("O SDK carregou, mas window.supabase.createClient não está disponível.");
   return window.supabase;
 }
 async function finalizarLoginExterno(session) {
-  if (loginExternoEmAndamento || !session?.access_token) return;
+  const accessToken=session?.access_token;
+  if(!accessToken||loginExternoEmAndamento||accessToken===tokenLoginExternoConcluido)return;
   loginExternoEmAndamento=true;
   try {
-    const r=await fetch("/api/auth/supabase",{method:"POST",headers:{"Content-Type":"application/json"},credentials:"same-origin",body:JSON.stringify({access_token:session.access_token})});
-    const data=await r.json();
-    if(!r.ok) throw new Error(data.error||"Falha ao confirmar o login externo.");
-    estado.logado=true; estado.usuario=data.user.name; iniciarApp(data.user.name);
+    const r=await fetch("/api/auth/supabase",{method:"POST",headers:{"Content-Type":"application/json"},credentials:"same-origin",body:JSON.stringify({access_token:accessToken})});
+    let data={};
+    try{data=await r.json();}catch{throw new Error("O servidor respondeu em formato inesperado (HTTP "+r.status+").");}
+    if(!r.ok)throw new Error(data.error||"Falha ao confirmar o login externo (HTTP "+r.status+").");
+    if(!data.user?.name)throw new Error("O servidor confirmou a autenticação, mas não retornou os dados da conta Alfred.");
+    tokenLoginExternoConcluido=accessToken;
+    estado.logado=true;estado.usuario=data.user.name;iniciarApp(data.user.name);
   } catch(err) {
-    statusAuthExterno("A autenticação externa ocorreu, mas o Alfred não conseguiu criar a sessão: "+err.message,"erro");
+    console.error("[Alfred Auth] Falha ao criar sessão própria:",err);
+    statusAuthExterno("O provedor autenticou, mas a sessão Alfred falhou: "+err.message,"erro");
     toast(err.message,"erro");
-  } finally { loginExternoEmAndamento=false; }
+  } finally {loginExternoEmAndamento=false;}
 }
 async function prepararAuthExterna() {
   const area=document.getElementById("auth-externa");
   const botoesOAuth=[...document.querySelectorAll("[data-oauth]")];
   const botaoSms=document.getElementById("auth-enviar-codigo");
   const grupoTelefone=document.getElementById("grupo-auth-telefone");
+  if(!area||!botaoSms||!grupoTelefone){
+    console.error("[Alfred Auth] Estrutura HTML de autenticação incompleta.");
+    return;
+  }
   area.style.display="block";
   botoesOAuth.forEach(b=>{b.disabled=true;b.hidden=true;});
   botaoSms.disabled=true;
   grupoTelefone.style.display="none";
+  statusAuthExterno("Verificando configuração de autenticação…");
+  let etapa="configuração do servidor";
   try {
-    const r=await fetch("/api/config",{cache:"no-store"});
-    if(!r.ok) throw new Error("O servidor não conseguiu carregar as configurações de autenticação (HTTP "+r.status+").");
+    const r=await fetch("/api/config",{cache:"no-store",credentials:"same-origin"});
+    if(!r.ok)throw new Error("A rota /api/config respondeu HTTP "+r.status+".");
     const cfg=await r.json();
-    if(!cfg.supabaseUrl||!cfg.supabaseAnonKey) {
-      statusAuthExterno("Login social e por telefone ainda não configurados no servidor. O cadastro por e-mail continua disponível.","aviso");
+    if(!cfg.supabaseUrl||!cfg.supabaseAnonKey){
+      const ausentes=[];
+      if(!cfg.supabaseUrl)ausentes.push("URL do projeto Supabase");
+      if(!cfg.supabaseAnonKey)ausentes.push("chave pública do Supabase");
+      statusAuthExterno("Configuração incompleta no backend: falta "+ausentes.join(" e ")+". O login por e-mail continua disponível.","erro");
+      console.error("[Alfred Auth] /api/config não forneceu:",ausentes.join(", "));
       return;
     }
+    const supabaseUrl=String(cfg.supabaseUrl).replace(/\/$/,"");
+    if(!/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(supabaseUrl))throw new Error("A URL do projeto Supabase recebida pelo servidor tem formato inválido.");
+    if(typeof cfg.supabaseAnonKey!=="string"||cfg.supabaseAnonKey.length<20)throw new Error("A chave pública recebida do servidor parece inválida.");
     const habilitados=new Set(Array.isArray(cfg.externalAuthProviders)?cfg.externalAuthProviders:[]);
     botoesOAuth.forEach(b=>{b.hidden=!habilitados.has(b.dataset.oauth);});
     const telefoneAtivo=cfg.phoneAuthEnabled===true;
     grupoTelefone.style.display=telefoneAtivo?"block":"none";
     document.getElementById("auth-confirmar-telefone").style.display="none";
 
+    etapa="carregamento do SDK Supabase";
     const sdk=await carregarSdkAuth();
-    clienteAuthExterno=sdk.createClient(cfg.supabaseUrl,cfg.supabaseAnonKey,{auth:{flowType:"pkce",persistSession:true,detectSessionInUrl:true,autoRefreshToken:true}});
+    etapa="inicialização do cliente Supabase";
+    clienteAuthExterno=sdk.createClient(supabaseUrl,cfg.supabaseAnonKey,{
+      auth:{flowType:"pkce",persistSession:true,detectSessionInUrl:true,autoRefreshToken:true}
+    });
+    etapa="monitoramento da sessão e retorno OAuth";
+    clienteAuthExterno.auth.onAuthStateChange((evento,session)=>{
+      if(session?.access_token&&(evento==="INITIAL_SESSION"||evento==="SIGNED_IN")){
+        Promise.resolve().then(()=>finalizarLoginExterno(session));
+      }
+      if(evento==="SIGNED_OUT")tokenLoginExternoConcluido=null;
+    });
     botoesOAuth.forEach(b=>{if(!b.hidden)b.disabled=false;});
     botaoSms.disabled=!telefoneAtivo;
     const quantidadeHabilitada=habilitados.size+(telefoneAtivo?1:0);
     statusAuthExterno(quantidadeHabilitada
-      ? "Escolha um método habilitado. Se houver erro, a mensagem indicará o que precisa ser corrigido no provedor."
-      : "Supabase está conectado, mas nenhum provedor foi habilitado. Ative os provedores no painel Supabase Auth.","aviso");
+      ?"Login externo pronto. Escolha um método para continuar."
+      :"Supabase conectado, mas nenhum provedor está habilitado no backend. Confira SUPABASE_ENABLED_PROVIDERS.","aviso");
+
+    etapa="recuperação de sessão existente";
     const {data,error}=await clienteAuthExterno.auth.getSession();
-    if(error) throw error;
-    if(data.session) await finalizarLoginExterno(data.session);
+    if(error)throw error;
+    if(data.session)await finalizarLoginExterno(data.session);
   } catch(err) {
-    bloquearAuthExterno("Não foi possível inicializar o login externo: "+err.message+". O login e o cadastro por e-mail permanecem disponíveis.");
+    bloquearAuthExterno("Falha na etapa de "+etapa+": "+err.message+". O login por e-mail continua disponível.",{etapa,mensagem:err.message});
   }
 }
 document.querySelectorAll("[data-oauth]").forEach(btn=>btn.addEventListener("click",async()=>{
