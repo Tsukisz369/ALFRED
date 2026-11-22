@@ -175,3 +175,32 @@ pre,code{overflow-wrap:anywhere}
  :where(button,.btn,a){-webkit-tap-highlight-color:transparent}
  :where(button:hover,.btn:hover){transform:none}
 }
+
+
+/* Alfred instalado: aviso contextual, discreto e não intrusivo. */
+.install-app-banner{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:10px 18px;background:var(--bg-1);border-bottom:1px solid var(--borda);color:var(--fg-0);font-size:12px}
+.install-app-banner[hidden]{display:none!important}
+.install-app-copy{display:flex;flex-direction:column;gap:2px;min-width:0}
+.install-app-copy strong{font-size:12px;font-weight:650}
+.install-app-copy span,.install-app-copy small{color:var(--fg-2);line-height:1.45}
+.install-app-copy small{max-width:650px;margin-top:5px}
+.install-app-actions{display:flex;align-items:center;gap:7px;flex-shrink:0}
+.install-app-actions button{font:600 11px/1.2 Inter,system-ui,sans-serif;padding:7px 10px;min-height:30px;border-radius:8px;cursor:pointer}
+.install-app-actions #install-app-action{background:var(--roxo);border:1px solid var(--roxo);color:white}
+.install-app-actions .install-app-dismiss{background:transparent;border:1px solid var(--borda);color:var(--fg-2)}
+@media(max-width:640px){.install-app-banner{padding:9px 12px;gap:8px;align-items:flex-start}.install-app-actions{flex-direction:column;align-items:stretch}.install-app-actions button{white-space:nowrap}.install-app-copy span{font-size:11px}}
+
+/* Desktop: densidade mais próxima de um produto profissional, sem alvos enormes. */
+@media(min-width:901px){
+ #app button:not(.btn-icone):not(.btn-enviar):not(.btn-voz):not(.btn-camera):not(.btn-lixeira-chat):not(.btn-acao-resposta):not(.btn-baixar-resposta):not(.install-app-dismiss),
+ #app .btn{font-size:12px;line-height:1.25;padding:7px 10px;min-height:30px}
+ #app .btn-icone{width:32px;height:32px;min-width:32px;min-height:32px;font-size:14px}
+ #app .btn-novo-chat{padding:8px 10px;min-height:32px}
+ #app .composer-acoes .btn-icone,#app .composer-acoes .btn-voz,#app .composer-acoes .btn-enviar{width:30px;height:30px;min-width:30px;min-height:30px;flex-basis:30px}
+ #app .composer-menu summary,#app .menu-modelos summary{height:30px;min-height:30px;min-width:30px;font-size:11px}
+ #app .btn-enviar{box-shadow:none}
+}
+/* Sem halo/sombra no campo de digitação; foco indicado somente pela borda. */
+#composer:focus-within{box-shadow:none!important;border-color:var(--borda-hover)}
+#composer .input-chat,#composer .input-chat:focus{box-shadow:none!important;outline:none!important;border:0!important}
+#composer:focus-within .input-chat{box-shadow:none!important}
