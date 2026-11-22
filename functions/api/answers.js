@@ -41,7 +41,7 @@ export async function onRequestGet({ request, env }) {
     const hash = await hashQuestion(question);
     const row = await env.DB.prepare(`SELECT question,answer,model,sources_json,created_at
       FROM alfred_answer_cache WHERE user_id=? AND question_hash=?
-      AND created_at >= datetime('now','-14 days') LIMIT 1`).bind(user.id, hash).first();
+      AND julianday(created_at) >= julianday('now','-14 days') LIMIT 1`).bind(user.id, hash).first();
     if (!row) return json({ hit: false });
     await env.DB.prepare("UPDATE alfred_answer_cache SET hits=hits+1,last_used_at=? WHERE user_id=? AND question_hash=?")
       .bind(new Date().toISOString(), user.id, hash).run();
