@@ -73,6 +73,20 @@
 html, body { height: 100%; font-family: var(--fonte-corpo); font-size: 15px;
   line-height: 1.6; background: var(--bg-0); color: var(--fg-0); overflow: hidden; }
 
+/* Perfil individual */
+.modal-perfil{position:fixed;inset:0;z-index:200;background:rgba(0,0,0,.72);display:none;align-items:center;justify-content:center;padding:16px;overflow:auto}
+.modal-perfil.aberto{display:flex}
+.cartao-perfil{width:min(100%,620px);max-height:92vh;overflow:auto;background:var(--bg-1);border:1px solid var(--borda);border-radius:16px;padding:22px;box-shadow:0 25px 80px rgba(0,0,0,.5)}
+.cartao-perfil h2{font-family:var(--fonte-display);font-size:21px;margin-bottom:5px}
+.cartao-perfil .descricao-perfil{color:var(--fg-2);font-size:13px;margin-bottom:18px}
+.grade-perfil{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.grade-perfil .grupo-form{margin:0}
+.grade-perfil .completo{grid-column:1/-1}
+.grade-perfil label{display:block;font-size:12px;color:var(--fg-2);margin-bottom:6px}
+.grade-perfil input,.grade-perfil select,.grade-perfil textarea{width:100%;background:var(--bg-3);border:1px solid var(--borda);border-radius:9px;padding:10px 12px;color:var(--fg-0);font:13px var(--fonte-corpo)}
+.acoes-perfil{display:flex;gap:8px;justify-content:flex-end;margin-top:18px}
+@media(max-width:560px){.grade-perfil{grid-template-columns:1fr}.grade-perfil .completo{grid-column:auto}}
+
 /* ── TELA DE LOGIN ─────────────────────────────────────────── */
 #tela-login {
   display: flex; align-items: center; justify-content: center; min-height: 100%;
@@ -489,6 +503,24 @@ body::before {
   </div>
 </div>
 
+<div class="modal-perfil" id="modal-perfil" role="dialog" aria-modal="true" aria-labelledby="titulo-perfil">
+  <div class="cartao-perfil">
+    <h2 id="titulo-perfil">Vamos personalizar o Alfred</h2>
+    <p class="descricao-perfil">Estas informações são individuais e ficam associadas somente à sua conta. Preencha apenas o que desejar.</p>
+    <div class="grade-perfil">
+      <div class="grupo-form"><label for="perfil-nome">Como prefere ser chamado(a)?</label><input id="perfil-nome" maxlength="60" autocomplete="name" placeholder="Nome ou apelido"></div>
+      <div class="grupo-form"><label for="perfil-genero">Como você define seu gênero?</label><select id="perfil-genero"><option value="">Prefiro não informar</option><option>Mulher</option><option>Homem</option><option>Pessoa não-binária</option><option>Agênero</option><option>Outro</option></select></div>
+      <div class="grupo-form"><label for="perfil-tratamento">Forma de tratamento/pronome</label><select id="perfil-tratamento"><option value="Você">Você</option><option value="Senhor">Senhor</option><option value="Senhora">Senhora</option><option value="Senhorita">Senhorita</option><option value="Senhorio">Senhorio</option><option value="Mestre">Mestre</option><option value="Doutor">Doutor</option><option value="Doutora">Doutora</option></select></div>
+      <div class="grupo-form"><label for="perfil-profissao">Profissão / ocupação</label><input id="perfil-profissao" maxlength="100" placeholder="Ex.: estudante, professora"></div>
+      <div class="grupo-form"><label for="perfil-formacao">Formação / área de estudo</label><input id="perfil-formacao" maxlength="120" placeholder="Ex.: História, Matemática"></div>
+      <div class="grupo-form completo"><label for="perfil-interesses">Interesses</label><input id="perfil-interesses" maxlength="500" placeholder="Assuntos, hobbies, áreas de interesse"></div>
+      <div class="grupo-form completo"><label for="perfil-objetivos">Objetivos com o Alfred</label><input id="perfil-objetivos" maxlength="500" placeholder="Ex.: estudar, programar, pesquisar, organizar tarefas"></div>
+      <div class="grupo-form completo"><label for="perfil-sobre">Outras informações (opcional)</label><textarea id="perfil-sobre" rows="3" maxlength="700" placeholder="Preferências de resposta, contexto que o Alfred deve lembrar..."></textarea></div>
+    </div>
+    <div class="acoes-perfil"><button class="btn-icone" id="fechar-perfil" type="button" title="Mais tarde">×</button><button class="btn-entrar" id="salvar-perfil" type="button" style="width:auto;padding:11px 20px">Salvar perfil</button></div>
+  </div>
+</div>
+
 <!-- ── APP PRINCIPAL ─────────────────────────────────────── -->
 <div id="app">
   <div class="barra-topo">
@@ -499,7 +531,7 @@ body::before {
     </div>
     <div class="status-modelo" id="status-modelo">— Em espera —</div>
     <div class="acoes-topo">
-      <button class="btn-icone btn-chamada" id="btn-chamada" title="Iniciar chamada por voz">📞</button><button class="btn-icone" id="btn-tema" title="Alternar tema">◑</button>
+      <button class="btn-icone" id="btn-perfil" title="Meu perfil e preferências">👤</button><button class="btn-icone btn-chamada" id="btn-chamada" title="Iniciar chamada por voz">📞</button><button class="btn-icone" id="btn-tema" title="Alternar tema">◑</button>
       <button class="btn-icone" id="btn-sair" title="Sair">⏻</button>
     </div>
   </div>
@@ -554,6 +586,7 @@ body::before {
           <button class="chip-ferramenta" data-modo="imagem" title="Geração de imagem">🎨 Imagem</button>
           <button class="chip-ferramenta" data-modo="codigo" title="Modo código">💻 Código</button>
           <button class="chip-ferramenta" data-modo="visao" title="Análise visual">👁 Visão</button>
+          <button class="chip-ferramenta" id="btn-calculadora" title="Abrir calculadora matemática avançada">🧮 Calculadora</button>
           <button class="chip-ferramenta" id="btn-arquivo" title="Anexar arquivo para leitura">📎 Arquivo</button>
           <input type="file" id="input-arquivo" hidden accept=".txt,.md,.csv,.json,.html,.css,.js,.py,.xml,.yaml,.yml,.log,.pdf,.docx">
           <select class="select-modelo" id="select-modelo">
@@ -654,6 +687,7 @@ const estado = {
   mensagens: [],
   conversas: [],
   armazenamento: { conversations: 0, bytes: 0 },
+  perfil: null,
   convAtualId: null,
   modoAtivo: null,
   modeloSelecionado: "auto",
@@ -808,6 +842,7 @@ function iniciarApp(usuario) {
   document.getElementById("app").style.display = "flex";
   inicializarStatusApis();
   carregarConversas();
+  carregarPerfil();
   // Testa os provedores gratuitos em paralelo assim que o usuário entra.
   Promise.allSettled(["gemini", "groq", "openrouter"].map(nome => verificarApi(nome)));
   toast(`Bem-vindo, ${usuario}. Alfred ao seu serviço.`, "sucesso");
@@ -1765,6 +1800,62 @@ function encerrarChamada() {
   if(reconhecimentoVoz){try{reconhecimentoVoz.onend=null;reconhecimentoVoz.stop();}catch{} reconhecimentoVoz=null;}
   if(window.speechSynthesis)window.speechSynthesis.cancel(); document.getElementById("btn-chamada").classList.remove("ativo"); toast("Chamada encerrada.","info");
 }
+// ── PERFIL INDIVIDUAL ─────────────────────────────────────
+function abrirPerfil() {
+  const p = estado.perfil || {};
+  document.getElementById("perfil-nome").value = p.display_name || estado.usuario || "";
+  document.getElementById("perfil-genero").value = p.gender_identity || "";
+  document.getElementById("perfil-tratamento").value = p.treatment || "Você";
+  document.getElementById("perfil-profissao").value = p.occupation || "";
+  document.getElementById("perfil-formacao").value = p.education || "";
+  document.getElementById("perfil-interesses").value = p.interests || "";
+  document.getElementById("perfil-objetivos").value = p.goals || "";
+  document.getElementById("perfil-sobre").value = p.about || "";
+  document.getElementById("modal-perfil").classList.add("aberto");
+}
+function fecharPerfil() {
+  document.getElementById("modal-perfil").classList.remove("aberto");
+}
+async function carregarPerfil() {
+  try {
+    const r = await fetch("/api/profile", { credentials:"same-origin", cache:"no-store" });
+    if (!r.ok) throw new Error("Não foi possível carregar seu perfil.");
+    const data = await r.json();
+    estado.perfil = data.profile;
+    if (!estado.perfil || !estado.perfil.onboarding_completed) abrirPerfil();
+  } catch(err) { console.warn("Perfil:", err.message); }
+}
+async function salvarPerfil() {
+  const btn = document.getElementById("salvar-perfil");
+  btn.disabled = true; btn.textContent = "Salvando…";
+  const payload = {
+    display_name: document.getElementById("perfil-nome").value,
+    gender_identity: document.getElementById("perfil-genero").value,
+    treatment: document.getElementById("perfil-tratamento").value,
+    occupation: document.getElementById("perfil-profissao").value,
+    education: document.getElementById("perfil-formacao").value,
+    interests: document.getElementById("perfil-interesses").value,
+    goals: document.getElementById("perfil-objetivos").value,
+    about: document.getElementById("perfil-sobre").value,
+    onboarding_completed: true,
+  };
+  try {
+    const r = await fetch("/api/profile", { method:"PUT", headers:{"Content-Type":"application/json"}, credentials:"same-origin", body:JSON.stringify(payload) });
+    const data = await r.json();
+    if (!r.ok) throw new Error(data.error || "Não foi possível salvar o perfil.");
+    estado.perfil = data.profile;
+    estado.usuario = data.profile.display_name || estado.usuario;
+    fecharPerfil();
+    toast("Preferências salvas na sua conta.", "sucesso");
+  } catch(err) { toast(err.message, "erro"); }
+  finally { btn.disabled=false; btn.textContent="Salvar perfil"; }
+}
+document.getElementById("btn-perfil").addEventListener("click", abrirPerfil);
+document.getElementById("salvar-perfil").addEventListener("click", salvarPerfil);
+document.getElementById("fechar-perfil").addEventListener("click", fecharPerfil);
+document.getElementById("modal-perfil").addEventListener("click", e => { if(e.target.id==="modal-perfil") fecharPerfil(); });
+document.getElementById("btn-calculadora").addEventListener("click", () => window.open("/calculadora.html","_blank","noopener"));
+
 // Sidebar
 document.getElementById("btn-sidebar").addEventListener("click", () =>
   document.getElementById("barra-lateral").classList.toggle("recolhida")
