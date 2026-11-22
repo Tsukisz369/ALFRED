@@ -62,8 +62,13 @@ export async function onRequestPost({request,env}){
 export async function onRequestDelete({request,env}){
  if(!sameOrigin(request))return json({error:"Origem não permitida."},403);
  const user=await getUser(request,env);if(!user)return json({error:"Não autenticado."},401);
- const id=new URL(request.url).searchParams.get("id");if(!id)return json({error:"ID ausente."},400);
+ const id=new URL(request.url).searchParams.get("id");
  try{
+  if(!id){
+   await ensure(env.DB);
+   await env.DB.prepare("DELETE FROM drive_connections WHERE user_id=?").bind(user.id).run();
+   return json({ok:true,disconnected:true});
+  }
   const tokens=await getTokens(env.DB,user,env);
   const metaResponse=await google("https://www.googleapis.com/drive/v3/files/"+encodeURIComponent(id)+"?fields=id,parents",tokens.access_token);
   const meta=await metaResponse.json();
