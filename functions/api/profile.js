@@ -76,7 +76,6 @@ export async function onRequestPut({ request, env }) {
     updated_at: new Date().toISOString(),
   };
   try {
-    await ensureProfileTable(env.DB);
     await env.DB.prepare(`
       INSERT INTO user_profiles
       (user_id, display_name, gender_identity, treatment, occupation, education, interests, goals, about, avatar_data, onboarding_completed, updated_at)
