@@ -33,6 +33,9 @@ export async function onRequestGet({request,env}){
   }
   if(action==="download"){
    const id=url.searchParams.get("id");if(!id)return json({error:"ID ausente."},400);
+   const metaResponse=await google("https://www.googleapis.com/drive/v3/files/"+encodeURIComponent(id)+"?fields=id,parents",tokens.access_token);
+   const meta=await metaResponse.json();
+   if(!(meta.parents||[]).includes(tokens.folderId))return json({error:"Arquivo não pertence à biblioteca Alfred desta conta."},403);
    const r=await google("https://www.googleapis.com/drive/v3/files/"+encodeURIComponent(id)+"?alt=media",tokens.access_token);
    return new Response(r.body,{headers:{"Content-Type":r.headers.get("Content-Type")||"application/octet-stream","Cache-Control":"private, no-store"}});
   }
@@ -60,6 +63,13 @@ export async function onRequestDelete({request,env}){
  if(!sameOrigin(request))return json({error:"Origem não permitida."},403);
  const user=await getUser(request,env);if(!user)return json({error:"Não autenticado."},401);
  const id=new URL(request.url).searchParams.get("id");if(!id)return json({error:"ID ausente."},400);
- try{const tokens=await getTokens(env.DB,user,env);await google("https://www.googleapis.com/drive/v3/files/"+encodeURIComponent(id),tokens.access_token,{method:"DELETE"});return json({ok:true});}catch(error){return json({error:error.message},502);}
+ try{
+  const tokens=await getTokens(env.DB,user,env);
+  const metaResponse=await google("https://www.googleapis.com/drive/v3/files/"+encodeURIComponent(id)+"?fields=id,parents",tokens.access_token);
+  const meta=await metaResponse.json();
+  if(!(meta.parents||[]).includes(tokens.folderId))return json({error:"Arquivo não pertence à biblioteca Alfred desta conta."},403);
+  await google("https://www.googleapis.com/drive/v3/files/"+encodeURIComponent(id),tokens.access_token,{method:"DELETE"});
+  return json({ok:true});
+ }catch(error){return json({error:error.message},502);}
 }
 export async function onRequestOptions(){return new Response(null,{status:204});}
