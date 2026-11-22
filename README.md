@@ -66,3 +66,11 @@ Os limites usam a tabela `rate_limits` do D1. São limites simples por janela, s
 7. A conexão é individual por conta Alfred. O usuário pode desconectar para apagar o token criptografado armazenado.
 
 A integração limita o token a um repositório, mas a permissão Contents: Read and write permite modificar qualquer arquivo desse repositório. Revise a diff/commit no GitHub. Arquivos acima de 22 mil caracteres não são enviados ao modelo para substituição integral, e a edição pelo chat fica limitada a arquivos de até 300 KB no endpoint.
+
+
+## Integrações adicionais de IA
+
+- DeepSeek: a API oficial usa `https://api.deepseek.com/chat/completions`; os modelos selecionáveis são `deepseek-flash` e `deepseek-v4-pro`. Configure `DEEPSEEK_API_KEY` como Secret no Cloudflare.
+- OpenAI: integração via API oficial compatível com Chat Completions, usando `gpt-6-luna`. Configure `OPENAI_API_KEY` como Secret no Cloudflare. A API é cobrada separadamente da assinatura ChatGPT e não acessa a sessão, histórico ou memória da conta ChatGPT.
+- Conselho de IAs: o botão consulta até quatro provedores já configurados e marcados como ativos, em paralelo, e pede a um deles uma síntese comparativa. O envio a vários provedores acontece apenas quando a pessoa escolhe esse modo. Os modelos podem divergir e a comparação não constitui verificação independente.
+- Não configure chaves no HTML ou no repositório. Configure-as somente como Secrets no Cloudflare Pages e faça novo deployment.
