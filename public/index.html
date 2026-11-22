@@ -2730,7 +2730,15 @@ function iniciarReconhecimentoChamada() {
       clearTimeout(temporizadorSilencio);
       if(transcricaoChamada.trim())temporizadorSilencio=setTimeout(()=>{try{rec.stop();}catch{}},1100);
     };
-    rec.onerror=evento=>{if(evento.error!=="no-speech"&&chamadaAtiva)document.getElementById("voice-call-status").textContent="Reconectando microfone…";};
+    rec.onerror=evento=>{
+      if(!chamadaAtiva||evento.error==="no-speech")return;
+      document.getElementById("voice-call-status").textContent="Alternando para captura compatível…";
+      if(["not-allowed","service-not-allowed","network","audio-capture"].includes(evento.error)){
+        rec.onend=null;if(reconhecimentoVoz===rec)reconhecimentoVoz=null;
+        try{rec.stop();}catch{}
+        setTimeout(()=>{if(chamadaAtiva&&!processandoChamada)iniciarGravacaoChamada();},250);
+      }
+    };
     rec.onend=async()=>{
       if(reconhecimentoVoz===rec)reconhecimentoVoz=null;
       clearTimeout(temporizadorSilencio);
@@ -2740,7 +2748,11 @@ function iniciarReconhecimentoChamada() {
       await processarFalaChamada(fala);
     };
     rec.start();
-  }catch(err){toast(err.message,"erro");encerrarChamada();}
+  }catch(err){
+    console.warn("Reconhecimento nativo falhou; usando captura de áudio:",err?.message||err);
+    if(streamChamada&&window.MediaRecorder){iniciarGravacaoChamada();return;}
+    toast(err.message,"erro");encerrarChamada();
+  }
 }
 async function iniciarGravacaoChamada() {
   if(!chamadaAtiva||!streamChamada||processandoChamada||microfoneSilenciado)return;
