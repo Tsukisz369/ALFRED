@@ -649,6 +649,7 @@ body::before {
           <button class="chip-ferramenta" data-modo="visao" title="Análise visual">👁 Visão</button>
           <button class="chip-ferramenta" data-modo="conselho" title="Envia sua pergunta aos provedores habilitados em paralelo; serviços pagos podem gerar custos. Depois compara as respostas.">🧠 Conselho de IAs</button>
           <button class="chip-ferramenta" id="btn-calculadora" title="Abrir calculadora matemática avançada">🧮 Calculadora</button>
+          <button class="chip-ferramenta" data-modo="python" title="Executar cálculos no serviço Python do Alfred">🐍 Python</button>
           <button class="chip-ferramenta" data-modo="github" title="Consultar e propor alterações em repositório autorizado">⌘ GitHub</button>
           <button class="chip-ferramenta" id="btn-arquivo" title="Anexar arquivo para leitura">📎 Arquivo</button>
           <input type="file" id="input-arquivo" hidden accept=".txt,.md,.csv,.json,.html,.css,.js,.py,.xml,.yaml,.yml,.log,.pdf,.docx">
@@ -1308,14 +1309,16 @@ async function enviarMensagem(texto) {
     }
 
     let contextoMatematico = "";
-    if (modo !== "imagem" && pareceMatematica(texto)) {
+    if (modo !== "imagem" && modo !== "python" && pareceMatematica(texto)) {
       contextoMatematico = await calcularMatematicaLocal(texto);
       if (!contextoMatematico) contextoMatematico = "A ferramenta não conseguiu converter esta questão em uma operação verificável. Resolva com cuidado, mostre os passos e confira o resultado substituindo-o na expressão. Se faltarem dados ou a resolução exigir um método não suportado, explique a limitação em vez de inventar números.";
       contextoBusca += (contextoBusca ? "\n\n" : "") + "FERRAMENTA MATEMÁTICA / PROTOCOLO DE VERIFICAÇÃO:\n" + contextoMatematico;
     }
 
     let resposta;
-    if (modo === "imagem") {
+    if (modo === "python") {
+      resposta = await executarPythonAlfred(texto);
+    } else if (modo === "imagem") {
       resposta = await gerarRespostaImagem(texto);
     } else if (modo === "conselho") {
       resposta = await consultarConselho(estado.mensagens, contextoBusca, infoModelo);
@@ -1539,6 +1542,14 @@ function sanitizarPromptMarkdown(prompt) {
     .replace(/\r?\n+/g, " ")
     .replace(/([\\`*_\[\]#>])/g, "\\$1")
     .trim();
+}
+
+async function executarPythonAlfred(texto) {
+  const expression = String(texto || "").replace(/^(python|calcule|calcular|resolva|quanto é)\s*/i, "").replace(/[?=]$/, "").trim();
+  const r = await fetch("/api/python", { method:"POST", headers:{"Content-Type":"application/json"}, credentials:"same-origin", body:JSON.stringify({expression}) });
+  let data={}; try { data=await r.json(); } catch {}
+  if (!r.ok || !data.ok) throw new Error(data.error || "O serviço Python não conseguiu calcular.");
+  return { text:"**Resultado Python:** "+data.result+"\n\n*Executado no Worker Python do Alfred.*", model:"python-worker" };
 }
 
 async function gerarRespostaImagem(prompt) {
