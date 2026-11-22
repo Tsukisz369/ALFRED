@@ -66,6 +66,16 @@ export async function onRequestGet({request,env}) {
     const row=await getConnection(env.DB,user.id); if(!row)return json({connected:false,configured:true});
     const url=new URL(request.url);
     const token=await decryptToken(row,env);
+    if(url.searchParams.get("compare")==="1"){
+      const base=String(url.searchParams.get("base")||""),head=String(url.searchParams.get("head")||"");
+      if(!/^[a-f0-9]{7,40}$/i.test(base)||!/^[a-f0-9]{7,40}$/i.test(head))return json({error:"Informe dois SHAs válidos para comparar."},400);
+      const comparison=await githubFetch(repoApi(row,"/compare/"+encodeURIComponent(base)+"..."+encodeURIComponent(head)),token);
+      return json({
+        repository:row.repo_owner+"/"+row.repo_name,base,head,status:comparison.status,
+        aheadBy:comparison.ahead_by,behindBy:comparison.behind_by,totalCommits:comparison.total_commits,
+        files:(comparison.files||[]).slice(0,30).map(file=>({path:file.filename,status:file.status,additions:file.additions||0,deletions:file.deletions||0,changes:file.changes||0,patch:String(file.patch||"").slice(0,9000)}))
+      });
+    }
     if(url.searchParams.get("tree")==="1"){
       const ref=await githubFetch(repoApi(row,"/git/ref/heads/"+encodeURIComponent(row.default_branch)),token);
       const tree=await githubFetch(repoApi(row,"/git/trees/"+ref.object.sha+"?recursive=1"),token);
