@@ -3311,6 +3311,8 @@ const dispositivoMovel=()=>{
   return /Android|iPhone|iPad|iPod/i.test(ua)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1)||window.matchMedia("(max-width: 900px) and (pointer: coarse)").matches;
 };
 const appInstalado=()=>window.matchMedia("(display-mode: standalone)").matches||window.matchMedia("(display-mode: fullscreen)").matches||navigator.standalone===true;
+function atualizarModoAplicativo(){document.documentElement.classList.toggle("modo-app-instalado",appInstalado());}
+atualizarModoAplicativo();
 function ocultarAvisoInstalacao(lembrar=true){
   if(!bannerInstalacao)return;
   bannerInstalacao.hidden=true;
@@ -3362,7 +3364,7 @@ document.getElementById("install-app-dismiss")?.addEventListener("click",()=>ocu
 if("serviceWorker" in navigator && location.protocol==="https:"){
   window.addEventListener("load",()=>navigator.serviceWorker.register("/service-worker.js",{scope:"/"}).catch(error=>console.warn("PWA indisponível:",error)));
 }
-window.matchMedia("(display-mode: standalone)").addEventListener?.("change",()=>{if(appInstalado())ocultarAvisoInstalacao(false);});
+window.matchMedia("(display-mode: standalone)").addEventListener?.("change",()=>{atualizarModoAplicativo();if(appInstalado())ocultarAvisoInstalacao(false);});
 
 // Preferências de movimento reduzido
 if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
