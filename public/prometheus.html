@@ -51,7 +51,7 @@ main{width:min(100% - 32px,1040px);margin:0 auto;padding:32px 0 64px}.top{displa
   </section>
   <section class="panel">
     <h2 style="font-size:16px;margin:0 0 8px">Como funciona a maturação</h2>
-    <p class="notice">Cada rodada contém uma resposta de Alfred e uma avaliação do supervisor. A leitura do repositório é estática; o sistema não afirma que executou testes. O modo local aplica regras determinísticas e não substitui um modelo de linguagem. Propostas não são aplicadas automaticamente. O agendamento é limitado a sessões que você marcou explicitamente para execução automática.</p>
+    <p class="notice">Cada rodada contém uma resposta de Alfred e uma avaliação do supervisor. A leitura do repositório é estática e prioriza código, configurações, migrações e testes; cada rodada registra arquivos e provedor/modelo usados. O supervisor recebe a resposta de Alfred e o snapshot de código para revisão independente. O modo local aplica regras determinísticas e não substitui um modelo de linguagem. Propostas não são aplicadas automaticamente. O agendamento é limitado a sessões que você marcou explicitamente para execução automática.</p>
   </section>
   <p id="feedback" class="muted" role="status" aria-live="polite"></p>
 </main>
@@ -71,7 +71,7 @@ function render(){
  $("run").textContent=state.pendingEvaluation?"Retomar avaliação":"Executar próxima rodada";
  $("pause").disabled=!s||s.status!=="active"||state.busy;
  $("resume").disabled=!s||s.status!=="paused"||state.busy; $("autoToggle").disabled=!s||state.busy; $("autoToggle").textContent=s&&Number(s.auto_enabled)?"Desativar automação":"Ativar automação";
- $("messages").innerHTML=state.messages.length?state.messages.map(m=>'<article class="message '+(m.role==="learner"?"learner":"")+'"><div class="role">'+(m.role==="learner"?"Alfred — aprendiz":"Supervisor — avaliação")+'</div><p>'+esc(m.content)+'</p></article>').join(""):'<p class="muted">Nenhuma mensagem nesta sessão.</p>';
+ $("messages").innerHTML=state.messages.length?state.messages.map(m=>{let meta={};try{meta=JSON.parse(m.metadata_json||"{}");}catch{}const source=meta.provider?esc(meta.provider)+(meta.model?" · "+esc(meta.model):""):"origem não registrada";const files=Array.isArray(meta.filesInspected)&&meta.filesInspected.length?'<details style="margin-top:9px"><summary class="muted">Arquivos analisados ('+meta.filesInspected.length+')</summary><p class="muted">'+meta.filesInspected.map(esc).join("<br>")+'</p></details>':"";const inspection=meta.inspection?'<div class="muted" style="font-size:11px;margin-top:5px">Snapshot: '+esc(String(meta.inspection.selectedFiles??0))+' arquivos · '+(meta.inspection.complete?"inspeção completa dentro dos filtros":"inspeção parcial")+'</div>':"";const fallback=meta.fallbackReason?'<div class="muted" style="font-size:11px;margin-top:5px">Fallback: '+esc(meta.fallbackReason)+'</div>':"";return '<article class="message '+(m.role==="learner"?"learner":"")+'"><div class="role">'+(m.role==="learner"?"Alfred — aprendiz":"Supervisor — avaliação")+' <span class="muted">· '+source+'</span></div><p>'+esc(m.content)+'</p>'+inspection+files+fallback+'</article>';}).join(""):'<p class="muted">Nenhuma mensagem nesta sessão.</p>';
  const model=state.selfModel;
  if(model){
    $("modelUpdated").textContent=state.selfModelUpdatedAt?new Date(state.selfModelUpdatedAt).toLocaleString("pt-BR"):"Registrado";

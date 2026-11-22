@@ -5,7 +5,8 @@
   "description": "Alfred multiusuário — Cloudflare Pages Functions + D1",
   "scripts": {
     "dev": "wrangler pages dev public",
-    "deploy": "wrangler pages deploy public --project-name=alfred"
+    "deploy": "wrangler pages deploy public --project-name=alfred",
+    "test": "node --test"
   },
   "devDependencies": {
     "wrangler": "^4.0.0"

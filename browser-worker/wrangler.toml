@@ -5,3 +5,6 @@ workers_dev = false
 
 [browser]
 binding = "BROWSER"
+
+[previews.browser]
+binding = "BROWSER"
