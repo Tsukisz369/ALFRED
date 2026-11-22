@@ -28,7 +28,7 @@ export async function onRequestPost({request,env}) {
   const text=String(body.text||"").replace(/https?:\/\/\S+/g," ").replace(/[#*_>]/g," ").replace(/\s+/g," ").trim().slice(0,4500);
   if(!text) return json({error:"Não há texto para falar."},400);
   try {
-    const result=await env.AI.run("google/gemini-3.1-flash-tts",{text,voice:"Kore"});
+    const result=await env.AI.run("google/gemini-3.1-flash-tts",{text,voice:"Charon"});
     let bytes=null,mime="audio/wav";
     const audioValue=typeof result==="string"?result:result?.audio;
     if(typeof audioValue==="string"){
