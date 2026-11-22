@@ -16,7 +16,7 @@ export async function onRequestGet(context) {
 
   const today = new Date().toISOString().slice(0, 10);
 
-  const providers = ["gemini", "groq", "openrouter", "minimax"];
+  const providers = ["gemini", "groq", "openrouter", "minimax", "cohere"];
   const status = {};
 
   await Promise.allSettled(providers.map(async (p) => {
