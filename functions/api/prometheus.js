@@ -88,12 +88,12 @@ function parseJsonResponse(raw) {
 const PROVIDERS = {
   gemini:{key:"GEMINI_API_KEY",model:"gemini-3.8-flash"},
   groq:{key:"GROQ_API_KEY",model:"openai/gpt-oss-20b"},
-  minimax:{key:"MINIMAX_API_KEY",model:"MiniMax-Text-01"},
+  minimax:{key:"MINIMAX_API_KEY",model:"MiniMax-M2.5"},
   openrouter:{key:"OPENROUTER_API_KEY",model:"openrouter/free"},
   cohere:{key:"COHERE_API_KEY",model:"command-r7b-12-2024"}
 };
 function availableProviders(env) {
-  const order=String(env.PROMETHEUS_PROVIDER_ORDER||"gemini,groq,minimax,openrouter,cohere").split(",").map(x=>x.trim().toLowerCase()).filter(x=>PROVIDERS[x]&&env[PROVIDERS[x].key]);
+  const order=String(env.PROMETHEUS_PROVIDER_ORDER||"groq,gemini,openrouter,minimax,cohere").split(",").map(x=>x.trim().toLowerCase()).filter(x=>PROVIDERS[x]&&env[PROVIDERS[x].key]);
   return [...new Set(order)];
 }
 async function callProvider(env,provider,input,system,role) {
@@ -112,14 +112,31 @@ async function callProvider(env,provider,input,system,role) {
     text=(data.message?.content||[]).map(x=>typeof x==="string"?x:x?.text||"").join("\n");
   } else {
     const endpoint=provider==="groq"?"https://api.groq.com/openai/v1/chat/completions":provider==="minimax"?"https://api.minimax.io/v1/text/chatcompletion_v2":"https://openrouter.ai/api/v1/chat/completions";
-    const headers={"Content-Type":"application/json",Authorization:"Bearer "+key};
+    const normalizedKey=String(key||"").trim().replace(/^Bearer\s+/i,"");
+    if(!normalizedKey)throw new Error(cfg.key+" está vazia.");
+    const headers={"Content-Type":"application/json",Authorization:"Bearer "+normalizedKey};
     if(provider==="openrouter"){headers["HTTP-Referer"]="https://www.kimpierre.com.br/alfred";headers["X-Title"]="Alfred Prometheus";}
-    response=await fetch(endpoint,{method:"POST",headers,signal:AbortSignal.timeout(60000),body:JSON.stringify({model,messages:[{role:"system",content:system},{role:"user",content:input}],max_tokens:role==="supervisor"?3000:2200,temperature:0.2})});
+    const payload={model,messages:[{role:"system",content:system},{role:"user",content:input}],temperature:0.2};
+    if(provider==="groq"){
+      payload.max_completion_tokens=role==="supervisor"?1800:2000;
+      if(model.startsWith("openai/gpt-oss-"))payload.include_reasoning=false;
+      else payload.max_tokens=role==="supervisor"?1800:2000;
+    }else{
+      payload.max_tokens=role==="supervisor"?1800:2000;
+    }
+    response=await fetch(endpoint,{method:"POST",headers,signal:AbortSignal.timeout(60000),body:JSON.stringify(payload)});
     data=await response.json().catch(()=>({}));
     if(!response.ok)throw new Error(data.error?.message||data.base_resp?.status_msg||provider+" HTTP "+response.status);
-    if(provider==="minimax"&&data.base_resp&&Number(data.base_resp.status_code)!==0)throw new Error(data.base_resp.status_msg||"MiniMax retornou erro.");
-    const content=data.choices?.[0]?.message?.content;
+    if(provider==="minimax"&&data.base_resp&&Number(data.base_resp.status_code)!==0)throw new Error("MiniMax "+data.base_resp.status_code+": "+(data.base_resp.status_msg||"erro informado pelo provedor"));
+    const choice=data.choices?.[0];
+    const content=choice?.message?.content;
     text=Array.isArray(content)?content.map(x=>typeof x==="string"?x:x?.text||"").join("\n"):content||"";
+    if(provider==="groq"&&!String(text||"").trim()){
+      const finish=choice?.finish_reason||"desconhecido";
+      const usage=data.usage?JSON.stringify(data.usage).slice(0,240):"sem dados de uso";
+      const reasoningPresent=Boolean(choice?.message?.reasoning);
+      throw new Error("Groq não retornou texto final (finish_reason="+finish+", reasoning_field="+reasoningPresent+", "+usage+"). O campo de raciocínio não é usado como resposta.");
+    }
   }
   if(!String(text||"").trim())throw new Error(provider+" retornou uma resposta vazia.");
   return {text:String(text).trim(),provider,model};
@@ -159,13 +176,13 @@ async function callWithFallback(env,input,system,role,preferred=[]) {
   throw new Error("Todos os provedores disponíveis falharam. "+errors.join(" | "));
 }
 const LEARNER_SYSTEM="Você é Alfred, o aprendiz do laboratório Prometheus. Examine criticamente sua arquitetura e código fornecidos. Não alegue ter executado ações ou testes que não realizou. Diferencie fatos observados, hipóteses e dúvidas. Responda em português brasileiro, com autocrítica e plano verificável. Não solicite acesso a segredos. Você pode discordar do supervisor com argumentos e evidências.";
-const SUPERVISOR_SYSTEM="Você é o supervisor técnico do Projeto Prometheus. Oriente Alfred como aprendiz de engenharia de software. Seja exigente, didático, cordial e honesto. Não alegue execução de testes. Avalie evidências, questione suposições, priorize melhorias pequenas e verificáveis. Responda em JSON válido, sem Markdown, com os campos: evaluation (string), next_task (string), proposal_title (string), proposal_summary (string), changes (array de objetos {path,content}). Só inclua changes quando conseguir produzir arquivos completos e coerentes com o contexto fornecido; no máximo 2 arquivos, cada um até 20000 caracteres. Não altere autenticação, segredos, permissões, cobrança, exclusão de dados, criptografia ou políticas de privacidade. Não crie código que exponha dados de usuários. Se não houver alteração segura e testável, use changes: []. O supervisor usa Gemini primeiro e recorre aos demais provedores configurados se necessário.";
+const SUPERVISOR_SYSTEM="Você é o supervisor técnico do Projeto Prometheus. Oriente Alfred como aprendiz de engenharia de software. Seja exigente, didático, cordial e honesto. Não alegue execução de testes. Avalie evidências, questione suposições, priorize melhorias pequenas e verificáveis. Responda em JSON válido, sem Markdown, com os campos: evaluation (string), next_task (string), proposal_title (string), proposal_summary (string), changes (array de objetos {path,content}). Só inclua changes quando conseguir produzir arquivos completos e coerentes com o contexto fornecido; no máximo 2 arquivos, cada um até 20000 caracteres. Não altere autenticação, segredos, permissões, cobrança, exclusão de dados, criptografia ou políticas de privacidade. Não crie código que exponha dados de usuários. Se não houver alteração segura e testável, use changes: []. O supervisor respeita a ordem configurada em PROMETHEUS_PROVIDER_ORDER e recorre aos demais provedores.";
 async function callLearner(env,input,preferred) {
   const result=await callWithFallback(env,input,LEARNER_SYSTEM,"learner",preferred);
   return result;
 }
 async function callSupervisor(env,input) {
-  const result=await callWithFallback(env,input,SUPERVISOR_SYSTEM,"supervisor",["gemini","groq","minimax","openrouter","cohere"]);
+  const result=await callWithFallback(env,input,SUPERVISOR_SYSTEM,"supervisor",availableProviders(env));
   return {...parseJsonResponse(result.text),provider:result.provider,model:result.model};
 }
 async function persistSelfModel(db,session,context,env) {
