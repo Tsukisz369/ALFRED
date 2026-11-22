@@ -751,6 +751,7 @@ const estado = {
   conversas: [],
   armazenamento: { conversations: 0, bytes: 0 },
   perfil: null,
+  appIniciado: false,
   githubArquivo: null,
   githubConexao: null,
   convAtualId: null,
@@ -903,6 +904,8 @@ async function verificarSessao() {
 }
 
 function iniciarApp(usuario) {
+  if (estado.appIniciado) return;
+  estado.appIniciado = true;
   document.getElementById("tela-login").style.display = "none";
   document.getElementById("app").style.display = "flex";
   inicializarStatusApis();
@@ -1992,7 +1995,7 @@ async function prepararAuthExterna() {
     document.getElementById("auth-confirmar-telefone").style.display="none";
     const sdk=await carregarSdkAuth();
     clienteAuthExterno=sdk.createClient(cfg.supabaseUrl,cfg.supabaseAnonKey,{auth:{flowType:"pkce",persistSession:true,detectSessionInUrl:true,autoRefreshToken:true}});
-    document.getElementById("auth-externa-status").textContent="Escolha um dos provedores habilitados.";
+    document.getElementById("auth-externa-status").textContent=(habilitados.size || telefoneAtivo) ? "Escolha um dos provedores habilitados." : "Nenhum provedor está habilitado no Supabase. Configure Google, Apple, Facebook, X ou telefone.";
     const {data}=await clienteAuthExterno.auth.getSession();
     if(data.session) await finalizarLoginExterno(data.session);
   } catch(err) {
@@ -2153,6 +2156,7 @@ async function carregarPerfil() {
     if (!r.ok) throw new Error("Não foi possível carregar seu perfil.");
     const data = await r.json();
     estado.perfil = data.profile;
+    if (estado.perfil?.display_name) estado.usuario = estado.perfil.display_name;
     atualizarTratamentoUI();
     if (!estado.perfil || !estado.perfil.onboarding_completed) abrirPerfil();
   } catch(err) { console.warn("Perfil:", err.message); }
@@ -2202,6 +2206,7 @@ document.getElementById("btn-apagar-todas").addEventListener("click", apagarToda
 document.getElementById("btn-sair").addEventListener("click", async () => {
   try { await fetch("/api/auth/logout", { method:"POST", credentials:"same-origin" }); } catch {}
   estado.logado = false;
+  estado.appIniciado = false;
   estado.usuario = null;
   estado.mensagens = [];
   estado.conversas = [];
