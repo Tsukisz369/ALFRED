@@ -28,12 +28,17 @@ test("pesquisa é acionada por pedido explícito e informação atual",()=>{
   assert.equal(shouldSearch("O que está acontecendo no mundo hoje?"),true);
 });
 
-test("barra lateral mantém somente recursos úteis e remove painel técnico de provedores",()=>{
+test("barra lateral mantém recursos úteis e exibe painel funcional de provedores",()=>{
   const sidebar=html.slice(html.indexOf('id="barra-lateral"'),html.indexOf('<div class="area-chat">'));
   assert.match(sidebar,/Biblioteca e arquivos/);
   assert.match(sidebar,/Programação/);
   assert.match(sidebar,/Privacidade e dados/);
-  assert.doesNotMatch(sidebar,/Fontes de Inteligência|lista-apis|Diagnóstico do Alfred|Sensores e dispositivos|Matemática avançada|Evolução e memória/);
+  assert.match(sidebar,/Fontes de Inteligência/);
+  assert.equal((html.match(/id="lista-apis"/g)||[]).length,1);
+  assert.match(html,/function renderizarListaApis\(\)/);
+  assert.match(html,/btn-verificar-todos-apis/);
+  assert.match(html,/Promise\.allSettled\(nomes\.map\(nome => verificarApi\(nome\)\)\)/);
+  assert.doesNotMatch(sidebar,/Diagnóstico do Alfred|Sensores e dispositivos|Matemática avançada|Evolução e memória/);
   assert.match(html,/data-modo="busca"/);
   assert.match(html,/data-modo="estudo"/);
   assert.match(html,/data-modo="dados"/);
