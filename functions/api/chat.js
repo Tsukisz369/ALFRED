@@ -8,6 +8,18 @@ import { json, getUser, rateLimit } from "../_auth.js";
  * roteamento automático por task type, controle de limites via KV.
  */
 
+function erroDoProvedor(provider, model, status, data) {
+  const detail = data?.error?.message || data?.message || data?.error?.status_msg ||
+    data?.base_resp?.status_msg || data?.error || "O provedor recusou a solicitação sem informar detalhes.";
+  const code = data?.error?.status || data?.error?.code || data?.code || data?.base_resp?.status_code || null;
+  const error = new Error(`${provider} HTTP ${status} (${model}): ${String(detail).slice(0, 700)}`);
+  error.upstreamStatus = status;
+  error.upstreamCode = code == null ? null : String(code).slice(0, 120);
+  error.provider = provider;
+  error.model = model;
+  return error;
+}
+
 export async function onRequestPost(context) {
   const { request, env } = context;
   const user = await getUser(request, env);
@@ -89,7 +101,13 @@ export async function onRequestPost(context) {
       return new Response(JSON.stringify({ error: "Provedor desconhecido" }), { status: 400, headers });
     }
   } catch (err) {
-    return new Response(JSON.stringify({ error: err.message }), { status: 502, headers });
+    return new Response(JSON.stringify({
+      error: err.message,
+      provider: err.provider || provider,
+      model: err.model || model,
+      upstreamStatus: err.upstreamStatus || null,
+      upstreamCode: err.upstreamCode || null,
+    }), { status: 502, headers });
   }
 
   // Salva uso estimado no KV
@@ -138,7 +156,7 @@ async function callGemini(key, model, messages, system) {
   });
 
   const data = await r.json();
-  if (!r.ok) throw new Error(data.error?.message || `Gemini ${r.status}`);
+  if (!r.ok) throw erroDoProvedor("Gemini", model, r.status, data);
 
   return {
     text:   data.candidates?.[0]?.content?.parts?.[0]?.text || "(sem resposta)",
@@ -159,7 +177,7 @@ async function callGroq(key, model, messages, system) {
   });
 
   const data = await r.json();
-  if (!r.ok) throw new Error(data.error?.message || `Groq ${r.status}`);
+  if (!r.ok) throw erroDoProvedor("Groq", model, r.status, data);
 
   return {
     text:   data.choices?.[0]?.message?.content || "(sem resposta)",
@@ -187,7 +205,7 @@ async function callOpenRouter(key, model, messages, system) {
   });
 
   const data = await r.json();
-  if (!r.ok) throw new Error(data.error?.message || `OpenRouter ${r.status}`);
+  if (!r.ok) throw erroDoProvedor("OpenRouter", model, r.status, data);
 
   return {
     text:   data.choices?.[0]?.message?.content || "(sem resposta)",
@@ -208,7 +226,7 @@ async function callCohere(key, model, messages, system) {
   });
 
   const data = await r.json();
-  if (!r.ok) throw new Error(data.message || data.error?.message || `Cohere HTTP ${r.status}`);
+  if (!r.ok) throw erroDoProvedor("Cohere", model, r.status, data);
 
   const content = data.message?.content;
   const text = Array.isArray(content)
@@ -236,7 +254,7 @@ async function callMiniMax(key, model, messages, system) {
   });
 
   const data = await r.json();
-  if (!r.ok) throw new Error(data.base_resp?.status_msg || data.error?.message || `MiniMax HTTP ${r.status}`);
+  if (!r.ok) throw erroDoProvedor("MiniMax", model, r.status, data);
   if (data.base_resp && Number(data.base_resp.status_code) !== 0) {
     throw new Error(`MiniMax ${data.base_resp.status_code}: ${data.base_resp.status_msg || "erro informado pelo provedor"}`);
   }
