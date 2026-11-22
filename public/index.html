@@ -952,6 +952,22 @@ html,body,#app,.corpo-app,.area-chat,.mensagens,.barra-lateral,.barra-topo,
   }
 }
 
+
+/* Painel de modelos fora do fluxo do compositor: sempre contido na viewport móvel. */
+.menu-modelos-painel-portal{
+ position:fixed!important;z-index:2147483000!important;
+ inset:auto!important;left:12px!important;right:auto!important;top:12px!important;bottom:auto!important;
+ width:min(270px,calc(100vw - 24px))!important;min-width:0!important;max-width:calc(100vw - 24px)!important;
+ max-height:min(320px,44dvh)!important;overflow-x:hidden!important;overflow-y:auto!important;
+ box-sizing:border-box!important;overscroll-behavior:contain!important;
+ display:flex!important;flex-direction:column!important;gap:3px!important;
+ padding:6px!important;background:#030303!important;border:1px solid #242129!important;
+ border-radius:14px!important;box-shadow:0 22px 70px rgba(0,0,0,.82)!important;
+}
+@media(max-width:640px){
+ .menu-modelos-painel-portal{width:min(270px,calc(100vw - 24px))!important;max-height:min(320px,44dvh)!important}
+}
+
 /* Unificação solicitada: barra de escrita e campo no mesmo preto */
 #app .area-input,
 #app .envoltorio-input,
@@ -1223,6 +1239,7 @@ html,body,#app,.corpo-app,.area-chat,.mensagens,.barra-lateral,.barra-topo,
 <div id="container-toast"></div>
 
 <script src="/composer.js"></script>
+<script src="/model-menu.js"></script>
 <script src="https://unpkg.com/lucide@1.77.0/dist/umd/lucide.js"></script>
 <script>
 /* ================================================================
@@ -1623,7 +1640,7 @@ function rotuloModelo(provider, key, model) {
 }
 
 function renderizarOpcoesModelos() {
-  const menu = document.querySelector("#menu-modelos .painel-menu");
+  const menu = document.querySelector("#menu-modelos .painel-menu") || document.querySelector(".menu-modelos-painel-portal");
   const select = document.getElementById("select-modelo");
   if (!menu || !select) return;
   const atual = select.value || estado.modeloSelecionado || "auto";
