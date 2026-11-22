@@ -170,7 +170,7 @@ export async function onRequestPost(context) {
 
   // Calcula o orçamento antes de chamar qualquer provedor. Sem esta variável,
   // as chamadas falham com ReferenceError e o frontend percorre todos os fallbacks.
-  let outputLimit = limiteTokensDeSaida(messages, provider);
+  const outputLimit = limiteTokensDeSaida(messages, provider);
   let groqReservation = null;
   if (provider === "groq") {
     if (!env.DB) return json({ error: "Banco D1 indisponível para controlar as cotas globais da Groq." }, 503);
@@ -181,7 +181,7 @@ export async function onRequestPost(context) {
       return json({ error: "Não foi possível consultar/reservar a cota global da Groq no D1. A chamada foi interrompida para não ultrapassar os limites da organização." }, 503);
     }
     if (!groqReservation.ok) return json({ error: groqReservation.error, provider, model, quota: GROQ_MODEL_LIMITS[model] || null }, groqReservation.status);
-    outputLimit = groqReservation.maxOutputTokens;
+    // O orçamento da Groq é ajustado à janela TPM específica do modelo.
   }
 
   // Controle de uso via KV (se configurado)
@@ -221,7 +221,7 @@ export async function onRequestPost(context) {
     } else if (provider === "antigravity") {
       result = await callAntigravity(KEYS.antigravity, model, messages, systemPrompt, outputLimit);
     } else if (provider === "groq") {
-      result = await callGroq(KEYS.groq, model, messages, systemPrompt, outputLimit);
+      result = await callGroq(KEYS.groq, model, messages, systemPrompt, groqReservation?.maxOutputTokens || outputLimit);
     } else if (provider === "openrouter") {
       result = await callOpenRouter(KEYS.openrouter, model, messages, systemPrompt, outputLimit);
     } else if (provider === "minimax") {
