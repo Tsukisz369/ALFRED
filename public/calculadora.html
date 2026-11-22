@@ -111,7 +111,7 @@ table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:8px;borde
  const math=window.math;
  $("libStatus").textContent=math?"Motor matemático carregado.":"Não foi possível carregar Math.js. Verifique a conexão e atualize.";
  const fmt=v=>typeof v==="number"?math.format(v,{precision:14}):math.format(v,{precision:14});
- function evaluate(expr, scope={}) {
+ function compileExpression(expr, scope={}) {
   if(!math) throw Error("Biblioteca matemática indisponível.");
   expr=String(expr||"").trim();
   if(!expr||expr.length>500) throw Error("Informe uma expressão com até 500 caracteres.");
@@ -125,7 +125,10 @@ table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:8px;borde
     if(!allowed.includes(name)) throw Error("Função não permitida: "+String(name));
    }
   });
-  return tree.compile().evaluate(scope);
+  return tree.compile();
+ }
+ function evaluate(expr, scope={}) {
+  return compileExpression(expr,scope).evaluate(scope);
  }
  $("tabs").addEventListener("click",e=>{const b=e.target.closest("button[data-tab]");if(!b)return;document.querySelectorAll(".tabs button").forEach(x=>x.classList.toggle("active",x===b));document.querySelectorAll(".panel-tool").forEach(x=>x.classList.toggle("active",x.id==="tab-"+b.dataset.tab));});
  function calc(){try{const v=evaluate($("expr").value);$("resultado").textContent=fmt(v);$("detalhe").textContent="Resultado calculado localmente.";return v;}catch(e){$("resultado").textContent="Erro";$("detalhe").textContent=e.message;return null;}}
@@ -135,8 +138,8 @@ table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:8px;borde
  $("rationalize").onclick=()=>{try{$("algebraOut").textContent=math.rationalize($("algebraExpr").value).toString();}catch(e){$("algebraOut").textContent=e.message;}};
  $("factor").onclick=()=>{$("algebraOut").textContent="A fatoração simbólica geral não faz parte do núcleo do Math.js. Use um CAS especializado para esse tipo de problema.";};
  $("derivative").onclick=()=>{try{const f=math.parse($("calExpr").value);const d=math.derivative(f,"x");const x=Number($("calPoint").value);$("calOut").textContent="f'(x) = "+d.toString()+"\nf'("+x+") = "+fmt(d.evaluate({x}));}catch(e){$("calOut").textContent=e.message;}};
- $("integral").onclick=()=>{try{const expr=$("calExpr").value,a=Number($("calA").value),b=Number($("calB").value),n=1000;if(!Number.isFinite(a)||!Number.isFinite(b)||a===b)throw Error("Informe limites diferentes e válidos.");const fn=x=>Number(evaluate(expr,{x}));const h=(b-a)/n;let sum=fn(a)+fn(b);for(let i=1;i<n;i++)sum+=(i%2?4:2)*fn(a+i*h);$("calOut").textContent="∫["+a+", "+b+"] f(x) dx ≈ "+fmt(sum*h/3)+"\nMétodo: Simpson composto, n = "+n;}catch(e){$("calOut").textContent=e.message;}};
- $("solve").onclick=()=>{try{const parts=$("equation").value.split("=");if(parts.length!==2)throw Error("Escreva uma igualdade, por exemplo x^2-5*x+6=0.");const expr="("+parts[0]+")-("+parts[1]+")";const fn=x=>Number(evaluate(expr,{x}));const min=Number($("rootMin").value),max=Number($("rootMax").value);if(!(min<max))throw Error("Intervalo inválido.");const roots=[],steps=2000,dx=(max-min)/steps;let x0=min,y0=fn(x0);for(let i=1;i<=steps;i++){let x1=min+i*dx,y1=fn(x1);if(Number.isFinite(y0)&&Number.isFinite(y1)){if(y0===0)roots.push(x0);else if(y0*y1<0){let lo=x0,hi=x1,flo=y0;for(let k=0;k<80;k++){const mid=(lo+hi)/2,fm=fn(mid);if(Math.abs(fm)<1e-12){lo=hi=mid;break;}if(flo*fm<=0)hi=mid;else{lo=mid;flo=fm;}}roots.push((lo+hi)/2);}}x0=x1;y0=y1;}const unique=roots.filter((v,i)=>roots.findIndex(r=>Math.abs(v-r)<1e-7)===i);$("equationOut").textContent=unique.length?"Raízes reais aproximadas:\n"+unique.map((r,i)=>"x"+(i+1)+" ≈ "+fmt(r)).join("\n"):"Nenhuma raiz real detectada nesse intervalo por mudança de sinal. Raízes tangenciais ou complexas podem não ser encontradas.";}catch(e){$("equationOut").textContent=e.message;}};
+ $("integral").onclick=()=>{try{const expr=$("calExpr").value,a=Number($("calA").value),b=Number($("calB").value),n=1000;if(!Number.isFinite(a)||!Number.isFinite(b)||a===b)throw Error("Informe limites diferentes e válidos.");const compiled=compileExpression(expr,{x:0});const fn=x=>Number(compiled.evaluate({x}));const h=(b-a)/n;let sum=fn(a)+fn(b);for(let i=1;i<n;i++)sum+=(i%2?4:2)*fn(a+i*h);$("calOut").textContent="∫["+a+", "+b+"] f(x) dx ≈ "+fmt(sum*h/3)+"\nMétodo: Simpson composto, n = "+n;}catch(e){$("calOut").textContent=e.message;}};
+ $("solve").onclick=()=>{try{const parts=$("equation").value.split("=");if(parts.length!==2)throw Error("Escreva uma igualdade, por exemplo x^2-5*x+6=0.");const expr="("+parts[0]+")-("+parts[1]+")";const compiled=compileExpression(expr,{x:0});const fn=x=>Number(compiled.evaluate({x}));const min=Number($("rootMin").value),max=Number($("rootMax").value);if(!(min<max))throw Error("Intervalo inválido.");const roots=[],steps=2000,dx=(max-min)/steps;let x0=min,y0=fn(x0);for(let i=1;i<=steps;i++){let x1=min+i*dx,y1=fn(x1);if(Number.isFinite(y0)&&Number.isFinite(y1)){if(y0===0)roots.push(x0);else if(y0*y1<0){let lo=x0,hi=x1,flo=y0;for(let k=0;k<80;k++){const mid=(lo+hi)/2,fm=fn(mid);if(Math.abs(fm)<1e-12){lo=hi=mid;break;}if(flo*fm<=0)hi=mid;else{lo=mid;flo=fm;}}roots.push((lo+hi)/2);}}x0=x1;y0=y1;}const unique=roots.filter((v,i)=>roots.findIndex(r=>Math.abs(v-r)<1e-7)===i);$("equationOut").textContent=unique.length?"Raízes reais aproximadas:\n"+unique.map((r,i)=>"x"+(i+1)+" ≈ "+fmt(r)).join("\n"):"Nenhuma raiz real detectada nesse intervalo por mudança de sinal. Raízes tangenciais ou complexas podem não ser encontradas.";}catch(e){$("equationOut").textContent=e.message;}};
  $("matrixCalc").onclick=()=>{try{$("matrixOut").textContent=fmt(evaluate($("matrixExpr").value));}catch(e){$("matrixOut").textContent=e.message;}};
  $("matrixExample").onclick=()=>{$("matrixExpr").value="[[1,2],[3,4]] * [[5,6],[7,8]]";$("matrixCalc").click();};
  $("unitCalc").onclick=()=>{try{$("unitOut").textContent=fmt(evaluate($("unitExpr").value));}catch(e){$("unitOut").textContent=e.message;}};
