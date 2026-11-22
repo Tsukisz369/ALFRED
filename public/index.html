@@ -716,6 +716,48 @@ body::before {
 @media(min-width:641px) and (max-width:900px){.barra-lateral{width:230px}.mensagens{padding-left:20px;padding-right:20px}.conteudo-msg{max-width:88%}}
 @media(orientation:landscape) and (max-height:520px){.voice-orb{width:76px;height:76px}.voice-call-center{gap:7px}.voice-call{padding-top:8px;padding-bottom:8px}.voice-call-controls button{width:46px;height:46px}}
 
+
+/* Alfred — interface compacta, arredondada e dark-first. */
+:root{
+ --bg-0:#000!important;--bg-1:#050505!important;--bg-2:#0a0a0a!important;--bg-3:#111!important;--bg-4:#191919!important;
+ --fg-0:#f5f5f5!important;--fg-1:#b5b5b5!important;--fg-2:#777!important;--fg-3:#555!important;
+ --roxo:#7c3aed;--roxo-lt:#a78bfa;--verde:#22c55e;--verde-lt:#4ade80;
+ color-scheme:dark!important;
+}
+html,body,#app,.corpo-app,.area-chat,.barra-lateral{background-color:#000}
+#app button,#app .btn{font-size:12px;line-height:1.25;min-height:29px;padding:6px 9px;border-radius:9px}
+#app .btn-icone,#app .btn-enviar,#app .btn-voz,#app .composer-menu>summary,#app .menu-modelos>summary{
+ width:30px;height:30px;min-width:30px;min-height:30px;padding:0;border-radius:10px;font-size:13px
+}
+#app .btn-novo-chat{min-height:32px;padding:7px 10px;font-size:12px;border-radius:10px;box-shadow:none}
+#app .btn-lixeira-chat{width:20px!important;height:20px!important;min-width:20px!important;min-height:20px!important;padding:0!important;border:0!important;border-radius:5px;background:transparent!important;box-shadow:none!important;color:#666!important;display:grid;place-items:center}
+#app .btn-lixeira-chat i,#app .btn-lixeira-chat svg{width:13px;height:13px;stroke-width:1.7}
+#app .btn-lixeira-chat:hover{color:#ef4444!important;background:transparent!important}
+#app .secao-lateral{padding:11px 12px}
+#app .item-historico{padding:7px 9px;font-size:12px;border-radius:9px}
+#app .msg.alfred .balao-msg{border-radius:5px 18px 18px 18px;background:#090909;border-color:#191919}
+#app .msg.usuario .balao-msg{border-radius:18px 5px 18px 18px}
+#app .caixa-fontes{padding:7px 10px;border:1px solid rgba(34,197,94,.18);border-radius:12px;background:#050805;font-size:11px}
+#app .caixa-fontes>summary{cursor:pointer;list-style:none;color:#4ade80;font-size:11px;font-weight:600}
+#app .caixa-fontes>summary::-webkit-details-marker{display:none}
+#app .caixa-fontes .lista-fontes{padding-top:7px;display:grid;gap:5px}
+#app .caixa-fontes a{font-size:11px;text-decoration:none;color:#a3a3a3}
+#app .caixa-fontes a:hover{color:#4ade80}
+#app .emblema-modelo{font-family:var(--fonte-corpo);font-size:10px;padding:1px 7px;border:0;background:#0b0b0b;color:#737373}
+#app .acoes-resposta{gap:4px}
+#app .menu-contexto-msg>summary{width:26px;height:24px;min-height:24px;border:0;background:transparent;font-size:15px}
+#app .composer-menu .painel-menu button,#app .menu-modelos .painel-menu button{min-height:31px;padding:7px 9px;font-size:12px;border-radius:8px}
+#app .chip-sugestao{padding:6px 11px;font-size:12px;border-radius:18px;border-color:#242424;background:#080808}
+#app .titulo-secao{font-size:10px;letter-spacing:.08em}
+#app .area-input{background:#000;border-top:1px solid #151515}
+#app .envoltorio-input{background:#080808;border:1px solid #242424;border-radius:18px;box-shadow:none}
+#app .input-chat,#app .input-chat:focus{background:transparent;box-shadow:none!important}
+@media(min-width:901px){
+ #app button,#app .btn{min-height:27px;padding:5px 8px;font-size:11px}
+ #app .btn-icone,#app .btn-enviar,#app .btn-voz,#app .composer-menu>summary,#app .menu-modelos>summary{width:28px;height:28px;min-width:28px;min-height:28px}
+ #app .btn-lixeira-chat{width:18px!important;height:18px!important;min-width:18px!important;min-height:18px!important}
+}
+
 </style>
   <link rel="stylesheet" href="/design-system.css?v=5">
 </head>
@@ -2073,12 +2115,13 @@ function adicionarMensagem(msg) {
 
   let fontesHTML = "";
   if (msg.sources?.length) {
-    fontesHTML = `<div class="caixa-fontes">
-      <div class="titulo-fontes"><i data-lucide="paperclip" aria-hidden="true"></i> Fontes</div>
-      ${msg.sources.filter(s => s.url).map((s,i) =>
-        `<a href="${escaparHtml(s.url)}" target="_blank" rel="noopener">[${i+1}] ${escaparHtml(s.title || s.url)}</a>`
-      ).join('')}
-    </div>`;
+    const fontesValidas=msg.sources.filter(s=>s.url).slice(0,3);
+    fontesHTML = `<details class="caixa-fontes">
+      <summary><i data-lucide="paperclip" aria-hidden="true"></i> Fontes consultadas · ${fontesValidas.length}</summary>
+      <div class="lista-fontes">${fontesValidas.map((s,i)=>
+        `<a href="${escaparHtml(s.url)}" target="_blank" rel="noopener noreferrer">${escaparHtml(s.title || new URL(s.url).hostname)}</a>`
+      ).join('')}</div>
+    </details>`;
   }
 
   el.innerHTML = `
