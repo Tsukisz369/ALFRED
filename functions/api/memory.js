@@ -49,7 +49,7 @@ export async function onRequestGet({ request, env }) {
     const url = new URL(request.url);
     const q = clean(url.searchParams.get("q"), 220).toLocaleLowerCase("pt-BR");
     const stop = new Set(["que","para","com","uma","uns","das","dos","por","sua","seu","como","mais","sobre","isso","esse","essa","the","and","from","this","that"]);
-    const terms = [...new Set(q.split(/[^\\p{L}\\p{N}]+/u).filter(term => term.length > 2 && !stop.has(term))].slice(0, 8);
+    const terms = [...new Set(q.split(/[^\p{L}\p{N}]+/u).filter(term => term.length > 2 && !stop.has(term))].slice(0, 8);
     let memories;
     if (terms.length) {
       const where = terms.map(() => "(content LIKE ? OR category LIKE ?)").join(" OR ");
