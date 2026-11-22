@@ -159,3 +159,28 @@ No painel `/evolucao.html`, **Executar bateria de testes** testa D1, memória is
 - Agente local: instale Python no computador e execute `python local-agent/alfred_agent.py` a partir da pasta `local-agent`; mantenha o terminal aberto. Cada execução exige confirmação local. Não exponha a porta do agente à rede.
 
 A memória pessoal e o feedback não treinam os pesos dos modelos. Eles ficam disponíveis para recuperação contextual e melhoria dos procedimentos. A memória coletiva continua separada e exige revisão administrativa e fonte verificável.
+
+
+## 15. Memória coletiva — revisão e arquivo no GitHub
+
+Para revisar contribuições feitas na Biblioteca:
+1. Crie um segredo forte e exclusivo e cadastre-o no Pages como `ALFRED_KNOWLEDGE_ADMIN_KEY`.
+2. Abra `/biblioteca.html`, informe a mesma chave no painel de moderação e carregue as contribuições pendentes.
+3. Confira a fonte, o conteúdo, a data e se a informação pode ficar desatualizada antes de aprovar ou rejeitar.
+
+O arquivo automático das contribuições verificadas em `knowledge/verified/` no GitHub é opcional. Para habilitá-lo, configure `ALFRED_KNOWLEDGE_GITHUB_TOKEN` com um Fine-grained PAT limitado ao repositório do Alfred e permissão `Contents: Read and write`. Sem esse secret, a revisão e o uso no banco de dados ainda podem funcionar, mas não haverá arquivamento automático no GitHub. Nunca cole a chave administrativa ou PAT no chat.
+
+## 16. Sequência recomendada para ativar a versão
+
+1. Confira se a última execução do GitHub Actions está verde.
+2. Confirme que Cloudflare Pages publicou a branch `main`.
+3. Aplique `migrations/0002_evolution.sql` no D1 `alfred-db`.
+4. Configure `GITHUB_TOKEN_ENCRYPTION_KEY` e conecte seu repositório pelo Alfred.
+5. Configure `ALFRED_KNOWLEDGE_ADMIN_KEY` (e, opcionalmente, `ALFRED_KNOWLEDGE_GITHUB_TOKEN`).
+6. Publique `automation-worker` e confira o Cron Trigger.
+7. Abra `/evolucao.html`, salve uma memória de teste e execute a bateria de testes.
+8. Teste Codex com um arquivo pequeno e um novo arquivo de teste; confira o commit resultante antes de usar em tarefas maiores.
+9. Teste Visão somente com uma imagem não sensível e uma chave Gemini que permaneça no nível gratuito.
+10. Teste o agente local e os sensores apenas quando estiver diante do equipamento correspondente.
+
+A bateria do painel não chama modelos de IA externos por padrão. Isso é deliberado para evitar consumir cotas ou gerar cobrança enquanto faz diagnóstico.
