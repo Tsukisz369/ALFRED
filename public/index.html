@@ -1072,6 +1072,12 @@ html,body,#app,.corpo-app,.area-chat,.barra-lateral{background-color:#000}
 
 // A autenticação é validada exclusivamente pelo servidor Cloudflare.
 let modoCadastro = false;
+let fotoCadastroData = "";
+let fotoCadastroSelecionada = false;
+let fotoCadastroConfirmada = false;
+let fotoPerfilPendente = null;
+let fotoPerfilConfirmada = false;
+let removerFotoPerfil = false;
 let clienteAuthExterno = null;
 let loginExternoEmAndamento = false;
 
@@ -1261,6 +1267,7 @@ async function prepararTurnstile() {
 document.getElementById("btn-alternar-auth").addEventListener("click", () => {
   modoCadastro = !modoCadastro;
   document.getElementById("grupo-nome").style.display = modoCadastro ? "block" : "none";
+  document.getElementById("grupo-foto-cadastro").hidden = !modoCadastro;
   document.getElementById("btn-auth").textContent = modoCadastro ? "Criar minha conta →" : "Entrar no Escritório →";
   document.getElementById("btn-alternar-auth").textContent = modoCadastro ? "Já tenho uma conta" : "Criar uma conta";
   campoSenha.autocomplete = modoCadastro ? "new-password" : "current-password";
@@ -1274,6 +1281,11 @@ formLogin.addEventListener("submit", async (e) => {
   const payload = { email: campoEmail.value.trim(), password: campoSenha.value };
   if (modoCadastro) {
     payload.name = campoNome.value.trim();
+    if (fotoCadastroSelecionada && !fotoCadastroConfirmada) {
+      erroLogin.textContent = "Confirme a prévia da foto ou remova a seleção antes de continuar.";
+      erroLogin.style.display = "block"; return;
+    }
+    if (fotoCadastroConfirmada) payload.avatar_data = fotoCadastroData;
     if (!turnstileToken) {
       erroLogin.textContent = "Conclua a verificação antirobô antes de criar sua conta.";
       erroLogin.style.display = "block";
@@ -2198,7 +2210,7 @@ function adicionarMensagem(msg) {
   }
 
   el.innerHTML = `
-    <div class="avatar-msg">${eAlfred ? '<i data-lucide="shield-check" class="icone-marca" aria-hidden="true"></i>' : '<i data-lucide="user-round" aria-hidden="true"></i>'}</div>
+    <div class="avatar-msg">${eAlfred ? '<i data-lucide="shield-check" class="icone-marca" aria-hidden="true"></i>' : (estado.perfil?.avatar_data ? `<img src="${escaparHtml(estado.perfil.avatar_data)}" alt="Foto de perfil">` : '<i data-lucide="user-round" aria-hidden="true"></i>')}</div>
     <div class="conteudo-msg">
       <div class="nome-msg">${eAlfred ? "Alfred" : escaparHtml(estado.usuario || "Você")}</div>
       <div class="balao-msg">${eAlfred ? renderMarkdown(msg.content) : escaparHtml(msg.content)}</div>
@@ -3256,8 +3268,72 @@ document.getElementById("github-save-file").addEventListener("click",salvarArqui
 document.getElementById("github-disconnect").addEventListener("click",desconectarGitHub);
 
 // ── PERFIL INDIVIDUAL ─────────────────────────────────────
+async function prepararFotoPerfil(file) {
+  if (!file || !/^image\/(jpeg|png|webp)$/.test(file.type)) throw new Error("Escolha uma imagem JPG, PNG ou WebP.");
+  if (file.size > 12 * 1024 * 1024) throw new Error("A imagem original deve ter até 12 MB.");
+  const original = await new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => { const img = new Image(); img.onload = () => resolve(img); img.onerror = reject; img.src = reader.result; };
+    reader.onerror = reject; reader.readAsDataURL(file);
+  });
+  const lado = Math.min(original.naturalWidth, original.naturalHeight);
+  const sx = (original.naturalWidth - lado) / 2, sy = (original.naturalHeight - lado) / 2;
+  const canvas = document.createElement("canvas"); canvas.width = 256; canvas.height = 256;
+  canvas.getContext("2d", { alpha:false }).drawImage(original, sx, sy, lado, lado, 0, 0, 256, 256);
+  let data = canvas.toDataURL("image/jpeg", 0.76);
+  if (data.length > 160000) data = canvas.toDataURL("image/jpeg", 0.58);
+  if (data.length > 160000) throw new Error("Não foi possível compactar a foto. Escolha outra imagem.");
+  return data;
+}
+function mostrarPreviaFoto(imgId, placeholderId, data) {
+  const img = document.getElementById(imgId), placeholder = document.getElementById(placeholderId);
+  img.src = data || ""; img.hidden = !data; placeholder.hidden = Boolean(data);
+}
+document.getElementById("foto-cadastro-input").addEventListener("change", async event => {
+  const file = event.target.files?.[0]; if (!file) return;
+  const status = document.getElementById("foto-cadastro-status"), confirm = document.getElementById("foto-cadastro-confirmar");
+  confirm.disabled = true; fotoCadastroConfirmada = false; status.textContent = "Preparando imagem…";
+  try {
+    fotoCadastroData = await prepararFotoPerfil(file); fotoCadastroSelecionada = true;
+    mostrarPreviaFoto("foto-cadastro-preview", "foto-cadastro-placeholder", fotoCadastroData);
+    confirm.disabled = false; confirm.textContent = "Confirmar foto"; status.textContent = "Confira a prévia e confirme a foto.";
+  } catch (error) { status.textContent = error.message; fotoCadastroSelecionada = false; }
+});
+document.getElementById("foto-cadastro-confirmar").addEventListener("click", () => {
+  fotoCadastroConfirmada = true;
+  document.getElementById("foto-cadastro-status").textContent = "Foto confirmada. Ela será salva ao criar sua conta.";
+  document.getElementById("foto-cadastro-confirmar").textContent = "Foto confirmada ✓";
+});
+document.getElementById("foto-perfil-input").addEventListener("change", async event => {
+  const file = event.target.files?.[0]; if (!file) return;
+  const status = document.getElementById("foto-perfil-status"), confirm = document.getElementById("foto-perfil-confirmar");
+  confirm.disabled = true; fotoPerfilConfirmada = false; removerFotoPerfil = false; status.textContent = "Preparando imagem…";
+  try {
+    fotoPerfilPendente = await prepararFotoPerfil(file);
+    mostrarPreviaFoto("foto-perfil-preview", "foto-perfil-placeholder", fotoPerfilPendente);
+    confirm.disabled = false; confirm.textContent = "Confirmar foto";
+    status.textContent = "Confira a prévia e confirme para aplicar ao salvar o perfil.";
+  } catch (error) { status.textContent = error.message; }
+});
+document.getElementById("foto-perfil-confirmar").addEventListener("click", () => {
+  fotoPerfilConfirmada = true; removerFotoPerfil = false;
+  document.getElementById("foto-perfil-status").textContent = "Nova foto confirmada. Ela será salva ao clicar em Salvar perfil.";
+  document.getElementById("foto-perfil-confirmar").textContent = "Foto confirmada ✓";
+});
+document.getElementById("foto-perfil-remover").addEventListener("click", () => {
+  fotoPerfilPendente = ""; fotoPerfilConfirmada = true; removerFotoPerfil = true;
+  mostrarPreviaFoto("foto-perfil-preview", "foto-perfil-placeholder", "");
+  document.getElementById("foto-perfil-confirmar").disabled = true;
+  document.getElementById("foto-perfil-status").textContent = "A foto será removida ao salvar o perfil.";
+});
 function abrirPerfil() {
   const p = estado.perfil || {};
+  fotoPerfilPendente = null; fotoPerfilConfirmada = false; removerFotoPerfil = false;
+  document.getElementById("foto-perfil-input").value = "";
+  document.getElementById("foto-perfil-confirmar").disabled = true;
+  document.getElementById("foto-perfil-confirmar").textContent = "Confirmar foto";
+  document.getElementById("foto-perfil-status").textContent = "A foto aparece ao lado das suas mensagens e fica salva na sua conta.";
+  mostrarPreviaFoto("foto-perfil-preview", "foto-perfil-placeholder", p.avatar_data || "");
   document.getElementById("titulo-perfil").textContent = p.onboarding_completed ? "Meu perfil e preferências" : "Vamos personalizar o Alfred";
   document.getElementById("perfil-nome").value = p.display_name || estado.usuario || "";
   document.getElementById("perfil-genero").value = p.gender_identity || "";
@@ -3268,6 +3344,14 @@ function abrirPerfil() {
   document.getElementById("perfil-objetivos").value = p.goals || "";
   document.getElementById("perfil-sobre").value = p.about || "";
   document.getElementById("modal-perfil").classList.add("aberto");
+}
+function atualizarAvataresUsuario() {
+  document.querySelectorAll(".msg.usuario .avatar-msg").forEach(el => {
+    el.innerHTML = estado.perfil?.avatar_data
+      ? `<img src="${escaparHtml(estado.perfil.avatar_data)}" alt="Foto de perfil">`
+      : '<i data-lucide="user-round" aria-hidden="true"></i>';
+  });
+  if (window.lucide?.createIcons) window.lucide.createIcons();
 }
 function atualizarTratamentoUI() {
   const p=estado.perfil||{};
@@ -3286,6 +3370,7 @@ async function carregarPerfil() {
     estado.perfil = data.profile;
     if (estado.perfil?.display_name) estado.usuario = estado.perfil.display_name;
     atualizarTratamentoUI();
+    atualizarAvataresUsuario();
     if (!estado.perfil || !estado.perfil.onboarding_completed) abrirPerfil();
   } catch(err) { console.warn("Perfil:", err.message); }
 }
@@ -3301,6 +3386,7 @@ async function salvarPerfil() {
     interests: document.getElementById("perfil-interesses").value,
     goals: document.getElementById("perfil-objetivos").value,
     about: document.getElementById("perfil-sobre").value,
+    avatar_data: removerFotoPerfil ? "" : (fotoPerfilConfirmada ? (fotoPerfilPendente || "") : (estado.perfil?.avatar_data || "")),
     onboarding_completed: true,
   };
   try {
@@ -3310,6 +3396,7 @@ async function salvarPerfil() {
     estado.perfil = data.profile;
     estado.usuario = data.profile.display_name || estado.usuario;
     atualizarTratamentoUI();
+    atualizarAvataresUsuario();
     fecharPerfil();
     toast("Preferências salvas na sua conta.", "sucesso");
   } catch(err) { toast(err.message, "erro"); }
