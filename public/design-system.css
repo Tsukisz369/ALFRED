@@ -210,3 +210,23 @@ pre,code{overflow-wrap:anywhere}
 html.modo-app-instalado,html.modo-app-instalado body{height:100%;min-height:100%;overflow:hidden}
 html.modo-app-instalado #app{height:100dvh;min-height:100dvh}
 html.modo-app-instalado .install-app-banner{display:none!important}
+
+
+/* Dark AMOLED padrão em todas as páginas do Alfred. */
+:root,:root[data-tema="claro"],:root[data-theme="light"]{
+ color-scheme:dark!important;
+ --alfred-bg:#000000;--alfred-surface:#070707;--alfred-surface-2:#101010;
+ --alfred-border:rgba(255,255,255,.09);--alfred-border-hover:rgba(255,255,255,.16);
+ --alfred-text:#f5f5f5;--alfred-muted:#a3a3a3;--alfred-subtle:#666;
+ --alfred-accent:#7c3aed;--alfred-accent-hover:#a78bfa;--alfred-focus:rgba(124,58,237,.22);
+ --alfred-radius:16px;--alfred-radius-sm:10px;
+}
+html,body{background-color:#000!important;color:#f5f5f5}
+:where(.card,.panel,.arch-node,.cartao-login,.cartao-perfil,.cartao-github,.live-item,.modal,.dialog,.sheet){
+ background-color:#080808!important;border-color:#202020!important;box-shadow:none
+}
+:where(input,select,textarea){background-color:#080808!important;color:#f5f5f5}
+:where(button,.btn){border-radius:10px}
+@media(min-width:901px){
+ :where(button,.btn){min-height:28px;padding:5px 9px;font-size:12px}
+}
