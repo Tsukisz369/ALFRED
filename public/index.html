@@ -2180,18 +2180,18 @@ function renderMarkdown(txt) {
   };
   const flushParagraph = () => { if(paragraph.length){out.push("<p>"+paragraph.map(inline).join("<br>")+"</p>");paragraph=[];} };
   const flushList = () => { if(list){out.push("<"+list.type+">"+list.items.map(x=>"<li>"+inline(x)+"</li>").join("")+"</"+list.type+">");list=null;} };
-  const cleanTableLine = line => String(line).trim().replace(/^\\*+/,"").replace(/\\*+$/,"").replace(/\\\\\\|/g,"|").replace(/\\\\$/,"");
-  const isTableSep = line => /^\\s*\\|?\\s*:?-{3,}:?\\s*(\\|\\s*:?-{3,}:?\\s*)+\\|?\\s*$/.test(cleanTableLine(line));
-  const cells = line => cleanTableLine(line).replace(/^\\|/,"").replace(/\\|$/,"").split("|").map(c=>c.trim());
+  const cleanTableLine = line => String(line).trim().replace(/^\*+/,"").replace(/\*+$/,"").replace(/\\\|/g,"|").replace(/\\$/,"");
+  const isTableSep = line => /^\s*\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)+\|?\s*$/.test(cleanTableLine(line));
+  const cells = line => cleanTableLine(line).replace(/^\|/,"").replace(/\|$/,"").split("|").map(c=>c.trim());
   const renderTable = (head, rows) => "<div class=\"tabela-responsiva\"><table><thead><tr>"+cells(head).map(c=>"<th>"+inline(c)+"</th>").join("")+"</tr></thead><tbody>"+rows.map(row=>"<tr>"+cells(row).map(c=>"<td>"+inline(c)+"</td>").join("")+"</tr>").join("")+"</tbody></table></div>";
   const fence=String.fromCharCode(96).repeat(3);
   for(let i=0;i<lines.length;i++){
     const line=lines[i], trimmed=line.trim();
     if(trimmed.startsWith(fence)){flushParagraph();flushList();if(code===null)code=[];else{out.push("<pre><code>"+escape(code.join("\n"))+"</code></pre>");code=null;}continue;}
     if(code!==null){code.push(line);continue;}
-    if(trimmed.includes("|")&&i+1<lines.length&&isTableSep(lines[i+1].replace(/\\\|/g,"|"))){
-      flushParagraph();flushList();const head=trimmed.replace(/^\*+/,"").replace(/\*+$/,"");i+=1;const rows=[];
-      while(i+1<lines.length&&lines[i+1].trim().includes("|")&&lines[i+1].trim()!==""){i++;rows.push(lines[i].trim().replace(/^\*+/,"").replace(/\*+$/,""));}
+    if(trimmed.includes("|")&&i+1<lines.length&&isTableSep(lines[i+1])){
+      flushParagraph();flushList();const head=cleanTableLine(trimmed);i+=1;const rows=[];
+      while(i+1<lines.length&&lines[i+1].trim().includes("|")&&lines[i+1].trim()!==""){i++;rows.push(cleanTableLine(lines[i]));}
       out.push(renderTable(head,rows));continue;
     }
     if(!trimmed){flushParagraph();flushList();continue;}
