@@ -42,6 +42,12 @@ button.secondary{background:#292933}button.danger{background:#7f1d1d}.panel{marg
 </div>
 <div id="knowledgeStatus" class="muted" style="margin-top:10px"></div>
 <div id="myKnowledge" class="muted" style="margin-top:12px"></div>
+<div style="border-top:1px solid var(--line);margin-top:18px;padding-top:16px">
+<h3 style="font-size:15px;margin:0 0 8px">Moderação da memória coletiva</h3>
+<p class="muted">Área do administrador: aprove apenas contribuições sustentadas pela fonte. A chave é mantida nesta sessão do navegador.</p>
+<div class="uploadrow"><input id="adminKnowledgeKey" type="password" placeholder="Chave administrativa do Cloudflare" style="padding:10px;background:#0b0b10;color:white;border:1px solid var(--line);border-radius:8px;flex:1"><button id="loadPending">Carregar pendentes</button></div>
+<div id="pendingKnowledge" class="muted" style="margin-top:12px"></div>
+</div>
 </section>
 <section class="panel"><div class="top"><h2 style="font-size:17px;margin:0">Meus arquivos</h2><button class="secondary" id="refresh">Atualizar</button></div><div id="files" class="muted" style="margin-top:12px">Carregando…</div></section>
 </main>
@@ -90,6 +96,41 @@ async function deleteDrive(id){if(!confirm("Apagar este arquivo do Google Drive?
 $("driveConnect").onclick=()=>{location.href="/api/drive?action=connect"};
 $("driveUpload").onclick=async()=>{const file=$("driveFile").files[0];if(!file){$("driveStatus").textContent="Escolha um arquivo.";return}const fd=new FormData();fd.append("file",file);$("driveUpload").disabled=true;try{const r=await fetch("/api/drive",{method:"POST",credentials:"same-origin",body:fd});const d=await r.json();if(!r.ok)throw new Error(d.error||"Falha ao enviar");$("driveStatus").textContent="Arquivo enviado ao Google Drive."; $("driveFile").value="";await listDrive()}catch(e){$("driveStatus").textContent=e.message}finally{$("driveUpload").disabled=false}};
 $("driveRefresh").onclick=listDrive;
+async function loadPendingKnowledge(){
+ const key=$("adminKnowledgeKey").value||sessionStorage.getItem("alfred_admin_knowledge_key")||"";
+ if(!key){$("pendingKnowledge").textContent="Informe a chave administrativa.";return}
+ sessionStorage.setItem("alfred_admin_knowledge_key",key);
+ $("pendingKnowledge").textContent="Carregando contribuições…";
+ try{
+  const r=await fetch("/api/knowledge?pending=1",{credentials:"same-origin",headers:{"X-Alfred-Admin-Key":key},cache:"no-store"});
+  const d=await r.json();if(!r.ok)throw new Error(d.error||"Falha na revisão");
+  const box=$("pendingKnowledge");box.replaceChildren();
+  if(!(d.entries||[]).length){box.textContent="Nenhuma contribuição aguardando revisão.";return}
+  for(const item of d.entries){
+   const card=document.createElement("div");card.style.cssText="padding:12px 0;border-top:1px solid var(--line)";
+   const q=document.createElement("strong");q.textContent=item.question;
+   const answer=document.createElement("p");answer.textContent=item.answer;answer.style.margin="8px 0";
+   const link=document.createElement("a");link.href=item.source_url;link.target="_blank";link.rel="noopener noreferrer";link.textContent=item.source_title||item.source_url;
+   const expiry=document.createElement("input");expiry.type="date";expiry.title="Validade opcional para fatos que mudam";expiry.style.cssText="display:block;margin:10px 0;padding:8px;background:#0b0b10;color:white;border:1px solid var(--line);border-radius:8px";
+   const approve=document.createElement("button");approve.textContent="Aprovar";approve.style.marginRight="8px";
+   const reject=document.createElement("button");reject.textContent="Recusar";reject.className="danger";
+   approve.onclick=()=>moderateKnowledge(item.id,"verified",expiry.value,key);
+   reject.onclick=()=>moderateKnowledge(item.id,"rejected","",key);
+   card.append(q,answer,link,expiry,approve,reject);box.appendChild(card);
+  }
+ }catch(e){$("pendingKnowledge").textContent=e.message}
+}
+async function moderateKnowledge(id,status,expiry,key){
+ try{
+  const body={id,status};if(expiry)body.expires_at=new Date(expiry+"T23:59:59").toISOString();
+  const r=await fetch("/api/knowledge",{method:"PUT",credentials:"same-origin",headers:{"Content-Type":"application/json","X-Alfred-Admin-Key":key},body:JSON.stringify(body)});
+  const d=await r.json();if(!r.ok)throw new Error(d.error||"Falha ao moderar");
+  $("pendingKnowledge").textContent=status==="verified"?(d.githubArchived?"Aprovado e arquivado no GitHub.":"Aprovado na memória D1."):"Contribuição recusada.";
+  await loadPendingKnowledge();await loadKnowledge();
+ }catch(e){$("pendingKnowledge").textContent=e.message}
+}
+$("loadPending").onclick=loadPendingKnowledge;
+$("adminKnowledgeKey").value=sessionStorage.getItem("alfred_admin_knowledge_key")||"";
 async function loadKnowledge(){
  try{
   const r=await fetch("/api/knowledge?mine=1",{credentials:"same-origin",cache:"no-store"});
