@@ -167,7 +167,8 @@ html, body { height: 100%; font-family: var(--fonte-corpo); font-size: 15px;
 .btn-entrar:active { transform:translateY(0); }
 
 .grade-login-social{display:grid;grid-template-columns:1fr 1fr;gap:7px}
-.btn-social{background:var(--bg-3);border:1px solid var(--borda);color:var(--fg-0);border-radius:9px;padding:10px;font:13px var(--fonte-corpo);cursor:pointer}
+.btn-social{display:flex;align-items:center;justify-content:center;gap:8px;background:var(--bg-3);border:1px solid var(--borda);color:var(--fg-0);border-radius:9px;padding:10px;font:13px var(--fonte-corpo);cursor:pointer;min-height:40px}
+.social-logo{width:17px;height:17px;flex:0 0 17px;display:block}
 .btn-social:hover:not(:disabled){border-color:var(--roxo-lt);background:var(--bg-2)}
 .btn-social:disabled{opacity:.48;cursor:not-allowed}
 .btn-social[hidden]{display:none!important}
@@ -852,10 +853,11 @@ html,body,#app,.corpo-app,.area-chat,.barra-lateral{background-color:#000}
       <div id="auth-externa" style="display:none;margin-top:16px">
         <div style="display:flex;align-items:center;gap:10px;color:var(--fg-3);font-size:11px;margin:10px 0"><span style="height:1px;background:var(--borda);flex:1"></span>OU ENTRE COM<span style="height:1px;background:var(--borda);flex:1"></span></div>
         <div class="grade-login-social">
-          <button type="button" class="btn-social" data-oauth="google" disabled>Google</button>
-          <button type="button" class="btn-social" data-oauth="apple" disabled>Apple</button>
-          <button type="button" class="btn-social" data-oauth="facebook" disabled>Facebook</button>
-          <button type="button" class="btn-social" data-oauth="x" disabled>X</button>
+          <button type="button" class="btn-social" data-oauth="google" disabled><span aria-hidden="true" style="font-weight:700;color:#4285F4">G</span>Google</button>
+          <button type="button" class="btn-social" data-oauth="facebook" disabled><svg class="social-logo" viewBox="0 0 24 24" aria-hidden="true"><path fill="#1877F2" d="M24 12.073C24 5.405 18.627 0 12 0S0 5.405 0 12.073c0 6.019 4.388 11.019 10.125 11.927v-8.437H7.078v-3.49h3.047V9.41c0-3.025 1.792-4.697 4.533-4.697 1.312 0 2.686.236 2.686.236v2.97h-1.513c-1.49 0-1.955.93-1.955 1.885v2.269h3.328l-.532 3.49h-2.796V24C19.612 23.092 24 18.092 24 12.073Z"/></svg>Facebook</button>
+          <button type="button" class="btn-social" data-oauth="x" disabled><svg class="social-logo" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M18.901 1.153h3.68l-8.04 9.19 9.46 12.5h-7.4l-5.8-7.58-6.64 7.58H.48l8.6-9.83L0 1.153h7.59l5.24 6.93Zm-1.29 19.49h2.04L6.49 3.24H4.3Z"/></svg>X</button>
+          <button type="button" class="btn-social" data-oauth="github" disabled><svg class="social-logo" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 .297a12 12 0 0 0-3.793 23.385c.6.111.82-.261.82-.577v-2.234c-3.338.726-4.043-1.416-4.043-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.09-.745.083-.73.083-.73 1.205.085 1.84 1.237 1.84 1.237 1.07 1.834 2.807 1.305 3.492.998.108-.776.418-1.305.762-1.605-2.665-.304-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.536-1.524.117-3.176 0 0 1.008-.323 3.3 1.23a11.5 11.5 0 0 1 6.006 0c2.29-1.553 3.296-1.23 3.296-1.23.655 1.652.243 2.873.12 3.176.77.84 1.234 1.91 1.234 3.221 0 4.609-2.807 5.624-5.48 5.921.43.372.814 1.102.814 2.222v3.293c0 .319.216.694.825.576A12.002 12.002 0 0 0 12 .297Z"/></svg>GitHub</button>
+          <button type="button" class="btn-social" data-oauth="discord" disabled><svg class="social-logo" viewBox="0 0 24 24" aria-hidden="true"><path fill="#5865F2" d="M19.73 5.33a19.8 19.8 0 0 0-4.86-1.5.074.074 0 0 0-.079.037c-.21.373-.444.86-.608 1.242a18.3 18.3 0 0 0-5.365 0 12.6 12.6 0 0 0-.615-1.242.077.077 0 0 0-.078-.037 19.74 19.74 0 0 0-4.86 1.5.07.07 0 0 0-.032.027C.14 9.86-.71 14.26-.27 18.605a.09.09 0 0 0 .034.062 19.93 19.93 0 0 0 5.96 3.01.078.078 0 0 0 .085-.027c.46-.63.87-1.294 1.223-1.995a.077.077 0 0 0-.042-.107 13.3 13.3 0 0 1-1.863-.888.078.078 0 0 1-.008-.13c.125-.094.25-.192.369-.29a.074.074 0 0 1 .077-.01c3.91 1.786 8.144 1.786 12.008 0a.074.074 0 0 1 .078.01c.12.098.244.196.37.29a.078.078 0 0 1-.008.13c-.594.35-1.22.648-1.864.888a.078.078 0 0 0-.041.108c.36.7.77 1.364 1.222 1.994a.077.077 0 0 0 .085.028 19.87 19.87 0 0 0 5.966-3.01.078.078 0 0 0 .034-.061c.527-5.02-.883-9.383-3.72-13.248a.062.062 0 0 0-.032-.027ZM8.02 15.33c-1.17 0-2.13-1.075-2.13-2.397 0-1.323.94-2.407 2.13-2.407 1.2 0 2.15 1.094 2.13 2.407 0 1.322-.94 2.397-2.13 2.397Zm7.96 0c-1.17 0-2.13-1.075-2.13-2.397 0-1.323.94-2.407 2.13-2.407 1.2 0 2.15 1.094 2.13 2.407 0 1.322-.94 2.397-2.13 2.397Z"/></svg>Discord</button>
         </div>
         <div class="grupo-form" id="grupo-auth-telefone" style="display:none;margin-top:12px">
           <label for="auth-telefone">Entrar com telefone</label>
