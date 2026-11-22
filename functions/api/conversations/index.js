@@ -4,7 +4,8 @@ export async function onRequestGet({ request, env }) {
   if (!user) return json({ error: "Não autenticado." }, 401);
   const rows = await env.DB.prepare("SELECT id, title, messages, updated_at FROM conversations WHERE user_id = ? ORDER BY updated_at DESC LIMIT 50").bind(user.id).all();
   const conversations = (rows.results || []).map(r => ({ id: r.id, titulo: r.title, mensagens: JSON.parse(r.messages), updatedAt: r.updated_at }));
-  return json({ conversations });
+  const storage = await env.DB.prepare("SELECT COUNT(*) AS conversations, COALESCE(SUM(length(CAST(messages AS BLOB))), 0) AS bytes FROM conversations WHERE user_id = ?").bind(user.id).first();
+  return json({ conversations, storage: { conversations: Number(storage.conversations || 0), bytes: Number(storage.bytes || 0) } });
 }
 export async function onRequestPost({ request, env }) {
   if (!sameOrigin(request)) return json({ error: "Origem não permitida." }, 403);
@@ -21,4 +22,13 @@ export async function onRequestPost({ request, env }) {
   const now = new Date().toISOString();
   await env.DB.prepare(`INSERT INTO conversations (id, user_id, title, messages, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET title = excluded.title, messages = excluded.messages, updated_at = excluded.updated_at WHERE conversations.user_id = excluded.user_id`).bind(id, user.id, title, JSON.stringify(messages), now, now).run();
   return json({ ok: true, id });
+}
+
+
+export async function onRequestDelete({ request, env }) {
+  if (!sameOrigin(request)) return json({ error: "Origem não permitida." }, 403);
+  const user = await getUser(request, env);
+  if (!user) return json({ error: "Não autenticado." }, 401);
+  await env.DB.prepare("DELETE FROM conversations WHERE user_id = ?").bind(user.id).run();
+  return json({ ok: true });
 }
