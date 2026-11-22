@@ -1,0 +1,27 @@
+name: Prometheus scheduled maturation
+
+on:
+  schedule:
+    - cron: "0 */6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  run-prometheus:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Run opted-in Prometheus sessions
+        env:
+          PROMETHEUS_CRON_SECRET: ${{ secrets.PROMETHEUS_CRON_SECRET }}
+        run: |
+          if [ -z "$PROMETHEUS_CRON_SECRET" ]; then
+            echo "PROMETHEUS_CRON_SECRET não configurado; agendamento ignorado."
+            exit 0
+          fi
+          curl --fail-with-body --silent --show-error \
+            -X POST "https://alfred-2m6.pages.dev/api/prometheus" \
+            -H "X-Prometheus-Cron-Secret: $PROMETHEUS_CRON_SECRET" \
+            -H "Content-Type: application/json" \
+            --data '{}'
