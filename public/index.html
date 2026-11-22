@@ -2579,14 +2579,15 @@ async function chamarBackend(mensagens, infoModelo, contextoBusca, opcoes = {}) 
 
   try {
     registrarEtapaAtividade("Modelo e provedor selecionados", `Provedor: ${provider}. Modelo: ${model}. Ordem de fallback: ${fallbackOrder.join(" → ") || "nenhuma"}.`, "ok");
-    registrarEtapaAtividade("Solicitação enviada", `Mensagens: ${mensagens.length}. Prompt de sistema: ${sistema.length} caracteres. Conteúdo enviado conforme payload da requisição.`, "ok");
+    const payloadEnviado = { messages: mensagens, provider, model, systemPrompt: sistema };
+    registrarEtapaAtividade("Payload efetivamente enviado", JSON.stringify(payloadEnviado, null, 2), "ok");
     const inicioRequisicao = performance.now();
     const r = await fetch("/api/chat", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       credentials: "same-origin",
       signal: AbortSignal.timeout(provider === "antigravity" ? 18000 : 22000),
-      body: JSON.stringify({ messages: mensagens, provider, model, systemPrompt: sistema }),
+      body: JSON.stringify(payloadEnviado),
     });
 
     if (!r.ok) {
