@@ -628,8 +628,105 @@ body::before {
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}}
 
+
+/* Mobile-first composer e layout adaptativo — 2026 */
+#app{height:var(--altura-visual,100dvh);min-height:0}
+.barra-topo{flex:0 0 auto}
+.area-chat{min-height:0}
+.mensagens{width:100%;overscroll-behavior:contain}
+.msg{width:100%}
+.barra-lateral{z-index:60}
+.mobile-sidebar-head{display:none}
+.sidebar-backdrop[hidden]{display:none!important}
+.sidebar-backdrop{position:fixed;inset:0;z-index:55;background:rgba(0,0,0,.58);backdrop-filter:blur(2px)}
+.envoltorio-input{display:flex;flex-direction:column;align-items:stretch;gap:6px;padding:11px 12px 8px;border-radius:22px}
+.input-chat{width:100%;min-height:28px;max-height:180px;padding:1px 2px;display:block}
+.composer-acoes{display:flex;align-items:center;gap:5px;min-height:38px}
+.composer-spacer{flex:1}
+.composer-acoes .btn-icone,.composer-acoes .btn-voz,.composer-acoes .btn-enviar{width:34px;height:34px;min-width:34px;min-height:34px;flex:0 0 34px;border-radius:50%;padding:0}
+.composer-acoes .btn-enviar{background:#f4f4f5;color:#17171c}
+.composer-acoes .btn-voz{background:transparent;border:0}
+.composer-acoes .btn-camera{background:transparent}
+.composer-menu summary,.menu-modelos summary{height:34px;min-width:34px;padding:0 9px;display:flex;align-items:center;justify-content:center;gap:5px;border-radius:18px;border:1px solid var(--borda);background:var(--bg-3);color:var(--fg-1);font-size:12px;cursor:pointer;list-style:none}
+.composer-menu summary::-webkit-details-marker,.menu-modelos summary::-webkit-details-marker{display:none}
+.menu-modelos summary{padding:0 11px;color:var(--fg-0);font-weight:600;background:var(--bg-3)}
+.menu-modelos summary svg{width:13px;height:13px}
+.composer-menu .painel-menu,.menu-modelos .painel-menu{bottom:calc(100% + 10px);top:auto;left:0;right:auto;max-height:min(62dvh,440px);overflow:auto;min-width:220px;max-width:min(88vw,320px);padding:6px;background:var(--bg-2);border:1px solid var(--borda-hover);border-radius:15px;box-shadow:0 18px 48px rgba(0,0,0,.38)}
+.menu-modelos .painel-menu{left:auto;right:0;min-width:220px}
+.composer-menu .painel-menu button,.menu-modelos .painel-menu button{width:100%;min-height:40px;padding:9px 11px;border:0;border-radius:9px;background:transparent;color:var(--fg-0);display:flex;align-items:center;gap:9px;text-align:left;font-size:13px}
+.composer-menu .painel-menu button:hover,.menu-modelos .painel-menu button:hover,.menu-modelos .painel-menu button.selecionado{background:var(--bg-3)}
+.menu-modelos .painel-menu small{margin-left:auto;color:var(--fg-3);font-size:10px}
+.select-modelo{position:absolute!important;width:1px!important;height:1px!important;opacity:0!important;pointer-events:none!important;clip-path:inset(50%)}
+.ferramentas-input{display:none!important}
+.area-input{padding:10px max(14px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left))}
+.linha-input{max-width:820px}
+.imagem-pendente{max-width:820px;width:100%;margin:7px auto 0}
+#btn-sidebar{width:36px;height:36px}
+.voice-call[hidden]{display:none!important}
+.voice-call{position:fixed;inset:0;z-index:300;background:radial-gradient(ellipse at 50% 42%,#28203d 0%,#121117 48%,#09090c 100%);color:#fff;display:flex;flex-direction:column;justify-content:space-between;padding:calc(18px + env(safe-area-inset-top)) max(20px,env(safe-area-inset-right)) calc(24px + env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left))}
+.voice-call-top{display:flex;align-items:center;gap:9px;color:#d5d0e0;font-size:13px}
+.voice-live-dot{width:8px;height:8px;border-radius:50%;background:#8b5cf6;box-shadow:0 0 12px #a78bfa}
+.voice-call-top button{margin-left:auto;width:40px;height:40px;border-radius:50%;border:1px solid #ffffff20;background:#ffffff0c;color:#fff}
+.voice-call-center{display:flex;flex-direction:column;align-items:center;text-align:center;gap:14px;margin:auto 0}
+.voice-orb{width:112px;height:112px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 35% 25%,#a78bfa,#6d28d9 58%,#24133f);box-shadow:0 0 0 14px #8b5cf61a,0 0 70px #8b5cf655}
+.voice-orb svg{width:44px;height:44px;stroke-width:1.5}
+.voice-call-center h2{font-size:26px;letter-spacing:-.04em}
+.voice-call-center p{color:#c5bfd2}
+#voice-call-subtitle{font-size:14px}
+.voice-wave{height:42px;display:flex;align-items:center;justify-content:center;gap:4px}
+.voice-wave i{width:3px;height:8px;border-radius:8px;background:#b7a0ff;opacity:.6}
+.voice-call[data-state="listening"] .voice-wave i{animation:voice-wave 850ms ease-in-out infinite alternate}
+.voice-call[data-state="speaking"] .voice-wave i{animation:voice-wave 430ms ease-in-out infinite alternate}
+.voice-wave i:nth-child(2n){animation-delay:120ms}.voice-wave i:nth-child(3n){animation-delay:240ms}.voice-wave i:nth-child(4n){animation-delay:360ms}
+@keyframes voice-wave{from{height:6px;opacity:.35}to{height:34px;opacity:1}}
+.voice-transcript{max-width:560px;min-height:44px;max-height:24dvh;overflow:auto;font-size:15px;line-height:1.5}
+.voice-call-controls{display:flex;justify-content:center;align-items:center;gap:22px}
+.voice-call-controls button{width:54px;height:54px;border-radius:50%;border:1px solid #ffffff24;background:#ffffff12;color:#fff;display:grid;place-items:center}
+.voice-call-controls #voice-end{background:#dc2626;border-color:#ef4444;width:62px;height:62px}
+.voice-call-controls svg{width:22px;height:22px}
+.voice-call[data-state="listening"] .voice-orb{animation:orb-breathe 2.4s ease-in-out infinite}
+@keyframes orb-breathe{50%{box-shadow:0 0 0 22px #8b5cf61a,0 0 90px #8b5cf677;transform:scale(1.025)}}
+@media(min-width:900px){.area-chat{max-width:none}.mensagens{padding-left:clamp(24px,7vw,100px);padding-right:clamp(24px,7vw,100px)}}
+@media(max-width:640px){
+ html,body{height:100%;height:var(--altura-visual,100dvh);overflow:hidden;overscroll-behavior:none}
+ #app{height:var(--altura-visual,100dvh);min-height:0}
+ .barra-topo{height:calc(50px + env(safe-area-inset-top));padding-left:max(10px,env(safe-area-inset-left));padding-right:max(10px,env(safe-area-inset-right));gap:7px}
+ .logo-topo{font-size:14px;letter-spacing:.08em}
+ .status-modelo{display:none}
+ .acoes-topo{gap:4px}
+ .mensagens{padding:16px 13px 18px;scroll-padding-bottom:16px}
+ .boas-vindas{min-height:100%;justify-content:center;gap:13px;padding:18px 4px}
+ .brasao-bv{width:52px;height:52px;border-radius:16px}
+ .boas-vindas h2{font-size:21px}
+ .boas-vindas p{font-size:13px;max-width:310px}
+ .sugestoes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;gap:7px}
+ .chip-sugestao{justify-content:flex-start;text-align:left;font-size:12px;padding:9px 10px;min-width:0}
+ .msg{gap:8px;margin-bottom:18px}
+ .avatar-msg{width:25px;height:25px;flex:0 0 25px}
+ .conteudo-msg{max-width:calc(100% - 33px);width:calc(100% - 33px)}
+ .balao-msg{font-size:14px;line-height:1.65;overflow-wrap:anywhere}
+ .area-input{padding:8px max(9px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(9px,env(safe-area-inset-left));border-top:1px solid var(--borda)}
+ .linha-input{max-width:none}
+ .envoltorio-input{padding:9px 9px 7px;border-radius:20px;gap:5px}
+ .input-chat{font-size:16px;line-height:1.45;max-height:128px}
+ .composer-acoes{gap:3px;min-height:36px}
+ .composer-acoes .btn-icone,.composer-acoes .btn-voz,.composer-acoes .btn-enviar{width:34px;height:34px;min-width:34px;min-height:34px;flex-basis:34px}
+ .composer-menu summary,.menu-modelos summary{height:34px;min-width:34px}
+ .imagem-pendente{margin-top:6px}
+ .barra-lateral.aberta-mobile{display:flex;position:fixed;inset:0 auto 0 0;width:min(88vw,340px);max-width:340px;padding-bottom:env(safe-area-inset-bottom);box-shadow:18px 0 48px rgba(0,0,0,.36)}
+ .mobile-sidebar-head{display:flex;align-items:center;justify-content:space-between;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;border-bottom:1px solid var(--borda);font-size:14px}
+ .mobile-sidebar-head button{width:34px;height:34px;border:1px solid var(--borda);border-radius:50%;background:var(--bg-2);color:var(--fg-1);display:grid;place-items:center}
+ .mobile-sidebar-head svg{width:17px;height:17px}
+ body.mobile-sidebar-open{overflow:hidden}
+ .cartao-perfil,.cartao-github{max-height:calc(100dvh - 24px);padding:17px;border-radius:16px}
+ #container-toast{left:12px;right:12px;bottom:calc(74px + env(safe-area-inset-bottom));align-items:stretch}
+ .toast{max-width:100%;font-size:12px}
+}
+@media(min-width:641px) and (max-width:900px){.barra-lateral{width:230px}.mensagens{padding-left:20px;padding-right:20px}.conteudo-msg{max-width:88%}}
+@media(orientation:landscape) and (max-height:520px){.voice-orb{width:76px;height:76px}.voice-call-center{gap:7px}.voice-call{padding-top:8px;padding-bottom:8px}.voice-call-controls button{width:46px;height:46px}}
+
 </style>
-  <link rel="stylesheet" href="/design-system.css?v=3">
+  <link rel="stylesheet" href="/design-system.css?v=4">
 </head>
 <body>
 
@@ -749,7 +846,9 @@ body::before {
   </div>
 
   <div class="corpo-app">
+    <div class="sidebar-backdrop" id="sidebar-backdrop" hidden></div>
     <div class="barra-lateral" id="barra-lateral">
+      <div class="mobile-sidebar-head"><strong>Menu</strong><button type="button" id="btn-sidebar-fechar" aria-label="Fechar menu"><i data-lucide="x" aria-hidden="true"></i></button></div>
       <div class="secao-lateral">
         <button class="btn-novo-chat" id="btn-novo-chat"><i data-lucide="plus" aria-hidden="true"></i> Nova Conversa</button>
         <details class="menu-compacto menu-mais-recursos" style="margin-top:8px">
@@ -798,46 +897,64 @@ body::before {
 
       <div class="area-input">
         <div class="linha-input">
-          <div class="envoltorio-input">
-            <textarea class="input-chat" id="input-chat" placeholder="Instruir Alfred…" rows="1"></textarea>
-            <button class="btn-icone btn-camera" id="btn-camera" type="button" title="Tirar ou anexar foto" aria-label="Tirar ou anexar foto"><i data-lucide="camera" aria-hidden="true"></i></button>
+          <div class="envoltorio-input" id="composer">
+            <textarea class="input-chat" id="input-chat" placeholder="Mensagem para Alfred" rows="1" aria-label="Mensagem"></textarea>
+            <div class="composer-acoes">
+              <details class="menu-compacto menu-ferramentas composer-menu">
+                <summary title="Anexar e usar ferramentas" aria-label="Adicionar anexo ou ferramenta"><i data-lucide="plus" aria-hidden="true"></i></summary>
+                <div class="painel-menu">
+                  <button type="button" id="btn-camera" title="Tirar ou escolher uma foto"><i data-lucide="camera" aria-hidden="true"></i> Câmera / foto</button>
+                  <button type="button" id="btn-arquivo" title="Anexar arquivo para leitura"><i data-lucide="paperclip" aria-hidden="true"></i> Arquivo</button>
+                  <button type="button" class="chip-ferramenta" data-modo="navegador"><i data-lucide="globe" aria-hidden="true"></i> Navegar na web</button>
+                  <button type="button" class="chip-ferramenta" data-modo="imagem"><i data-lucide="image" aria-hidden="true"></i> Gerar imagem</button>
+                  <button type="button" class="chip-ferramenta" data-modo="conselho"><i data-lucide="brain" aria-hidden="true"></i> Conselho de IAs</button>
+                  <button type="button" class="chip-ferramenta" data-modo="github"><i data-lucide="github" aria-hidden="true"></i> GitHub</button>
+                </div>
+              </details>
+              <details class="menu-compacto menu-modelos" id="menu-modelos">
+                <summary id="modelo-atual" title="Selecionar modelo">Auto <i data-lucide="chevron-down" aria-hidden="true"></i></summary>
+                <div class="painel-menu" role="menu" aria-label="Selecionar modelo">
+                  <button type="button" class="opcao-modelo selecionado" data-modelo="auto">Auto <small>Escolha automática</small></button>
+                  <button type="button" class="opcao-modelo" data-modelo="gemini-flash">Gemini 3.8 Flash</button>
+                  <button type="button" class="opcao-modelo" data-modelo="gemini-lite">Gemini 3.1 Flash Lite</button>
+                  <button type="button" class="opcao-modelo" data-modelo="gemini-lite-35">Gemini 3.5 Flash Lite</button>
+                  <button type="button" class="opcao-modelo" data-modelo="groq-llama">Groq Qwen 3.8 27B</button>
+                  <button type="button" class="opcao-modelo" data-modelo="groq-gemma">Groq GPT-OSS 20B</button>
+                  <button type="button" class="opcao-modelo" data-modelo="groq-mistral">Groq GPT-OSS 120B</button>
+                  <button type="button" class="opcao-modelo" data-modelo="openrouter-free">OpenRouter gratuito</button>
+                  <button type="button" class="opcao-modelo" data-modelo="openrouter-north">Cohere North Mini Code</button>
+                  <button type="button" class="opcao-modelo" data-modelo="cohere-r7b">Cohere Command R7B</button>
+                  <button type="button" class="opcao-modelo" data-modelo="minimax">MiniMax Text-01</button>
+                </div>
+              </details>
+              <span class="composer-spacer"></span>
+              <button class="btn-icone btn-camera composer-camera" id="btn-camera-visivel" type="button" title="Tirar foto" aria-label="Tirar foto"><i data-lucide="camera" aria-hidden="true"></i></button>
+              <button class="btn-voz" id="btn-microfone" title="Ditado por voz" aria-label="Ditado por voz"><i data-lucide="mic" aria-hidden="true"></i></button>
+              <button class="btn-enviar" id="btn-enviar" title="Enviar mensagem" aria-label="Enviar mensagem"><i data-lucide="arrow-up" aria-hidden="true"></i></button>
+            </div>
             <input type="file" id="input-imagem" accept="image/jpeg,image/png,image/webp" capture="environment" hidden>
-            <button class="btn-voz" id="btn-microfone" title="Falar e enviar em texto" aria-label="Gravar mensagem de voz"><i data-lucide="mic" aria-hidden="true"></i></button>
-            <button class="btn-enviar" id="btn-enviar" title="Enviar"><i data-lucide="arrow-up" aria-hidden="true"></i></button>
+            <input type="file" id="input-arquivo" hidden accept=".txt,.md,.csv,.json,.html,.css,.js,.py,.xml,.yaml,.yml,.log,.pdf,.docx">
+            <select class="select-modelo" id="select-modelo" aria-hidden="true" tabindex="-1">
+              <option value="auto">Auto</option><option value="gemini-flash">Gemini 3.8 Flash</option><option value="gemini-lite">Gemini 3.1 Flash Lite</option><option value="gemini-lite-35">Gemini 3.5 Flash Lite</option><option value="groq-llama">Groq Qwen 3.8 27B</option><option value="groq-gemma">Groq GPT-OSS 20B</option><option value="groq-mistral">Groq GPT-OSS 120B</option><option value="openrouter-free">OpenRouter — seleção gratuita</option><option value="openrouter-north">Cohere North Mini Code</option><option value="cohere-r7b">Cohere Command R7B</option><option value="minimax">MiniMax Text-01</option>
+            </select>
           </div>
         </div>
         <div id="imagem-pendente" class="imagem-pendente" hidden><img id="imagem-pendente-preview" alt="Prévia da foto anexada"><span id="imagem-pendente-nome"></span><button type="button" id="remover-imagem" title="Remover foto" aria-label="Remover foto">×</button></div>
-        <div class="ferramentas-input">
-          <details class="menu-compacto menu-ferramentas">
-            <summary title="Adicionar ferramenta" aria-label="Adicionar ferramenta"><i data-lucide="plus" aria-hidden="true"></i></summary>
-            <div class="painel-menu">
-          <button class="chip-ferramenta" data-modo="navegador" title="Ler uma página com navegador remoto"><i data-lucide="globe" aria-hidden="true"></i> Navegador</button>
-          <button class="chip-ferramenta" data-modo="imagem" title="Geração de imagem"><i data-lucide="image" aria-hidden="true"></i> Imagem</button>
-          <button class="chip-ferramenta" data-modo="conselho" title="Envia sua pergunta aos provedores habilitados em paralelo; serviços pagos podem gerar custos. Depois compara as respostas."><i data-lucide="brain" aria-hidden="true"></i> Conselho de IAs</button>
-          <button class="chip-ferramenta" data-modo="github" title="Consultar e propor alterações em repositório autorizado">⌘ GitHub</button>
-          <button class="chip-ferramenta" id="btn-arquivo" title="Anexar arquivo para leitura"><i data-lucide="paperclip" aria-hidden="true"></i> Arquivo</button>
-          <input type="file" id="input-arquivo" hidden accept=".txt,.md,.csv,.json,.html,.css,.js,.py,.xml,.yaml,.yml,.log,.pdf,.docx">
-          </div>
-          </details>
-          <select class="select-modelo" id="select-modelo">
-            <option value="auto">Seleção automática</option>
-            <option value="gemini-flash">Gemini 3.8 Flash</option>
-            <option value="gemini-lite">Gemini 3.1 Flash Lite</option>
-            <option value="gemini-lite-35">Gemini 3.5 Flash Lite</option>
-            <option value="groq-llama">Groq Qwen 3.8 27B</option>
-            <option value="groq-gemma">Groq GPT-OSS 20B</option>
-            <option value="groq-mistral">Groq GPT-OSS 120B</option>
-            <option value="openrouter-free">OpenRouter — seleção gratuita</option>
-            <option value="openrouter-north">Cohere North Mini Code (OpenRouter grátis)</option>
-            <option value="cohere-r7b">Cohere Command R7B (trial pessoal)</option>
-            <option value="minimax">MiniMax Text-01</option>
-          </select>
-        </div>
       </div>
     </div>
   </div>
 </div>
 
+<div id="voice-call-overlay" class="voice-call" hidden role="dialog" aria-modal="true" aria-labelledby="voice-call-title">
+  <div class="voice-call-top"><span class="voice-live-dot"></span><span id="voice-call-status">Conectando ao Alfred</span><button type="button" id="voice-call-close" aria-label="Encerrar chamada"><i data-lucide="x" aria-hidden="true"></i></button></div>
+  <div class="voice-call-center">
+    <div class="voice-orb" id="voice-orb"><i data-lucide="shield-check" aria-hidden="true"></i></div>
+    <h2 id="voice-call-title">Alfred</h2><p id="voice-call-subtitle">Conversa por voz</p>
+    <div class="voice-wave" id="voice-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    <p class="voice-transcript" id="voice-transcript" aria-live="polite">Estou ouvindo…</p>
+  </div>
+  <div class="voice-call-controls"><button type="button" id="voice-mute" aria-label="Silenciar microfone"><i data-lucide="mic" aria-hidden="true"></i></button><button type="button" id="voice-end" aria-label="Encerrar chamada"><i data-lucide="phone-off" aria-hidden="true"></i></button></div>
+</div>
 <div id="container-toast"></div>
 
 <script src="https://unpkg.com/lucide@1.77.0/dist/umd/lucide.js"></script>
@@ -1634,6 +1751,7 @@ async function enviarMensagem(texto) {
     adicionarMensagem({ ...dadosMsg, _index: estado.mensagens.length - 1 });
     await salvarConversaAtual(texto);
     await registrarEventoOperacional("interaction", "Conversa concluída", "Modo: " + (modo || "chat") + "; modelo: " + String(modeloFinal || "não informado").slice(0,100) + ". O conteúdo da conversa não foi copiado para a linha do tempo.");
+    return dadosMsg;
   } catch (err) {
     console.error("Erro inesperado ao enviar mensagem:", err);
     const msgFalha = err?.message || "Erro inesperado no processamento da mensagem.";
@@ -1643,6 +1761,7 @@ async function enviarMensagem(texto) {
       content: `Peço perdão, senhor — ocorreu uma falha inesperada ao processar sua solicitação.\n\n**Diagnóstico:** ${msgFalha}`,
       timestamp: Date.now(),
     });
+    return null;
   } finally {
     if (elPensando?._pensandoTimer) clearInterval(elPensando._pensandoTimer);
     if (elPensando && elPensando.parentNode) elPensando.remove();
@@ -2310,7 +2429,7 @@ function renderizarHistorico() {
     </div>`
   ).join('');
   el.querySelectorAll(".item-historico").forEach(item =>
-    item.addEventListener("click", () => carregarConversa(item.dataset.id))
+    item.addEventListener("click", () => { carregarConversa(item.dataset.id); fecharSidebar(); })
   );
   el.querySelectorAll("[data-apagar-id]").forEach(botao =>
     botao.addEventListener("click", async (evento) => {
@@ -2396,6 +2515,15 @@ function redimensionarTextarea() {
   ta.style.height = Math.min(ta.scrollHeight, 160) + "px";
 }
 
+// Mantém o chat e o compositor acima do teclado virtual em navegadores móveis.
+function ajustarAlturaVisual() {
+  const altura=window.visualViewport?.height||window.innerHeight;
+  document.documentElement.style.setProperty("--altura-visual",Math.round(altura)+"px");
+}
+ajustarAlturaVisual();
+window.visualViewport?.addEventListener("resize",ajustarAlturaVisual,{passive:true});
+window.addEventListener("orientationchange",()=>setTimeout(ajustarAlturaVisual,120),{passive:true});
+
 // Eventos de input e câmera integrada ao chat
 function atualizarImagemPendente() {
   const box=document.getElementById("imagem-pendente"), img=document.getElementById("imagem-pendente-preview"), nome=document.getElementById("imagem-pendente-nome");
@@ -2404,6 +2532,7 @@ function atualizarImagemPendente() {
   box.hidden=false; img.src=estado.imagemPendente.previewUrl; nome.textContent=estado.imagemPendente.file.name;
 }
 document.getElementById("btn-camera").addEventListener("click",()=>document.getElementById("input-imagem").click());
+document.getElementById("btn-camera-visivel").addEventListener("click",()=>document.getElementById("input-imagem").click());
 document.getElementById("input-imagem").addEventListener("change",event=>{
   const file=event.target.files?.[0]; event.target.value=""; if(!file)return;
   if(!["image/jpeg","image/png","image/webp"].includes(file.type)){toast("Use uma foto em JPEG, PNG ou WebP.","erro");return;}
@@ -2434,6 +2563,28 @@ document.getElementById("select-modelo").addEventListener("change", (e) => {
     atualizarBarraStatus(resolverModelo(e.target.value));
   }
 });
+function atualizarSeletorModelo(valor) {
+  const select=document.getElementById("select-modelo");
+  if(!select)return;
+  select.value=valor;
+  estado.modeloSelecionado=valor;
+  const opcao=select.options[select.selectedIndex];
+  const labels={"auto":"Auto","gemini-flash":"Gemini","gemini-lite":"Lite","gemini-lite-35":"Lite 3.5","groq-llama":"Qwen","groq-gemma":"GPT-OSS 20B","groq-mistral":"GPT-OSS 120B","openrouter-free":"OpenRouter","openrouter-north":"North","cohere-r7b":"Cohere","minimax":"MiniMax"};
+  const label=labels[valor]||(opcao?.textContent||"Modelo").replace(/\s*\(.+\)$/,"");
+  const trigger=document.getElementById("modelo-atual");
+  if(trigger)trigger.innerHTML=label+' <i data-lucide="chevron-down" aria-hidden="true"></i>';
+  document.querySelectorAll(".opcao-modelo").forEach(button=>button.classList.toggle("selecionado",button.dataset.modelo===valor));
+  if(window.lucide?.createIcons)window.lucide.createIcons();
+  if(valor==="auto"){
+    const el=document.getElementById("status-modelo");
+    if(el)el.textContent="— Seleção automática —";
+  }else atualizarBarraStatus(resolverModelo(valor));
+}
+document.querySelectorAll(".opcao-modelo").forEach(button=>button.addEventListener("click",()=>{
+  atualizarSeletorModelo(button.dataset.modelo);
+  document.getElementById("menu-modelos")?.removeAttribute("open");
+}));
+
 
 // Chips de modo
 document.querySelectorAll(".chip-ferramenta").forEach(chip => {
@@ -2448,6 +2599,7 @@ document.querySelectorAll(".chip-ferramenta").forEach(chip => {
       estado.modoAtivo = modo;
       chip.classList.add("ativo");
     }
+    chip.closest("details")?.removeAttribute("open");
   });
 });
 
@@ -2484,20 +2636,38 @@ async function lerArquivoSelecionado(input) {
   } catch(err) { toast(err.message||"Falha ao ler o arquivo.","erro"); }
   finally { input.value=""; }
 }
-// VOZ: ditado e chamada mãos-livres
+// VOZ: ditado e chamada bidirecional com STT/TTS no servidor.
 let reconhecimentoVoz = null;
 let chamadaAtiva = false;
 let transcricaoChamada = "";
 let temporizadorSilencio = null;
 let processandoChamada = false;
+let streamChamada = null;
+let gravadorChamada = null;
+let chunksChamada = [];
+let contextoAudioChamada = null;
+let analisadorChamada = null;
+let fonteAudioChamada = null;
+let frameAudioChamada = 0;
+let inicioFalaChamada = 0;
+let ultimaVozChamada = 0;
+let audioRespostaChamada = null;
+let urlAudioChamada = null;
+let microfoneSilenciado = false;
+let monitorSilencioAtivo = false;
+let temporizadorGravacaoFallback = null;
+
 function suporteReconhecimentoVoz() { return window.SpeechRecognition || window.webkitSpeechRecognition || null; }
 function configurarVoz() {
   document.getElementById("btn-microfone").addEventListener("click", alternarDitado);
   document.getElementById("btn-chamada").addEventListener("click", alternarChamada);
+  document.getElementById("voice-call-close").addEventListener("click", encerrarChamada);
+  document.getElementById("voice-end").addEventListener("click", encerrarChamada);
+  document.getElementById("voice-mute").addEventListener("click", alternarSilencioChamada);
 }
 function criarReconhecedor(continuo) {
   const Speech = suporteReconhecimentoVoz();
-  if (!Speech) throw new Error("Este navegador não oferece reconhecimento de voz. Use uma versão recente do Chrome ou Edge.");
+  if (!Speech) throw new Error("Reconhecimento de voz nativo indisponível.");
   const rec = new Speech(); rec.lang = "pt-BR"; rec.continuous = Boolean(continuo); rec.interimResults = true; return rec;
 }
 function alternarDitado() {
@@ -2511,36 +2681,234 @@ function alternarDitado() {
     rec.start(); toast("Estou ouvindo. Fale sua mensagem.", "info");
   } catch(err) { botao.classList.remove("ativo"); toast(err.message, "erro"); }
 }
-function alternarChamada() {
-  if (chamadaAtiva) { encerrarChamada(); return; }
-  try { chamadaAtiva=true; document.getElementById("btn-chamada").classList.add("ativo"); toast("Chamada iniciada. Pode falar; responderei por voz.", "sucesso"); ouvirNaChamada(); }
-  catch(err) { encerrarChamada(); toast(err.message, "erro"); }
+function definirEstadoChamada(state,status,subtitle) {
+  const overlay=document.getElementById("voice-call-overlay");
+  if(!overlay)return;
+  overlay.dataset.state=state;
+  const statusEl=document.getElementById("voice-call-status");
+  const subtitleEl=document.getElementById("voice-call-subtitle");
+  if(statusEl)statusEl.textContent=status;
+  if(subtitleEl)subtitleEl.textContent=subtitle||"Conversa por voz";
 }
-function ouvirNaChamada() {
-  if (!chamadaAtiva || processandoChamada) return;
+async function alternarChamada() {
+  if(chamadaAtiva){encerrarChamada();return;}
+  chamadaAtiva=true;
+  const overlay=document.getElementById("voice-call-overlay");
+  overlay.hidden=false;
+  document.body.classList.add("voice-call-open");
+  document.getElementById("btn-chamada").classList.add("ativo");
+  document.getElementById("voice-transcript").textContent="Preparando o microfone…";
+  definirEstadoChamada("connecting","Conectando ao Alfred","Permita o acesso ao microfone");
+  try {
+    if(!navigator.mediaDevices?.getUserMedia)throw new Error("Este navegador não permite acesso ao microfone. Abra o Alfred em HTTPS num navegador atualizado.");
+    streamChamada=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
+    if(!chamadaAtiva){streamChamada.getTracks().forEach(track=>track.stop());streamChamada=null;return;}
+    const AudioCtx=window.AudioContext||window.webkitAudioContext;
+    if(AudioCtx){contextoAudioChamada=new AudioCtx();await contextoAudioChamada.resume().catch(()=>{});}
+    const Speech=suporteReconhecimentoVoz();
+    if(Speech)iniciarReconhecimentoChamada();
+    else iniciarGravacaoChamada();
+  } catch(err) {
+    encerrarChamada();
+    toast("Não foi possível iniciar a chamada: "+(err.message||"microfone indisponível"),"erro");
+  }
+}
+function iniciarReconhecimentoChamada() {
+  if(!chamadaAtiva||processandoChamada||microfoneSilenciado)return;
   try {
     const rec=criarReconhecedor(true); reconhecimentoVoz=rec; transcricaoChamada="";
-    rec.onresult=evento=>{ for(let i=evento.resultIndex;i<evento.results.length;i++) if(evento.results[i].isFinal) transcricaoChamada+=evento.results[i][0].transcript+" "; clearTimeout(temporizadorSilencio); if(transcricaoChamada.trim()) temporizadorSilencio=setTimeout(()=>{try{rec.stop();}catch{}},1400); };
-    rec.onerror=evento=>{ if(evento.error!=="no-speech" && chamadaAtiva) toast("Áudio: "+evento.error,"erro"); };
+    definirEstadoChamada("listening","Ouvindo você","Fale naturalmente. Alfred responderá por voz.");
+    document.getElementById("voice-transcript").textContent="Estou ouvindo…";
+    rec.onresult=evento=>{
+      let parcial="";
+      for(let i=evento.resultIndex;i<evento.results.length;i++){
+        const trecho=evento.results[i][0].transcript;
+        if(evento.results[i].isFinal)transcricaoChamada+=trecho+" ";
+        else parcial+=trecho;
+      }
+      document.getElementById("voice-transcript").textContent=(transcricaoChamada+parcial).trim()||"Estou ouvindo…";
+      clearTimeout(temporizadorSilencio);
+      if(transcricaoChamada.trim())temporizadorSilencio=setTimeout(()=>{try{rec.stop();}catch{}},1100);
+    };
+    rec.onerror=evento=>{
+      if(!chamadaAtiva||evento.error==="no-speech")return;
+      document.getElementById("voice-call-status").textContent="Alternando para captura compatível…";
+      if(["not-allowed","service-not-allowed","network","audio-capture"].includes(evento.error)){
+        rec.onend=null;if(reconhecimentoVoz===rec)reconhecimentoVoz=null;
+        try{rec.stop();}catch{}
+        setTimeout(()=>{if(chamadaAtiva&&!processandoChamada)iniciarGravacaoChamada();},250);
+      }
+    };
     rec.onend=async()=>{
-      if(reconhecimentoVoz===rec) reconhecimentoVoz=null; clearTimeout(temporizadorSilencio); const fala=transcricaoChamada.trim(); if(!chamadaAtiva)return;
-      if(!fala){setTimeout(ouvirNaChamada,250);return;} processandoChamada=true;
-      try {
-        await enviarMensagem(fala); const resposta=estado.mensagens[estado.mensagens.length-1];
-        if(chamadaAtiva && resposta?.role==="assistant" && window.speechSynthesis){
-          const utterance=new SpeechSynthesisUtterance(resposta.content); utterance.lang="pt-BR"; utterance.rate=1;
-          utterance.onend=()=>{processandoChamada=false;if(chamadaAtiva)setTimeout(ouvirNaChamada,250);};
-          utterance.onerror=()=>{processandoChamada=false;if(chamadaAtiva)setTimeout(ouvirNaChamada,250);}; window.speechSynthesis.speak(utterance);
-        } else {processandoChamada=false;if(chamadaAtiva)setTimeout(ouvirNaChamada,250);}
-      } catch(err) {processandoChamada=false;if(chamadaAtiva)setTimeout(ouvirNaChamada,500);}
+      if(reconhecimentoVoz===rec)reconhecimentoVoz=null;
+      clearTimeout(temporizadorSilencio);
+      const fala=transcricaoChamada.trim();
+      if(!chamadaAtiva)return;
+      if(!fala){setTimeout(iniciarReconhecimentoChamada,300);return;}
+      await processarFalaChamada(fala);
     };
     rec.start();
-  } catch(err) {encerrarChamada();toast(err.message,"erro");}
+  }catch(err){
+    console.warn("Reconhecimento nativo falhou; usando captura de áudio:",err?.message||err);
+    if(streamChamada&&window.MediaRecorder){iniciarGravacaoChamada();return;}
+    toast(err.message,"erro");encerrarChamada();
+  }
+}
+async function iniciarGravacaoChamada() {
+  if(!chamadaAtiva||!streamChamada||processandoChamada||microfoneSilenciado)return;
+  try {
+    const opcoes=["audio/mp4","audio/webm;codecs=opus","audio/webm","audio/ogg;codecs=opus"];
+    const mime=opcoes.find(x=>window.MediaRecorder?.isTypeSupported?.(x))||"";
+    if(!window.MediaRecorder)throw new Error("Este navegador não oferece gravação de áudio compatível.");
+    chunksChamada=[];
+    gravadorChamada=new MediaRecorder(streamChamada,mime?{mimeType:mime}:undefined);
+    gravadorChamada.ondataavailable=event=>{if(event.data?.size)chunksChamada.push(event.data);};
+    gravadorChamada.onstop=transcreverGravacaoChamada;
+    gravadorChamada.start(250);
+    definirEstadoChamada("listening","Ouvindo você","Fale naturalmente. A pausa na fala envia sua mensagem.");
+    document.getElementById("voice-transcript").textContent="Estou ouvindo…";
+    iniciarDetectorSilencio();
+  }catch(err){toast(err.message||"Não foi possível capturar o áudio.","erro");encerrarChamada();}
+}
+function iniciarDetectorSilencio() {
+  if(!streamChamada)return;
+  try {
+    const AudioCtx=window.AudioContext||window.webkitAudioContext;
+    if(!AudioCtx){temporizadorGravacaoFallback=setTimeout(()=>{if(gravadorChamada?.state==="recording")gravadorChamada.stop();},8500);return;}
+    contextoAudioChamada=contextoAudioChamada||new AudioCtx();
+    if(fonteAudioChamada){try{fonteAudioChamada.disconnect();}catch{}}
+    fonteAudioChamada=contextoAudioChamada.createMediaStreamSource(streamChamada);
+    analisadorChamada=contextoAudioChamada.createAnalyser();
+    analisadorChamada.fftSize=512;
+    fonteAudioChamada.connect(analisadorChamada);
+    temporizadorGravacaoFallback=setTimeout(()=>{if(gravadorChamada?.state==="recording")gravadorChamada.stop();},25000);
+    const dados=new Uint8Array(analisadorChamada.fftSize);
+    inicioFalaChamada=0;ultimaVozChamada=0;monitorSilencioAtivo=true;
+    const verificar=()=>{
+      if(!monitorSilencioAtivo||!chamadaAtiva||!gravadorChamada||gravadorChamada.state!=="recording")return;
+      analisadorChamada.getByteTimeDomainData(dados);
+      let soma=0;for(let i=0;i<dados.length;i++){const v=(dados[i]-128)/128;soma+=v*v;}
+      const rms=Math.sqrt(soma/dados.length),agora=Date.now();
+      if(rms>0.018){if(!inicioFalaChamada)inicioFalaChamada=agora;ultimaVozChamada=agora;}
+      if(inicioFalaChamada&&agora-inicioFalaChamada>650&&agora-ultimaVozChamada>1550&&agora-inicioFalaChamada>1600){
+        monitorSilencioAtivo=false;try{gravadorChamada.stop();}catch{}return;
+      }
+      if(!inicioFalaChamada&&agora-(window.__alfredVoiceStart||agora)>14000){
+        monitorSilencioAtivo=false;try{gravadorChamada.stop();}catch{}return;
+      }
+      frameAudioChamada=requestAnimationFrame(verificar);
+    };
+    window.__alfredVoiceStart=Date.now();
+    frameAudioChamada=requestAnimationFrame(verificar);
+  }catch(error){console.warn("Detector de silêncio indisponível:",error?.message||error);}
+}
+async function transcreverGravacaoChamada() {
+  monitorSilencioAtivo=false;cancelAnimationFrame(frameAudioChamada);clearTimeout(temporizadorGravacaoFallback);
+  if(fonteAudioChamada){try{fonteAudioChamada.disconnect();}catch{}fonteAudioChamada=null;}
+  if(!chamadaAtiva)return;
+  const blob=new Blob(chunksChamada,{type:chunksChamada[0]?.type||"audio/mp4"});
+  chunksChamada=[];
+  if(blob.size<1000){setTimeout(iniciarGravacaoChamada,250);return;}
+  processandoChamada=true;
+  definirEstadoChamada("thinking","Entendendo você","Convertendo sua fala em mensagem");
+  try {
+    const form=new FormData();form.append("audio",blob,"fala."+((blob.type.includes("webm"))?"webm":(blob.type.includes("ogg")?"ogg":"m4a")));
+    const response=await fetch("/api/voice/transcribe",{method:"POST",credentials:"same-origin",body:form});
+    const data=await response.json().catch(()=>({}));
+    if(!response.ok)throw new Error(data.error||"Falha ao transcrever o áudio.");
+    const fala=String(data.text||"").trim();
+    if(fala)await processarFalaChamada(fala);
+    else {processandoChamada=false;if(chamadaAtiva)setTimeout(iniciarGravacaoChamada,300);}
+  }catch(error){
+    processandoChamada=false;
+    document.getElementById("voice-transcript").textContent=error.message||"Não consegui entender o áudio.";
+    definirEstadoChamada("listening","Ainda estou aqui","Tente falar novamente.");
+    if(chamadaAtiva)setTimeout(iniciarGravacaoChamada,700);
+  }
+}
+async function processarFalaChamada(fala) {
+  if(!chamadaAtiva)return;
+  processandoChamada=true;
+  document.getElementById("voice-transcript").textContent="Você: "+fala;
+  definirEstadoChamada("thinking","Alfred está pensando","Preparando uma resposta");
+  try {
+    const resposta=await enviarMensagem(fala);
+    if(!chamadaAtiva)return;
+    const texto=String(resposta?.content||"").trim();
+    if(!texto)throw new Error("Alfred não conseguiu produzir uma resposta.");
+    document.getElementById("voice-transcript").textContent="Alfred: "+texto.slice(0,220);
+    await reproduzirRespostaChamada(texto);
+  }catch(error){
+    document.getElementById("voice-transcript").textContent=error.message||"Não consegui responder.";
+    processandoChamada=false;
+    if(chamadaAtiva)setTimeout(retomarEscutaChamada,700);
+  }
+}
+async function reproduzirRespostaChamada(texto) {
+  if(!chamadaAtiva)return;
+  definirEstadoChamada("speaking","Alfred está falando","Você pode interromper ou encerrar a chamada.");
+  try {
+    const response=await fetch("/api/voice/speak",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({text:texto.slice(0,4500)})});
+    if(!response.ok)throw new Error("Síntese indisponível");
+    if(!chamadaAtiva)return;
+    const blob=await response.blob();
+    if(!chamadaAtiva)return;
+    if(!blob.size)throw new Error("Áudio vazio");
+    if(urlAudioChamada)URL.revokeObjectURL(urlAudioChamada);
+    urlAudioChamada=URL.createObjectURL(blob);
+    audioRespostaChamada=new Audio(urlAudioChamada);
+    audioRespostaChamada.playsInline=true;
+    audioRespostaChamada.preload="auto";
+    audioRespostaChamada.onended=()=>{processandoChamada=false;retomarEscutaChamada();};
+    audioRespostaChamada.onerror=()=>{processandoChamada=false;retomarEscutaChamada();};
+    await audioRespostaChamada.play();
+  }catch(error){
+    console.warn("TTS do servidor indisponível; usando voz do navegador:",error?.message||error);
+    if("speechSynthesis"in window){
+      const fala=new SpeechSynthesisUtterance(String(texto).replace(/https?:\/\/\S+/g," link ").replace(/[#*_>]/g," ").replace(/\s+/g," ").trim());
+      fala.lang="pt-BR";fala.rate=1;
+      fala.onend=()=>{processandoChamada=false;retomarEscutaChamada();};
+      fala.onerror=()=>{processandoChamada=false;retomarEscutaChamada();};
+      window.speechSynthesis.cancel();window.speechSynthesis.speak(fala);
+    }else{processandoChamada=false;retomarEscutaChamada();}
+  }
+}
+function retomarEscutaChamada() {
+  if(!chamadaAtiva)return;
+  processandoChamada=false;
+  if(microfoneSilenciado){definirEstadoChamada("muted","Microfone silenciado","Toque no microfone para voltar a falar.");return;}
+  setTimeout(()=>{if(!chamadaAtiva||processandoChamada)return;if(suporteReconhecimentoVoz())iniciarReconhecimentoChamada();else iniciarGravacaoChamada();},300);
+}
+function alternarSilencioChamada() {
+  microfoneSilenciado=!microfoneSilenciado;
+  const button=document.getElementById("voice-mute");
+  button.innerHTML=microfoneSilenciado?'<i data-lucide="mic-off" aria-hidden="true"></i>':'<i data-lucide="mic" aria-hidden="true"></i>';
+  button.setAttribute("aria-label",microfoneSilenciado?"Ativar microfone":"Silenciar microfone");
+  if(streamChamada)streamChamada.getAudioTracks().forEach(track=>track.enabled=!microfoneSilenciado);
+  if(microfoneSilenciado&&gravadorChamada?.state==="recording"){try{gravadorChamada.stop();}catch{}}
+  if(reconhecimentoVoz){try{reconhecimentoVoz.stop();}catch{}}
+  if(microfoneSilenciado)definirEstadoChamada("muted","Microfone silenciado","Toque no microfone para voltar a falar.");
+  else if(!processandoChamada)retomarEscutaChamada();
+  if(window.lucide?.createIcons)window.lucide.createIcons();
 }
 function encerrarChamada() {
-  chamadaAtiva=false; processandoChamada=false; clearTimeout(temporizadorSilencio);
-  if(reconhecimentoVoz){try{reconhecimentoVoz.onend=null;reconhecimentoVoz.stop();}catch{} reconhecimentoVoz=null;}
-  if(window.speechSynthesis)window.speechSynthesis.cancel(); document.getElementById("btn-chamada").classList.remove("ativo"); toast("Chamada encerrada.","info");
+  chamadaAtiva=false;processandoChamada=false;microfoneSilenciado=false;
+  clearTimeout(temporizadorSilencio);clearTimeout(temporizadorGravacaoFallback);monitorSilencioAtivo=false;cancelAnimationFrame(frameAudioChamada);
+  if(reconhecimentoVoz){try{reconhecimentoVoz.onend=null;reconhecimentoVoz.stop();}catch{}reconhecimentoVoz=null;}
+  if(gravadorChamada&&gravadorChamada.state!=="inactive"){try{gravadorChamada.onstop=null;gravadorChamada.stop();}catch{}}
+  gravadorChamada=null;chunksChamada=[];
+  if(streamChamada){streamChamada.getTracks().forEach(track=>track.stop());streamChamada=null;}
+  if(fonteAudioChamada){try{fonteAudioChamada.disconnect();}catch{}fonteAudioChamada=null;}
+  if(contextoAudioChamada){contextoAudioChamada.close().catch(()=>{});contextoAudioChamada=null;}
+  if(audioRespostaChamada){audioRespostaChamada.pause();audioRespostaChamada.src="";audioRespostaChamada=null;}
+  if(urlAudioChamada){URL.revokeObjectURL(urlAudioChamada);urlAudioChamada=null;}
+  if(window.speechSynthesis)window.speechSynthesis.cancel();
+  document.getElementById("btn-chamada").classList.remove("ativo");
+  document.getElementById("voice-call-overlay").hidden=true;
+  document.body.classList.remove("voice-call-open");
+  document.getElementById("voice-call-overlay").dataset.state="";
+  document.getElementById("voice-mute").innerHTML='<i data-lucide="mic" aria-hidden="true"></i>';
+  if(window.lucide?.createIcons)window.lucide.createIcons();
 }
 // ── LOGIN SOCIAL / TELEFONE (Supabase Auth opcional) ──────
 function statusAuthExterno(mensagem, tipo="info") {
@@ -2833,13 +3201,29 @@ document.getElementById("salvar-perfil").addEventListener("click", salvarPerfil)
 document.getElementById("fechar-perfil").addEventListener("click", fecharPerfil);
 document.getElementById("modal-perfil").addEventListener("click", e => { if(e.target.id==="modal-perfil") fecharPerfil(); });
 
-// Sidebar
-document.getElementById("btn-sidebar").addEventListener("click", () =>
-  document.getElementById("barra-lateral").classList.toggle("recolhida")
-);
+// Sidebar adaptativa: painel lateral no desktop e drawer com backdrop no celular.
+function fecharSidebar() {
+  const sidebar=document.getElementById("barra-lateral");
+  sidebar.classList.remove("aberta-mobile");
+  document.getElementById("sidebar-backdrop").hidden=true;
+  document.body.classList.remove("mobile-sidebar-open");
+}
+function alternarSidebar() {
+  const sidebar=document.getElementById("barra-lateral");
+  if(window.matchMedia("(max-width: 640px)").matches){
+    const abrir=!sidebar.classList.contains("aberta-mobile");
+    sidebar.classList.toggle("aberta-mobile",abrir);
+    document.getElementById("sidebar-backdrop").hidden=!abrir;
+    document.body.classList.toggle("mobile-sidebar-open",abrir);
+  }else sidebar.classList.toggle("recolhida");
+}
+document.getElementById("btn-sidebar").addEventListener("click",alternarSidebar);
+document.getElementById("btn-sidebar-fechar").addEventListener("click",fecharSidebar);
+document.getElementById("sidebar-backdrop").addEventListener("click",fecharSidebar);
+window.addEventListener("resize",()=>{if(!window.matchMedia("(max-width: 640px)").matches)fecharSidebar();},{passive:true});
 
 // Novo chat
-document.getElementById("btn-novo-chat").addEventListener("click", novaConversa);
+document.getElementById("btn-novo-chat").addEventListener("click", () => { novaConversa(); fecharSidebar(); });
 document.getElementById("btn-apagar-todas").addEventListener("click", apagarTodasConversas);
 
 // Sair
