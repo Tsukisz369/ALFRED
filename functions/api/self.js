@@ -1,7 +1,7 @@
 import { json, getUser, rateLimit } from "../_auth.js";
 
 function fromB64(value) {
-  const raw = atob(String(value || "").replace(/\\s/g, ""));
+  const raw = atob(String(value || "").replace(/\s/g, ""));
   const bytes = new Uint8Array(raw.length);
   for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
   return bytes;
@@ -30,10 +30,10 @@ function decodeContent(data) {
   return new TextDecoder().decode(bytes);
 }
 function extractDesign(html) {
-  const style = html.match(/:root\\s*\\{([^}]+)\\}/i)?.[1] || "";
+  const style = html.match(/:root\s*\{([^}]+)\}/i)?.[1] || "";
   const tokens = style.split(";").map(x => x.trim()).filter(x => /^--/.test(x) && /(color|bg-|roxo|fonte|borda)/i.test(x)).slice(0, 35);
-  const fonts = [...new Set([...html.matchAll(/font-family\\s*:\\s*([^;}{]+)/gi)].map(m => m[1].trim().replace(/['"]/g, "").slice(0, 90)))].slice(0, 12);
-  const classes = [...new Set([...html.matchAll(/\\.([a-zA-Z][\\w-]*)\\s*\\{/g)].map(m => m[1]))];
+  const fonts = [...new Set([...html.matchAll(/font-family\s*:\s*([^;}{]+)/gi)].map(m => m[1].trim().replace(/['"]/g, "").slice(0, 90)))].slice(0, 12);
+  const classes = [...new Set([...html.matchAll(/\.([a-zA-Z][\w-]*)\s*\{/g)].map(m => m[1]))];
   return { designTokens: tokens, fonts, cssClassCount: classes.length, representativeComponents: classes.filter(x => /sidebar|mensag|balao|composer|login|modal|menu|botao|painel|chat/i.test(x)).slice(0, 35) };
 }
 
@@ -82,7 +82,7 @@ export async function onRequestGet({ request, env }) {
     let architectureFiles = [];
     try {
       const tree = await gh(base + "/git/trees/" + encodeURIComponent(headSha) + "?recursive=1", token);
-      architectureFiles = (tree.tree || []).filter(item => item.type === "blob" && /^(functions\/api\/|public\/|migrations\/|automation-worker\/|ALFRED_CONSTITUTION\\.md|wrangler\\.toml)/.test(item.path))
+      architectureFiles = (tree.tree || []).filter(item => item.type === "blob" && /^(functions\/api\/|public\/|migrations\/|automation-worker\/|ALFRED_CONSTITUTION\.md|wrangler\\.toml)/.test(item.path))
         .map(item => item.path).slice(0, 100);
     } catch {}
 
