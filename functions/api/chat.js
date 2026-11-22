@@ -36,6 +36,7 @@ export async function onRequestPost(context) {
     groq: env.GROQ_API_KEY,
     openrouter: env.OPENROUTER_API_KEY,
     minimax: env.MINIMAX_API_KEY,
+    cohere: env.COHERE_API_KEY,
   };
 
   if (!Object.prototype.hasOwnProperty.call(KEYS, provider)) return json({ error: "Provedor desconhecido." }, 400);
@@ -60,6 +61,7 @@ export async function onRequestPost(context) {
     groq:       130_000,    // tokens/dia estimado free
     openrouter: 180_000,
     minimax:    900_000,
+    cohere:     100_000, // limite local estimado de tokens; a cota de chamadas é controlada pelo trial da Cohere
   };
 
   if (currentUsage >= (DAILY_LIMITS[provider] || 100_000)) {
@@ -81,6 +83,8 @@ export async function onRequestPost(context) {
       result = await callOpenRouter(KEYS.openrouter, model, messages, systemPrompt);
     } else if (provider === "minimax") {
       result = await callMiniMax(KEYS.minimax, model, messages, systemPrompt);
+    } else if (provider === "cohere") {
+      result = await callCohere(KEYS.cohere, model, messages, systemPrompt);
     } else {
       return new Response(JSON.stringify({ error: "Provedor desconhecido" }), { status: 400, headers });
     }
@@ -194,6 +198,34 @@ async function callOpenRouter(key, model, messages, system) {
   return {
     text:   data.choices?.[0]?.message?.content || "(sem resposta)",
     tokens: data.usage?.total_tokens || 150,
+  };
+}
+
+async function callCohere(key, model, messages, system) {
+  const msgs = [];
+  if (system) msgs.push({ role: "system", content: system });
+  msgs.push(...messages);
+
+  const r = await fetch("https://api.cohere.com/v2/chat", {
+    method: "POST",
+    signal: AbortSignal.timeout(45000),
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
+    body: JSON.stringify({ model, messages: msgs, max_tokens: 1800, temperature: 0.7 }),
+  });
+
+  const data = await r.json();
+  if (!r.ok) throw new Error(data.message || data.error?.message || `Cohere HTTP ${r.status}`);
+
+  const content = data.message?.content;
+  const text = Array.isArray(content)
+    ? content.map(part => typeof part === "string" ? part : part?.text || "").join("")
+    : "";
+  if (!text.trim()) throw new Error("Cohere retornou uma resposta vazia.");
+
+  const usage = data.usage?.tokens || data.usage || {};
+  return {
+    text,
+    tokens: Number(usage.input_tokens || 0) + Number(usage.output_tokens || 0) || 200,
   };
 }
 
