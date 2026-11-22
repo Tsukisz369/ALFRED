@@ -192,7 +192,7 @@ async function runCycle(db,session,env) {
     learner=learnerResult.text;
     await saveMessage(db,session.id,session.user_id,"learner",learner,{round:nextRound,repository:context.repository,provider:learnerResult.provider,model:learnerResult.model,state:"awaiting_supervisor"});
   }
-  const reviewInput=("REPOSITÓRIO: "+(context.repository||"não conectado")+"; branch "+(context.branch||"—")+"; commit "+(context.commit||"—")+".\n"+context.note+"\n\nTRECHOS DE CÓDIGO:\n"+JSON.stringify(compactFiles)+"\n\nHISTÓRICO RESUMIDO:\n"+transcript+"\n\nRESPOSTA DO ALFRED:\n"+learner+"\n\nAvalie criticamente a resposta, corrija erros factuais, formule a próxima tarefa e proponha no máximo uma melhoria concreta. Responda JSON válido com evaluation, next_task, proposal_title, proposal_summary, changes. Não invente evidências nem alegue testes.").slice(0,MAX_REVIEW_CHARS);
+  const reviewInput="REPOSITÓRIO: "+(context.repository||"não conectado")+"; branch "+(context.branch||"—")+"; commit "+(context.commit||"—")+".\n"+String(context.note||"").slice(0,300)+"\n\nTRECHOS DE CÓDIGO (resumo):\n"+JSON.stringify(compactFiles).slice(0,3600)+"\n\nHISTÓRICO RESUMIDO:\n"+transcript.slice(-1000)+"\n\nRESPOSTA DO ALFRED:\n"+String(learner).slice(-3000)+"\n\nAvalie criticamente a resposta, corrija erros factuais, formule a próxima tarefa e proponha no máximo uma melhoria concreta. Responda JSON válido com evaluation, next_task, proposal_title, proposal_summary, changes. Não invente evidências nem alegue testes.".slice(0,MAX_REVIEW_CHARS);
   let review;
   try { review=await callSupervisor(env,reviewInput); }
   catch(error) {
