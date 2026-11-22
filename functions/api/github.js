@@ -167,7 +167,10 @@ export async function onRequestPut({request,env}) {
       body:JSON.stringify({message,content:toB64(new TextEncoder().encode(content)),sha,branch:row.default_branch})
     });
     return json({ok:true,commit:data.commit?.sha,commitUrl:data.commit?.html_url,fileSha:data.content?.sha,path});
-  }catch(error){return json({error:"Não foi possível gravar o GitHub.",detail:error.message},502);}
+  }catch(error){
+    const conflict = /mudou no GitHub desde que foi lido/i.test(String(error.message||""));
+    return json({error:"Não foi possível gravar o GitHub.",detail:error.message},conflict?409:502);
+  }
 }
 
 export async function onRequestDelete({request,env}) {
