@@ -630,7 +630,7 @@ body::before {
 
 
 /* Mobile-first composer e layout adaptativo — 2026 */
-#app{height:100dvh;min-height:0}
+#app{height:var(--altura-visual,100dvh);min-height:0}
 .barra-topo{flex:0 0 auto}
 .area-chat{min-height:0}
 .mensagens{width:100%;overscroll-behavior:contain}
@@ -676,7 +676,7 @@ body::before {
 .voice-call[data-state="speaking"] .voice-wave i{animation:voice-wave 430ms ease-in-out infinite alternate}
 .voice-wave i:nth-child(2n){animation-delay:120ms}.voice-wave i:nth-child(3n){animation-delay:240ms}.voice-wave i:nth-child(4n){animation-delay:360ms}
 @keyframes voice-wave{from{height:6px;opacity:.35}to{height:34px;opacity:1}}
-.voice-transcript{max-width:560px;min-height:44px;font-size:15px;line-height:1.5}
+.voice-transcript{max-width:560px;min-height:44px;max-height:24dvh;overflow:auto;font-size:15px;line-height:1.5}
 .voice-call-controls{display:flex;justify-content:center;align-items:center;gap:22px}
 .voice-call-controls button{width:54px;height:54px;border-radius:50%;border:1px solid #ffffff24;background:#ffffff12;color:#fff;display:grid;place-items:center}
 .voice-call-controls #voice-end{background:#dc2626;border-color:#ef4444;width:62px;height:62px}
@@ -685,8 +685,8 @@ body::before {
 @keyframes orb-breathe{50%{box-shadow:0 0 0 22px #8b5cf61a,0 0 90px #8b5cf677;transform:scale(1.025)}}
 @media(min-width:900px){.area-chat{max-width:none}.mensagens{padding-left:clamp(24px,7vw,100px);padding-right:clamp(24px,7vw,100px)}}
 @media(max-width:640px){
- html,body{height:100%;height:100dvh;overflow:hidden;overscroll-behavior:none}
- #app{height:100%;height:100dvh;min-height:0}
+ html,body{height:100%;height:var(--altura-visual,100dvh);overflow:hidden;overscroll-behavior:none}
+ #app{height:var(--altura-visual,100dvh);min-height:0}
  .barra-topo{height:calc(50px + env(safe-area-inset-top));padding-left:max(10px,env(safe-area-inset-left));padding-right:max(10px,env(safe-area-inset-right));gap:7px}
  .logo-topo{font-size:14px;letter-spacing:.08em}
  .status-modelo{display:none}
@@ -2506,6 +2506,15 @@ function redimensionarTextarea() {
   ta.style.height = Math.min(ta.scrollHeight, 160) + "px";
 }
 
+// Mantém o chat e o compositor acima do teclado virtual em navegadores móveis.
+function ajustarAlturaVisual() {
+  const altura=window.visualViewport?.height||window.innerHeight;
+  document.documentElement.style.setProperty("--altura-visual",Math.round(altura)+"px");
+}
+ajustarAlturaVisual();
+window.visualViewport?.addEventListener("resize",ajustarAlturaVisual,{passive:true});
+window.addEventListener("orientationchange",()=>setTimeout(ajustarAlturaVisual,120),{passive:true});
+
 // Eventos de input e câmera integrada ao chat
 function atualizarImagemPendente() {
   const box=document.getElementById("imagem-pendente"), img=document.getElementById("imagem-pendente-preview"), nome=document.getElementById("imagem-pendente-nome");
@@ -2684,6 +2693,8 @@ async function alternarChamada() {
     if(!navigator.mediaDevices?.getUserMedia)throw new Error("Este navegador não permite acesso ao microfone. Abra o Alfred em HTTPS num navegador atualizado.");
     streamChamada=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
     if(!chamadaAtiva)return;
+    const AudioCtx=window.AudioContext||window.webkitAudioContext;
+    if(AudioCtx){contextoAudioChamada=new AudioCtx();await contextoAudioChamada.resume().catch(()=>{});}
     const Speech=suporteReconhecimentoVoz();
     if(Speech)iniciarReconhecimentoChamada();
     else iniciarGravacaoChamada();
