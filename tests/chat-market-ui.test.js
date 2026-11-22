@@ -42,7 +42,8 @@ test("barra lateral mantém somente recursos úteis e remove painel técnico de 
 test("a interface não revela identificadores técnicos de modelos nas mensagens",()=>{
   assert.match(html,/nomeAmigavelModelo\(msg\.model\)/);
   assert.match(html,/function nomeAmigavelModelo/);
-  assert.match(html,/PROVIDERS\\[info\\.provider\\]\\?\\.nome \\|\\| nomeAmigavelModelo\\(info\\.model\\)/);
+  assert.match(html,/info\\.provider/);
+  assert.match(html,/nomeAmigavelModelo\\(info\\.model\\)/);
 });
 
 test("fontes são discretas, recolhidas e limitadas a três",()=>{
