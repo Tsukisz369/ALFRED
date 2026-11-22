@@ -2594,7 +2594,9 @@ async function chamarBackend(mensagens, infoModelo, contextoBusca, opcoes = {}) 
       const final = String(texto || "").trim();
       // Alguns gateways omitem finish_reason mesmo entregando um fragmento.
       // Uma resposta longa terminando sem pontuação é tratada como possível corte.
-      return final.length >= 80 && /[\\p{L}\\p{N}]$/u.test(final) && !/[.!?…:;\\]})"'»]$/u.test(final);
+      const ultimo = final.slice(-1);
+      const pontuacaoFinal = [".", "!", "?", "…", ":", ";", ")", "]", "}", "\"", "'", "»"];
+      return final.length >= 80 && /[A-Za-zÀ-ÿ0-9]$/u.test(final) && !pontuacaoFinal.includes(ultimo);
     };
     let motivoFim = dados.finishReason || dados.finish_reason || null;
     for (let parte = 0; parte < 3 && respostaFoiCortada(motivoFim, textoResposta); parte++) {
