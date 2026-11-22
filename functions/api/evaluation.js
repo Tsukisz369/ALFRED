@@ -12,6 +12,11 @@ async function ensure(db) {
     source_ref TEXT,confidence INTEGER NOT NULL DEFAULT 3,status TEXT NOT NULL DEFAULT 'active',
     created_at TEXT NOT NULL,updated_at TEXT NOT NULL,last_used_at TEXT
   )`).run();
+  await db.prepare(`CREATE TABLE IF NOT EXISTS alfred_events (
+    id TEXT PRIMARY KEY,user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    event_type TEXT NOT NULL,title TEXT NOT NULL,detail TEXT NOT NULL DEFAULT '',
+    metadata_json TEXT,source TEXT NOT NULL DEFAULT 'alfred',created_at TEXT NOT NULL
+  )`).run();
 }
 
 async function test(name, fn) {
