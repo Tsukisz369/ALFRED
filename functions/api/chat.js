@@ -20,6 +20,16 @@ export function erroDoProvedor(provider, model, status, data) {
   return error;
 }
 
+function limiteTokensDeSaida(messages, provider) {
+  const history = Array.isArray(messages) ? messages : [];
+  const lastUser = [...history].reverse().find(message => message?.role === "user")?.content || "";
+  const totalChars = history.reduce((sum, message) => sum + String(message?.content || "").length, 0);
+  const pedidoDeCompilacao = /organize|organizar|compile|compilar|re[uú]na|reunir|consolide|consolidar|transcreva|transcrever|reproduza|sem perder nada|na [ií]ntegra|todas as perguntas|todas as respostas|bloco [uú]nico/i.test(lastUser);
+  if (!pedidoDeCompilacao) return provider === "openrouter" || provider === "minimax" ? 1500 : 1800;
+  // Respostas extensas recebem orçamento proporcional ao material de origem, com teto previsível.
+  return Math.min(6000, Math.max(3000, Math.ceil(totalChars / 3)));
+}
+
 export async function onRequestPost(context) {
   const { request, env } = context;
   const user = await getUser(request, env);
@@ -88,15 +98,15 @@ export async function onRequestPost(context) {
 
   try {
     if (provider === "gemini") {
-      result = await callGemini(KEYS.gemini, model, messages, systemPrompt);
+      result = await callGemini(KEYS.gemini, model, messages, systemPrompt, outputLimit);
     } else if (provider === "groq") {
-      result = await callGroq(KEYS.groq, model, messages, systemPrompt);
+      result = await callGroq(KEYS.groq, model, messages, systemPrompt, outputLimit);
     } else if (provider === "openrouter") {
-      result = await callOpenRouter(KEYS.openrouter, model, messages, systemPrompt);
+      result = await callOpenRouter(KEYS.openrouter, model, messages, systemPrompt, outputLimit);
     } else if (provider === "minimax") {
-      result = await callMiniMax(KEYS.minimax, model, messages, systemPrompt);
+      result = await callMiniMax(KEYS.minimax, model, messages, systemPrompt, outputLimit);
     } else if (provider === "cohere") {
-      result = await callCohere(KEYS.cohere, model, messages, systemPrompt);
+      result = await callCohere(KEYS.cohere, model, messages, systemPrompt, outputLimit);
     } else {
       return new Response(JSON.stringify({ error: "Provedor desconhecido" }), { status: 400, headers });
     }
@@ -131,7 +141,7 @@ export async function onRequestOptions() { return new Response(null, { status: 2
 
 // ── Implementações das APIs ──
 
-async function callGemini(key, model, messages, system) {
+async function callGemini(key, model, messages, system, maxOutputTokens = 1800) {
   // Instruções de sistema nativas: não simular uma conversa usuário/modelo.
   const history = messages.map(m => ({
     role: m.role === "assistant" ? "model" : "user",
@@ -146,7 +156,7 @@ async function callGemini(key, model, messages, system) {
     body: JSON.stringify({
       contents: history,
       systemInstruction: system ? { parts: [{ text: system }] } : undefined,
-      generationConfig: { maxOutputTokens: 1800, temperature: 0.2 },
+      generationConfig: { maxOutputTokens, temperature: 0.2 },
       safetySettings: [
         { category: "HARM_CATEGORY_HARASSMENT",    threshold: "BLOCK_ONLY_HIGH" },
         { category: "HARM_CATEGORY_HATE_SPEECH",   threshold: "BLOCK_ONLY_HIGH" },
@@ -164,7 +174,7 @@ async function callGemini(key, model, messages, system) {
   };
 }
 
-async function callGroq(key, model, messages, system) {
+async function callGroq(key, model, messages, system, maxOutputTokens = 1800) {
   const msgs = [];
   if (system) msgs.push({ role: "system", content: system });
   msgs.push(...messages);
@@ -173,7 +183,7 @@ async function callGroq(key, model, messages, system) {
     method: "POST",
     signal: AbortSignal.timeout(45000),
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
-    body: JSON.stringify({ model, messages: msgs, max_tokens: 1800, temperature: 0.2 }),
+    body: JSON.stringify({ model, messages: msgs, max_tokens: maxOutputTokens, temperature: 0.2 }),
   });
 
   const data = await r.json();
@@ -185,7 +195,7 @@ async function callGroq(key, model, messages, system) {
   };
 }
 
-async function callOpenRouter(key, model, messages, system) {
+async function callOpenRouter(key, model, messages, system, maxOutputTokens = 1500) {
   const msgs = [];
   if (system) msgs.push({ role: "system", content: system });
   msgs.push(...messages);
@@ -201,7 +211,7 @@ async function callOpenRouter(key, model, messages, system) {
       "HTTP-Referer": "https://www.kimpierre.com.br/alfred",
       "X-Title":      "Alfred Butler",
     },
-    body: JSON.stringify({ model, messages: msgs, max_tokens: 1500, temperature: 0.2 }),
+    body: JSON.stringify({ model, messages: msgs, max_tokens: maxOutputTokens, temperature: 0.2 }),
   });
 
   const data = await r.json();
@@ -213,7 +223,7 @@ async function callOpenRouter(key, model, messages, system) {
   };
 }
 
-async function callCohere(key, model, messages, system) {
+async function callCohere(key, model, messages, system, maxOutputTokens = 1800) {
   const msgs = [];
   if (system) msgs.push({ role: "system", content: system });
   msgs.push(...messages);
@@ -222,7 +232,7 @@ async function callCohere(key, model, messages, system) {
     method: "POST",
     signal: AbortSignal.timeout(45000),
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
-    body: JSON.stringify({ model, messages: msgs, max_tokens: 1800, temperature: 0.2 }),
+    body: JSON.stringify({ model, messages: msgs, max_tokens: maxOutputTokens, temperature: 0.2 }),
   });
 
   const data = await r.json();
@@ -241,7 +251,7 @@ async function callCohere(key, model, messages, system) {
   };
 }
 
-async function callMiniMax(key, model, messages, system) {
+async function callMiniMax(key, model, messages, system, maxOutputTokens = 1500) {
   const msgs = [];
   if (system) msgs.push({ role: "system", name: "alfred_sys", content: system });
   messages.forEach(m => msgs.push({ ...m, name: m.role === "assistant" ? "alfred" : "user" }));
