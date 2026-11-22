@@ -24,7 +24,7 @@ export function limiteTokensDeSaida(messages, provider) {
   const history = Array.isArray(messages) ? messages : [];
   const lastUser = [...history].reverse().find(message => message?.role === "user")?.content || "";
   const totalChars = history.reduce((sum, message) => sum + String(message?.content || "").length, 0);
-  const numeracoes = [...String(lastUser).matchAll(/(?:^|\\n)\\s*(\\d{1,2})[.)]\\s+/g)]
+  const numeracoes = [...String(lastUser).matchAll(/(?:^|\n)\s*(\d{1,2})[.)]\s+/g)]
     .map(match => Number(match[1]));
   const quantidadePerguntas = numeracoes.length ? Math.max(...numeracoes) : 0;
   const pedidoDeCompilacao = /organize|organizar|compile|compilar|re[uú]na|reunir|consolide|consolidar|transcreva|transcrever|reproduza|sem perder nada|na [ií]ntegra|todas as perguntas|todas as respostas|bloco [uú]nico/i.test(lastUser);
