@@ -2769,7 +2769,7 @@ function iniciarDetectorSilencio() {
       let soma=0;for(let i=0;i<dados.length;i++){const v=(dados[i]-128)/128;soma+=v*v;}
       const rms=Math.sqrt(soma/dados.length),agora=Date.now();
       if(rms>0.018){if(!inicioFalaChamada)inicioFalaChamada=agora;ultimaVozChamada=agora;}
-      if(inicioFalaChamada&&agora-inicioFalaChamada>650&&agora-ultimaVozChamada>1250&&agora-inicioFalaChamada>1600){
+      if(inicioFalaChamada&&agora-inicioFalaChamada>650&&agora-ultimaVozChamada>1550&&agora-inicioFalaChamada>1600){
         monitorSilencioAtivo=false;try{gravadorChamada.stop();}catch{}return;
       }
       if(!inicioFalaChamada&&agora-(window.__alfredVoiceStart||agora)>14000){
@@ -2859,6 +2859,7 @@ function alternarSilencioChamada() {
   button.innerHTML=microfoneSilenciado?'<i data-lucide="mic-off" aria-hidden="true"></i>':'<i data-lucide="mic" aria-hidden="true"></i>';
   button.setAttribute("aria-label",microfoneSilenciado?"Ativar microfone":"Silenciar microfone");
   if(streamChamada)streamChamada.getAudioTracks().forEach(track=>track.enabled=!microfoneSilenciado);
+  if(microfoneSilenciado&&gravadorChamada?.state==="recording"){try{gravadorChamada.stop();}catch{}}
   if(reconhecimentoVoz){try{reconhecimentoVoz.stop();}catch{}}
   if(microfoneSilenciado)definirEstadoChamada("muted","Microfone silenciado","Toque no microfone para voltar a falar.");
   else if(!processandoChamada)retomarEscutaChamada();
