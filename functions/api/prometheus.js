@@ -55,19 +55,17 @@ async function sourceContext(db,userId,env) {
   const branch=row.default_branch||"main";
   const ref=await gh(root+"/git/ref/heads/"+encodeURIComponent(branch),token);
   const tree=await gh(root+"/git/trees/"+encodeURIComponent(ref.object.sha)+"?recursive=1",token);
-  const wanted=["wrangler.toml","functions/api/chat.js","functions/api/self.js","functions/api/github.js","functions/api/self-awareness.js","public/index.html"];
-  const files=[];
-  for(const path of wanted){
-    const item=(tree.tree||[]).find(x=>x.type==="blob"&&x.path===path&&x.size<=180000);
-    if(!item) continue;
+  const wanted=["wrangler.toml","functions/api/chat.js","functions/api/self.js","functions/api/self-awareness.js","public/index.html"];
+  const selected=wanted.filter(path=>(tree.tree||[]).some(x=>x.type==="blob"&&x.path===path&&x.size<=180000));
+  const files=(await Promise.all(selected.map(async path=>{
     try{
       const data=await gh(root+"/contents/"+path.split("/").map(encodeURIComponent).join("/")+"?ref="+encodeURIComponent(branch),token);
       const raw=unb64(String(data.content||"").replace(/\s/g,""));
       let content=new TextDecoder().decode(raw);
-      if(content.length>8000) content=content.slice(0,8000)+"\n[trecho truncado]";
-      files.push({path,content});
-    }catch{}
-  }
+      if(content.length>MAX_FILE_CHARS) content=content.slice(0,MAX_FILE_CHARS)+"\n[trecho truncado para reduzir contexto]";
+      return {path,content};
+    }catch{return null;}
+  }))).filter(Boolean);
   return {repository:row.repo_owner+"/"+row.repo_name,branch,commit:ref.object.sha,files,note:"Leitura estática do repositório conectado; não equivale a executar o código nem comprova o deploy."};
 }
 function parseJsonResponse(raw) {
@@ -171,6 +169,12 @@ async function runCycle(db,session,env) {
   const learnerPending=history.find(m=>m.role==="learner"&&Number(JSON.parse(m.metadata_json||"{}").round||0)===nextRound);
   const supervisorDone=history.some(m=>m.role==="supervisor"&&Number(JSON.parse(m.metadata_json||"{}").round||0)===nextRound);
   const context=await sourceContext(db,session.user_id,env);
+  if(learnerPending&&supervisorDone){
+    const completed=history.find(m=>m.role==="supervisor"&&Number(JSON.parse(m.metadata_json||"{}").round||0)===nextRound);
+    const status=nextRound>=session.max_rounds?"completed":"active";
+    await db.prepare("UPDATE prometheus_sessions SET current_round=?,status=?,updated_at=? WHERE id=? AND user_id=?").bind(nextRound,status,now(),session.id,session.user_id).run();
+    return {round:nextRound,status,evaluation:completed?.content||"Avaliação já registrada.",resumed:true,reconciled:true};
+  }
   const compactFiles=(context.files||[]).map(file=>({path:file.path,content:String(file.content||"").slice(0,MAX_FILE_CHARS)}));
   const safeContext={repository:context.repository||null,branch:context.branch||null,commit:context.commit||null,note:context.note,files:compactFiles};
   const transcript=history.slice(-6).map(m=>(m.role==="learner"?"ALFRED":m.role==="supervisor"?"SUPERVISOR":"SISTEMA")+":\n"+String(m.content||"").slice(0,900)).join("\n\n").slice(-MAX_HISTORY_CHARS);
