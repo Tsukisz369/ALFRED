@@ -90,3 +90,13 @@ A integração limita o token a um repositório, mas a permissão Contents: Read
 - Se os provedores principais falharem, o endpoint de contingência consulta a mesma base e tenta usar Cloudflare Workers AI; se esse modelo também estiver indisponível, pode entregar o artigo local mais pertinente quando a correspondência for suficiente.
 - A biblioteca é conteúdo de referência, não um modelo de linguagem local completo. Sem qualquer modelo disponível, Alfred não improvisa diálogo generativo: recupera material relacionado e informa os limites. Fatos atuais, legislação vigente, preços e notícias exigem verificação recente.
 - Contribuições de usuários permanecem pendentes até revisão; somente entradas aprovadas são tratadas como conhecimento coletivo verificado. Memórias pessoais ficam isoladas por conta e não são publicadas no repositório.
+
+
+## Interface móvel e conversa por voz
+
+- O chat usa um compositor único e compacto: anexos/ferramentas no botão `+`, seletor de modelo `Auto` junto à caixa de mensagem e ações essenciais agrupadas no mesmo campo.
+- A folha `public/design-system.css` contém regras responsivas compartilhadas pelas páginas internas. O chat também considera safe areas e a altura do `visualViewport`, reduzindo problemas com teclado virtual em celulares.
+- O modo chamada apresenta uma tela dedicada com estados de escuta, processamento e fala. Usa reconhecimento nativo quando disponível; em navegadores sem SpeechRecognition, captura áudio com MediaRecorder e transcreve via Whisper no Workers AI.
+- As respostas faladas usam Gemini 3.1 Flash TTS via Workers AI. Se a síntese do servidor falhar, o navegador tenta SpeechSynthesis como alternativa.
+- As rotas `/api/voice/transcribe` e `/api/voice/speak` exigem sessão, verificam origem e aplicam limite de chamadas por usuário.
+- A utilização dos modelos de áudio pode consumir a franquia e gerar cobrança conforme a tabela vigente da Cloudflare. O recurso requer permissão de microfone e suporte a captura de áudio no navegador.
