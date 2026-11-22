@@ -2226,6 +2226,7 @@ document.getElementById("btn-apagar-todas").addEventListener("click", apagarToda
 // Sair
 document.getElementById("btn-sair").addEventListener("click", async () => {
   try { await fetch("/api/auth/logout", { method:"POST", credentials:"same-origin" }); } catch {}
+  try { if (clienteAuthExterno) await clienteAuthExterno.auth.signOut(); } catch {}
   estado.logado = false;
   estado.appIniciado = false;
   estado.usuario = null;
