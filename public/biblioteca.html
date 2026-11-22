@@ -24,7 +24,7 @@ button.secondary{background:#292933}button.danger{background:#7f1d1d}.panel{marg
 <div id="status">A biblioteca usa armazenamento privado R2 quando o bucket estiver conectado. Limite atual por arquivo: 25 MB.</div>
 </section>
 <section class="panel">
-<div class="top"><div><h2 style="font-size:17px;margin:0"> Google Drive</h2><div class="muted">Armazenamento na sua própria conta Google.</div></div><button id="driveConnect">Conectar Google Drive</button></div>
+<div class="top"><div><h2 style="font-size:17px;margin:0"> Google Drive</h2><div class="muted">Armazenamento na sua própria conta Google.</div></div><button id="driveConnect" type="button">Verificar Google Drive…</button></div>
 <div id="driveStatus" class="muted" style="margin-top:12px">Verificando conexão…</div>
 <div id="driveControls" style="display:none;margin-top:12px">
 <div class="uploadrow"><input id="driveFile" type="file"><button id="driveUpload">Enviar ao Drive</button><button class="secondary" id="driveRefresh">Atualizar</button></div>
@@ -79,7 +79,13 @@ async function deleteFile(id){if(!confirm("Apagar este arquivo definitivamente?"
 async function loadDrive(){
  try{
   const r=await fetch("/api/drive?action=status",{credentials:"same-origin",cache:"no-store"});const d=await r.json();
-  if(!d.configured){$("driveStatus").textContent=d.message||"Integração não configurada.";return}
+  if(!d.configured){
+   const details=[...(d.missing||[]),...(d.invalid||[]).map(name=>name+" (formato inválido)")];
+   $("driveConnect").disabled=true;$("driveConnect").textContent="Configuração necessária";
+   $("driveStatus").textContent=(d.message||"Integração não configurada.")+(details.length?" Variáveis: "+details.join(", ")+".":"");
+   return
+  }
+  $("driveConnect").disabled=false;$("driveConnect").textContent="Conectar Google Drive";
   if(!d.connected){$("driveStatus").textContent="Google Drive ainda não conectado.";return}
   $("driveStatus").textContent="Conectado — pasta Alfred Biblioteca.";
   $("driveControls").style.display="block";await listDrive();
@@ -94,7 +100,20 @@ async function listDrive(){
 }
 async function downloadDrive(id){location.href="/api/drive?action=download&id="+encodeURIComponent(id)}
 async function deleteDrive(id){if(!confirm("Apagar este arquivo do Google Drive?"))return;try{const r=await fetch("/api/drive?id="+encodeURIComponent(id),{method:"DELETE",credentials:"same-origin"});const d=await r.json();if(!r.ok)throw new Error(d.error||"Falha ao apagar");await listDrive()}catch(e){$("driveStatus").textContent=e.message}}
-$("driveConnect").onclick=()=>{location.href="/api/drive?action=connect"};
+$("driveConnect").onclick=async()=>{
+ $("driveConnect").disabled=true;$("driveStatus").textContent="Verificando configuração do Google Drive…";
+ try{
+  const r=await fetch("/api/drive?action=status",{credentials:"same-origin",cache:"no-store"});
+  const d=await r.json();
+  if(!d.configured){
+   const details=[...(d.missing||[]),...(d.invalid||[]).map(name=>name+" (formato inválido)")];
+   $("driveStatus").textContent=(d.message||"Integração não configurada.")+(details.length?" Variáveis: "+details.join(", ")+".":"");
+   $("driveConnect").textContent="Configuração necessária";return
+  }
+  location.href="/api/drive?action=connect";
+ }catch(e){$("driveStatus").textContent="Não foi possível verificar a configuração: "+e.message}
+ finally{$("driveConnect").disabled=false}
+};
 $("driveUpload").onclick=async()=>{const file=$("driveFile").files[0];if(!file){$("driveStatus").textContent="Escolha um arquivo.";return}const fd=new FormData();fd.append("file",file);$("driveUpload").disabled=true;try{const r=await fetch("/api/drive",{method:"POST",credentials:"same-origin",body:fd});const d=await r.json();if(!r.ok)throw new Error(d.error||"Falha ao enviar");$("driveStatus").textContent="Arquivo enviado ao Google Drive."; $("driveFile").value="";await listDrive()}catch(e){$("driveStatus").textContent=e.message}finally{$("driveUpload").disabled=false}};
 $("driveRefresh").onclick=listDrive;
 async function loadPendingKnowledge(){
