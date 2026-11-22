@@ -28,6 +28,9 @@ test("layout responde ao viewport visual e aos breakpoints móveis",()=>{
   assert.match(html,/@media\(max-width:640px\)/);
   assert.match(html,/env\(safe-area-inset-bottom/);
   assert.match(css,/@media\(max-width:640px\)/);
+  assert.match(html,/id="sidebar-backdrop"/);
+  assert.match(html,/id="btn-sidebar-fechar"/);
+  assert.match(html,/function alternarSidebar\(\)/);
   assert.match(css,/grid-template-columns:repeat\(auto-fit/);
 });
 
