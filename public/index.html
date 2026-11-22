@@ -2645,7 +2645,8 @@ async function chamarBackend(mensagens, infoModelo, contextoBusca, opcoes = {}) 
     };
 
   } catch (err) {
-    const diagnostico = diagnosticarFalha(err, provider);\n    registrarEtapaAtividade("Falha no provedor", `${provider} / ${model}: ${diagnostico}`, "erro");
+    const diagnostico = diagnosticarFalha(err, provider);
+    registrarEtapaAtividade("Falha no provedor", `${provider} / ${model}: ${diagnostico}`, "erro");
     console.error(`Erro ${provider}:`, err);
 
     // Rate limits, modelos descontinuados e falhas internas de tool use podem afetar
