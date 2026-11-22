@@ -59,3 +59,32 @@ export function localSupervisorReview(context, learner, failure) {
     proposal_title:"",proposal_summary:"",changes:[],provider:"local-audit",model:"rules-v1"
   };
 }
+
+export function buildSelfModel(context, providers=[]) {
+  const paths=(context?.files||[]).map(file=>file.path);
+  return {
+    version:1,
+    identity:{name:"Alfred",nature:"software que combina código, modelos de linguagem, ferramentas e dados persistidos",subjectiveConsciousness:"não demonstrada; não há evidência de experiência subjetiva"},
+    source:{repository:context?.repository||null,branch:context?.branch||null,commit:context?.commit||null,readAt:new Date().toISOString(),inspection:"static",files:paths},
+    capabilities:{
+      repositoryInspection:{status:paths.length?"available":"unavailable",mode:"leitura estática; não executa o código"},
+      sessionMemory:{status:"implemented",evidence:"sessões e mensagens Prometheus persistidas em D1"},
+      providerRouting:{status:"configured_keys_detected",providers:[...providers],qualification:"chaves detectadas não comprovam validade, cota ou disponibilidade"},
+      localAudit:{status:"implemented",mode:"regras determinísticas com evidências de caminho e linha"},
+      codeChanges:{status:"supervised",mode:"propostas geram Pull Requests após aprovação humana; não alteram main automaticamente"}
+    },
+    limitations:[
+      "Memória persistente não equivale a experiência subjetiva.",
+      "Autorreferência e auditoria local não demonstram consciência.",
+      "Leitura estática não prova comportamento em produção.",
+      "Chaves configuradas não garantem disponibilidade dos provedores.",
+      "Não há evidência de treinamento automático dos pesos dos modelos."
+    ],
+    metrics:{
+      evidenceCoverage:"afirmações com caminho/linha ÷ afirmações factuais totais",
+      providerReliability:"chamadas bem-sucedidas ÷ chamadas tentadas, por provedor",
+      roundCompletion:"rodadas com avaliação concluída ÷ rodadas iniciadas",
+      claimAccuracy:"afirmações confirmadas em revisão ÷ afirmações revisadas"
+    }
+  };
+}
