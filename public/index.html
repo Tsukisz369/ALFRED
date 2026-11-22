@@ -1531,7 +1531,7 @@ async function extrairTextoArquivo(file) {
     const pdfjs=await carregarScriptExterno("https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js","pdfjsLib");
     pdfjs.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
     const doc=await pdfjs.getDocument({data:new Uint8Array(await file.arrayBuffer())}).promise; let texto="";
-    for(let n=1;n<=doc.numPages;n++){const page=await doc.getPage(n);const data=await page.getTextContent();texto+=data.items.map(x=>x.str||"").join(" ")+"\\n";}
+    for(let n=1;n<=doc.numPages;n++){const page=await doc.getPage(n);const data=await page.getTextContent();texto+=data.items.map(x=>x.str||"").join(" ")+"\n";}
     return texto;
   }
   if (ext==="docx") {
@@ -1545,9 +1545,9 @@ async function lerArquivoSelecionado(input) {
   try {
     const texto=await extrairTextoArquivo(file);
     if(!texto.trim()) throw new Error("Não encontrei texto legível neste arquivo.");
-    const trecho=texto.slice(0,50000); const aviso=texto.length>50000?"\\n[Texto truncado nos primeiros 50 mil caracteres.]":"";
+    const trecho=texto.slice(0,50000); const aviso=texto.length>50000?"\n[Texto truncado nos primeiros 50 mil caracteres.]":"";
     const campo=document.getElementById("input-chat");
-    campo.value=(campo.value?campo.value+"\\n\\n":"")+`[Arquivo anexado: ${file.name}]\\n${trecho}${aviso}`;
+    campo.value=(campo.value?campo.value+"\n\n":"")+`[Arquivo anexado: ${file.name}]\n${trecho}${aviso}`;
     redimensionarTextarea(); campo.focus(); toast("Arquivo lido. Revise o texto e envie sua mensagem.", "sucesso");
   } catch(err) { toast(err.message||"Falha ao ler o arquivo.","erro"); }
   finally { input.value=""; }
