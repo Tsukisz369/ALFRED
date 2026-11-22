@@ -762,6 +762,8 @@ function iniciarApp(usuario) {
   document.getElementById("app").style.display = "flex";
   inicializarStatusApis();
   carregarConversas();
+  // Testa os provedores gratuitos em paralelo assim que o usuário entra.
+  Promise.allSettled(["gemini", "groq", "openrouter"].map(nome => verificarApi(nome)));
   toast(`Bem-vindo, ${usuario}. Alfred ao seu serviço.`, "sucesso");
 }
 
@@ -807,10 +809,10 @@ async function verificarApi(nome) {
   estado.verificandoApis[nome] = true;
   const epoca = atualizarStatusApi(nome, "verificando", "");
   const payloadTeste = {
-    messages: [{ role: "user", content: "ping" }],
+    messages: [{ role: "user", content: "Responda apenas com a palavra pensando." }],
     provider: nome,
     model: modeloTeste,
-    systemPrompt: "Responda apenas: pong",
+    systemPrompt: "Este é um teste de disponibilidade. Responda imediatamente e exclusivamente com a palavra: pensando",
   };
 
   try {
@@ -818,6 +820,7 @@ async function verificarApi(nome) {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       credentials: "same-origin",
+      signal: AbortSignal.timeout(2000),
       body: JSON.stringify(payloadTeste),
     });
 
@@ -828,9 +831,11 @@ async function verificarApi(nome) {
     if (r.ok) {
       let dados = {};
       try { dados = await r.json(); } catch {}
-      const textoResposta = dados.text || dados.reply || dados.content || "pong";
-      const tokensRecebidos = dados.tokens ?? dados.usage?.total_tokens;
-      registrarUso(nome, tokensRecebidos, "pingResponda apenas: pong", textoResposta);
+      const textoResposta = String(dados.text || dados.reply || dados.content || "").trim().toLowerCase();
+      if (textoResposta !== "pensando") {
+        atualizarStatusApi(nome, "erro", `Teste de resposta inválido: esperado "pensando", recebido "${textoResposta.slice(0, 80)}"`);
+        return;
+      }
       atualizarStatusApi(nome, atingiuLimite(nome) ? "limitado" : "ativo", "");
       return;
     }
@@ -845,7 +850,10 @@ async function verificarApi(nome) {
     if ((estado.requisicoesAtivas[nome] || 0) > 0 || estado.versaoStatusApis[nome] !== epoca) {
       return;
     }
-    atualizarStatusApi(nome, "erro", err?.message ? `Erro de conexão: ${err.message}` : "Erro de conexão com o servidor");
+    const detalhe = err?.name === "TimeoutError" || err?.name === "AbortError"
+      ? "Não respondeu ao teste em até 2 segundos."
+      : (err?.message ? `Erro de conexão: ${err.message}` : "Erro de conexão com o servidor");
+    atualizarStatusApi(nome, "erro", detalhe);
   } finally {
     estado.verificandoApis[nome] = false;
   }
