@@ -77,3 +77,18 @@ test("instruções de completude são aplicadas a listas numeradas extensas", ()
   assert.match(source, /nunca encerre como se a tarefa estivesse completa/);
   assert.match(source, /systemPromptEfetivo/);
 });
+
+
+test("backend expõe o motivo de encerramento para identificar saídas cortadas", () => {
+  assert.match(chatSource, /finishReason: data\.candidates\?\.\[0\]\?\.finishReason/);
+  assert.match(chatSource, /finishReason: data\.choices\?\.\[0\]\?\.finish_reason/);
+  assert.match(chatSource, /finishReason: result\.finishReason \|\| null/);
+});
+
+test("frontend continua automaticamente quando o provedor atinge o limite de saída", async () => {
+  const html = await readFile(new URL("../public/index.html", import.meta.url), "utf8");
+  assert.match(html, /respostaFoiCortada/);
+  assert.match(html, /Continue exatamente do ponto em que parou/);
+  assert.match(html, /parte < 3 && respostaFoiCortada/);
+  assert.match(html, /textoResposta \+=/);
+});
