@@ -1,0 +1,54 @@
+import { json, sameOrigin, getUser, rateLimit } from "../_auth.js";
+
+async function ensure(db) {
+  await db.prepare(`CREATE TABLE IF NOT EXISTS knowledge_entries (
+    id TEXT PRIMARY KEY, owner_id TEXT REFERENCES users(id) ON DELETE SET NULL,
+    question TEXT NOT NULL, answer TEXT NOT NULL, source_url TEXT NOT NULL,
+    source_title TEXT, status TEXT NOT NULL DEFAULT 'pending',
+    created_at TEXT NOT NULL, verified_at TEXT, expires_at TEXT
+  )`).run();
+  await db.prepare("CREATE INDEX IF NOT EXISTS knowledge_status_idx ON knowledge_entries(status, created_at DESC)").run();
+}
+
+function clean(v,n){return String(v??"").trim().slice(0,n);}
+function validUrl(v){try{const u=new URL(v);return u.protocol==="https:"||u.protocol==="http:";}catch{return false;}}
+
+export async function onRequestGet({request,env}) {
+  const user=await getUser(request,env); if(!user)return json({error:"Não autenticado."},401);
+  await ensure(env.DB);
+  const q=clean(new URL(request.url).searchParams.get("q"),180);
+  if(!q)return json({entries:[]});
+  const rows=await env.DB.prepare(`SELECT id,question,answer,source_url,source_title,verified_at,expires_at FROM knowledge_entries
+    WHERE status='verified' AND (expires_at IS NULL OR expires_at > ?) AND (question LIKE ? OR answer LIKE ?)
+    ORDER BY verified_at DESC LIMIT 8`).bind(new Date().toISOString(),`%${q}%`,`%${q}%`).all();
+  return json({entries:rows.results||[]});
+}
+
+export async function onRequestPost({request,env}) {
+  if(!sameOrigin(request))return json({error:"Origem não permitida."},403);
+  const user=await getUser(request,env);if(!user)return json({error:"Não autenticado."},401);
+  const rate=await rateLimit(request,env,`knowledge:${user.id}`,10,3600);if(!rate.ok)return json({error:"Limite de contribuições atingido."},429);
+  let b;try{b=await request.json();}catch{return json({error:"Dados inválidos."},400);}
+  const question=clean(b.question,500),answer=clean(b.answer,5000),sourceUrl=clean(b.source_url,1000),sourceTitle=clean(b.source_title,300);
+  if(question.length<5||answer.length<10||!validUrl(sourceUrl))return json({error:"Informe pergunta, resposta e URL de fonte válida."},400);
+  await ensure(env.DB);
+  const id=crypto.randomUUID(),now=new Date().toISOString();
+  await env.DB.prepare("INSERT INTO knowledge_entries (id,owner_id,question,answer,source_url,source_title,status,created_at) VALUES (?,?,?,?,?,?,?,?)")
+    .bind(id,user.id,question,answer,sourceUrl,sourceTitle,"pending",now).run();
+  return json({ok:true,id,status:"pending",message:"Contribuição guardada para revisão. Ela ainda não será usada como conhecimento coletivo verificado."},201);
+}
+
+export async function onRequestPut({request,env}) {
+  if(!sameOrigin(request))return json({error:"Origem não permitida."},403);
+  const adminKey=env.ALFRED_KNOWLEDGE_ADMIN_KEY;
+  if(!adminKey||request.headers.get("X-Alfred-Admin-Key")!==adminKey)return json({error:"Revisão administrativa não autorizada."},403);
+  let b;try{b=await request.json();}catch{return json({error:"Dados inválidos."},400);}
+  const id=clean(b.id,80),status=b.status==="verified"?"verified":b.status==="rejected"?"rejected":null;
+  if(!id||!status)return json({error:"ID ou status inválido."},400);
+  await ensure(env.DB);
+  const now=new Date().toISOString();
+  await env.DB.prepare("UPDATE knowledge_entries SET status=?, verified_at=? WHERE id=?").bind(status,status==="verified"?now:null,id).run();
+  return json({ok:true,status});
+}
+
+export async function onRequestOptions(){return new Response(null,{status:204});}
