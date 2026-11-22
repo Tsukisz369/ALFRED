@@ -1159,7 +1159,7 @@ async function obterMotorMatematico() {
   return window.math || null;
 }
 function pareceMatematica(texto) {
-  return /\b(calcul(?:e|a|o|ar)|quanto é|resolva|resolve|resolver|equação|equacao|derivada|derivar|integral|integre|raiz de|raizes de|raízes de|simplifique)\b/i.test(String(texto || ""));
+  return /\b(calcul(?:e|a|o|ar)|quanto é|resolva|resolve|resolver|equação|equacao|sistema de equações|derivada|derivar|integral|integre|raiz de|raizes de|raízes de|simplifique|vezes|dividido por|multiplicado por|porcentagem|fração|frações|probabilidade)\b/i.test(String(texto || ""));
 }
 function compilarExpressaoSegura(math, expressao, scope={}) {
   const expr=String(expressao||"").trim();
@@ -1215,7 +1215,8 @@ async function calcularMatematicaLocal(texto) {
       if(!unicas.length)return "O método numérico não detectou raízes reais por mudança de sinal no intervalo [-1000, 1000].";
       return "Raízes reais aproximadas, calculadas numericamente no intervalo [-1000, 1000]: "+unicas.map((r,i)=>"x"+(i+1)+" ≈ "+math.format(r,{precision:14})).join("; ")+". Pode não detectar raízes tangenciais ou complexas.";
     }
-    const expr=semPrefixo.replace(/^["']|["']$/g,"").replace(/,/g,".");
+    let expr=semPrefixo.replace(/^["']|["']$/g,"").replace(/,/g,".");
+    expr=expr.replace(/\bmultiplicado por\b|\bvezes\b/gi,"*").replace(/\bdividido por\b/gi,"/").replace(/\bmais\b/gi,"+").replace(/\bmenos\b/gi,"-");
     if(!expr || expr.length>300 || !/[+*/^()]|\b(?:sqrt|sin|cos|tan|log|ln|pi)\b/i.test(expr)) return "";
     if(!/^[0-9+*/^().,%\s!a-z_-]+$/i.test(expr)) return "";
     const result=avaliarExpressaoSegura(math,expr);
