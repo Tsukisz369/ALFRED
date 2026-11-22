@@ -83,3 +83,79 @@ O código está em `local-agent/alfred_agent.py`. Ele roda somente em `127.0.0.1
 ## 7. Próximas integrações
 
 O sandbox efêmero de JavaScript e o botão de execução local já estão implementados. Ainda falta evoluir o Codex para agente multi-arquivo: explorar repositórios automaticamente, planejar alterações em vários arquivos, produzir diffs, executar uma suíte de testes completa e aplicar o conjunto como uma operação revisável. O modo GitHub existente já lê e grava um arquivo por vez.
+
+
+---
+
+# Alfred 2.0 — evolução, memória e validação
+
+As páginas novas ficam disponíveis depois do deployment do Pages:
+- `/evolucao.html`: memória autobiográfica individual, linha do tempo, feedback, preferências sociais, rotinas e bateria de testes.
+- `/codex.html`: explorar arquivos do repositório conectado, propor mudanças em vários arquivos e aplicar um único commit após revisão e confirmação.
+- `/visao.html`: análise visual de JPEG, PNG e WebP via Gemini, sem salvar a imagem.
+- `/dispositivos.html`: leitura local de sensores por Web Serial ou Bluetooth LE, quando suportado pelo navegador e pelo equipamento.
+- `/autoconhecimento.html`: diagnóstico de bindings e recursos detectáveis.
+
+## 8. Banco de dados — evolução
+
+No Cloudflare Dashboard:
+1. Abra **Workers & Pages → D1 → alfred-db → Console**.
+2. Cole e execute o conteúdo completo de `migrations/0002_evolution.sql`.
+3. Não repita a migração se ela já estiver aplicada. Os comandos usam `IF NOT EXISTS`, mas a execução deve ser feita sobre o D1 correto.
+
+A migração cria as tabelas de memória pessoal, eventos operacionais, feedback, preferências, rotinas e resultados de avaliação. As linhas pessoais ficam vinculadas ao ID do usuário e são excluídas em cascata quando a conta é excluída. O histórico de chat continua na tabela de conversas existente. A linha do tempo registra metadados operacionais, não o texto integral das conversas.
+
+## 9. Agendador de tarefas
+
+O código está em `automation-worker/`. Depois de confirmar que a migração 0002 foi aplicada:
+1. Abra um terminal na pasta `automation-worker`.
+2. Execute `npx wrangler deploy` (ou use o Wrangler no ambiente local já autenticado).
+3. Confirme no painel do Worker **alfred-automation** que o Cron Trigger `0 12 * * *` está ativo.
+4. O Worker usa o D1 `alfred-db` declarado no `wrangler.toml`.
+
+O gatilho executa diariamente às 12:00 UTC (09:00 no horário de Salvador). Ele cria lembretes internos para tarefas vencidas; não chama modelos externos, não envia mensagens e não altera arquivos. As rotinas criadas no painel Evolução começam a ser processadas somente após o Worker estar implantado.
+
+## 10. Codex multi-arquivo
+
+1. Configure no Pages o secret `GITHUB_TOKEN_ENCRYPTION_KEY` como 64 caracteres hexadecimais (32 bytes).
+2. Abra o Alfred, clique no ícone GitHub e conecte o repositório desejado com um Fine-grained PAT.
+3. O PAT precisa de `Metadata: Read-only` e `Contents: Read and write`, limitado ao repositório selecionado.
+4. Abra `/codex.html`, selecione os arquivos que fazem parte da tarefa e carregue-os.
+5. Escolha um provedor gratuito configurado e descreva a tarefa.
+6. Revise integralmente cada arquivo proposto. Clique em **Aplicar como um único commit** somente quando estiver satisfeito.
+
+O Codex aceita até 10 arquivos por contexto (limite de 120 KB no conjunto lido) e cria um único commit Git que atualiza a árvore da branch, após conferir os SHAs de origem. Conflitos exigem recarregar os arquivos. O sistema não executa a suíte de testes automaticamente antes do commit; o CI valida o commit depois que ele é enviado. Para alterações maiores, divida o trabalho em etapas menores.
+
+## 11. Visão por imagem
+
+A página `/visao.html` usa o secret `GEMINI_API_KEY` existente. Aceita até aproximadamente 4 MB por imagem em JPEG, PNG ou WebP. A análise pode consumir cota gratuita do Gemini; não use com credenciais que impliquem cobrança. A imagem é enviada para o endpoint de análise e não é gravada no D1, R2 ou GitHub pelo Alfred. É preciso confirmar cada envio.
+
+## 12. Sensores e dispositivos locais
+
+A página `/dispositivos.html` usa APIs do navegador:
+- Web Serial para dispositivos USB/serial que transmitam dados.
+- Web Bluetooth para dispositivos BLE que exponham uma característica de leitura.
+
+É necessário usar navegador compatível (normalmente Chrome ou Edge) e HTTPS, escolher o equipamento no diálogo do navegador e informar os UUIDs BLE fornecidos pelo fabricante. Esta versão só lê dados; não envia comandos para atuadores, não controla IoT e não mantém sensores ligados em segundo plano.
+
+## 13. Testes automáticos e evolução
+
+O GitHub Actions `Validate Alfred` valida:
+- sintaxe dos módulos JavaScript nas Functions, sandbox e Worker de automação;
+- compilação dos arquivos Python;
+- sintaxe de todos os blocos JavaScript inline em `public/*.html`;
+- migrações D1, separação de memórias por conta, exclusão em cascata, eventos, feedback e rotinas.
+
+No painel `/evolucao.html`, **Executar bateria de testes** testa D1, memória isolada, cálculo determinístico e, quando configurados, os bindings reais de Python, sandbox, R2 e KV. Os provedores externos são deliberadamente marcados como não testados para não consumir créditos ou cotas automaticamente. Um binding detectado ainda não garante que o serviço estará operacional em todas as chamadas.
+
+## 14. O que permanece dependente de integração
+
+- R2: crie o bucket `alfred-user-files` e ligue-o ao binding `FILES` para biblioteca de arquivos privada.
+- KV: ligue um namespace ao binding `ALFRED_KV` se deseja contadores de uso persistentes.
+- Python: publique `python-worker` e conecte `ALFRED_PYTHON`; este endpoint executa expressões aritméticas restritas, não programas Python arbitrários.
+- Sandbox: publique `code-sandbox`, defina `SANDBOX_SECRET` no Worker e `ALFRED_CODE_SANDBOX_SECRET` no Pages, e conecte `ALFRED_CODE_SANDBOX`.
+- Google Drive: siga a seção 3 acima e conclua o consentimento OAuth na conta Google.
+- Agendador: publique `automation-worker` e confira o Cron Trigger.
+- Agente local: instale Python no computador e execute `python local-agent/alfred_agent.py` a partir da pasta `local-agent`; mantenha o terminal aberto. Cada execução exige confirmação local. Não exponha a porta do agente à rede.
+
+A memória pessoal e o feedback não treinam os pesos dos modelos. Eles ficam disponíveis para recuperação contextual e melhoria dos procedimentos. A memória coletiva continua separada e exige revisão administrativa e fonte verificável.
