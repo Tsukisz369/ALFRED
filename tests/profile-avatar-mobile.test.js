@@ -35,10 +35,10 @@ test("backend persiste foto individualmente no perfil e valida tipo e tamanho", 
   assert.match(profile, /avatar_data TEXT/);
   assert.match(profile, /SELECT avatar_data FROM user_profiles WHERE user_id = \?/);
   assert.match(profile, /avatar_data=excluded\.avatar_data/);
-  assert.match(profile, /data:image\\\/(?:jpeg\|png\|webp);base64/);
+  assert.match(profile, /data:image\/(?:jpeg|png|webp);base64/);
   assert.match(profile, /avatar_data, onboarding_completed/);
   assert.match(register, /INSERT INTO user_profiles \(user_id, avatar_data, updated_at\)/);
-  assert.match(register, /data:image\\\/(?:jpeg\|png\|webp);base64/);
+  assert.match(register, /data:image\/(?:jpeg|png|webp);base64/);
 });
 
 test("ações de login e cadastro têm dimensões equivalentes", () => {
@@ -47,7 +47,7 @@ test("ações de login e cadastro têm dimensões equivalentes", () => {
 });
 
 test("drawer mobile não aplica desfoque sobre o conteúdo e renova cache PWA", () => {
-  assert.match(html, /\.barra-lateral\.aberta-mobile\{[^}]*backdrop-filter:none!important/s);
+  assert.match(html, /\.barra-lateral,\.barra-lateral\.aberta-mobile\{[^}]*backdrop-filter:none!important/s);
   assert.match(html, /\.sidebar-backdrop\{backdrop-filter:none!important/s);
   assert.match(html, /width:min\(88vw,340px\)!important/);
   assert.match(sw, /alfred-shell-v2/);
