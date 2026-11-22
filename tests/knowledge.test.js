@@ -12,7 +12,12 @@ test("recupera assuntos em português ignorando acentos",()=>{
   assert.ok(searchKnowledge("história e crítica documental").some(x=>x.id==="history-method"));
   assert.ok(searchKnowledge("seguranca digital e criptografia").some(x=>x.id==="security"));
   assert.ok(searchKnowledge("modelos de inteligência artificial").some(x=>x.id==="ai"));
-  assert.ok(searchKnowledge("inflação e juros").some(x=>x.id==="economics"));\n  assert.ok(searchKnowledge("como conversar e responder a cumprimentos").some(x=>x.id==="everyday-conversation"));\n  assert.ok(searchKnowledge("como ensinar um conceito com exemplos").some(x=>x.id==="explanation-teaching"));\n  assert.ok(searchKnowledge("como avaliar uma notícia e desinformação").some(x=>x.id==="media-literacy"));\n  assert.ok(searchKnowledge("biologia genética e seleção natural").some(x=>x.id==="biology-foundations"));\n  assert.ok(searchKnowledge("planejar um projeto com tarefas e prazos").some(x=>x.id==="project-planning"));
+  assert.ok(searchKnowledge("inflação e juros").some(x=>x.id==="economics"));
+  assert.ok(searchKnowledge("como conversar e responder a cumprimentos").some(x=>x.id==="everyday-conversation"));
+  assert.ok(searchKnowledge("como ensinar um conceito com exemplos").some(x=>x.id==="explanation-teaching"));
+  assert.ok(searchKnowledge("como avaliar uma notícia e desinformação").some(x=>x.id==="media-literacy"));
+  assert.ok(searchKnowledge("biologia genética e seleção natural").some(x=>x.id==="biology-foundations"));
+  assert.ok(searchKnowledge("planejar um projeto com tarefas e prazos").some(x=>x.id==="project-planning"));
 });
 
 test("contexto offline reúne trechos pertinentes",()=>{
