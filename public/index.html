@@ -893,6 +893,29 @@ html,body,#app,.corpo-app,.area-chat,.mensagens,.barra-lateral,.barra-topo,
  #app .menu-modelos>summary{min-width:94px!important;padding:0 10px!important}
  #app .opcao-modelo-detalhe{font-size:9px!important}
 }
+
+/* Menu de modelos compacto: flutuante e independente da largura da sidebar */
+#app .linha-input .menu-modelos{position:relative!important;flex:0 0 auto!important;min-width:0!important}
+#app .linha-input .menu-modelos .painel-menu{
+  position:absolute!important;z-index:220!important;
+  right:0!important;left:auto!important;top:auto!important;
+  bottom:calc(100% + 8px)!important;
+  width:270px!important;min-width:0!important;max-width:calc(100vw - 28px)!important;
+  max-height:min(360px,48dvh)!important;overflow-y:auto!important;
+  display:flex!important;flex-direction:column!important;gap:3px!important;
+  padding:6px!important;box-sizing:border-box!important;
+}
+#app .linha-input .menu-modelos .painel-menu button{
+  min-height:34px!important;height:auto!important;padding:7px 9px!important;
+  gap:7px!important;font-size:12px!important;line-height:1.25!important;
+}
+#app .linha-input .menu-modelos .painel-menu small{font-size:10px!important}
+@media(max-width:640px){
+  #app .linha-input .menu-modelos .painel-menu{
+    width:250px!important;max-width:calc(100vw - 24px)!important;
+    max-height:min(320px,44dvh)!important;
+  }
+}
 </style>
   <link rel="stylesheet" href="/design-system.css?v=6">
 </head>
