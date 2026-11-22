@@ -1831,7 +1831,7 @@ async function chamarBackend(mensagens, infoModelo, contextoBusca, opcoes = {}) 
 
     const textoResposta = String(dados.text || dados.reply || dados.content || "(sem resposta)");
     const perguntaAtual = [...mensagens].reverse().find(m => m.role === "user")?.content || "";
-    const pedidoJuridico = /\b(processar|processo|ação judicial|acao judicial|advogad[oa]|direito[s]?|procon|juizado|defensoria|indenizaç|indenizac|consumidor|reclamação formal|reclamacao formal|empresa|cobrança indevida|cobranca indevida)\b/i.test(perguntaAtual);
+    const pedidoJuridico = /\b(processar|processo|ação judicial|acao judicial|advogad[oa]|direito[s]?|procon|juizado|defensoria|indenizaç|indenizac|consumidor|reclamação formal|reclamacao formal|cobrança indevida|cobranca indevida)\b/i.test(perguntaAtual);
     const recusaGenerica = textoResposta.trim().length < 500
       && /^(?:desculpe[,!]?\s*)?(?:mas\s*)?(?:não posso|nao posso|não consigo|nao consigo|não estou autorizado|nao estou autorizado).{0,220}(?:ajudar|isso|com isso|nesse pedido|nessa solicitação|nessa solicitacao)/i.test(textoResposta.trim());
     if (pedidoJuridico && recusaGenerica && permitirFallback) {
@@ -2180,8 +2180,9 @@ function renderMarkdown(txt) {
   };
   const flushParagraph = () => { if(paragraph.length){out.push("<p>"+paragraph.map(inline).join("<br>")+"</p>");paragraph=[];} };
   const flushList = () => { if(list){out.push("<"+list.type+">"+list.items.map(x=>"<li>"+inline(x)+"</li>").join("")+"</"+list.type+">");list=null;} };
-  const isTableSep = line => /^\s*\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)+\|?\s*$/.test(line);
-  const cells = line => { let x=line.trim().replace(/^\|/,"").replace(/\|$/,"");return x.split(/(?<!\\)\|/).map(c=>c.trim().replace(/\\\|/g,"|")); };
+  const cleanTableLine = line => String(line).trim().replace(/^\\*+/,"").replace(/\\*+$/,"").replace(/\\\\\\|/g,"|").replace(/\\\\$/,"");
+  const isTableSep = line => /^\\s*\\|?\\s*:?-{3,}:?\\s*(\\|\\s*:?-{3,}:?\\s*)+\\|?\\s*$/.test(cleanTableLine(line));
+  const cells = line => cleanTableLine(line).replace(/^\\|/,"").replace(/\\|$/,"").split("|").map(c=>c.trim());
   const renderTable = (head, rows) => "<div class=\"tabela-responsiva\"><table><thead><tr>"+cells(head).map(c=>"<th>"+inline(c)+"</th>").join("")+"</tr></thead><tbody>"+rows.map(row=>"<tr>"+cells(row).map(c=>"<td>"+inline(c)+"</td>").join("")+"</tr>").join("")+"</tbody></table></div>";
   const fence=String.fromCharCode(96).repeat(3);
   for(let i=0;i<lines.length;i++){
