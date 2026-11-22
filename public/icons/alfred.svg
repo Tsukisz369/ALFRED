@@ -1,6 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
-<rect width="512" height="512" rx="112" fill="#0a0a0b"/>
-<path d="M256 58 411 116v119c0 104-64 174-155 219C165 409 101 339 101 235V116z" fill="#5b21b6" stroke="#9d6bf5" stroke-width="18" stroke-linejoin="round"/>
-<path d="m256 135 91 243h-48l-18-52h-51l-18 52h-48zm0 79-15 70h30z" fill="#fff"/>
-<path d="M183 396h146" stroke="#4ade80" stroke-width="13" stroke-linecap="round"/>
+<rect width="512" height="512" rx="112" fill="#000000"/>
+<rect x="18" y="18" width="476" height="476" rx="104" fill="#08060d" stroke="#5b21b6" stroke-width="8"/>
+<g fill="none" stroke="#ffffff" stroke-width="19" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M256 119c-31-42-91-31-107 14-49-1-76 52-51 91-31 36-18 91 22 108-7 47 35 83 80 72 17 39 68 47 98 15 30 32 81 24 98-15 45 11 87-25 80-72 40-17 53-72 22-108 25-39-2-92-51-91-16-45-76-56-107-14z"/>
+  <path d="M256 121v268M149 171c27 0 42 20 42 45s-14 37-34 43M118 224c25 2 38 20 38 43M158 332c26-8 45 4 52 27M363 171c-27 0-42 20-42 45s14 37 34 43M394 224c-25 2-38 20-38 43M354 332c-26-8-45 4-52 27"/>
+  <path d="M191 216c21 9 27 26 22 44M321 216c-21 9-27 26-22 44M210 287c17-5 29 2 35 16M302 287c-17-5-29 2-35 16"/>
+</g>
+<path d="M176 418h160" stroke="#4ade80" stroke-width="12" stroke-linecap="round"/>
 </svg>
