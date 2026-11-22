@@ -35,9 +35,9 @@ test("barra lateral mantém recursos úteis e exibe painel funcional de provedor
   assert.match(sidebar,/Privacidade e dados/);
   assert.match(sidebar,/Fontes de Inteligência/);
   assert.equal((html.match(/id="lista-apis"/g)||[]).length,1);
-  assert.match(html,/function renderizarListaApis\\(\\)/);
+  assert.match(html,/function renderizarListaApis\(\)/);
   assert.match(html,/btn-verificar-todos-apis/);
-  assert.match(html,/Promise\\.allSettled\\(nomes\\.map\\(nome => verificarApi\\(nome\\)\\)\\)/);
+  assert.match(html,/Promise\.allSettled\(nomes\.map\(nome => verificarApi\(nome\)\)\)/);
   assert.doesNotMatch(sidebar,/Diagnóstico do Alfred|Sensores e dispositivos|Matemática avançada|Evolução e memória/);
   assert.match(html,/data-modo="busca"/);
   assert.match(html,/data-modo="estudo"/);
