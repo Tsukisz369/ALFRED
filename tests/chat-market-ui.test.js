@@ -43,12 +43,12 @@ test("a interface não revela identificadores técnicos de modelos nas mensagens
   assert.match(html,/nomeAmigavelModelo\(msg\.model\)/);
   assert.match(html,/function nomeAmigavelModelo/);
   assert.ok(html.includes("info.provider"));
-  assert.match(html,/nomeAmigavelModelo\\(info\\.model\\)/);
+  assert.ok(html.includes("nomeAmigavelModelo(info.model)"));
 });
 
 test("fontes são discretas, recolhidas e limitadas a três",()=>{
   assert.match(html,/<details class="caixa-fontes">/);
-  assert.match(html,/fontesValidas=msg\\.sources\\.filter\\(s=>s\\.url\\)\\.slice\\(0,3\\)/);
+  assert.ok(html.includes("fontesValidas=msg.sources.filter(s=>s.url).slice(0,3)"));
   assert.match(search,/if\(finais\.length===3\)break/);
   assert.match(search,/item\.coverage>=0\.5&&item\.relevance>=0\.5/);
 });
