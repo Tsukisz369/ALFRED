@@ -1337,7 +1337,7 @@ async function enviarMensagem(texto) {
       respostaMemoria = await buscarRespostaMemoriaLocal(texto);
       if (respostaMemoria) atualizarPensando(elPensando, "Resposta encontrada na memória verificada do Alfred...");
       const contextoPessoal = await obterContextoMemoriaPessoal(texto);
-      if (contextoPessoal) contextoBusca += (contextoBusca ? "\\n\\n" : "") + contextoPessoal;
+      if (contextoPessoal) contextoBusca += (contextoBusca ? "\n\n" : "") + contextoPessoal;
     }
 
     if (modo === "navegador") {
