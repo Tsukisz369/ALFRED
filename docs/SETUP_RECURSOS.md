@@ -1,0 +1,63 @@
+# Recursos adicionais do Alfred — configuração
+
+Os endpoints e as interfaces já estão no repositório. Os serviços externos abaixo precisam ser habilitados na conta Cloudflare/Google antes de funcionar.
+
+## 1. Biblioteca privada com R2
+
+1. No Cloudflare, abra **R2 Object Storage** e crie um bucket chamado `alfred-user-files`.
+2. Abra o projeto Pages **alfred** → **Settings** → **Functions** → **R2 bucket bindings**.
+3. Adicione o binding:
+   - Variable name: `FILES`
+   - R2 bucket: `alfred-user-files`
+4. Salve e faça um novo deployment do Pages.
+
+A API grava os objetos em caminhos separados por ID de usuário. O D1 guarda os metadados. A interface fica em `/biblioteca.html`.
+
+## 2. Python Worker
+
+O serviço Python está em `python-worker/`.
+
+Pré-requisitos locais: Python 3.12+, Node.js e uv.
+
+No terminal, dentro da pasta `python-worker`, execute:
+
+```bash
+uvx --from workers-py pywrangler deploy
+```
+
+Isso publica o Worker `alfred-python`. Depois, no projeto Pages **alfred** → **Settings** → **Functions** → **Service bindings**, adicione:
+- Variable name: `ALFRED_PYTHON`
+- Service: `alfred-python`
+- Environment: `production`
+
+O endpoint `POST /api/python` já encaminha expressões aritméticas ao Worker. A primeira versão usa o parser AST do Python e não executa código arbitrário enviado por visitantes.
+
+## 3. Google Drive
+
+1. Crie ou selecione um projeto no Google Cloud Console.
+2. Ative **Google Drive API**.
+3. Configure a tela de consentimento OAuth.
+4. Crie um OAuth Client ID do tipo **Web application**.
+5. Cadastre este URI de redirecionamento autorizado, exatamente:
+   `https://alfred-2m6.pages.dev/api/drive/callback`
+6. No Cloudflare Pages → Settings → Environment variables, adicione como secrets:
+   - `GOOGLE_CLIENT_ID`: Client ID do Google
+   - `GOOGLE_CLIENT_SECRET`: Client secret do Google
+   - `DRIVE_TOKEN_ENCRYPTION_KEY`: 64 caracteres hexadecimais aleatórios (32 bytes)
+7. Faça um novo deployment.
+
+A biblioteca terá o botão **Conectar Google Drive**. O Alfred cria uma pasta visível chamada **Alfred Biblioteca** na conta autorizada e trabalha dentro dela. O escopo OAuth é `drive.file`, não acesso irrestrito a todo o Drive.
+
+## 4. Memória coletiva com revisão
+
+As contribuições são enviadas pela Biblioteca e ficam como `pending`. Só entradas verificadas aparecem nas consultas coletivas. Para habilitar revisão administrativa, crie o secret `ALFRED_KNOWLEDGE_ADMIN_KEY` no Cloudflare. A rota administrativa é `PUT /api/knowledge` com o cabeçalho `X-Alfred-Admin-Key` e corpo JSON contendo `id` e `status` (`verified` ou `rejected`).
+
+Não armazene conversas privadas completas no repositório. A memória coletiva deve guardar apenas conhecimento selecionado, com fonte e revisão.
+
+## 5. Agente local
+
+O código está em `local-agent/alfred_agent.py`. Ele roda somente em `127.0.0.1`, limita as operações a uma pasta de trabalho e pergunta no terminal antes de gravar ou executar. Ainda precisa ser pareado e conectado à interface do Alfred; não fica ativo automaticamente só por visitar o site.
+
+## 6. Próximas integrações
+
+O modo Codex completo ainda exige o sandbox efêmero de execução (Cloudflare Dynamic Workers / Worker Loader), integração de leitura e diff dos projetos, execução de testes, revisão das alterações e aprovação antes de gravar. O recurso existente de GitHub continua disponível, mas não deve ser confundido com um agente Codex completo.
