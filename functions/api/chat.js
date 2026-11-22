@@ -8,7 +8,7 @@ import { json, getUser, rateLimit } from "../_auth.js";
  * roteamento automático por task type, controle de limites via KV.
  */
 
-function erroDoProvedor(provider, model, status, data) {
+export function erroDoProvedor(provider, model, status, data) {
   const detail = data?.error?.message || data?.message || data?.error?.status_msg ||
     data?.base_resp?.status_msg || data?.error || "O provedor recusou a solicitação sem informar detalhes.";
   const code = data?.error?.status || data?.error?.code || data?.code || data?.base_resp?.status_code || null;
