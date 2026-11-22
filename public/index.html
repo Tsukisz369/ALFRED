@@ -2396,7 +2396,7 @@ async function chamarBackend(mensagens, infoModelo, contextoBusca, opcoes = {}) 
     // Rate limits, modelos descontinuados e falhas internas de tool use podem afetar
     // apenas um modelo Groq. Testa até três IDs distintos antes de abandonar o provedor.
     const falhaEspecificaDoModeloGroq = provider === "groq" && permitirFallback
-      && /HTTP (?:400|404|413|429|5\d\d)|tool_use_failed|rate_limit_exceeded/i.test(String(err?.message || ""));
+      && /HTTP (?:400|404|413|429|5\d\d)|tool_use_failed|rate_limit_exceeded|limite (?:por minuto|diário) da groq/i.test(String(err?.message || ""));
     if (falhaEspecificaDoModeloGroq && modelosGroqTentados.size < 3) {
       const alternativa = Object.entries(PROVIDERS.groq.modelos || {}).find(([, id]) => !modelosGroqTentados.has(id));
       if (alternativa) {
