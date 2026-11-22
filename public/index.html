@@ -6,6 +6,13 @@
 <title>Alfred</title>
 <meta name="description" content="Alfred — Assistente de Inteligência Pessoal">
 <meta name="theme-color" content="#0a0a0b">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Alfred">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icons/alfred.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icons/alfred.svg">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
 <style>
 /* ============================================================
@@ -726,7 +733,7 @@ body::before {
 @media(orientation:landscape) and (max-height:520px){.voice-orb{width:76px;height:76px}.voice-call-center{gap:7px}.voice-call{padding-top:8px;padding-bottom:8px}.voice-call-controls button{width:46px;height:46px}}
 
 </style>
-  <link rel="stylesheet" href="/design-system.css?v=4">
+  <link rel="stylesheet" href="/design-system.css?v=5">
 </head>
 <body>
 
@@ -845,6 +852,17 @@ body::before {
     </div>
   </div>
 
+  <section class="install-app-banner" id="install-app-banner" hidden aria-live="polite">
+    <div class="install-app-copy">
+      <strong id="install-app-title">Use o Alfred como aplicativo</strong>
+      <span id="install-app-description">Adicione à tela inicial para abrir em uma janela própria, sem a barra do navegador.</span>
+      <small id="install-app-help" hidden></small>
+    </div>
+    <div class="install-app-actions">
+      <button type="button" id="install-app-action">Instalar</button>
+      <button type="button" class="install-app-dismiss" id="install-app-dismiss" aria-label="Dispensar aviso">Agora não</button>
+    </div>
+  </section>
   <div class="corpo-app">
     <div class="sidebar-backdrop" id="sidebar-backdrop" hidden></div>
     <div class="barra-lateral" id="barra-lateral">
@@ -1217,6 +1235,7 @@ function iniciarApp(usuario) {
   estado.appIniciado = true;
   document.getElementById("tela-login").style.display = "none";
   document.getElementById("app").style.display = "flex";
+  configurarAvisoInstalacao();
   inicializarStatusApis();
   carregarConversas();
   carregarPerfil();
@@ -3279,6 +3298,73 @@ document.addEventListener("click", evento => {
     if (!menu.contains(evento.target)) menu.open = false;
   });
 });
+
+// PWA: identifica acesso móvel, instalação e oferece instruções específicas por plataforma.
+let eventoInstalacaoPWA=null;
+const bannerInstalacao=document.getElementById("install-app-banner");
+const botaoInstalacao=document.getElementById("install-app-action");
+const ajudaInstalacao=document.getElementById("install-app-help");
+const descricaoInstalacao=document.getElementById("install-app-description");
+const tituloInstalacao=document.getElementById("install-app-title");
+const dispositivoMovel=()=>{
+  const ua=navigator.userAgent||"";
+  return /Android|iPhone|iPad|iPod/i.test(ua)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1)||window.matchMedia("(max-width: 900px) and (pointer: coarse)").matches;
+};
+const appInstalado=()=>window.matchMedia("(display-mode: standalone)").matches||window.matchMedia("(display-mode: fullscreen)").matches||navigator.standalone===true;
+function atualizarModoAplicativo(){document.documentElement.classList.toggle("modo-app-instalado",appInstalado());}
+atualizarModoAplicativo();
+function ocultarAvisoInstalacao(lembrar=true){
+  if(!bannerInstalacao)return;
+  bannerInstalacao.hidden=true;
+  if(lembrar)try{localStorage.setItem("alfred-install-dismissed",String(Date.now()));}catch{}
+}
+function configurarAvisoInstalacao(){
+  if(!bannerInstalacao||!dispositivoMovel()||appInstalado())return;
+  let dispensado=0;try{dispensado=Number(localStorage.getItem("alfred-install-dismissed")||0);}catch{}
+  if(dispensado&&Date.now()-dispensado<7*24*60*60*1000)return;
+  const ua=navigator.userAgent||"";
+  const ios=/iPhone|iPad|iPod/i.test(ua)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+  const android=/Android/i.test(ua);
+  if(ios){
+    tituloInstalacao.textContent="Adicione o Alfred à tela inicial";
+    descricaoInstalacao.textContent="No iPhone ou iPad, abra esta página no Safari e use Compartilhar → Adicionar à Tela de Início.";
+    botaoInstalacao.textContent="Como instalar";
+    ajudaInstalacao.textContent="No Safari: toque em Compartilhar (quadrado com seta para cima), role as opções e escolha “Adicionar à Tela de Início”. Confirme em “Adicionar”. Se estiver em outro navegador, abra este endereço no Safari primeiro.";
+  }else if(android){
+    tituloInstalacao.textContent="Instale o Alfred no seu celular";
+    descricaoInstalacao.textContent="Como aplicativo web, ele abre em uma janela própria e fica disponível na tela inicial.";
+    botaoInstalacao.textContent=eventoInstalacaoPWA?"Instalar Alfred":"Como instalar";
+    ajudaInstalacao.textContent="No Chrome: toque no menu ⋮ e escolha “Instalar app” ou “Adicionar à tela inicial”. Os nomes podem variar conforme o navegador.";
+  }else{
+    tituloInstalacao.textContent="Use o Alfred como aplicativo";
+    descricaoInstalacao.textContent="Adicione à tela inicial para abrir em uma janela própria.";
+    botaoInstalacao.textContent="Como instalar";
+    ajudaInstalacao.textContent="Abra o menu do navegador e procure “Instalar app” ou “Adicionar à tela inicial”.";
+  }
+  bannerInstalacao.hidden=false;
+}
+window.addEventListener("beforeinstallprompt",evento=>{
+  evento.preventDefault();eventoInstalacaoPWA=evento;
+  if(!bannerInstalacao.hidden&&/Android/i.test(navigator.userAgent||""))botaoInstalacao.textContent="Instalar Alfred";
+});
+window.addEventListener("appinstalled",()=>{
+  eventoInstalacaoPWA=null;ocultarAvisoInstalacao(false);
+  toast("Alfred instalado com sucesso.","sucesso");
+});
+botaoInstalacao?.addEventListener("click",async()=>{
+  if(eventoInstalacaoPWA){
+    eventoInstalacaoPWA.prompt();
+    try{const escolha=await eventoInstalacaoPWA.userChoice;if(escolha?.outcome==="accepted")ocultarAvisoInstalacao(false);}catch{}
+    eventoInstalacaoPWA=null;return;
+  }
+  ajudaInstalacao.hidden=!ajudaInstalacao.hidden;
+  botaoInstalacao.textContent=ajudaInstalacao.hidden?( /iPhone|iPad|iPod/i.test(navigator.userAgent||"")?"Como instalar":"Como instalar"):"Entendi";
+});
+document.getElementById("install-app-dismiss")?.addEventListener("click",()=>ocultarAvisoInstalacao(true));
+if("serviceWorker" in navigator && location.protocol==="https:"){
+  window.addEventListener("load",()=>navigator.serviceWorker.register("/service-worker.js",{scope:"/"}).catch(error=>console.warn("PWA indisponível:",error)));
+}
+window.matchMedia("(display-mode: standalone)").addEventListener?.("change",()=>{atualizarModoAplicativo();if(appInstalado())ocultarAvisoInstalacao(false);});
 
 // Preferências de movimento reduzido
 if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
