@@ -1403,9 +1403,8 @@ async function apagarConversa(id) {
       method: "DELETE", credentials: "same-origin",
     });
     if (!r.ok) throw new Error("Não foi possível apagar esta conversa.");
-    estado.conversas = estado.conversas.filter(c => c.id !== id);
     if (estado.convAtualId === id) novaConversa();
-    renderizarHistorico();
+    await carregarConversas();
     toast("Conversa apagada.", "sucesso");
   } catch (err) { toast(err.message, "erro"); }
 }
