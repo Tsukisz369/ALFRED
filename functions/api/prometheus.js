@@ -61,7 +61,17 @@ async function gh(url, token, options={}) {
   if(!r.ok) throw new Error(data.message||"GitHub HTTP "+r.status);
   return data;
 }
-async function sourceContext(db,userId,env) {
+function taskPathScore(path,task) {
+  const p=String(path||"").toLowerCase(),t=String(task||"").toLowerCase();
+  let score=0;
+  if(/rate.?limit|limite.{0,20}(mensagem|requisi)/.test(t)&&/(^|\/)_auth\.js$|chat|rate.?limit|test/.test(p))score+=90;
+  if(/\b(kv|tokens?|uso diário|limite diário)\b/.test(t)&&/(chat|usage|kv|test)/.test(p))score+=80;
+  if(/migra|schema|d1|banco de dados/.test(t)&&/(migrations|schema|test)/.test(p))score+=70;
+  if(/prometheus|supervisor|aprendiz/.test(t)&&/(prometheus|test)/.test(p))score+=60;
+  for(const term of t.split(/[^a-z0-9_-]+/).filter(x=>x.length>=6))if(p.includes(term))score+=12;
+  return score;
+}
+async function sourceContext(db,userId,env,task="") {
   const row=await db.prepare("SELECT repo_owner,repo_name,default_branch,encrypted_token,iv FROM github_connections WHERE user_id=?").bind(userId).first().catch(()=>null);
   if(!row) return {repository:null,files:[],note:"Repositório GitHub não conectado. A avaliação ficará limitada ao contexto operacional.",inspection:{complete:false,reason:"github_not_connected"}};
   const token=await decryptToken(row,env);
@@ -70,7 +80,7 @@ async function sourceContext(db,userId,env) {
   const ref=await gh(root+"/git/ref/heads/"+encodeURIComponent(branch),token);
   const tree=await gh(root+"/git/trees/"+encodeURIComponent(ref.object.sha)+"?recursive=1",token);
   const all=(tree.tree||[]).filter(x=>x.type==="blob"&&x.size<=180000&&scoreSourcePath(x.path)>0);
-  const selected=all.sort((a,b)=>scoreSourcePath(b.path)-scoreSourcePath(a.path)||a.path.localeCompare(b.path)).slice(0,MAX_SOURCE_FILES);
+  const selected=all.sort((a,b)=>(scoreSourcePath(b.path)+taskPathScore(b.path,task))-(scoreSourcePath(a.path)+taskPathScore(a.path,task))||a.path.localeCompare(b.path)).slice(0,MAX_SOURCE_FILES);
   let remaining=MAX_TOTAL_SOURCE_CHARS;
   const fetched=await Promise.all(selected.map(async item=>{
     try{
@@ -226,8 +236,10 @@ async function runCycle(db,session,env) {
   const nextRound=Number(session.current_round||0)+1;
   const learnerPending=history.find(m=>m.role==="learner"&&Number(JSON.parse(m.metadata_json||"{}").round||0)===nextRound);
   const supervisorDone=history.some(m=>m.role==="supervisor"&&Number(JSON.parse(m.metadata_json||"{}").round||0)===nextRound);
+  const lastSupervisor=[...history].reverse().find(m=>m.role==="supervisor");
+  const challenge=lastSupervisor?String(lastSupervisor.content||"").split("\n\nPRÓXIMA TAREFA:")[1]?.trim()||String(lastSupervisor.content||""):"Comece fazendo uma auditoria inicial da arquitetura disponível: identifique três limitações prioritárias, indique evidências no código e proponha um primeiro experimento pequeno. Não altere nada ainda.";
   let context;
-  try { context=await sourceContext(db,session.user_id,env); }
+  try { context=await sourceContext(db,session.user_id,env,challenge); }
   catch(error) { context={repository:null,branch:null,commit:null,files:[],note:"A leitura do GitHub falhou; auditoria limitada ao modo local sem código. "+String(error.message||error).slice(0,240)}; }
   await persistSelfModel(db,session,context,env);
   if(learnerPending&&supervisorDone){
@@ -239,8 +251,6 @@ async function runCycle(db,session,env) {
   const compactFiles=(context.files||[]).map(file=>({path:file.path,content:withLineNumbers(String(file.content||"").slice(0,MAX_FILE_CHARS)),truncated:Boolean(file.truncated),unavailable:Boolean(file.unavailable)}));
   const safeContext={repository:context.repository||null,branch:context.branch||null,commit:context.commit||null,note:context.note,inspection:context.inspection||null,files:compactFiles};
   const transcript=history.slice(-6).map(m=>(m.role==="learner"?"ALFRED":m.role==="supervisor"?"SUPERVISOR":"SISTEMA")+":\n"+String(m.content||"").slice(0,900)).join("\n\n").slice(-MAX_HISTORY_CHARS);
-  const lastSupervisor=[...history].reverse().find(m=>m.role==="supervisor");
-  const challenge=lastSupervisor?String(lastSupervisor.content||"").split("\n\nPRÓXIMA TAREFA:")[1]?.trim()||String(lastSupervisor.content||""):"Comece fazendo uma auditoria inicial da sua própria arquitetura: identifique três limitações prioritárias, indique evidências no código e proponha um primeiro experimento pequeno. Não altere nada ainda.";
   let learner,learnerResult;
   if(learnerPending&&!supervisorDone){
     learner=learnerPending.content;
