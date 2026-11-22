@@ -260,7 +260,7 @@ async function callMiniMax(key, model, messages, system, maxOutputTokens = 1500)
     method: "POST",
     signal: AbortSignal.timeout(45000),
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
-    body: JSON.stringify({ model, messages: msgs, max_tokens: 1500, temperature: 0.2 }),
+    body: JSON.stringify({ model, messages: msgs, max_tokens: maxOutputTokens, temperature: 0.2 }),
   });
 
   const data = await r.json();
