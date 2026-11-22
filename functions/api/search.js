@@ -76,6 +76,20 @@ export async function onRequestGet(context) {
       });
     }
 
+    if (results.length < 5) {
+      try {
+        const wikiUrl = "https://pt.wikipedia.org/w/api.php?action=query&list=search&srsearch=" + encodeURIComponent(query) + "&format=json&utf8=1&srlimit=5";
+        const wikiResponse = await fetch(wikiUrl, { headers: { "User-Agent": "AlfredAssistant/1.0" } });
+        if (wikiResponse.ok) {
+          const wikiData = await wikiResponse.json();
+          for (const item of (wikiData.query?.search || [])) {
+            if (results.length >= 5) break;
+            results.push({ title: item.title, snippet: String(item.snippet || "").replace(/<[^>]*>/g, ""), url: "https://pt.wikipedia.org/wiki/" + encodeURIComponent(item.title.replace(/ /g, "_")), source: "Wikipédia" });
+          }
+        }
+      } catch {}
+    }
+
     return new Response(JSON.stringify({ results, query }), { headers });
   } catch (err) {
     return new Response(JSON.stringify({ results: [], error: err.message }), { headers });
