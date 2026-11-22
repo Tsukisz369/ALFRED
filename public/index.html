@@ -2051,7 +2051,7 @@ async function atualizarStatusGitHub() {
     estado.githubConexao=data;
     document.getElementById("github-connect-fields").style.display=data.connected?"none":"block";
     document.getElementById("github-file-fields").style.display=data.connected?"block":"none";
-    status.textContent=data.connected?"Conectado: "+data.repository+" · branch "+data.branch:"Não conectado. Autorize somente um repositório.";
+    status.textContent=data.connected?"Conectado: "+data.repository+" · branch "+data.branch:(!data.configured?(data.error||"Integração GitHub não configurada."):"Não conectado. Autorize somente um repositório.");
     return data;
   }catch(err){status.textContent=err.message;return null;}
 }
