@@ -464,12 +464,33 @@ body::before {
 }
 .envoltorio-input:focus-within { border-color:var(--roxo-lt); box-shadow:0 0 0 3px var(--roxo-glow); }
 
-.input-chat {
-  flex:1; width:100%; min-width:0; min-height:28px; display:block;
-  box-sizing:border-box; background:none; border:none; outline:none;
-  color:var(--fg-0); font-size:14px; font-family:var(--fonte-corpo);
-  resize:none; max-height:none!important; line-height:1.6; overflow-y:hidden;
+.composer-textarea-wrap {
+  display:grid; grid-template-columns:minmax(0,1fr); grid-template-rows:minmax(28px,auto);
+  width:100%; min-width:0; min-height:28px; max-height:min(240px,35dvh);
+  overflow-y:auto; overflow-x:hidden; scrollbar-width:thin; overscroll-behavior:contain;
 }
+.composer-textarea-wrap::after,
+.composer-textarea-wrap .input-chat {
+  grid-area:1 / 1 / 2 / 2; width:100%; min-width:0; min-height:28px;
+  box-sizing:border-box; margin:0; padding:1px 2px; border:0;
+  font:400 15px/1.6 var(--fonte-corpo); letter-spacing:normal;
+  white-space:pre-wrap; overflow-wrap:anywhere; word-break:break-word;
+  tab-size:4;
+}
+.composer-textarea-wrap::after {
+  content:attr(data-replicated-value) " "; visibility:hidden;
+  display:block; pointer-events:none;
+}
+.input-chat {
+  display:block; height:100%; align-self:stretch; resize:none;
+  background:none; outline:none; color:var(--fg-0);
+  overflow:hidden; overflow-wrap:anywhere; white-space:pre-wrap;
+}
+#composer.composer-maximizado .composer-textarea-wrap {
+  min-height:min(42dvh,420px); max-height:min(62dvh,560px);
+}
+#composer.composer-maximizado .input-chat { min-height:100%; }
+
 .btn-expandir-composer {
   width:30px; height:30px; min-width:30px; min-height:30px; flex:0 0 30px;
   display:flex; align-items:center; justify-content:center;
@@ -478,9 +499,6 @@ body::before {
 }
 .btn-expandir-composer:hover,.btn-expandir-composer[aria-pressed="true"] {
   color:var(--roxo-lt); background:var(--bg-3); border-color:var(--borda);
-}
-#composer.composer-maximizado .input-chat {
-  max-height:min(62dvh,560px)!important;
 }
 #composer.composer-maximizado {
   border-color:rgba(179,154,255,.55);
@@ -663,7 +681,7 @@ body::before {
 .sidebar-backdrop[hidden]{display:none!important}
 .sidebar-backdrop{position:fixed;inset:0;z-index:55;background:rgba(0,0,0,.58);backdrop-filter:blur(2px)}
 .envoltorio-input{display:flex;flex-direction:column;align-items:stretch;gap:6px;padding:11px 12px 8px;border-radius:22px}
-.input-chat{width:100%;min-height:28px;max-height:none;padding:1px 2px;display:block}
+.composer-textarea-wrap{max-height:min(240px,35dvh)}.input-chat{width:100%;min-height:28px;padding:1px 2px;display:block}
 .btn-expandir-composer{width:30px;height:30px;min-width:30px;min-height:30px;flex:0 0 30px}
 .composer-acoes{display:flex;align-items:center;gap:5px;min-height:38px}
 .composer-spacer{flex:1}
@@ -733,7 +751,7 @@ body::before {
  .area-input{padding:8px max(9px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(9px,env(safe-area-inset-left));border-top:1px solid var(--borda)}
  .linha-input{max-width:none}
  .envoltorio-input{padding:9px 9px 7px;border-radius:20px;gap:5px}
- .input-chat{font-size:16px;line-height:1.45;max-height:128px}
+ .composer-textarea-wrap{max-height:128px}.composer-textarea-wrap::after,.composer-textarea-wrap .input-chat{font-size:16px;line-height:1.45}
  .composer-acoes{gap:3px;min-height:36px}
  .composer-acoes .btn-icone,.composer-acoes .btn-voz,.composer-acoes .btn-enviar{width:34px;height:34px;min-width:34px;min-height:34px;flex-basis:34px}
  .composer-menu summary{height:34px;min-width:34px}
@@ -1146,7 +1164,9 @@ html,body,#app,.corpo-app,.area-chat,.mensagens,.barra-lateral,.barra-topo,
       <div class="area-input">
         <div class="linha-input">
           <div class="envoltorio-input" id="composer">
-            <textarea class="input-chat" id="input-chat" placeholder="Mensagem para Alfred" rows="1" aria-label="Mensagem"></textarea>
+            <div class="composer-textarea-wrap" id="composer-textarea-wrap" data-replicated-value="">
+              <textarea class="input-chat" id="input-chat" placeholder="Mensagem para Alfred" rows="1" aria-label="Mensagem"></textarea>
+            </div>
             <div class="composer-acoes">
               <details class="menu-compacto menu-ferramentas composer-menu">
                 <summary title="Anexar e usar ferramentas" aria-label="Adicionar anexo ou ferramenta"><i data-lucide="plus" aria-hidden="true"></i></summary>
@@ -1202,6 +1222,7 @@ html,body,#app,.corpo-app,.area-chat,.mensagens,.barra-lateral,.barra-topo,
 </div>
 <div id="container-toast"></div>
 
+<script src="/composer.js"></script>
 <script src="https://unpkg.com/lucide@1.77.0/dist/umd/lucide.js"></script>
 <script>
 /* ================================================================
@@ -3073,37 +3094,17 @@ function toast(msg, tipo="info") {
 
 function redimensionarTextarea() {
   const ta = document.getElementById("input-chat");
-  if (!ta) return;
-  const composer = document.getElementById("composer");
-  const maximizado = composer?.classList.contains("composer-maximizado");
-  const viewport = window.visualViewport?.height || window.innerHeight || 800;
-  const limite = maximizado
-    ? Math.max(220, Math.min(560, viewport * 0.62))
-    : Math.max(120, Math.min(240, viewport * 0.35));
-
-  // "auto" recalcula a altura real após cada edição, inclusive ao apagar texto.
-  ta.style.height = "auto";
-  ta.style.overflowY = "hidden";
-  const alturaConteudo = Math.max(ta.scrollHeight, 28);
-  const alturaFinal = maximizado
-    ? Math.max(Math.min(alturaConteudo, limite), Math.min( Math.max(220, viewport * 0.45), limite))
-    : Math.min(alturaConteudo, limite);
-  ta.style.height = Math.ceil(alturaFinal) + "px";
-  ta.style.overflowY = alturaConteudo > limite ? "auto" : "hidden";
+  const espelho = document.getElementById("composer-textarea-wrap");
+  if (!ta || !espelho || !window.AlfredComposer) return;
+  window.AlfredComposer.sync(ta, espelho);
 }
 
 function alternarMaximizacaoComposer() {
   const composer = document.getElementById("composer");
   const botao = document.getElementById("btn-expandir-composer");
   const ta = document.getElementById("input-chat");
-  if (!composer || !botao || !ta) return;
-  const maximizado = composer.classList.toggle("composer-maximizado");
-  botao.setAttribute("aria-pressed", String(maximizado));
-  botao.setAttribute("aria-label", maximizado ? "Restaurar área de escrita" : "Maximizar área de escrita");
-  botao.title = maximizado ? "Restaurar área de escrita" : "Maximizar área de escrita";
-  botao.textContent = maximizado ? "⤡" : "⤢";
-  redimensionarTextarea();
-  if (maximizado) ta.focus();
+  if (!composer || !botao || !ta || !window.AlfredComposer) return;
+  window.AlfredComposer.toggle(composer, botao, ta);
 }
 
 // Mantém o chat e o compositor acima do teclado virtual em navegadores móveis.
@@ -3131,8 +3132,14 @@ document.getElementById("input-imagem").addEventListener("change",event=>{
   const reader=new FileReader(); reader.onload=()=>{if(estado.imagemPendente?.previewUrl)URL.revokeObjectURL(estado.imagemPendente.previewUrl);estado.imagemPendente={file,dataUrl:String(reader.result),mime:file.type,previewUrl:URL.createObjectURL(file)};atualizarImagemPendente();document.getElementById("input-chat").focus();}; reader.onerror=()=>toast("Não foi possível ler a imagem.","erro"); reader.readAsDataURL(file);
 });
 document.getElementById("remover-imagem").addEventListener("click",()=>{if(estado.imagemPendente?.previewUrl)URL.revokeObjectURL(estado.imagemPendente.previewUrl);estado.imagemPendente=null;atualizarImagemPendente();});
-document.getElementById("input-chat").addEventListener("input", redimensionarTextarea);
+const campoMensagem = document.getElementById("input-chat");
+campoMensagem.addEventListener("input", redimensionarTextarea);
+campoMensagem.addEventListener("change", redimensionarTextarea);
+campoMensagem.addEventListener("compositionend", redimensionarTextarea);
 document.getElementById("btn-expandir-composer").addEventListener("click", alternarMaximizacaoComposer);
+window.addEventListener("resize", redimensionarTextarea, {passive:true});
+window.visualViewport?.addEventListener("resize", redimensionarTextarea, {passive:true});
+redimensionarTextarea();
 document.getElementById("btn-arquivo").addEventListener("click", () => document.getElementById("input-arquivo").click());
 document.getElementById("input-arquivo").addEventListener("change", event => lerArquivoSelecionado(event.target));
 configurarVoz();
