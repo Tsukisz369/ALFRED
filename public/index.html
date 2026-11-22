@@ -1431,7 +1431,7 @@ async function respostaDeContingencia(mensagens) {
       const dados = await memoria.json();
       const item = (dados.entries || [])[0];
       if (item?.answer && item?.source_url) {
-        return { text: item.answer + "\\n\\n**Fonte verificada:** [" + (item.source_title || "Consultar fonte") + "](" + item.source_url + ")\\n\\n*Recuperado da memória coletiva do Alfred; nenhuma API de IA foi necessária.*", model:"alfred-knowledge-memory" };
+        return { text: item.answer + "\n\n**Fonte verificada:** [" + (item.source_title || "Consultar fonte") + "](" + item.source_url + ")\n\n*Recuperado da memória coletiva do Alfred; nenhuma API de IA foi necessária.*", model:"alfred-knowledge-memory" };
       }
     }
   } catch {}
