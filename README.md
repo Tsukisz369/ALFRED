@@ -68,16 +68,15 @@ Os limites usam a tabela `rate_limits` do D1. São limites simples por janela, s
 A integração limita o token a um repositório, mas a permissão Contents: Read and write permite modificar qualquer arquivo desse repositório. Revise a diff/commit no GitHub. Arquivos acima de 22 mil caracteres não são enviados ao modelo para substituição integral, e a edição pelo chat fica limitada a arquivos de até 300 KB no endpoint.
 
 
-## Integrações adicionais de IA
+## Provedores de IA
 
-- DeepSeek: a API oficial usa `https://api.deepseek.com/chat/completions`; os modelos selecionáveis são `deepseek-flash` e `deepseek-v4-pro`. Configure `DEEPSEEK_API_KEY` como Secret no Cloudflare.
-- OpenAI: integração via Responses API oficial, usando `gpt-6-luna`. Configure `OPENAI_API_KEY` como Secret no Cloudflare. A API é cobrada separadamente da assinatura ChatGPT e não acessa a sessão, histórico ou memória da conta ChatGPT.
-- Conselho de IAs: o botão consulta até quatro provedores já configurados e marcados como ativos (priorizando OpenAI e DeepSeek), em paralelo, e pede a um deles uma síntese comparativa. O envio a vários provedores acontece apenas quando a pessoa escolhe esse modo. Os modelos podem divergir e a comparação não constitui verificação independente.
-- Não configure chaves no HTML ou no repositório. Configure-as somente como Secrets no Cloudflare Pages e faça novo deployment.
+- O Alfred mantém integrações com Gemini, Groq, OpenRouter e Cohere, conforme as chaves gratuitas ou cotas disponíveis na conta do usuário.
+- Não é necessário configurar OpenAI ou DeepSeek. O código e as opções desses provedores pagos foram removidos para evitar dependência de APIs pagas.
+- O Conselho de IAs consulta em paralelo apenas provedores gratuitos que já estejam configurados e ativos. São necessárias pelo menos duas integrações ativas; a síntese não substitui pesquisa em fontes primárias.
 
 
 ## Confiabilidade factual e matemática
 
-- A busca agora pontua a correspondência entre os termos da pergunta e título/trecho, descartando resultados sem correspondência mínima. Isso reduz ruído, mas não garante que uma fonte seja correta ou suficiente.
+- A busca pontua a correspondência entre os termos da pergunta e título/trecho. Quando não encontra resultados, o Alfred ainda pode responder com conhecimento geral e sinalizar brevemente o que não conseguiu confirmar, sem fingir que pesquisou.
 - O Conselho de IAs compara respostas de provedores configurados; consenso entre modelos não substitui fonte primária.
-- O pré-cálculo local cobre expressões matemáticas suportadas e operações aritméticas em linguagem natural simples (por exemplo, 12 vezes 8). Problemas textuais, demonstrações e conteúdos fora do parser continuam exigindo resolução explicada e verificação independente.
+- O pré-cálculo local cobre expressões matemáticas suportadas e operações aritméticas em linguagem natural simples (por exemplo, 12 vezes 8). O Alfred deve continuar tentando explicar problemas textuais e métodos que não sejam cobertos pela calculadora, indicando as incertezas reais sem recusar automaticamente.
