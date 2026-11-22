@@ -39,7 +39,9 @@ export async function onRequestPost({request,env}) {
   let body; try{body=await request.json();}catch{return json({error:"Pedido inválido."},400);}
   const prompt=String(body.prompt||"").trim().slice(0,2000);
   const extraContext=String(body.context||"").slice(0,10000);
-  if(!prompt)return json({error:"Escreva uma pergunta."},400);\n  const conversationalReply=commonConversationReply(prompt);\n  if(conversationalReply)return json({text:conversationalReply,mode:"local-conversation"});
+  if(!prompt)return json({error:"Escreva uma pergunta."},400);
+  const conversationalReply=commonConversationReply(prompt);
+  if(conversationalReply)return json({text:conversationalReply,mode:"local-conversation"});
   const candidate=prompt.replace(/^(quanto é|calcule|calcular|resolva)\s*/i,"").replace(/[?=]$/,"").trim();
   try {
     const result=calculate(candidate);
