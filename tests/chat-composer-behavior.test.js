@@ -17,7 +17,7 @@ function loadComposer() {
 test("o campo usa espelho CSS Grid para crescer com o texto, sem depender de altura inline", () => {
   assert.match(html, /id="composer-textarea-wrap"[^>]*data-replicated-value=""/);
   assert.match(html, /composer-textarea-wrap::after/);
-  assert.match(html, /content:attr\(data-replicated-value\) "\ "/.test ? /content:attr\(data-replicated-value\)/ : /content:attr\(data-replicated-value\)/);
+  assert.match(html, /content:attr\(data-replicated-value\)/);
   assert.match(html, /grid-template-rows:minmax\(28px,auto\)/);
   assert.match(html, /white-space:pre-wrap/);
   assert.match(html, /overflow-wrap:anywhere/);
