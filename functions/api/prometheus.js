@@ -85,7 +85,7 @@ async function callSupervisor(env, input) {
 }
 async function callLearner(env, input) {
   if(!env.GEMINI_API_KEY) throw new Error("Configure GEMINI_API_KEY para que Alfred participe como aprendiz.");
-  const model=String(env.PROMETHEUS_LEARNER_MODEL||"gemini-2.5-flash").slice(0,100);
+  const model=String(env.PROMETHEUS_LEARNER_MODEL||"gemini-3.8-flash").slice(0,100);
   const r=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(model)+":generateContent?key="+encodeURIComponent(env.GEMINI_API_KEY),{method:"POST",headers:{"Content-Type":"application/json"},signal:AbortSignal.timeout(55000),body:JSON.stringify({systemInstruction:{parts:[{text:"Você é Alfred, o aprendiz do laboratório Prometheus. Examine criticamente sua arquitetura e código fornecidos. Não alegue ter executado ações ou testes que não realizou. Diferencie fatos observados, hipóteses e dúvidas. Responda em português brasileiro, com autocrítica e plano verificável. Não solicite acesso a segredos. Você pode discordar do supervisor com argumentos e evidências."}]},contents:[{role:"user",parts:[{text:input}]}],generationConfig:{temperature:0.25,maxOutputTokens:1800}})});
   const data=await r.json().catch(()=>({}));
   if(!r.ok) throw new Error(data.error?.message||"Gemini HTTP "+r.status);
@@ -146,7 +146,7 @@ async function createPullRequest(db,proposal,env,userId) {
   await gh(root+"/git/refs",token,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({ref:"refs/heads/"+branchName,sha:baseSha})});
   const commit=await gh(root+"/git/commits",token,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({message:"Prometheus: "+proposal.title,tree:tree.sha,parents:[baseSha]})});
   await gh(root+"/git/refs/heads/"+branchName.split("/").map(encodeURIComponent).join("/"),token,{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({sha:commit.sha,force:false})});
-  const pr=await gh(root+"/pulls",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({title:"[Prometheus] "+proposal.title,head:branchName,base:branch,body:"Proposta produzida no laboratório Prometheus.\n\n"+proposal.summary+"\n\nEsta alteração foi gerada por IA e precisa de revisão humana e testes antes de ser incorporada."})},token);
+  const pr=await gh(root+"/pulls",token,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({title:"[Prometheus] "+proposal.title,head:branchName,base:branch,body:"Proposta produzida no laboratório Prometheus.\n\n"+proposal.summary+"\n\nEsta alteração foi gerada por IA e precisa de revisão humana e testes antes de ser incorporada."})});
   await db.prepare("UPDATE prometheus_proposals SET status='pull_request',pull_request_url=?,updated_at=? WHERE id=? AND user_id=?").bind(pr.html_url,now(),proposal.id,userId).run();
   return pr.html_url;
 }
