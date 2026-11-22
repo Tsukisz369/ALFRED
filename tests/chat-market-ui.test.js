@@ -36,6 +36,8 @@ test("barra lateral mantém somente recursos úteis e remove painel técnico de 
   assert.doesNotMatch(sidebar,/Fontes de Inteligência|lista-apis|Diagnóstico do Alfred|Sensores e dispositivos|Matemática avançada|Evolução e memória/);
   assert.match(html,/data-modo="busca"/);
   assert.match(html,/data-modo="estudo"/);
+  assert.match(html,/data-modo="dados"/);
+  assert.match(html,/MODO ANÁLISE DE DADOS/);
   assert.doesNotMatch(html,/data-modo="conselho"/);
 });
 
