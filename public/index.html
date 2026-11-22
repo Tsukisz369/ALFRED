@@ -1563,7 +1563,7 @@ async function verificarApi(nome) {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       credentials: "same-origin",
-      signal: AbortSignal.timeout(nome === "cohere" ? 20000 : 12000),
+      signal: AbortSignal.timeout(nome === "antigravity" ? 60000 : nome === "cohere" ? 20000 : 12000),
       body: JSON.stringify(payloadTeste),
     });
 
