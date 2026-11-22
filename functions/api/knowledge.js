@@ -57,7 +57,23 @@ export async function onRequestPut({request,env}) {
   await ensure(env.DB);
   const now=new Date().toISOString();
   await env.DB.prepare("UPDATE knowledge_entries SET status=?, verified_at=? WHERE id=?").bind(status,status==="verified"?now:null,id).run();
-  return json({ok:true,status});
+  let githubArchived=false,githubError=null;
+  if(status==="verified"&&env.ALFRED_KNOWLEDGE_GITHUB_TOKEN){
+    try{
+      const entry=await env.DB.prepare("SELECT question,answer,source_url,source_title,verified_at,expires_at FROM knowledge_entries WHERE id=?").bind(id).first();
+      const bytes=new TextEncoder().encode(JSON.stringify({id,...entry},null,2));
+      let binary="";for(const byte of bytes)binary+=String.fromCharCode(byte);
+      const response=await fetch("https://api.github.com/repos/Tsukisz369/ALFRED/contents/knowledge/verified/"+id+".json",{
+        method:"PUT",
+        headers:{"Authorization":"Bearer "+env.ALFRED_KNOWLEDGE_GITHUB_TOKEN,"Accept":"application/vnd.github+json","X-GitHub-Api-Version":"2022-11-28","Content-Type":"application/json","User-Agent":"Alfred-Knowledge"},
+        body:JSON.stringify({message:"Add verified Alfred knowledge entry "+id,content:btoa(binary),branch:"main"}),
+        signal:AbortSignal.timeout(12000)
+      });
+      if(!response.ok){const detail=await response.json().catch(()=>({}));throw new Error(detail.message||"GitHub HTTP "+response.status);}
+      githubArchived=true;
+    }catch(error){githubError=error.message;}
+  }
+  return json({ok:true,status,githubArchived,githubError});
 }
 
 export async function onRequestOptions(){return new Response(null,{status:204});}
