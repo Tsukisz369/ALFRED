@@ -23,7 +23,7 @@ export async function onRequestGet({request,env}) {
   }
   const q=clean(url.searchParams.get("q"),180);
   if(!q)return json({entries:[]});
-  const terms=q.toLocaleLowerCase("pt-BR").split(/\\s+/).filter(x=>x.length>2).slice(0,5);
+  const terms=q.toLocaleLowerCase("pt-BR").split(/\s+/).filter(x=>x.length>2).slice(0,5);
   if(!terms.length)return json({entries:[]});
   const clauses=terms.map(()=>"(question LIKE ? OR answer LIKE ?)").join(" AND ");
   const binds=[new Date().toISOString(),...terms.flatMap(term=>[`%${term}%`,`%${term}%`])];
