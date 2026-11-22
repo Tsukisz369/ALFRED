@@ -16,11 +16,20 @@ function validUrl(v){try{const u=new URL(v);return u.protocol==="https:"||u.prot
 export async function onRequestGet({request,env}) {
   const user=await getUser(request,env); if(!user)return json({error:"Não autenticado."},401);
   await ensure(env.DB);
-  const q=clean(new URL(request.url).searchParams.get("q"),180);
+  const url=new URL(request.url);
+  if(url.searchParams.get("mine")==="1"){
+    const mine=await env.DB.prepare("SELECT id,question,source_url,source_title,status,created_at FROM knowledge_entries WHERE owner_id=? ORDER BY created_at DESC LIMIT 50").bind(user.id).all();
+    return json({entries:mine.results||[]});
+  }
+  const q=clean(url.searchParams.get("q"),180);
   if(!q)return json({entries:[]});
+  const terms=q.toLocaleLowerCase("pt-BR").split(/\\s+/).filter(x=>x.length>2).slice(0,5);
+  if(!terms.length)return json({entries:[]});
+  const clauses=terms.map(()=>"(question LIKE ? OR answer LIKE ?)").join(" AND ");
+  const binds=[new Date().toISOString(),...terms.flatMap(term=>[`%${term}%`,`%${term}%`])];
   const rows=await env.DB.prepare(`SELECT id,question,answer,source_url,source_title,verified_at,expires_at FROM knowledge_entries
-    WHERE status='verified' AND (expires_at IS NULL OR expires_at > ?) AND (question LIKE ? OR answer LIKE ?)
-    ORDER BY verified_at DESC LIMIT 8`).bind(new Date().toISOString(),`%${q}%`,`%${q}%`).all();
+    WHERE status='verified' AND (expires_at IS NULL OR expires_at > ?) AND ${clauses}
+    ORDER BY verified_at DESC LIMIT 8`).bind(...binds).all();
   return json({entries:rows.results||[]});
 }
 
