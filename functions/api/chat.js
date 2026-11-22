@@ -119,12 +119,6 @@ async function callGemini(key, model, messages, system) {
     role: m.role === "assistant" ? "model" : "user",
     parts: [{ text: m.content }],
   }));
-  messages.forEach(m => {
-    history.push({
-      role:  m.role === "assistant" ? "model" : "user",
-      parts: [{ text: m.content }],
-    });
-  });
 
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${key}`;
   const r = await fetch(url, {
