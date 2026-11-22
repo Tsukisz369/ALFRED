@@ -19,7 +19,8 @@ O aprendiz percorre os provedores disponíveis, variando a prioridade a cada rod
 Configure somente as chaves que você já possui em **Cloudflare → Workers & Pages → alfred → Settings → Variables and Secrets**. Não é necessário criar `OPENAI_API_KEY`.
 
 Para Groq, o Prometheus usa `max_completion_tokens` e desativa a inclusão do campo separado de raciocínio no GPT-OSS, para priorizar o texto final. Se o provedor não retornar texto, o erro passa a registrar `finish_reason` e dados resumidos de uso, sem expor o campo de raciocínio.
- 
+
+
 O Prometheus limita o contexto enviado ao modelo, resume o histórico recente, limita os trechos de código e busca os conteúdos do GitHub em paralelo. Isso reduz solicitações que ultrapassam limites de tokens por minuto. O limite não garante compatibilidade com todo modelo: cada provedor ainda possui limites próprios.
 
 Modelos padrão podem ser substituídos por variáveis opcionais:
