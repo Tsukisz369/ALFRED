@@ -1,5 +1,6 @@
 import { buildOfflineKnowledgeContext, searchKnowledge, KNOWLEDGE_BASE_VERSION } from "../_knowledge-base.js";
 import { searchWeb } from "../_web-search.js";
+import { synthesizeResearchEvidence } from "../_research-synthesis.js";
 import { json, getUser, rateLimit } from "../_auth.js";
 
 function calculate(source) {
@@ -71,10 +72,11 @@ export async function onRequestPost({request,env}) {
     }catch{}
   }
   if(web.results?.length){
-    const items=web.results.slice(0,5).map((item,i)=>"["+(i+1)+"] **"+item.title+"**\n"+(item.snippet||"Sem resumo disponível.")+"\n[Fonte: "+item.source+"]("+item.url+")").join("\n\n");
+    const evidence = synthesizeResearchEvidence(prompt, web.results);
     return json({
-      text:"Não consegui gerar uma síntese porque os modelos de linguagem estão indisponíveis. Ainda assim, encontrei estes resultados que podem ajudar. Eles são pistas de pesquisa, não uma confirmação completa da resposta solicitada:\n\n"+items+"\n\nTente novamente quando os modelos estiverem disponíveis para que eu organize as fontes em uma resposta única.",
-      mode:"web-research-partial", sources:web.results
+      text: evidence || "A pesquisa encontrou resultados, mas não foi possível organizá-los com segurança.",
+      mode:"deterministic-research-synthesis",
+      sources:web.results
     });
   }
   const local=searchKnowledge(prompt,2);
