@@ -159,6 +159,9 @@ html, body { height: 100%; font-family: var(--fonte-corpo); font-size: 15px;
 .btn-entrar:hover::before { opacity:1; }
 .btn-entrar:active { transform:translateY(0); }
 
+.grade-login-social{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.btn-social{background:var(--bg-3);border:1px solid var(--borda);color:var(--fg-0);border-radius:9px;padding:10px;font:13px var(--fonte-corpo);cursor:pointer}
+.btn-social:hover{border-color:var(--roxo-lt);background:var(--bg-2)}
 .erro-login {
   margin-top:12px; padding:10px 14px;
   background:rgba(239,68,68,.1); border:1px solid rgba(239,68,68,.3);
@@ -497,6 +500,25 @@ body::before {
       </div>
       <div id="turnstile-container" style="display:none;margin:14px 0;min-height:65px"></div>
       <button type="submit" class="btn-entrar" id="btn-auth">Entrar no Escritório →</button>
+      <div id="auth-externa" style="display:none;margin-top:16px">
+        <div style="display:flex;align-items:center;gap:10px;color:var(--fg-3);font-size:11px;margin:10px 0"><span style="height:1px;background:var(--borda);flex:1"></span>OU ENTRE COM<span style="height:1px;background:var(--borda);flex:1"></span></div>
+        <div class="grade-login-social">
+          <button type="button" class="btn-social" data-oauth="google">Google</button>
+          <button type="button" class="btn-social" data-oauth="apple">Apple</button>
+          <button type="button" class="btn-social" data-oauth="facebook">Facebook</button>
+          <button type="button" class="btn-social" data-oauth="twitter">X</button>
+        </div>
+        <div class="grupo-form" style="margin-top:12px">
+          <label for="auth-telefone">Entrar com telefone</label>
+          <input id="auth-telefone" type="tel" autocomplete="tel" placeholder="+55 71 90000-0000">
+          <button type="button" class="btn-social" id="auth-enviar-codigo" style="width:100%;margin-top:7px">Enviar código por SMS</button>
+        </div>
+        <div id="auth-confirmar-telefone" style="display:none">
+          <div class="grupo-form"><label for="auth-codigo">Código recebido</label><input id="auth-codigo" inputmode="numeric" autocomplete="one-time-code" maxlength="12" placeholder="Código de verificação"></div>
+          <button type="button" class="btn-entrar" id="auth-verificar-codigo">Confirmar telefone</button>
+        </div>
+        <p id="auth-externa-status" style="font-size:11px;color:var(--fg-3);margin-top:8px"></p>
+      </div>
       <button type="button" id="btn-alternar-auth" style="width:100%;margin-top:12px;background:transparent;border:0;color:var(--roxo);cursor:pointer">Criar uma conta</button>
       <div class="erro-login" id="erro-login">Com licença, senhor — credenciais não reconhecidas.</div>
     </form>
@@ -618,6 +640,8 @@ body::before {
 
 // A autenticação é validada exclusivamente pelo servidor Cloudflare.
 let modoCadastro = false;
+let clienteAuthExterno = null;
+let loginExternoEmAndamento = false;
 
 // ── Configuração de modelos e providers ──────────────────────
 const PROVIDERS = {
@@ -1800,6 +1824,83 @@ function encerrarChamada() {
   if(reconhecimentoVoz){try{reconhecimentoVoz.onend=null;reconhecimentoVoz.stop();}catch{} reconhecimentoVoz=null;}
   if(window.speechSynthesis)window.speechSynthesis.cancel(); document.getElementById("btn-chamada").classList.remove("ativo"); toast("Chamada encerrada.","info");
 }
+// ── LOGIN SOCIAL / TELEFONE (Supabase Auth opcional) ──────
+async function carregarSdkAuth() {
+  if (window.supabase?.createClient) return window.supabase;
+  await new Promise((resolve,reject)=>{
+    const s=document.createElement("script");
+    s.src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js";
+    s.onload=resolve; s.onerror=()=>reject(new Error("Não foi possível carregar o SDK de autenticação."));
+    document.head.appendChild(s);
+  });
+  if (!window.supabase?.createClient) throw new Error("SDK de autenticação indisponível.");
+  return window.supabase;
+}
+async function finalizarLoginExterno(session) {
+  if (loginExternoEmAndamento || !session?.access_token) return;
+  loginExternoEmAndamento=true;
+  try {
+    const r=await fetch("/api/auth/supabase",{method:"POST",headers:{"Content-Type":"application/json"},credentials:"same-origin",body:JSON.stringify({access_token:session.access_token})});
+    const data=await r.json();
+    if(!r.ok) throw new Error(data.error||"Falha ao confirmar o login externo.");
+    estado.logado=true; estado.usuario=data.user.name; iniciarApp(data.user.name);
+  } catch(err) {
+    document.getElementById("auth-externa-status").textContent=err.message;
+    toast(err.message,"erro");
+  } finally { loginExternoEmAndamento=false; }
+}
+async function prepararAuthExterna() {
+  const area=document.getElementById("auth-externa");
+  try {
+    const r=await fetch("/api/config",{cache:"no-store"});
+    const cfg=await r.json();
+    if(!cfg.supabaseUrl||!cfg.supabaseAnonKey) {
+      document.getElementById("auth-externa-status").textContent="Login Google, Apple, Facebook, X e telefone aguardam configuração do Supabase.";
+      return;
+    }
+    const sdk=await carregarSdkAuth();
+    clienteAuthExterno=sdk.createClient(cfg.supabaseUrl,cfg.supabaseAnonKey,{auth:{flowType:"pkce",persistSession:true,detectSessionInUrl:true,autoRefreshToken:true}});
+    area.style.display="block";
+    document.getElementById("auth-externa-status").textContent="Escolha um provedor configurado. Os provedores são habilitados no painel de autenticação.";
+    const {data}=await clienteAuthExterno.auth.getSession();
+    if(data.session) await finalizarLoginExterno(data.session);
+  } catch(err) {
+    document.getElementById("auth-externa-status").textContent=err.message;
+  }
+}
+document.querySelectorAll("[data-oauth]").forEach(btn=>btn.addEventListener("click",async()=>{
+  if(!clienteAuthExterno)return toast("Login externo ainda não configurado.","info");
+  btn.disabled=true;
+  try {
+    const {error}=await clienteAuthExterno.auth.signInWithOAuth({provider:btn.dataset.oauth,options:{redirectTo:window.location.origin}});
+    if(error)throw error;
+  } catch(err){toast("Falha no login: "+err.message,"erro");btn.disabled=false;}
+}));
+document.getElementById("auth-enviar-codigo").addEventListener("click",async()=>{
+  if(!clienteAuthExterno)return toast("Login por telefone ainda não configurado.","info");
+  const phone=document.getElementById("auth-telefone").value.trim();
+  if(!/^\+[1-9]\d{7,14}$/.test(phone))return toast("Informe o telefone com código do país, por exemplo +55 71 90000-0000.","erro");
+  const btn=document.getElementById("auth-enviar-codigo");btn.disabled=true;
+  try{
+    const {error}=await clienteAuthExterno.auth.signInWithOtp({phone,options:{channel:"sms"}});
+    if(error)throw error;
+    document.getElementById("auth-confirmar-telefone").style.display="block";
+    document.getElementById("auth-externa-status").textContent="Código solicitado. Verifique seu SMS.";
+    toast("Código enviado, quando o provedor SMS estiver habilitado.","sucesso");
+  }catch(err){toast(err.message,"erro");}
+  finally{btn.disabled=false;}
+});
+document.getElementById("auth-verificar-codigo").addEventListener("click",async()=>{
+  if(!clienteAuthExterno)return;
+  const phone=document.getElementById("auth-telefone").value.trim();
+  const token=document.getElementById("auth-codigo").value.trim();
+  try{
+    const {data,error}=await clienteAuthExterno.auth.verifyOtp({phone,token,type:"sms"});
+    if(error)throw error;
+    await finalizarLoginExterno(data.session);
+  }catch(err){toast("Código inválido ou expirado: "+err.message,"erro");}
+});
+
 // ── PERFIL INDIVIDUAL ─────────────────────────────────────
 function abrirPerfil() {
   const p = estado.perfil || {};
@@ -1880,6 +1981,7 @@ document.getElementById("btn-sair").addEventListener("click", async () => {
   renderizarHistorico();
 });
 
+prepararAuthExterna();
 verificarSessao();
 
 // Tema
