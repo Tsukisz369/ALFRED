@@ -247,6 +247,14 @@ body::before {
 }
 .item-historico:hover { background:var(--bg-2); color:var(--fg-0); border-color:var(--borda); }
 .item-historico.ativo  { background:var(--bg-3); color:var(--fg-0); border-color:var(--roxo-glow); }
+.cabecalho-historico { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+.cabecalho-historico .titulo-secao { margin:0; }
+.btn-lixeira-chat { border:0; background:transparent; color:var(--fg-3); cursor:pointer; padding:4px 6px; border-radius:6px; font-size:13px; flex-shrink:0; }
+.btn-lixeira-chat:hover { color:var(--erro); background:rgba(239,68,68,.1); }
+.item-historico-linha { display:flex; align-items:center; gap:4px; margin:2px 0; }
+.item-historico-linha .item-historico { flex:1; min-width:0; }
+.uso-memoria { padding:8px 10px 2px; color:var(--fg-3); font-size:10px; font-family:var(--fonte-mono); }
+.uso-memoria strong { color:var(--fg-2); font-weight:500; }
 
 /* ── ÁREA DE CHAT ──────────────────────────────────────────── */
 .area-chat { flex:1; display:flex; flex-direction:column; overflow:hidden; min-width:0; }
@@ -494,7 +502,11 @@ body::before {
         <div class="lista-apis" id="lista-apis"></div>
       </div>
       <div class="secao-lateral" style="flex:1;overflow:hidden;display:flex;flex-direction:column;border-bottom:none">
-        <div class="titulo-secao">Conversas</div>
+        <div class="cabecalho-historico">
+          <div class="titulo-secao">Conversas</div>
+          <button class="btn-lixeira-chat" id="btn-apagar-todas" title="Apagar todas as conversas deste usuário" aria-label="Apagar todas as conversas">🗑</button>
+        </div>
+        <div class="uso-memoria" id="uso-memoria">Armazenamento: calculando…</div>
         <div class="historico-chat" id="historico-chat"></div>
       </div>
     </div>
@@ -1349,16 +1361,69 @@ async function carregarConversas() {
   renderizarHistorico();
 }
 
+function atualizarUsoMemoria() {
+  const el = document.getElementById("uso-memoria");
+  if (!el) return;
+  const bytes = new TextEncoder().encode(JSON.stringify(estado.conversas || [])).length;
+  const tamanho = bytes < 1024 ? `${bytes} B` : bytes < 1048576
+    ? `${(bytes / 1024).toFixed(1)} KB` : `${(bytes / 1048576).toFixed(2)} MB`;
+  el.innerHTML = `Armazenamento das conversas: <strong>${tamanho}</strong> · ${(estado.conversas || []).length} tópicos`;
+}
+
 function renderizarHistorico() {
   const el = document.getElementById("historico-chat");
   if (!el) return;
   el.innerHTML = estado.conversas.map(c =>
-    `<div class="item-historico ${c.id === estado.convAtualId ? "ativo" : ""}"
-      data-id="${escaparHtml(c.id)}" title="${escaparHtml(c.titulo)}">${escaparHtml(c.titulo)}</div>`
+    `<div class="item-historico-linha">
+      <div class="item-historico ${c.id === estado.convAtualId ? "ativo" : ""}"
+        data-id="${escaparHtml(c.id)}" title="${escaparHtml(c.titulo)}">${escaparHtml(c.titulo)}</div>
+      <button class="btn-lixeira-chat" data-apagar-id="${escaparHtml(c.id)}" title="Apagar esta conversa" aria-label="Apagar conversa">🗑</button>
+    </div>`
   ).join('');
   el.querySelectorAll(".item-historico").forEach(item =>
     item.addEventListener("click", () => carregarConversa(item.dataset.id))
   );
+  el.querySelectorAll("[data-apagar-id]").forEach(botao =>
+    botao.addEventListener("click", async (evento) => {
+      evento.stopPropagation();
+      await apagarConversa(botao.dataset.apagarId);
+    })
+  );
+  atualizarUsoMemoria();
+}
+
+async function apagarConversa(id) {
+  const conversa = estado.conversas.find(c => c.id === id);
+  if (!conversa || !confirm(`Apagar definitivamente o tópico "${conversa.titulo}"?`)) return;
+  try {
+    const r = await fetch(`/api/conversations/${encodeURIComponent(id)}`, {
+      method: "DELETE", credentials: "same-origin",
+    });
+    if (!r.ok) throw new Error("Não foi possível apagar esta conversa.");
+    estado.conversas = estado.conversas.filter(c => c.id !== id);
+    if (estado.convAtualId === id) novaConversa();
+    renderizarHistorico();
+    toast("Conversa apagada.", "sucesso");
+  } catch (err) { toast(err.message, "erro"); }
+}
+
+async function apagarTodasConversas() {
+  if (!estado.conversas.length) return toast("Não há conversas para apagar.", "info");
+  if (!confirm(`Apagar os ${estado.conversas.length} tópicos deste usuário? Esta ação não pode ser desfeita.`)) return;
+  for (const conversa of [...estado.conversas]) {
+    const r = await fetch(`/api/conversations/${encodeURIComponent(conversa.id)}`, {
+      method: "DELETE", credentials: "same-origin",
+    });
+    if (!r.ok) {
+      toast("Algumas conversas não puderam ser apagadas. Atualize o histórico.", "erro");
+      await carregarConversas();
+      return;
+    }
+  }
+  estado.conversas = [];
+  novaConversa();
+  atualizarUsoMemoria();
+  toast("Todas as conversas foram apagadas.", "sucesso");
 }
 
 function carregarConversa(id) {
@@ -1450,6 +1515,7 @@ document.getElementById("btn-sidebar").addEventListener("click", () =>
 
 // Novo chat
 document.getElementById("btn-novo-chat").addEventListener("click", novaConversa);
+document.getElementById("btn-apagar-todas").addEventListener("click", apagarTodasConversas);
 
 // Sair
 document.getElementById("btn-sair").addEventListener("click", async () => {
