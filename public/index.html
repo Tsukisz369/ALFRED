@@ -1715,7 +1715,7 @@ function selecionarModelo(modo, preferencia, texto = "") {
     return {
       ...escolhido,
       indisponivel,
-      fallbackOrder: [escolhido.provider, "gemini", "groq", "openrouter", "cohere", "minimax"],
+      fallbackOrder: [escolhido.provider, "gemini", "antigravity", "groq", "openrouter", "cohere", "minimax"],
       motivoIndisponibilidade: indisponivel
         ? (estado.erroApis[escolhido.provider] || (statusAtual === "limitado" || atingiuLimite(escolhido.provider) ? "limite diário atingido" : "provedor marcado com erro"))
         : "",
@@ -2134,7 +2134,7 @@ function diagnosticarFalha(err, provider) {
 
 async function proximoProviderFallback(tentados, fallbackOrder = []) {
   // Respeita a ordem calculada para a pergunta; se ela acabar, tenta os demais gratuitos.
-  const prioridade = [...new Set([...fallbackOrder, "gemini", "groq", "openrouter", "cohere", "minimax"])];
+  const prioridade = [...new Set([...fallbackOrder, "gemini", "antigravity", "groq", "openrouter", "cohere", "minimax"])];
   for (const nome of prioridade) {
     const status = estado.statusApis[nome];
     if (tentados.has(nome) || atingiuLimite(nome) || status === "nao_configurado" || status === "limitado") continue;
@@ -2279,6 +2279,8 @@ async function chamarBackend(mensagens, infoModelo, contextoBusca, opcoes = {}) 
   const { provider, model } = infoModelo;
   const permitirFallback = Boolean(opcoes.permitirFallback);
   const tentados = opcoes.tentados instanceof Set ? opcoes.tentados : new Set();
+  const modelosGroqTentados = opcoes.modelosGroqTentados instanceof Set ? opcoes.modelosGroqTentados : new Set();
+  if (provider === "groq") modelosGroqTentados.add(model);
   const fallbackOrder = Array.isArray(opcoes.fallbackOrder) ? opcoes.fallbackOrder : infoModelo.fallbackOrder || [];
   tentados.add(provider);
 
@@ -2380,6 +2382,24 @@ async function chamarBackend(mensagens, infoModelo, contextoBusca, opcoes = {}) 
   } catch (err) {
     const diagnostico = diagnosticarFalha(err, provider);
     console.error(`Erro ${provider}:`, err);
+
+    // Rate limits, modelos descontinuados e falhas internas de tool use podem afetar
+    // apenas um modelo Groq. Testa até três IDs distintos antes de abandonar o provedor.
+    const falhaEspecificaDoModeloGroq = provider === "groq" && permitirFallback
+      && /HTTP (?:400|404|413|429|5\\d\\d)|tool_use_failed|rate_limit_exceeded/i.test(String(err?.message || ""));
+    if (falhaEspecificaDoModeloGroq && modelosGroqTentados.size < 3) {
+      const alternativa = Object.entries(PROVIDERS.groq.modelos || {}).find(([, id]) => !modelosGroqTentados.has(id));
+      if (alternativa) {
+        const [presetAlternativo, modeloAlternativo] = alternativa;
+        modelosGroqTentados.add(modeloAlternativo);
+        atualizarStatusApi("groq", "verificando", `Modelo ${model} falhou; testando ${modeloAlternativo}.`);
+        toast(`Groq ${model} falhou — tentando ${modeloAlternativo}`, "info");
+        return chamarBackend(mensagens, { provider: "groq", model: modeloAlternativo, preset: presetAlternativo }, contextoBusca, {
+          permitirFallback, tentados, fallbackOrder, modelosGroqTentados
+        });
+      }
+    }
+
     if (!falhouPorLimite) {
       atualizarStatusApi(provider, "erro", diagnostico);
     }
