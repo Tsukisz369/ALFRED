@@ -2112,7 +2112,7 @@ async function respostaDeContingencia(mensagens, contextoAdicional = "") {
     }
   } catch {}
   try {
-    const r = await fetch("/api/fallback", { method:"POST", headers:{"Content-Type":"application/json"}, credentials:"same-origin", body:JSON.stringify({prompt:pergunta,messages:mensagens.slice(-8),context:contextoAdicional}) });
+    const r = await fetch("/api/fallback", { method:"POST", headers:{"Content-Type":"application/json"}, credentials:"same-origin", body:JSON.stringify({prompt:pergunta,messages:mensagens.slice(-60),context:contextoAdicional}) });
     const data = await r.json();
     if (r.ok && data.text) return { text:data.text, model:data.mode || "alfred-offline", sources:Array.isArray(data.sources)?data.sources:[] };
   } catch {}
