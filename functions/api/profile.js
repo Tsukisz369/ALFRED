@@ -54,6 +54,9 @@ export async function onRequestPut({ request, env }) {
   if (treatment && !allowedTreatments.includes(treatment)) {
     return json({ error: "Forma de tratamento inválida." }, 400);
   }
+  try { await ensureProfileTable(env.DB); } catch (error) {
+    return json({ error: "Não foi possível preparar o perfil.", detail: error.message }, 500);
+  }
   const existingProfile = await env.DB.prepare("SELECT avatar_data FROM user_profiles WHERE user_id = ?").bind(user.id).first();
   const avatarData = body.avatar_data === undefined ? (existingProfile?.avatar_data || null) : String(body.avatar_data || "");
   if (avatarData && (!/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/]+=*$/.test(avatarData) || avatarData.length > 160000)) {
