@@ -181,9 +181,9 @@ export async function onRequestPost(context) {
   // as chamadas falham com ReferenceError e o frontend percorre todos os fallbacks.
   const outputLimit = limiteTokensDeSaida(messages, provider);
   const ultimaMensagemUsuario = [...messages].reverse().find(message => message.role === "user")?.content || "";
-  const maiorNumeroDePergunta = Math.max(0, ...[...ultimaMensagemUsuario.matchAll(/(?:^|\\n)\\s*(\\d{1,2})[.)]\\s+/g)].map(match => Number(match[1])));
+  const maiorNumeroDePergunta = Math.max(0, ...[...ultimaMensagemUsuario.matchAll(/(?:^|\n)\s*(\d{1,2})[.)]\s+/g)].map(match => Number(match[1])));
   const promptCompletude = maiorNumeroDePergunta >= 8
-    ? `\\n\\nREQUISITO DE COMPLETUDE: a mensagem contém um questionário ou lista numerada de ${maiorNumeroDePergunta} itens. Responda a TODOS os itens, na ordem original, sem pular nenhum. Seja objetivo em cada resposta para caber no limite disponível. Antes de concluir, confira que o último número respondido é ${maiorNumeroDePergunta}. Se não for possível concluir tudo, informe explicitamente até qual item conseguiu responder e por quê; nunca encerre como se a tarefa estivesse completa.`
+    ? `\n\nREQUISITO DE COMPLETUDE: a mensagem contém um questionário ou lista numerada de ${maiorNumeroDePergunta} itens. Responda a TODOS os itens, na ordem original, sem pular nenhum. Seja objetivo em cada resposta para caber no limite disponível. Antes de concluir, confira que o último número respondido é ${maiorNumeroDePergunta}. Se não for possível concluir tudo, informe explicitamente até qual item conseguiu responder e por quê; nunca encerre como se a tarefa estivesse completa.`
     : "";
   const systemPromptEfetivo = String(systemPrompt || "") + promptCompletude;
   let groqReservation = null;
