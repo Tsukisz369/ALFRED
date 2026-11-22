@@ -204,3 +204,9 @@ pre,code{overflow-wrap:anywhere}
 #composer:focus-within{box-shadow:none!important;border-color:var(--borda-hover)}
 #composer .input-chat,#composer .input-chat:focus{box-shadow:none!important;outline:none!important;border:0!important}
 #composer:focus-within .input-chat{box-shadow:none!important}
+
+
+/* Aplicativo instalado: ocupa o viewport inteiro e respeita as áreas seguras do sistema. */
+html.modo-app-instalado,html.modo-app-instalado body{height:100%;min-height:100%;overflow:hidden}
+html.modo-app-instalado #app{height:100dvh;min-height:100dvh}
+html.modo-app-instalado .install-app-banner{display:none!important}
