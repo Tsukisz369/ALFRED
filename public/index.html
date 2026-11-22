@@ -1732,7 +1732,7 @@ async function buscarContextoConhecimentoLocal(pergunta) {
   }
 }
 
-async function respostaDeContingencia(mensagens) {
+async function respostaDeContingencia(mensagens, contextoAdicional = "") {
   const pergunta = [...mensagens].reverse().find(m => m.role === "user")?.content || "";
   try {
     const memoria = await fetch("/api/knowledge?q=" + encodeURIComponent(pergunta.slice(0,180)), { credentials:"same-origin", cache:"no-store" });
@@ -1745,7 +1745,7 @@ async function respostaDeContingencia(mensagens) {
     }
   } catch {}
   try {
-    const r = await fetch("/api/fallback", { method:"POST", headers:{"Content-Type":"application/json"}, credentials:"same-origin", body:JSON.stringify({prompt:pergunta,messages:mensagens.slice(-8)}) });
+    const r = await fetch("/api/fallback", { method:"POST", headers:{"Content-Type":"application/json"}, credentials:"same-origin", body:JSON.stringify({prompt:pergunta,messages:mensagens.slice(-8),context:contextoAdicional}) });
     const data = await r.json();
     if (r.ok && data.text) return { text:data.text, model:data.mode || "alfred-offline" };
   } catch {}
@@ -1824,7 +1824,7 @@ async function chamarBackend(mensagens, infoModelo, contextoBusca, opcoes = {}) 
         return chamarBackend(mensagens, proximoModelo, contextoBusca, { permitirFallback, tentados, fallbackOrder });
       }
     }
-    return await respostaDeContingencia(mensagens);
+    return await respostaDeContingencia(mensagens, contextoBusca);
   }
 
   const p = estado.perfil || {};
@@ -1885,7 +1885,7 @@ async function chamarBackend(mensagens, infoModelo, contextoBusca, opcoes = {}) 
       }
     }
     if (pedidoJuridico && recusaGenerica) {
-      const contingencia = await respostaDeContingencia(mensagens);
+      const contingencia = await respostaDeContingencia(mensagens, contextoBusca);
       const textoContingencia = String(contingencia?.text || "");
       const aindaRecusou = textoContingencia.trim().length < 500
         && /^(?:desculpe[,!]?[ ]*)?(?:mas[ ]*)?(?:não posso|nao posso|não consigo|nao consigo).{0,220}(?:ajudar|isso|com isso)/i.test(textoContingencia.trim());
