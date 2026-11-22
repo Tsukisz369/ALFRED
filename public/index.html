@@ -846,7 +846,7 @@ html,body,#app,.corpo-app,.area-chat,.barra-lateral{background-color:#000}
       </div>
       <div id="turnstile-container" style="display:none;margin:14px 0;min-height:65px"></div>
       <div class="auth-acoes">
-        <button type="submit" class="btn-entrar auth-botao-principal" id="btn-auth">Entrar no Escritório <i data-lucide="arrow-right" aria-hidden="true"></i></button>
+        <button type="submit" class="btn-entrar auth-botao-principal" id="btn-auth">Fazer Login <i data-lucide="arrow-right" aria-hidden="true"></i></button>
         <button type="button" class="btn-entrar auth-botao-secundario" id="btn-alternar-auth">Criar uma conta</button>
       </div>
       <div id="auth-externa" style="display:none;margin-top:16px">
@@ -1304,7 +1304,7 @@ document.getElementById("btn-alternar-auth").addEventListener("click", () => {
   modoCadastro = !modoCadastro;
   document.getElementById("grupo-nome").style.display = modoCadastro ? "block" : "none";
   document.getElementById("grupo-foto-cadastro").hidden = !modoCadastro;
-  document.getElementById("btn-auth").textContent = modoCadastro ? "Criar minha conta →" : "Entrar no Escritório →";
+  document.getElementById("btn-auth").textContent = modoCadastro ? "Criar minha conta →" : "Fazer Login →";
   document.getElementById("btn-alternar-auth").textContent = modoCadastro ? "Já tenho uma conta" : "Criar uma conta";
   campoSenha.autocomplete = modoCadastro ? "new-password" : "current-password";
   erroLogin.style.display = "none";
@@ -1345,7 +1345,7 @@ formLogin.addEventListener("submit", async (e) => {
     erroLogin.style.display = "block";
   } finally {
     button.disabled = false;
-    button.textContent = modoCadastro ? "Criar minha conta →" : "Entrar no Escritório →";
+    button.textContent = modoCadastro ? "Criar minha conta →" : "Fazer Login →";
     if (modoCadastro && window.turnstile && turnstileWidgetId !== null) {
       turnstileToken = "";
       window.turnstile.reset(turnstileWidgetId);
