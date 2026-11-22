@@ -114,12 +114,11 @@ export async function onRequestOptions() { return new Response(null, { status: 2
 // ── Implementações das APIs ──
 
 async function callGemini(key, model, messages, system) {
-  // Monta histórico no formato Gemini
-  const history = [];
-  if (system) {
-    history.push({ role: "user",  parts: [{ text: system + "\n\nEntendido?" }] });
-    history.push({ role: "model", parts: [{ text: "Sim, compreendido. Alfred ao seu serviço." }] });
-  }
+  // Instruções de sistema nativas: não simular uma conversa usuário/modelo.
+  const history = messages.map(m => ({
+    role: m.role === "assistant" ? "model" : "user",
+    parts: [{ text: m.content }],
+  }));
   messages.forEach(m => {
     history.push({
       role:  m.role === "assistant" ? "model" : "user",
@@ -134,7 +133,8 @@ async function callGemini(key, model, messages, system) {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
       contents: history,
-      generationConfig: { maxOutputTokens: 1800, temperature: 0.7 },
+      systemInstruction: system ? { parts: [{ text: system }] } : undefined,
+      generationConfig: { maxOutputTokens: 1800, temperature: 0.2 },
       safetySettings: [
         { category: "HARM_CATEGORY_HARASSMENT",    threshold: "BLOCK_ONLY_HIGH" },
         { category: "HARM_CATEGORY_HATE_SPEECH",   threshold: "BLOCK_ONLY_HIGH" },
@@ -161,7 +161,7 @@ async function callGroq(key, model, messages, system) {
     method: "POST",
     signal: AbortSignal.timeout(45000),
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
-    body: JSON.stringify({ model, messages: msgs, max_tokens: 1800, temperature: 0.7 }),
+    body: JSON.stringify({ model, messages: msgs, max_tokens: 1800, temperature: 0.2 }),
   });
 
   const data = await r.json();
@@ -189,7 +189,7 @@ async function callOpenRouter(key, model, messages, system) {
       "HTTP-Referer": "https://www.kimpierre.com.br/alfred",
       "X-Title":      "Alfred Butler",
     },
-    body: JSON.stringify({ model, messages: msgs, max_tokens: 1500 }),
+    body: JSON.stringify({ model, messages: msgs, max_tokens: 1500, temperature: 0.2 }),
   });
 
   const data = await r.json();
@@ -210,7 +210,7 @@ async function callCohere(key, model, messages, system) {
     method: "POST",
     signal: AbortSignal.timeout(45000),
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
-    body: JSON.stringify({ model, messages: msgs, max_tokens: 1800, temperature: 0.7 }),
+    body: JSON.stringify({ model, messages: msgs, max_tokens: 1800, temperature: 0.2 }),
   });
 
   const data = await r.json();
@@ -238,7 +238,7 @@ async function callMiniMax(key, model, messages, system) {
     method: "POST",
     signal: AbortSignal.timeout(45000),
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
-    body: JSON.stringify({ model, messages: msgs, max_tokens: 1500, temperature: 0.7 }),
+    body: JSON.stringify({ model, messages: msgs, max_tokens: 1500, temperature: 0.2 }),
   });
 
   const data = await r.json();
