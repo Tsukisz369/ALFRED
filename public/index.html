@@ -77,7 +77,9 @@ html, body { height: 100%; font-family: var(--fonte-corpo); font-size: 15px;
 .github-status{padding:9px 11px;border:1px solid var(--borda);border-radius:8px;color:var(--fg-1);font-size:12px;margin:12px 0}
 #github-editor{min-height:240px;resize:vertical;white-space:pre;tab-size:2}
 .modal-perfil{position:fixed;inset:0;z-index:200;background:rgba(0,0,0,.72);display:none;align-items:center;justify-content:center;padding:16px;overflow:auto}
-.modal-perfil.aberto{display:flex}
+.modal-perfil.aberto{display:flex;align-items:flex-start;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding-top:max(12px,env(safe-area-inset-top));padding-bottom:max(12px,env(safe-area-inset-bottom))}
+body.profile-modal-open{overflow:hidden!important;position:fixed!important;width:100%!important;inset:0!important}
+.cartao-perfil{max-height:calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y}
 .cartao-perfil{width:min(100%,620px);max-height:92vh;overflow:auto;background:var(--bg-1);border:1px solid var(--borda);border-radius:16px;padding:22px;box-shadow:0 25px 80px rgba(0,0,0,.5)}
 .cartao-perfil h2{font-family:var(--fonte-display);font-size:21px;margin-bottom:5px}
 .cartao-perfil .descricao-perfil{color:var(--fg-2);font-size:13px;margin-bottom:18px}
@@ -696,8 +698,8 @@ body::before {
 .menu-modelos summary svg{width:13px;height:13px}
 .composer-menu .painel-menu,.menu-modelos .painel-menu{bottom:calc(100% + 10px);top:auto;left:0;right:auto;max-height:min(62dvh,440px);overflow:auto;min-width:220px;max-width:min(88vw,320px);padding:6px;background:var(--bg-2);border:1px solid var(--borda-hover);border-radius:15px;box-shadow:0 18px 48px rgba(0,0,0,.38)}
 .menu-modelos .painel-menu{left:auto;right:0;min-width:220px}
-.composer-menu .painel-menu button,.menu-modelos .painel-menu button{width:100%;min-height:40px;padding:9px 11px;border:0;border-radius:9px;background:transparent;color:var(--fg-0);display:flex;align-items:center;gap:9px;text-align:left;font-size:13px}
-.composer-menu .painel-menu button:hover,.menu-modelos .painel-menu button:hover,.menu-modelos .painel-menu button.selecionado{background:var(--bg-3)}
+.composer-menu .painel-menu button,.menu-modelos .painel-menu button{width:100%;min-height:44px;padding:10px 12px;border:0;border-radius:9px;background:transparent;color:var(--fg-0);display:flex;align-items:center;gap:9px;text-align:left;font-size:13px}
+.composer-menu .painel-menu button:hover,.menu-modelos .painel-menu button:hover,.menu-modelos .painel-menu button.selecionado{background:rgba(124,58,237,.16);border:1px solid rgba(167,139,250,.34)}
 .menu-modelos .painel-menu small{margin-left:auto;color:var(--fg-3);font-size:10px}
 .select-modelo{position:absolute!important;width:1px!important;height:1px!important;opacity:0!important;pointer-events:none!important;clip-path:inset(50%)}
 .ferramentas-input{display:none!important}
@@ -960,12 +962,12 @@ html,body,#app,.corpo-app,.area-chat,.mensagens,.barra-lateral,.barra-topo,
  width:min(270px,calc(100vw - 24px))!important;min-width:0!important;max-width:calc(100vw - 24px)!important;
  max-height:min(320px,44dvh)!important;overflow-x:hidden!important;overflow-y:auto!important;
  box-sizing:border-box!important;overscroll-behavior:contain!important;
- display:flex!important;flex-direction:column!important;gap:3px!important;
- padding:6px!important;background:#030303!important;border:1px solid #242129!important;
+ display:flex!important;flex-direction:column!important;gap:7px!important;
+ padding:9px!important;background:#030303!important;border:1px solid #242129!important;
  border-radius:14px!important;box-shadow:0 22px 70px rgba(0,0,0,.82)!important;
 }
 @media(max-width:640px){
- .menu-modelos-painel-portal{width:min(270px,calc(100vw - 24px))!important;max-height:min(320px,44dvh)!important}
+ .menu-modelos-painel-portal{width:min(292px,calc(100vw - 24px))!important;max-height:min(360px,52dvh)!important}
 }
 
 /* Unificação solicitada: barra de escrita e campo no mesmo preto */
@@ -1247,7 +1249,7 @@ html,body,#app,.corpo-app,.area-chat,.mensagens,.barra-lateral,.barra-topo,
 <div id="voice-call-overlay" class="voice-call" hidden role="dialog" aria-modal="true" aria-labelledby="voice-call-title">
   <div class="voice-call-top"><span class="voice-live-dot"></span><span id="voice-call-status">Conectando ao Alfred</span><button type="button" id="voice-call-close" aria-label="Encerrar chamada"><i data-lucide="x" aria-hidden="true"></i></button></div>
   <div class="voice-call-center">
-    <div class="voice-orb" id="voice-orb"><i data-lucide="shield-check" aria-hidden="true"></i></div>
+    <div class="voice-orb" id="voice-orb"><i data-lucide="brain" aria-hidden="true"></i></div>
     <h2 id="voice-call-title">Alfred</h2><p id="voice-call-subtitle">Conversa por voz</p>
     <div class="voice-wave" id="voice-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
     <p class="voice-transcript" id="voice-transcript" aria-live="polite">Estou ouvindo…</p>
@@ -3479,6 +3481,25 @@ async function processarFalaChamada(fala) {
     if(chamadaAtiva)setTimeout(retomarEscutaChamada,700);
   }
 }
+async function reproduzirAudioServidor(textoFalado) {
+  if(!chamadaAtiva)return;
+  try{
+    const response=await fetch("/api/voice/speak",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({text:String(textoFalado||"").slice(0,4500)})});
+    if(!response.ok)throw new Error("Síntese indisponível ("+response.status+")");
+    if(!chamadaAtiva)return;
+    const blob=await response.blob();if(!blob.size)throw new Error("Áudio vazio");
+    if(urlAudioChamada)URL.revokeObjectURL(urlAudioChamada);
+    urlAudioChamada=URL.createObjectURL(blob);audioRespostaChamada=new Audio(urlAudioChamada);
+    audioRespostaChamada.playsInline=true;audioRespostaChamada.preload="auto";
+    audioRespostaChamada.onended=()=>{processandoChamada=false;retomarEscutaChamada();};
+    audioRespostaChamada.onerror=()=>{processandoChamada=false;if(chamadaAtiva){document.getElementById("voice-transcript").textContent="Não consegui reproduzir o áudio. A resposta está disponível no histórico.";retomarEscutaChamada();}};
+    await audioRespostaChamada.play();
+  }catch(error){
+    console.warn("Síntese de voz do servidor indisponível:",error?.message||error);
+    processandoChamada=false;
+    if(chamadaAtiva){document.getElementById("voice-transcript").textContent="Não consegui reproduzir a resposta em áudio. Você pode ler a resposta no histórico.";retomarEscutaChamada();}
+  }
+}
 async function reproduzirRespostaChamada(texto) {
   if(!chamadaAtiva)return;
   definirEstadoChamada("speaking","Alfred está falando","Você pode interromper ou encerrar a chamada.");
@@ -3493,8 +3514,13 @@ async function reproduzirRespostaChamada(texto) {
       const voices=window.speechSynthesis.getVoices();
       const pt=voices.find(v=>/^pt(-|_)/i.test(v.lang));
       if(pt)utterance.voice=pt;
-      utterance.onend=()=>{if(chamadaAtiva){processandoChamada=false;retomarEscutaChamada();}};
-      utterance.onerror=()=>{if(chamadaAtiva){processandoChamada=false;retomarEscutaChamada();}};
+      let audioNativoConcluido=false;
+      utterance.onend=()=>{audioNativoConcluido=true;if(chamadaAtiva){processandoChamada=false;retomarEscutaChamada();}};
+      utterance.onerror=async evento=>{
+        if(!chamadaAtiva||audioNativoConcluido)return;
+        console.warn("A voz nativa falhou; tentando voz do servidor:",evento?.error||"erro");
+        await reproduzirAudioServidor(textoFalado);
+      };
       window.speechSynthesis.speak(utterance);
       return;
     }catch(error){console.warn("Voz nativa indisponível:",error?.message||error);}
@@ -3896,6 +3922,7 @@ function abrirPerfil() {
   document.getElementById("perfil-objetivos").value = p.goals || "";
   document.getElementById("perfil-sobre").value = p.about || "";
   document.getElementById("modal-perfil").classList.add("aberto");
+  document.body.classList.add("profile-modal-open");
 }
 function atualizarAvataresUsuario() {
   document.querySelectorAll(".msg.usuario .avatar-msg").forEach(el => {
@@ -3913,6 +3940,7 @@ function atualizarTratamentoUI() {
 }
 function fecharPerfil() {
   document.getElementById("modal-perfil").classList.remove("aberto");
+  document.body.classList.remove("profile-modal-open");
 }
 async function carregarPerfil() {
   try {
