@@ -1221,7 +1221,7 @@ async function enviarMensagem(texto) {
     let contextoMatematico = "";
     if (modo !== "imagem" && pareceMatematica(texto)) {
       contextoMatematico = await calcularMatematicaLocal(texto);
-      if (contextoMatematico) contextoBusca += (contextoBusca ? "\\n\\n" : "") + "FERRAMENTA MATEMÁTICA DETERMINÍSTICA:\\n" + contextoMatematico;
+      if (contextoMatematico) contextoBusca += (contextoBusca ? "\n\n" : "") + "FERRAMENTA MATEMÁTICA DETERMINÍSTICA:\n" + contextoMatematico;
     }
 
     let resposta;
@@ -1329,7 +1329,7 @@ async function chamarBackend(mensagens, infoModelo, contextoBusca, opcoes = {}) 
   }
 
   const p = estado.perfil || {};
-  const personalizacao = p.onboarding_completed ? `\n\nPERFIL INDIVIDUAL DO USUÁRIO (use com discrição e somente quando relevante):\nNome preferido: ${p.display_name || estado.usuario || "não informado"}\nForma de tratamento escolhida: ${p.treatment || "Você"}\nIdentidade de gênero (autodeclarada): ${p.gender_identity || "não informada"}\nOcupação: ${p.occupation || "não informada"}\nFormação: ${p.education || "não informada"}\nInteresses: ${p.interests || "não informados"}\nObjetivos: ${p.goals || "não informados"}\nOutras preferências: ${p.about || "não informadas"}\nNão deduza informações ausentes nem mencione dados pessoais sem pertinência.` : "";
+  const personalizacao = p.onboarding_completed ? `\n\nPERFIL INDIVIDUAL DO USUÁRIO (use com discrição e somente quando relevante):\nNome preferido: ${p.display_name || estado.usuario || "não informado"}\nForma de tratamento escolhida: ${p.treatment || "Você"}; trate o usuário por essa forma, sem alternar espontaneamente para outra\nIdentidade de gênero (autodeclarada): ${p.gender_identity || "não informada"}\nOcupação: ${p.occupation || "não informada"}\nFormação: ${p.education || "não informada"}\nInteresses: ${p.interests || "não informados"}\nObjetivos: ${p.goals || "não informados"}\nOutras preferências: ${p.about || "não informadas"}\nNão deduza informações ausentes nem mencione dados pessoais sem pertinência.` : "";
   const sistema = PROMPT_SISTEMA + personalizacao + (contextoBusca ? `\n\nRESULTADOS DA BUSCA:\n${contextoBusca}` : "");
   const textoEntrada = sistema + mensagens.map(m => m.content || "").join("");
 
@@ -1986,6 +1986,12 @@ function abrirPerfil() {
   document.getElementById("perfil-sobre").value = p.about || "";
   document.getElementById("modal-perfil").classList.add("aberto");
 }
+function atualizarTratamentoUI() {
+  const p=estado.perfil||{};
+  const tratamento=p.treatment||"Você";
+  const boasVindas=document.querySelector("#tela-boas-vindas h2");
+  if(boasVindas) boasVindas.textContent="Às suas ordens, "+tratamento+".";
+}
 function fecharPerfil() {
   document.getElementById("modal-perfil").classList.remove("aberto");
 }
@@ -1995,6 +2001,7 @@ async function carregarPerfil() {
     if (!r.ok) throw new Error("Não foi possível carregar seu perfil.");
     const data = await r.json();
     estado.perfil = data.profile;
+    atualizarTratamentoUI();
     if (!estado.perfil || !estado.perfil.onboarding_completed) abrirPerfil();
   } catch(err) { console.warn("Perfil:", err.message); }
 }
@@ -2018,6 +2025,7 @@ async function salvarPerfil() {
     if (!r.ok) throw new Error(data.error || "Não foi possível salvar o perfil.");
     estado.perfil = data.profile;
     estado.usuario = data.profile.display_name || estado.usuario;
+    atualizarTratamentoUI();
     fecharPerfil();
     toast("Preferências salvas na sua conta.", "sucesso");
   } catch(err) { toast(err.message, "erro"); }
