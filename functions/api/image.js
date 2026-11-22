@@ -15,9 +15,7 @@ export async function onRequestPost({ request, env }) {
   try {
     const result = await env.AI.run("@cf/black-forest-labs/flux-1-schnell", {
       prompt,
-      steps: 4,
-      width: 512,
-      height: 512
+      steps: 4
     });
     if (!result?.image) throw new Error("O modelo não retornou uma imagem.");
     return json({ image: "data:image/jpeg;base64," + result.image, model: "FLUX.1 schnell" });
