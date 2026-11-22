@@ -1,0 +1,65 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const read = path => readFile(new URL(path, import.meta.url), "utf8");
+
+test("configurações têm navegação por páginas e subpáginas", async () => {
+  const home = await read("../public/configuracoes.html");
+  for (const href of [
+    "/configuracoes/geral.html",
+    "/configuracoes/perfil.html",
+    "/configuracoes/fontes.html",
+    "/configuracoes/verificacao.html",
+    "/configuracoes/desenvolvedor.html",
+    "/configuracoes/diagnostico.html",
+    "/plugins.html",
+  ]) assert.ok(home.includes(href), "link ausente: " + href);
+});
+
+test("modo desenvolvedor usa controle compacto e persiste a preferência", async () => {
+  const page = await read("../public/configuracoes/desenvolvedor.html");
+  assert.match(page, /width:44px!important;height:25px!important/);
+  assert.match(page, /localStorage\.setItem\("alfred-developer-mode"/);
+  assert.match(page, /role="switch"/);
+});
+
+test("catálogo de plugins identifica referências reais sem fingir instalação", async () => {
+  const page = await read("../public/plugins.html");
+  assert.match(page, /ainda não possui um cliente MCP universal/);
+  assert.match(page, /open-webui\/open-webui/);
+  assert.match(page, /BitCodeHub\/mcphub/);
+  assert.match(page, /vaibhav4046\/mcp-marketplace/);
+});
+
+test("Codex diferencia editor GitHub de terminal Linux real", async () => {
+  const page = await read("../public/configuracoes/desenvolvedor.html");
+  assert.match(page, /ainda não é um terminal Linux interativo/);
+  assert.match(page, /Cloudflare Sandbox/);
+  const codex = await read("../public/codex.html");
+  assert.match(codex, /Espaço de programação/);
+  assert.match(codex, /Revisar e aplicar commit/);
+});
+
+test("chamada usa cérebro e tenta síntese do servidor quando a voz nativa falha", async () => {
+  const page = await read("../public/index.html");
+  assert.match(page, /id="voice-orb"><i data-lucide="brain"/);
+  assert.match(page, /Ativa a permissão de áudio ainda dentro do gesto do usuário/);
+  assert.match(page, /A voz nativa falhou; tentando voz do servidor/);
+  assert.match(page, /reproduzirAudioServidor\(textoFalado\)/);
+});
+
+test("perfil impede rolagem da página de fundo e mantém rolagem interna", async () => {
+  const page = await read("../public/index.html");
+  assert.match(page, /body\.profile-modal-open\{overflow:hidden!important/);
+  assert.match(page, /overscroll-behavior:contain/);
+  assert.match(page, /classList\.add\("profile-modal-open"\)/);
+  assert.match(page, /classList\.remove\("profile-modal-open"\)/);
+});
+
+test("seletor de modelos mantém separação visual entre opções", async () => {
+  const page = await read("../public/index.html");
+  assert.match(page, /gap:7px!important/);
+  assert.match(page, /min-height:44px;padding:10px 12px/);
+  assert.match(page, /border:1px solid rgba\(167,139,250,.34\)/);
+});
