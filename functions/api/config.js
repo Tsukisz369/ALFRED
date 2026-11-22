@@ -9,7 +9,7 @@ export async function onRequestGet({ env }) {
     externalAuthProviders: providers,
     phoneAuthEnabled: String(env.SUPABASE_PHONE_ENABLED || "").toLowerCase() === "true",
     configuredProviders: {
-      gemini: Boolean(env.GEMINI_API_KEY), groq: Boolean(env.GROQ_API_KEY),
+      gemini: Boolean(env.GEMINI_API_KEY), antigravity: Boolean(env.GEMINI_API_KEY), groq: Boolean(env.GROQ_API_KEY),
       openrouter: Boolean(env.OPENROUTER_API_KEY), minimax: Boolean(env.MINIMAX_API_KEY),
       cohere: Boolean(env.COHERE_API_KEY),
     },

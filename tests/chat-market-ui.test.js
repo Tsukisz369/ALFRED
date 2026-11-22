@@ -68,3 +68,13 @@ test("tema preto AMOLED é fixo e botões laterais são compactos",()=>{
   assert.match(html,/#app \.btn-lixeira-chat\{width:20px!important/);
   assert.match(css,/--alfred-bg:#000000/);
 });
+
+test("Alfred integra Antigravity e descobre dinamicamente modelos Groq", () => {
+  assert.match(html, /antigravity: \{/);
+  assert.match(html, /antigravity-carbon/);
+  assert.match(html, /fetch\("\/api\/models\/groq"/);
+  assert.match(html, /function renderizarOpcoesModelos\(\)/);
+  assert.match(html, /modelosGroqTentados/);
+  assert.match(html, /tentando \${modeloAlternativo}/);
+  assert.match(html, /provider === "antigravity" \? 180000 : 22000/);
+});

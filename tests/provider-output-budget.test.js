@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { limiteTokensDeSaida } from "../functions/api/chat.js";
+import { limiteTokensDeSaida, formatarHistoricoAntigravity, extrairTextoAntigravity } from "../functions/api/chat.js";
 import { readFile } from "node:fs/promises";
 
 const chatSource = await readFile(new URL("../functions/api/chat.js", import.meta.url), "utf8");
@@ -33,7 +33,25 @@ test("rota principal calcula o limite antes de despachar para qualquer provedor"
   const dispatch = chatSource.indexOf("result = await callGemini(KEYS.gemini, model, messages, systemPrompt, outputLimit);");
   assert.notEqual(declaration, -1, "o limite é calculado dentro da rota");
   assert.ok(dispatch > declaration, "o limite é calculado antes da primeira chamada de API");
-  for (const provider of ["callGemini", "callGroq", "callOpenRouter", "callMiniMax", "callCohere"]) {
+  for (const provider of ["callGemini", "callAntigravity", "callGroq", "callOpenRouter", "callMiniMax", "callCohere"]) {
     assert.match(chatSource, new RegExp(provider + "\\([^;]*outputLimit\\)"));
   }
+});
+
+test("Antigravity recebe instruções do Alfred e histórico recente em ordem", () => {
+  const input = formatarHistoricoAntigravity([
+    { role: "user", content: "Primeira pergunta" },
+    { role: "assistant", content: "Primeira resposta" },
+    { role: "user", content: "Pergunta final" }
+  ], "PERSONA ALFRED");
+  assert.ok(input.indexOf("Primeira pergunta") < input.indexOf("Primeira resposta"));
+  assert.ok(input.indexOf("Primeira resposta") < input.indexOf("Pergunta final"));
+  assert.match(input, /PERSONA ALFRED/);
+  assert.match(input, /Responda à última mensagem/);
+});
+
+test("Antigravity extrai output_text e aceita respostas estruturadas", () => {
+  assert.equal(extrairTextoAntigravity({ output_text: "  Resposta final  " }), "Resposta final");
+  assert.equal(extrairTextoAntigravity({ outputs: [{ text: "Parte A" }, { text: "Parte B" }] }), "Parte A\n\nParte B");
+  assert.equal(extrairTextoAntigravity({ status: "incomplete" }), "");
 });
