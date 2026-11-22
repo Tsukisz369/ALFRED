@@ -149,7 +149,7 @@ async function runCycle(db,session,env) {
   const preferred=[providerOrder[session.current_round%providerOrder.length],...providerOrder];
   const learnerResult=await callLearner(env,learnerInput,preferred);
   const learner=learnerResult.text;
-  await saveMessage(db,session.id,session.user_id,"learner",learner,{round:session.current_round+1,repository:context.repository});
+  await saveMessage(db,session.id,session.user_id,"learner",learner,{round:session.current_round+1,repository:context.repository,provider:learnerResult.provider,model:learnerResult.model});
   const reviewInput="REPOSITÓRIO: "+(context.repository||"não conectado")+"; branch "+(context.branch||"—")+"; commit "+(context.commit||"—")+".\n"+context.note+"\n\nCONTEXTO DE CÓDIGO:\n"+JSON.stringify(context.files).slice(0,MAX_CONTEXT_CHARS)+"\n\nHISTÓRICO:\n"+transcript.slice(-7000)+"\n\nRESPOSTA DO ALFRED:\n"+learner+"\n\nAvalie a resposta, aponte erros e formule a próxima tarefa. Se possível, proponha uma melhoria concreta com arquivo completo no campo changes. Não alegue que a mudança foi aplicada ou testada.";
   const review=await callSupervisor(env,reviewInput);
   const evaluation=String(review.evaluation||"Avaliação não fornecida.").slice(0,12000);
