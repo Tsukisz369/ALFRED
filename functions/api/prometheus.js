@@ -3,12 +3,12 @@ import { localLearnerAudit, localSupervisorReview, buildSelfModel } from "./prom
 import { scoreSourcePath, withLineNumbers } from "./prometheus-evidence.mjs";
 
 const MAX_ROUNDS = 8;
-const MAX_CONTEXT_CHARS = 32000;
+const MAX_CONTEXT_CHARS = 30000;
 const MAX_FILE_CHARS = 9000;
-const MAX_TOTAL_SOURCE_CHARS = 62000;
+const MAX_TOTAL_SOURCE_CHARS = 26000;
 const MAX_SOURCE_FILES = 32;
 const MAX_HISTORY_CHARS = 3200;
-const MAX_REVIEW_CHARS = 24000;
+const MAX_REVIEW_CHARS = 36000;
 const now = () => new Date().toISOString();
 
 async function ensure(db) {
@@ -87,14 +87,14 @@ async function sourceContext(db,userId,env) {
   for(const file of fetched.filter(Boolean)){
     if(remaining<=0)break;
     const content=String(file.content||"");
-    if(content.length>remaining)file.content=content.slice(0,remaining)+"\n[limite global de contexto atingido]";
+    if(content.length>remaining){file.content=content.slice(0,remaining)+"\n[limite global de contexto atingido]";file.truncated=true;}
     remaining-=String(file.content||"").length;
     files.push(file);
   }
   const unavailable=files.filter(x=>x.unavailable).map(x=>x.path);
   return {
     repository:row.repo_owner+"/"+row.repo_name,branch,commit:ref.object.sha,files,
-    inspection:{complete:!tree.truncated&&selected.length===all.length&&unavailable.length===0,treeTruncated:Boolean(tree.truncated),candidateFiles:all.length,selectedFiles:files.length,unavailableFiles:unavailable,truncatedFiles:files.filter(x=>x.truncated).map(x=>x.path),sourceBudget:MAX_TOTAL_SOURCE_CHARS},
+    inspection:{complete:!tree.truncated&&selected.length===all.length&&files.length===selected.length&&unavailable.length===0&&!files.some(x=>x.truncated),treeTruncated:Boolean(tree.truncated),candidateFiles:all.length,selectedFiles:files.length,unavailableFiles:unavailable,truncatedFiles:files.filter(x=>x.truncated).map(x=>x.path),sourceBudget:MAX_TOTAL_SOURCE_CHARS},
     note:"Snapshot estático do commit "+ref.object.sha+". Arquivos priorizados por relevância, incluindo configurações, código, migrações e testes quando encontrados. Não equivale a executar o código nem comprova o deploy."
   };
 }
