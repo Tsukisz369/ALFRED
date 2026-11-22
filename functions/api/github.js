@@ -1,4 +1,4 @@
-import { json, sameOrigin, getUser } from "../_auth.js";
+import { json, sameOrigin, getUser, rateLimit } from "../_auth.js";
 
 async function ensureTable(db) {
   await db.prepare(`
@@ -53,6 +53,7 @@ async function githubFetch(url,token,options={}) {
 
 export async function onRequestGet({request,env}) {
   const user=await getUser(request,env); if(!user)return json({error:"Não autenticado."},401);
+  const rate=await rateLimit(request,env,`github:${user.id}`,40,60);if(!rate.ok)return json({error:"Limite de operações GitHub atingido. Aguarde um minuto."},429);
   if(!env.GITHUB_TOKEN_ENCRYPTION_KEY)return json({connected:false,configured:false,error:"Integração GitHub aguardando a chave de criptografia no Cloudflare."});
   try{
     const row=await getConnection(env.DB,user.id); if(!row)return json({connected:false,configured:true});
@@ -71,6 +72,7 @@ export async function onRequestGet({request,env}) {
 export async function onRequestPost({request,env}) {
   if(!sameOrigin(request))return json({error:"Origem não permitida."},403);
   const user=await getUser(request,env);if(!user)return json({error:"Não autenticado."},401);
+  const rate=await rateLimit(request,env,`github-connect:${user.id}`,5,3600);if(!rate.ok)return json({error:"Limite de tentativas de conexão GitHub atingido."},429);
   if(!env.GITHUB_TOKEN_ENCRYPTION_KEY)return json({error:"Configure GITHUB_TOKEN_ENCRYPTION_KEY no Cloudflare para habilitar a integração."},503);
   let body;try{body=await request.json();}catch{return json({error:"Dados inválidos."},400);}
   const token=String(body.token||"").trim(),owner=String(body.owner||"").trim(),repo=String(body.repo||"").trim();
@@ -93,6 +95,7 @@ export async function onRequestPost({request,env}) {
 export async function onRequestPut({request,env}) {
   if(!sameOrigin(request))return json({error:"Origem não permitida."},403);
   const user=await getUser(request,env);if(!user)return json({error:"Não autenticado."},401);
+  const rate=await rateLimit(request,env,`github-write:${user.id}`,10,60);if(!rate.ok)return json({error:"Limite de commits atingido. Aguarde um minuto."},429);
   if(!env.GITHUB_TOKEN_ENCRYPTION_KEY)return json({error:"Integração GitHub não configurada."},503);
   let body;try{body=await request.json();}catch{return json({error:"Dados inválidos."},400);}
   const path=String(body.path||""),content=String(body.content??""),sha=String(body.sha||""),message=String(body.message||"Atualização feita pelo Alfred").slice(0,200);
