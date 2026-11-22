@@ -31,7 +31,7 @@ Modelos padrão podem ser substituídos por variáveis opcionais:
 - `PROMETHEUS_OPENROUTER_MODEL`
 - `PROMETHEUS_COHERE_MODEL`
 
-A ordem preferencial também pode ser definida por `PROMETHEUS_PROVIDER_ORDER`, por exemplo: `gemini,groq,minimax,openrouter,cohere`. Provedores sem chave configurada são ignorados.
+A ordem preferencial também pode ser definida por `PROMETHEUS_PROVIDER_ORDER`, por exemplo: `groq,gemini,openrouter,minimax,cohere`. A ordem padrão prioriza Groq enquanto a cota Gemini estiver indisponível.. Provedores sem chave configurada são ignorados.
 
 O projeto também precisa manter `GITHUB_TOKEN_ENCRYPTION_KEY`, o binding D1 `DB` e a conexão do repositório GitHub no painel do Alfred.
 
