@@ -10,7 +10,7 @@ Agente opcional para permitir que o Alfred trabalhe em uma pasta local do comput
 4. O agente criará `%USERPROFILE%\Alfred-Workspace` e mostrará um código de pareamento.
 5. Mantenha o terminal aberto enquanto usar o agente.
 
-O serviço escuta somente em `127.0.0.1`. Cada gravação ou comando é apresentado no terminal e exige confirmação digitando `s`. O agente limita as operações à pasta de trabalho e não usa shell para executar comandos.
+O serviço escuta somente em `127.0.0.1`. Ao usar **Executar no computador** em um bloco Python/JavaScript no Alfred, informe o código de pareamento mostrado no terminal. Cada comando é apresentado no terminal e exige confirmação digitando `s`. O agente limita as operações à pasta de trabalho e não usa shell para executar comandos.
 
 ## Limitações
 
