@@ -174,7 +174,7 @@ async function callAntigravity(key, model, messages, system, maxOutputTokens = 1
   const token = String(key || "").trim();
   if (!token) throw new Error("GEMINI_API_KEY não está configurada para o Antigravity.");
   const input = formatarHistoricoAntigravity(messages, system);
-  const totalBudget = maxOutputTokens >= 3000 ? 24000 : 16000;
+  const totalBudget = maxOutputTokens >= 3000 ? 40000 : 24000;
   const r = await fetch("https://generativelanguage.googleapis.com/v1beta/interactions", {
     method: "POST",
     signal: AbortSignal.timeout(180000),
