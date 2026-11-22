@@ -1590,7 +1590,7 @@ function selecionarModelo(modo, preferencia, texto = "") {
     return {
       ...escolhido,
       indisponivel,
-      fallbackOrder: [escolhido.provider, "gemini", "groq", "openrouter", "cohere"],
+      fallbackOrder: [escolhido.provider, "gemini", "groq", "openrouter", "cohere", "minimax"],
       motivoIndisponibilidade: indisponivel
         ? (estado.erroApis[escolhido.provider] || (statusAtual === "limitado" || atingiuLimite(escolhido.provider) ? "limite diário atingido" : "provedor marcado com erro"))
         : "",
@@ -1921,7 +1921,7 @@ async function enviarMensagem(texto) {
       role: "assistant",
       content: resposta.text,
       model: modeloFinal,
-      sources: resultadosBusca,
+      sources: Array.isArray(resposta.sources) && resposta.sources.length ? resposta.sources : resultadosBusca,
       image: resposta.image || null,
       timestamp: Date.now(),
       githubPatch: modo === "github" && estado.githubArquivo ? { path:estado.githubArquivo.path, sha:estado.githubArquivo.sha, request:texto, replaceMode:Boolean(estado.githubArquivo.replaceMode), originalContent:estado.githubArquivo.sourceContent, selectedContent:estado.githubArquivo.aiContent } : null,
@@ -1963,7 +1963,7 @@ function diagnosticarFalha(err, provider) {
 
 async function proximoProviderFallback(tentados, fallbackOrder = []) {
   // Respeita a ordem calculada para a pergunta; se ela acabar, tenta os demais gratuitos.
-  const prioridade = [...new Set([...fallbackOrder, "gemini", "groq", "openrouter", "cohere"])];
+  const prioridade = [...new Set([...fallbackOrder, "gemini", "groq", "openrouter", "cohere", "minimax"])];
   for (const nome of prioridade) {
     const status = estado.statusApis[nome];
     if (tentados.has(nome) || atingiuLimite(nome) || status === "nao_configurado" || status === "limitado") continue;
@@ -2045,7 +2045,7 @@ async function respostaDeContingencia(mensagens, contextoAdicional = "") {
   try {
     const r = await fetch("/api/fallback", { method:"POST", headers:{"Content-Type":"application/json"}, credentials:"same-origin", body:JSON.stringify({prompt:pergunta,messages:mensagens.slice(-8),context:contextoAdicional}) });
     const data = await r.json();
-    if (r.ok && data.text) return { text:data.text, model:data.mode || "alfred-offline" };
+    if (r.ok && data.text) return { text:data.text, model:data.mode || "alfred-offline", sources:Array.isArray(data.sources)?data.sources:[] };
   } catch {}
   return { text:"Os provedores de IA estão indisponíveis e o modo de contingência também não conseguiu responder. Não vou inventar uma resposta. Tente novamente em instantes.", model:"alfred-offline" };
 }
