@@ -378,6 +378,9 @@ body::before {
 }
 .btn-enviar:hover { transform:translateY(-1px); box-shadow:0 4px 16px var(--roxo-glow); }
 .btn-enviar:disabled { opacity:.4; cursor:not-allowed; transform:none; }
+.btn-voz { background:var(--bg-3); border:1px solid var(--borda); color:var(--fg-1); width:36px; height:36px; border-radius:10px; cursor:pointer; flex-shrink:0; }
+.btn-voz.ativo, .btn-voz-gravando { color:#fff; background:#b91c1c; border-color:#ef4444; animation:pulso 1.2s infinite; }
+.btn-chamada.ativo { color:#fff; background:#b91c1c; border-color:#ef4444; }
 
 .ferramentas-input { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
 .chip-ferramenta {
@@ -487,7 +490,7 @@ body::before {
     </div>
     <div class="status-modelo" id="status-modelo">— Em espera —</div>
     <div class="acoes-topo">
-      <button class="btn-icone" id="btn-tema" title="Alternar tema">◑</button>
+      <button class="btn-icone btn-chamada" id="btn-chamada" title="Iniciar chamada por voz">📞</button><button class="btn-icone" id="btn-tema" title="Alternar tema">◑</button>
       <button class="btn-icone" id="btn-sair" title="Sair">⏻</button>
     </div>
   </div>
@@ -532,6 +535,7 @@ body::before {
         <div class="linha-input">
           <div class="envoltorio-input">
             <textarea class="input-chat" id="input-chat" placeholder="Instruir Alfred…" rows="1"></textarea>
+            <button class="btn-voz" id="btn-microfone" title="Falar e enviar em texto" aria-label="Gravar mensagem de voz">🎙</button>
             <button class="btn-enviar" id="btn-enviar" title="Enviar">↑</button>
           </div>
         </div>
@@ -1472,6 +1476,7 @@ function redimensionarTextarea() {
 
 // Eventos de input
 document.getElementById("input-chat").addEventListener("input", redimensionarTextarea);
+configurarVoz();
 document.getElementById("input-chat").addEventListener("keydown", e => {
   if (e.key === "Enter" && !e.shiftKey) {
     e.preventDefault();
@@ -1507,6 +1512,64 @@ document.querySelectorAll(".chip-ferramenta").forEach(chip => {
   });
 });
 
+// VOZ: ditado e chamada mãos-livres
+let reconhecimentoVoz = null;
+let chamadaAtiva = false;
+let transcricaoChamada = "";
+let temporizadorSilencio = null;
+let processandoChamada = false;
+function suporteReconhecimentoVoz() { return window.SpeechRecognition || window.webkitSpeechRecognition || null; }
+function configurarVoz() {
+  document.getElementById("btn-microfone").addEventListener("click", alternarDitado);
+  document.getElementById("btn-chamada").addEventListener("click", alternarChamada);
+}
+function criarReconhecedor(continuo) {
+  const Speech = suporteReconhecimentoVoz();
+  if (!Speech) throw new Error("Este navegador não oferece reconhecimento de voz. Use uma versão recente do Chrome ou Edge.");
+  const rec = new Speech(); rec.lang = "pt-BR"; rec.continuous = Boolean(continuo); rec.interimResults = true; return rec;
+}
+function alternarDitado() {
+  const botao = document.getElementById("btn-microfone");
+  if (reconhecimentoVoz && !chamadaAtiva) { try { reconhecimentoVoz.stop(); } catch {} botao.classList.remove("ativo"); return; }
+  try {
+    const rec = criarReconhecedor(false); reconhecimentoVoz = rec; let texto = ""; botao.classList.add("ativo");
+    rec.onresult = evento => { for (let i=evento.resultIndex;i<evento.results.length;i++) if (evento.results[i].isFinal) texto += evento.results[i][0].transcript + " "; };
+    rec.onerror = evento => toast("Falha no microfone: " + evento.error, "erro");
+    rec.onend = () => { botao.classList.remove("ativo"); if (reconhecimentoVoz===rec) reconhecimentoVoz=null; if (texto.trim()) enviarMensagem(texto.trim()); };
+    rec.start(); toast("Estou ouvindo. Fale sua mensagem.", "info");
+  } catch(err) { botao.classList.remove("ativo"); toast(err.message, "erro"); }
+}
+function alternarChamada() {
+  if (chamadaAtiva) { encerrarChamada(); return; }
+  try { chamadaAtiva=true; document.getElementById("btn-chamada").classList.add("ativo"); toast("Chamada iniciada. Pode falar; responderei por voz.", "sucesso"); ouvirNaChamada(); }
+  catch(err) { encerrarChamada(); toast(err.message, "erro"); }
+}
+function ouvirNaChamada() {
+  if (!chamadaAtiva || processandoChamada) return;
+  try {
+    const rec=criarReconhecedor(true); reconhecimentoVoz=rec; transcricaoChamada="";
+    rec.onresult=evento=>{ for(let i=evento.resultIndex;i<evento.results.length;i++) if(evento.results[i].isFinal) transcricaoChamada+=evento.results[i][0].transcript+" "; clearTimeout(temporizadorSilencio); if(transcricaoChamada.trim()) temporizadorSilencio=setTimeout(()=>{try{rec.stop();}catch{}},1400); };
+    rec.onerror=evento=>{ if(evento.error!=="no-speech" && chamadaAtiva) toast("Áudio: "+evento.error,"erro"); };
+    rec.onend=async()=>{
+      if(reconhecimentoVoz===rec) reconhecimentoVoz=null; clearTimeout(temporizadorSilencio); const fala=transcricaoChamada.trim(); if(!chamadaAtiva)return;
+      if(!fala){setTimeout(ouvirNaChamada,250);return;} processandoChamada=true;
+      try {
+        await enviarMensagem(fala); const resposta=estado.mensagens[estado.mensagens.length-1];
+        if(chamadaAtiva && resposta?.role==="assistant" && window.speechSynthesis){
+          const utterance=new SpeechSynthesisUtterance(resposta.content); utterance.lang="pt-BR"; utterance.rate=1;
+          utterance.onend=()=>{processandoChamada=false;if(chamadaAtiva)setTimeout(ouvirNaChamada,250);};
+          utterance.onerror=()=>{processandoChamada=false;if(chamadaAtiva)setTimeout(ouvirNaChamada,250);}; window.speechSynthesis.speak(utterance);
+        } else {processandoChamada=false;if(chamadaAtiva)setTimeout(ouvirNaChamada,250);}
+      } catch(err) {processandoChamada=false;if(chamadaAtiva)setTimeout(ouvirNaChamada,500);}
+    };
+    rec.start();
+  } catch(err) {encerrarChamada();toast(err.message,"erro");}
+}
+function encerrarChamada() {
+  chamadaAtiva=false; processandoChamada=false; clearTimeout(temporizadorSilencio);
+  if(reconhecimentoVoz){try{reconhecimentoVoz.onend=null;reconhecimentoVoz.stop();}catch{} reconhecimentoVoz=null;}
+  if(window.speechSynthesis)window.speechSynthesis.cancel(); document.getElementById("btn-chamada").classList.remove("ativo"); toast("Chamada encerrada.","info");
+}
 // Sidebar
 document.getElementById("btn-sidebar").addEventListener("click", () =>
   document.getElementById("barra-lateral").classList.toggle("recolhida")
