@@ -537,7 +537,9 @@ body::before {
             <option value="groq-llama">Groq Qwen 3.8 27B</option>
             <option value="groq-gemma">Groq GPT-OSS 20B</option>
             <option value="groq-mistral">Groq GPT-OSS 120B</option>
-            <option value="openrouter-free">OpenRouter (Grátis)</option>
+            <option value="openrouter-free">OpenRouter — seleção gratuita</option>
+            <option value="openrouter-north">Cohere North Mini Code (OpenRouter grátis)</option>
+            <option value="cohere-r7b">Cohere Command R7B (API gratuita)</option>
             <option value="minimax">MiniMax Text-01</option>
           </select>
         </div>
@@ -581,8 +583,16 @@ const PROVIDERS = {
     nome: "OpenRouter",
     modelos: {
       "openrouter-free": "openrouter/free",
+      "openrouter-north": "cohere/north-mini-code:free",
     },
     limite_diario_tokens: 180_000,
+  },
+  cohere: {
+    nome: "Cohere",
+    modelos: {
+      "cohere-r7b": "command-r7b-12-2024",
+    },
+    limite_diario_tokens: 100_000,
   },
   minimax: {
     nome: "MiniMax",
@@ -821,7 +831,7 @@ async function verificarApi(nome) {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       credentials: "same-origin",
-      signal: AbortSignal.timeout(2000),
+      signal: AbortSignal.timeout(nome === "cohere" ? 8000 : 2000),
       body: JSON.stringify(payloadTeste),
     });
 
@@ -1095,7 +1105,7 @@ function diagnosticarFalha(err, provider) {
 async function proximoProviderFallback(tentados) {
   // Prioriza os provedores gratuitos já testados; verifica sob demanda os ainda não verificados.
   // MiniMax fica fora da rotação enquanto não houver saldo/crédito confirmado.
-  const prioridade = ["gemini", "groq", "openrouter"];
+  const prioridade = ["gemini", "groq", "openrouter", "cohere"];
   for (const nome of prioridade) {
     if (tentados.has(nome) || atingiuLimite(nome)) continue;
 
