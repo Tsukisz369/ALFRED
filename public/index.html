@@ -173,6 +173,7 @@ html, body { height: 100%; font-family: var(--fonte-corpo); font-size: 15px;
 .btn-social:disabled{opacity:.48;cursor:not-allowed}
 .btn-social[hidden]{display:none!important}
 
+ #auth-externa-status:empty{display:none}
 .erro-login {
   margin-top:12px; padding:10px 14px;
   background:rgba(239,68,68,.1); border:1px solid rgba(239,68,68,.3);
@@ -847,7 +848,7 @@ html,body,#app,.corpo-app,.area-chat,.barra-lateral{background-color:#000}
       </div>
       <div id="turnstile-container" style="display:none;margin:14px 0;min-height:65px"></div>
       <div class="auth-acoes">
-        <button type="submit" class="btn-entrar auth-botao-principal" id="btn-auth">Entrar no Escritório <i data-lucide="arrow-right" aria-hidden="true"></i></button>
+        <button type="submit" class="btn-entrar auth-botao-principal" id="btn-auth">Fazer Login <i data-lucide="arrow-right" aria-hidden="true"></i></button>
         <button type="button" class="btn-entrar auth-botao-secundario" id="btn-alternar-auth">Criar uma conta</button>
       </div>
       <div id="auth-externa" style="display:none;margin-top:16px">
@@ -1308,7 +1309,7 @@ document.getElementById("btn-alternar-auth").addEventListener("click", () => {
   modoCadastro = !modoCadastro;
   document.getElementById("grupo-nome").style.display = modoCadastro ? "block" : "none";
   document.getElementById("grupo-foto-cadastro").hidden = !modoCadastro;
-  document.getElementById("btn-auth").textContent = modoCadastro ? "Criar minha conta →" : "Entrar no Escritório →";
+  document.getElementById("btn-auth").textContent = modoCadastro ? "Criar minha conta →" : "Fazer Login →";
   document.getElementById("btn-alternar-auth").textContent = modoCadastro ? "Já tenho uma conta" : "Criar uma conta";
   campoSenha.autocomplete = modoCadastro ? "new-password" : "current-password";
   erroLogin.style.display = "none";
@@ -1343,13 +1344,13 @@ formLogin.addEventListener("submit", async (e) => {
     erroLogin.style.display = "none";
     estado.logado = true;
     estado.usuario = data.user.name;
-    iniciarApp(data.user.name);
+    iniciarApp(data.user.name, data.user.id || data.user.email);
   } catch (err) {
     erroLogin.textContent = err.message;
     erroLogin.style.display = "block";
   } finally {
     button.disabled = false;
-    button.textContent = modoCadastro ? "Criar minha conta →" : "Entrar no Escritório →";
+    button.textContent = modoCadastro ? "Criar minha conta →" : "Fazer Login →";
     if (modoCadastro && window.turnstile && turnstileWidgetId !== null) {
       turnstileToken = "";
       window.turnstile.reset(turnstileWidgetId);
@@ -1365,14 +1366,28 @@ async function verificarSessao() {
     if (data.user) {
       estado.logado = true;
       estado.usuario = data.user.name;
-      iniciarApp(data.user.name);
+      iniciarApp(data.user.name, data.user.id || data.user.email);
     }
   } catch {}
 }
 
-function iniciarApp(usuario) {
+let idUsuarioSaudacao = "";
+
+function saudarPrimeiroAcesso() {
+  if (!estado.perfil?.onboarding_completed) return;
+  const chave = "alfred-primeira-saudacao:" + String(idUsuarioSaudacao || estado.usuario || "conta");
+  try {
+    if (localStorage.getItem(chave)) return;
+    localStorage.setItem(chave, "1");
+  } catch { return; }
+  const tratamento = String(estado.perfil.treatment || "Você").trim();
+  toast(`Bom dia, ${tratamento}. Alfred a seu serviço!`, "sucesso");
+}
+
+function iniciarApp(usuario, usuarioId = "") {
   if (estado.appIniciado) return;
   estado.appIniciado = true;
+  idUsuarioSaudacao = String(usuarioId || usuario || "");
   document.getElementById("tela-login").style.display = "none";
   document.getElementById("app").style.display = "flex";
   configurarAvisoInstalacao();
@@ -1385,7 +1400,6 @@ function iniciarApp(usuario) {
       if (!ok) atualizarStatusApi(nome, "nao_configurado", "");
     }
   }).catch(err => console.warn("Configuração dos provedores indisponível:", err));
-  toast(`Bem-vindo, ${usuario}. Alfred ao seu serviço.`, "sucesso");
 }
 
 // ── DISPONIBILIDADE DE APIs (SOB DEMANDA) ─────────────────
@@ -3135,7 +3149,7 @@ async function finalizarLoginExterno(session) {
     if(!r.ok)throw new Error(data.error||"Falha ao confirmar o login externo (HTTP "+r.status+").");
     if(!data.user?.name)throw new Error("O servidor confirmou a autenticação, mas não retornou os dados da conta Alfred.");
     tokenLoginExternoConcluido=accessToken;
-    estado.logado=true;estado.usuario=data.user.name;iniciarApp(data.user.name);
+    estado.logado=true;estado.usuario=data.user.name;iniciarApp(data.user.name, data.user.id || data.user.email);
   } catch(err) {
     console.error("[Alfred Auth] Falha ao criar sessão própria:",err);
     statusAuthExterno("O provedor autenticou, mas a sessão Alfred falhou: "+err.message,"erro");
@@ -3194,9 +3208,7 @@ async function prepararAuthExterna() {
     botoesOAuth.forEach(b=>{if(!b.hidden)b.disabled=false;});
     botaoSms.disabled=!telefoneAtivo;
     const quantidadeHabilitada=habilitados.size+(telefoneAtivo?1:0);
-    statusAuthExterno(quantidadeHabilitada
-      ?"Login externo pronto. Escolha um método para continuar."
-      :"Supabase conectado, mas nenhum provedor está habilitado no backend. Confira SUPABASE_ENABLED_PROVIDERS.","aviso");
+    if(!quantidadeHabilitada)statusAuthExterno("Supabase conectado, mas nenhum provedor está habilitado no backend. Confira SUPABASE_ENABLED_PROVIDERS.","aviso");
 
     etapa="recuperação de sessão existente";
     const {data,error}=await clienteAuthExterno.auth.getSession();
@@ -3461,6 +3473,7 @@ async function carregarPerfil() {
     atualizarTratamentoUI();
     atualizarAvataresUsuario();
     if (!estado.perfil || !estado.perfil.onboarding_completed) abrirPerfil();
+    else saudarPrimeiroAcesso();
   } catch(err) { console.warn("Perfil:", err.message); }
 }
 async function salvarPerfil() {
@@ -3488,6 +3501,7 @@ async function salvarPerfil() {
     atualizarAvataresUsuario();
     fecharPerfil();
     toast("Preferências salvas na sua conta.", "sucesso");
+    saudarPrimeiroAcesso();
   } catch(err) { toast(err.message, "erro"); }
   finally { btn.disabled=false; btn.textContent="Salvar perfil"; }
 }
