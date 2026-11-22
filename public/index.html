@@ -1326,9 +1326,9 @@ async function enviarMensagem(texto) {
     }
     if (modo === "conselho" && pesquisaObrigatoria && resultadosBusca.length) {
       const urlsPermitidas = new Set(resultadosBusca.map(r => r.url));
-      const urlsCitadas = resposta.text.match(/https?:\\/\\/\\S+/g) || [];
+      const urlsCitadas = resposta.text.match(/https?:\/\/\S+/g) || [];
       if (urlsCitadas.some(u => !urlsPermitidas.has(u.replace(/[.,;]+$/, "")))) {
-        resposta.text += "\\n\\n*Nota: links citados pelo Conselho que não constavam nos resultados consultados não foram verificados.*";
+        resposta.text += "\n\n*Nota: links citados pelo Conselho que não constavam nos resultados consultados não foram verificados.*";
       }
     }
 
