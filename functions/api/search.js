@@ -75,7 +75,7 @@ export async function onRequestGet(context) {
     return { ...item, relevance: termos.length ? Number((pontos / (termos.length * 3)).toFixed(3)) : 1, coverage: Number(cobertura.toFixed(3)), _matches: correspondentes.length };
   }).filter(item => !termos.length || (item._matches > 0 && item.coverage >= 0.2))
     .sort((a,b) => b.relevance - a.relevance);
-  const consultaJuridica = /\\b(process(ar|o)|indeniza(c|ç)(a|ã)o|juiz|juizado|advogad|defensoria|direito|lei|processo|reclama(c|ç)(a|ã)o|procon|consumidor|empresa|contrato|crime|delegacia)\\b/i.test(query);
+  const consultaJuridica = /\\b(process(ar|o)|indeniza(c|ç)(a|ã)o|juiz|juizado|advogad|defensoria|direito|lei|processo|reclama(c|ç)(a|ã)o|procon|consumidor|contrato|crime|delegacia)\\b/i.test(query);
   const dominiosJuridicos = /(^|\\.)((gov\\.br)|(jus\\.br)|(planalto\\.gov\\.br)|(cnj\\.jus\\.br)|(stj\\.jus\\.br)|(stf\\.jus\\.br)|(mp\\.br)|(def\\.br)|(defensoria\\.ba\\.def\\.br)|(consumidor\\.gov\\.br))$/i;
   const finais = ranqueados.filter(item => {
     if (item.relevance < 0.45 || item.coverage < 0.4) return false;
