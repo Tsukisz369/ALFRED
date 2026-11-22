@@ -103,7 +103,7 @@ No Cloudflare Dashboard:
 2. Cole e execute o conteúdo completo de `migrations/0002_evolution.sql`.
 3. Não repita a migração se ela já estiver aplicada. Os comandos usam `IF NOT EXISTS`, mas a execução deve ser feita sobre o D1 correto.
 
-A migração cria as tabelas de memória pessoal, eventos operacionais, feedback, preferências, rotinas e resultados de avaliação. As linhas pessoais ficam vinculadas ao ID do usuário e são excluídas em cascata quando a conta é excluída. O histórico de chat continua na tabela de conversas existente. A linha do tempo registra metadados operacionais, não o texto integral das conversas.
+A migração cria as tabelas de memória pessoal, eventos operacionais, feedback, preferências, rotinas e resultados de avaliação. As linhas pessoais ficam vinculadas ao ID do usuário e são excluídas em cascata quando a conta é excluída. O histórico de chat continua na tabela de conversas existente. A linha do tempo registra metadados operacionais, não o texto integral das conversas. No chat, uma frase iniciada por “lembre-se”, “guarde” ou “memorize” registra explicitamente o restante como memória pessoal; senhas e tokens são recusados.
 
 ## 9. Agendador de tarefas
 
@@ -124,7 +124,7 @@ O gatilho executa diariamente às 12:00 UTC (09:00 no horário de Salvador). Ele
 5. Escolha um provedor gratuito configurado e descreva a tarefa.
 6. Revise integralmente cada arquivo proposto. Clique em **Aplicar como um único commit** somente quando estiver satisfeito.
 
-O Codex aceita até 10 arquivos por contexto (limite de 120 KB no conjunto lido) e cria um único commit Git que atualiza a árvore da branch, após conferir os SHAs de origem. Conflitos exigem recarregar os arquivos. O sistema não executa a suíte de testes automaticamente antes do commit; o CI valida o commit depois que ele é enviado. Para alterações maiores, divida o trabalho em etapas menores.
+O Codex aceita até 10 arquivos por contexto (limite de 120 KB no conjunto lido), permite propor arquivos novos e cria um único commit Git que atualiza a árvore da branch, após conferir os SHAs de origem e confirmar que caminhos novos não existem. Conflitos exigem recarregar os arquivos. O sistema não executa a suíte de testes automaticamente antes do commit; o CI valida o commit depois que ele é enviado. Para alterações maiores, divida o trabalho em etapas menores.
 
 ## 11. Visão por imagem
 
