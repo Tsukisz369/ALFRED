@@ -87,7 +87,7 @@ export async function searchWeb(query) {
   const responses = await Promise.allSettled(queries.map(async q => {
     const response = await fetch("https://html.duckduckgo.com/html/?q=" + encodeURIComponent(q) + "&kl=br-pt", {
       headers: { "User-Agent": "Mozilla/5.0 (compatible; AlfredAssistant/1.0)", "Accept": "text/html" },
-      signal: AbortSignal.timeout(9000)
+      signal: AbortSignal.timeout(6500)
     });
     if (!response.ok) throw new Error("Busca externa HTTP " + response.status);
     return parseDuckDuckGoResults(await response.text(), cleanQuery, 8);
