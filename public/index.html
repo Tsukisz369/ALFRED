@@ -2586,7 +2586,32 @@ async function chamarBackend(mensagens, infoModelo, contextoBusca, opcoes = {}) 
       throw new Error("Resposta inválida do servidor (JSON malformado)");
     }
 
-    const textoResposta = String(dados.text || dados.reply || dados.content || "(sem resposta)");
+    let textoResposta = String(dados.text || dados.reply || dados.content || "(sem resposta)");
+    // Se o provedor encerrou por limite de saída, continue a resposta em novas
+    // chamadas ao mesmo modelo, preservando o trecho já produzido.
+    const respostaFoiCortada = motivo => /^(?:length|max_tokens|max_output_tokens|token_limit)$/i.test(String(motivo || ""));
+    let motivoFim = dados.finishReason || dados.finish_reason || null;
+    for (let parte = 0; parte < 3 && respostaFoiCortada(motivoFim); parte++) {
+      atualizarPensando(elPensando, "A resposta ficou extensa; continuando do ponto em que parou…");
+      const historicoContinuacao = [
+        ...mensagens,
+        { role: "assistant", content: textoResposta },
+        { role: "user", content: "Continue exatamente do ponto em que parou. Não repita o trecho anterior, não faça resumo e conclua a resposta integralmente." }
+      ];
+      const continuacao = await fetch("/api/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "same-origin",
+        signal: AbortSignal.timeout(provider === "antigravity" ? 60000 : 60000),
+        body: JSON.stringify({ messages: historicoContinuacao, provider, model, systemPrompt: sistema })
+      });
+      if (!continuacao.ok) break;
+      const proximoDados = await continuacao.json();
+      const proximoTexto = String(proximoDados.text || "").trim();
+      if (!proximoTexto || proximoTexto === "(sem resposta)") break;
+      textoResposta += "\\n\\n" + proximoTexto;
+      motivoFim = proximoDados.finishReason || proximoDados.finish_reason || null;
+    }
     const perguntaAtual = [...mensagens].reverse().find(m => m.role === "user")?.content || "";
     const pedidoJuridico = /\b(processar|processo|ação judicial|acao judicial|advogad[oa]|direito[s]?|procon|juizado|defensoria|indenizaç|indenizac|consumidor|reclamação formal|reclamacao formal|cobrança indevida|cobranca indevida)\b/i.test(perguntaAtual);
     const recusaGenerica = textoResposta.trim().length < 500
