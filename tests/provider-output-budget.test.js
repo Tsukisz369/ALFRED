@@ -58,8 +58,8 @@ test("Antigravity extrai output_text e aceita respostas estruturadas", () => {
 
 
 test("questionário numerado com sessenta itens recebe orçamento suficiente sem palavra-chave de compilação", () => {
-  const questions = Array.from({ length: 60 }, (_, i) => `${i + 1}. Explique o conceito e apresente um exemplo.`).join("\\n");
-  const messages = [{ role: "user", content: `Questionário de avaliação — 60 perguntas\\n\\n${questions}` }];
+  const questions = Array.from({ length: 60 }, (_, i) => `${i + 1}. Explique o conceito e apresente um exemplo.`).join("\n");
+  const messages = [{ role: "user", content: `Questionário de avaliação — 60 perguntas\n\n${questions}` }];
   assert.equal(limiteTokensDeSaida(messages, "gemini"), 8800);
   assert.equal(limiteTokensDeSaida(messages, "antigravity"), 8800);
   assert.equal(limiteTokensDeSaida(messages, "openrouter"), 6000);
