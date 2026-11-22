@@ -928,6 +928,9 @@ function iniciarApp(usuario) {
   // Testa somente os provedores que possuem chave configurada no servidor.
   fetch("/api/config", { cache:"no-store" }).then(r => r.json()).then(cfg => {
     const habilitados = Object.entries(cfg.configuredProviders || {}).filter(([,ok]) => ok).map(([nome]) => nome);
+    for (const [nome, ok] of Object.entries(cfg.configuredProviders || {})) {
+      if (!ok) atualizarStatusApi(nome, "nao_configurado", "Adicione a chave deste provedor como Secret no Cloudflare.");
+    }
     return Promise.allSettled(habilitados.map(nome => verificarApi(nome)));
   }).catch(err => console.warn("Não foi possível obter os provedores configurados:", err));
   toast(`Bem-vindo, ${usuario}. Alfred ao seu serviço.`, "sucesso");
@@ -1047,6 +1050,7 @@ function renderizarListaApis() {
     const usadoK = uso ? Math.round(uso.tokens / 1000) : 0;
     const labels = {
       ativo: "ativo",
+      nao_configurado: "não configurado",
       limitado: "limitado",
       erro: "erro",
       verificando: "verificando...",
@@ -1084,7 +1088,7 @@ function selecionarModelo(modo, preferencia) {
   if (preferencia && preferencia !== "auto") {
     const escolhido = resolverModelo(preferencia);
     const statusAtual = estado.statusApis[escolhido.provider];
-    const indisponivel = statusAtual === "erro" || statusAtual === "limitado" || atingiuLimite(escolhido.provider);
+    const indisponivel = statusAtual === "erro" || statusAtual === "limitado" || statusAtual === "nao_configurado" || atingiuLimite(escolhido.provider);
     return {
       ...escolhido,
       indisponivel,
@@ -1378,7 +1382,7 @@ async function proximoProviderFallback(tentados) {
   // MiniMax fica fora da rotação enquanto não houver saldo/crédito confirmado.
   const prioridade = ["gemini", "groq", "openrouter", "deepseek", "openai"];
   for (const nome of prioridade) {
-    if (tentados.has(nome) || atingiuLimite(nome)) continue;
+    if (tentados.has(nome) || atingiuLimite(nome) || estado.statusApis[nome] === "nao_configurado") continue;
 
     if (estado.statusApis[nome] !== "ativo" && estado.statusApis[nome] !== "erro" && estado.statusApis[nome] !== "limitado") {
       await verificarApi(nome);
