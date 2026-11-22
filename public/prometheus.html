@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0a0a0b"><title>Prometheus — Alfred</title>
+<link rel="stylesheet" href="/design-system.css?v=2">
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;background:#0a0a0b;color:#f4f4f5;font:14px Inter,system-ui,sans-serif;min-height:100vh}
+main{width:min(100% - 32px,1040px);margin:0 auto;padding:32px 0 64px}.top{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:28px}.eyebrow{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#a78bfa}.top h1{font-size:28px;margin:5px 0}.muted{color:#92929e}.panel{background:#111115;border:1px solid #27272f;border-radius:14px;padding:18px;margin:14px 0}.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.stat{background:#17171d;border:1px solid #292932;border-radius:10px;padding:13px}.stat strong{display:block;font-size:22px}.stat span{font-size:12px;color:#92929e}.row{display:flex;align-items:center;gap:9px;flex-wrap:wrap}.between{justify-content:space-between}.btn{border:1px solid #343440;background:#1b1b22;color:#f4f4f5;border-radius:9px;padding:9px 13px;cursor:pointer;font:inherit}.btn.primary{background:#6d35d4;border-color:#6d35d4}.btn:disabled{opacity:.45;cursor:not-allowed}input,select{background:#17171d;color:#f4f4f5;border:1px solid #343440;border-radius:8px;padding:10px;font:inherit}.messages{display:flex;flex-direction:column;gap:12px}.message{border:1px solid #292932;border-radius:11px;padding:14px;background:#141419}.message .role{font-size:11px;text-transform:uppercase;letter-spacing:.1em;color:#a78bfa;margin-bottom:8px}.message.learner .role{color:#7dd3fc}.message p{white-space:pre-wrap;line-height:1.65;margin:0;overflow-wrap:anywhere}.proposal{border:1px solid #3a3150;background:#17131f;border-radius:11px;padding:14px;margin-top:12px}.proposal h3{font-size:15px;margin:0 0 7px}.proposal p{white-space:pre-wrap;line-height:1.55;color:#c4c4ce}.pill{font-size:11px;border:1px solid #3a3a46;border-radius:999px;padding:4px 8px;color:#b8b8c2}.notice{font-size:13px;line-height:1.6;color:#b8b8c2}.notice code{color:#ddd6fe}.hidden{display:none!important}a{color:#c4b5fd}@media(max-width:650px){main{width:min(100% - 22px,1040px);padding-top:22px}.grid{grid-template-columns:1fr 1fr}.top{align-items:flex-start;flex-direction:column}.panel{padding:14px}}
+</style>
+</head>
+<body>
+<main>
+  <header class="top">
+    <div><div class="eyebrow">Laboratório de desenvolvimento supervisionado</div><h1>Prometheus</h1><div class="muted">GPT supervisiona. Alfred investiga, aprende e propõe.</div></div>
+    <div class="row"><a href="/" class="muted">Voltar ao Alfred</a><button class="btn" id="refresh">Atualizar</button></div>
+  </header>
+  <section class="grid">
+    <div class="stat"><strong id="statSessions">0</strong><span>Sessões</span></div>
+    <div class="stat"><strong id="statRounds">0</strong><span>Rodadas concluídas</span></div>
+    <div class="stat"><strong id="statProposals">0</strong><span>Propostas</span></div>
+  </section>
+  <section class="panel">
+    <div class="row between"><h2 style="font-size:16px;margin:0">Configuração</h2><span id="connection" class="pill">Verificando</span></div>
+    <p class="notice" id="configText">Verificando as integrações necessárias...</p>
+    <p class="notice">O supervisor usa a OpenAI API; Alfred participa usando Gemini. As chaves ficam exclusivamente nos secrets do servidor. As chamadas à API podem gerar custos independentes da assinatura ChatGPT.</p>
+  </section>
+  <section class="panel">
+    <h2 style="font-size:16px;margin:0 0 12px">Nova sessão</h2>
+    <div class="row">
+      <input id="sessionTitle" style="flex:1;min-width:210px" maxlength="140" value="Maturação inicial do Alfred" aria-label="Título da sessão">
+      <select id="rounds" aria-label="Número de rodadas"><option value="2">2 rodadas</option><option value="4" selected>4 rodadas</option><option value="6">6 rodadas</option><option value="8">8 rodadas</option></select>
+      <button class="btn primary" id="create">Iniciar sessão</button>
+    </div>
+    <label class="row" style="margin-top:12px;font-size:13px"><input type="checkbox" id="auto"> Permitir uma rodada automática a cada 6 horas (requer configurar o agendamento)</label>
+  </section>
+  <section class="panel">
+    <div class="row between"><h2 style="font-size:16px;margin:0">Sessão atual</h2><span class="pill" id="sessionStatus">Nenhuma sessão</span></div>
+    <div class="row" style="margin:12px 0"><button class="btn primary" id="run" disabled>Executar próxima rodada</button><button class="btn" id="pause" disabled>Pausar</button><button class="btn" id="resume" disabled>Retomar</button><span class="muted" id="roundLabel"></span></div>
+    <div id="messages" class="messages"><p class="muted">Nenhuma sessão iniciada.</p></div>
+  </section>
+  <section class="panel">
+    <h2 style="font-size:16px;margin:0 0 8px">Propostas de melhoria</h2>
+    <p class="notice">O GPT pode propor alterações concretas. Aprovar uma proposta cria uma branch e um Pull Request no GitHub; nada é incorporado diretamente à versão principal.</p>
+    <div id="proposals"><p class="muted">Nenhuma proposta ainda.</p></div>
+  </section>
+  <section class="panel">
+    <h2 style="font-size:16px;margin:0 0 8px">Como funciona a maturação</h2>
+    <p class="notice">Cada rodada contém uma resposta de Alfred e uma avaliação do supervisor. A leitura do repositório é estática; o sistema não afirma que executou testes. Propostas não são aplicadas automaticamente. O agendamento é limitado a sessões que você marcou explicitamente para execução automática.</p>
+  </section>
+  <p id="feedback" class="muted" role="status" aria-live="polite"></p>
+</main>
+<script>
+const $=id=>document.getElementById(id);let state={sessions:[],proposals:[],messages:[],current:null,busy:false};
+function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function statusLabel(s){return ({active:"Ativa",paused:"Pausada",completed:"Concluída",proposta:"Aguardando revisão",pull_request:"Pull Request criado"})[s]||s||"—";}
+async function api(method,body){const r=await fetch("/api/prometheus",{method,headers:{"Content-Type":"application/json"},body:body?JSON.stringify(body):undefined,credentials:"same-origin"});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||"Falha HTTP "+r.status);return d;}
+function render(){
+ $("statSessions").textContent=state.sessions.length;
+ $("statRounds").textContent=state.sessions.reduce((n,s)=>n+Number(s.current_round||0),0);
+ $("statProposals").textContent=state.proposals.length;
+ const s=state.sessions[0];state.current=s||null;
+ $("sessionStatus").textContent=s?statusLabel(s.status):"Nenhuma sessão";
+ $("roundLabel").textContent=s?"Rodada "+s.current_round+" / "+s.max_rounds:"";
+ $("run").disabled=!s||s.status==="completed"||state.busy;
+ $("pause").disabled=!s||s.status!=="active"||state.busy;
+ $("resume").disabled=!s||s.status!=="paused"||state.busy;
+ $("messages").innerHTML=state.messages.length?state.messages.map(m=>'<article class="message '+(m.role==="learner"?"learner":"")+'"><div class="role">'+(m.role==="learner"?"Alfred — aprendiz":"GPT — supervisor")+'</div><p>'+esc(m.content)+'</p></article>').join(""):'<p class="muted">Nenhuma mensagem nesta sessão.</p>';
+ $("proposals").innerHTML=state.proposals.length?state.proposals.map(p=>'<article class="proposal"><div class="row between"><h3>'+esc(p.title)+'</h3><span class="pill">'+esc(statusLabel(p.status))+'</span></div><p>'+esc(p.summary)+'</p>'+(p.evaluation?'<details><summary>Ver avaliação</summary><p>'+esc(p.evaluation)+'</p></details>':'')+(p.pull_request_url?'<a href="'+esc(p.pull_request_url)+'" target="_blank" rel="noopener">Abrir Pull Request</a>':p.status==="proposta"?'<button class="btn primary approve" data-id="'+esc(p.id)+'">Aprovar e criar Pull Request</button>':'')+'</article>').join(""):'<p class="muted">Nenhuma proposta ainda.</p>';
+ document.querySelectorAll(".approve").forEach(b=>b.addEventListener("click",()=>approve(b.dataset.id)));
+}
+async function load(){try{const d=await api("GET");state.sessions=d.sessions||[];state.proposals=d.proposals||[];state.messages=d.messages||[];const c=d.configured||{};$("connection").textContent=d.githubConnected?"GitHub conectado":"GitHub não conectado";$("configText").textContent="GPT: "+(c.openai?"chave detectada":"OPENAI_API_KEY ausente")+" · Aprendiz: "+(c.learner?"Gemini detectado":"GEMINI_API_KEY ausente")+" · Agendamento: "+(c.cron?"secret detectado":"PROMETHEUS_CRON_SECRET ausente")+" · Repositório: "+(d.repository||"não conectado")+". Configure secrets no Cloudflare Pages; não cole chaves nesta página.";render();}catch(e){$("feedback").textContent=e.message;}}
+async function act(body){if(state.busy)return;state.busy=true;$("feedback").textContent="Processando...";render();try{const d=await api("POST",body);$("feedback").textContent=d.pull_request_url?"Pull Request criado.":d.status?"Rodada concluída: "+d.status:"Operação concluída.";await load();}catch(e){$("feedback").textContent=e.message;await load();}finally{state.busy=false;render();}}
+async function approve(id){if(!confirm("Criar uma branch e um Pull Request com esta proposta? Nada será incorporado diretamente à main."))return;await act({action:"approve",session_id:state.current?.id,proposal_id:id});}
+$("create").addEventListener("click",()=>act({action:"create",title:$("sessionTitle").value,max_rounds:Number($("rounds").value),auto_enabled:$("auto").checked}));
+$("run").addEventListener("click",()=>act({action:"run",session_id:state.current.id}));
+$("pause").addEventListener("click",()=>act({action:"pause",session_id:state.current.id}));
+$("resume").addEventListener("click",()=>act({action:"resume",session_id:state.current.id}));
+$("refresh").addEventListener("click",load);
+load();
+</script>
+</body></html>
