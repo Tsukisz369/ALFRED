@@ -9,16 +9,16 @@ O Prometheus não exige OpenAI API nem uma assinatura paga do ChatGPT.
 Alfred pode alternar automaticamente entre os provedores cujas chaves estejam configuradas no Cloudflare:
 
 - `GEMINI_API_KEY` — Gemini (também é o primeiro supervisor).
-- `GROQ_API_KEY` — Groq.
+- `GROQ_API_KEY` — Groq (modelo padrão do Prometheus: `openai/gpt-oss-20b`, menos exigente que o modelo 120b).
 - `MINIMAX_API_KEY` — MiniMax.
 - `OPENROUTER_API_KEY` — OpenRouter.
 - `COHERE_API_KEY` — Cohere (opcional).
 
-O aprendiz percorre os provedores disponíveis, variando a prioridade a cada rodada. Se um provedor falhar, estiver indisponível ou retornar resposta vazia, o sistema tenta os demais. O supervisor usa Gemini primeiro e também possui fallback para os outros provedores.
+O aprendiz percorre os provedores disponíveis, variando a prioridade a cada rodada. Se um provedor falhar, estiver indisponível ou retornar resposta vazia, o sistema tenta os demais. O supervisor usa Gemini primeiro e também possui fallback para os outros provedores. Se um provedor rejeitar o tamanho do contexto, o Prometheus tenta novamente com uma versão compactada; falhas transitórias recebem uma segunda tentativa curta antes de trocar de provedor. O tempo limite individual foi reduzido para 30 segundos.
 
 Configure somente as chaves que você já possui em **Cloudflare → Workers & Pages → alfred → Settings → Variables and Secrets**. Não é necessário criar `OPENAI_API_KEY`.
 
-Modelos padrão podem ser substituídos por variáveis opcionais:
+O Prometheus limita o contexto enviado ao modelo, resume o histórico recente, limita os trechos de código e busca os conteúdos do GitHub em paralelo. Isso reduz solicitações que ultrapassam limites de tokens por minuto. O limite não garante compatibilidade com todo modelo: cada provedor ainda possui limites próprios.\n\nModelos padrão podem ser substituídos por variáveis opcionais:
 
 - `PROMETHEUS_GEMINI_MODEL`
 - `PROMETHEUS_GROQ_MODEL`
@@ -54,6 +54,6 @@ Ao aprovar uma proposta, o sistema cria uma branch e um Pull Request no GitHub. 
 
 - A leitura do código é estática e limitada a arquivos selecionados; não equivale à execução nem a testes.
 - Cada provedor tem seus próprios limites, disponibilidade, modelos e eventuais custos. O fallback não cria cotas gratuitas.
-- O histórico fica no D1 e é associado à conta autenticada.
+- O histórico fica no D1 e é associado à conta autenticada. Se Alfred já tiver respondido, mas o supervisor falhar, a resposta fica salva como avaliação pendente. Após corrigir a disponibilidade ou a chave do provedor, use **Retomar avaliação**; Alfred não precisa repetir a investigação. Se a avaliação já tiver sido salva e apenas a atualização da rodada falhar, o Prometheus reconcilia o estado na retomada.\n- Chaves presentes no Cloudflare são apenas detectadas por existência; a validade é confirmada somente quando o provedor recebe uma chamada. Uma chave MiniMax inválida deve ser substituída no painel Cloudflare ou o provedor pode ser retirado de `PROMETHEUS_PROVIDER_ORDER`.
 - O agendamento é opcional e depende do secret compartilhado com o GitHub Actions.
 - Propostas de código precisam de revisão e testes antes de serem mescladas.
