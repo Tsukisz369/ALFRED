@@ -975,7 +975,7 @@ async function buscarNaWeb(consulta) {
 
 // Browser Run: lê uma URL pública usando navegador remoto, sem persistir a página.
 async function navegarNaWeb(texto) {
-  const match = String(texto).match(/https?:\\/\\/[^\\s<>"']+/i);
+  const match = String(texto).match(/https?:\/\/[^\s<>"']+/i);
   if (!match) throw new Error("Ative Navegador e inclua uma URL HTTPS pública na mensagem.");
   const target = match[0].replace(/[),.;!?]+$/, "");
   const r = await fetch("/api/browser", {
