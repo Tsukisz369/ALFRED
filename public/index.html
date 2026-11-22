@@ -1932,7 +1932,7 @@ async function enviarMensagem(texto) {
     estado.mensagens.push({ role:"assistant", content:resposta.text });
     adicionarMensagem({ ...dadosMsg, _index: estado.mensagens.length - 1 });
     // A resposta já está visível; persistência e telemetria não devem prolongar o carregamento.
-    salvarConversaAtual(texto).catch(error => console.warn("Falha ao salvar conversa:", error?.message || error));
+    agendarSalvamentoConversa(texto);
     registrarEventoOperacional("interaction", "Conversa concluída", "Modo: " + (modo || "chat") + "; modelo: " + String(modeloFinal || "não informado").slice(0,100) + ". O conteúdo da conversa não foi copiado para a linha do tempo.")
       .catch(error => console.warn("Falha ao registrar interação:", error?.message || error));
     return dadosMsg;
@@ -2133,7 +2133,7 @@ async function chamarBackend(mensagens, infoModelo, contextoBusca, opcoes = {}) 
   const p = estado.perfil || {};
   const personalizacao = p.onboarding_completed ? `\n\nPERFIL INDIVIDUAL DO USUÁRIO (use com discrição e somente quando relevante):\nNome preferido: ${p.display_name || estado.usuario || "não informado"}\nForma de tratamento escolhida: ${p.treatment || "Você"}; trate o usuário por essa forma, sem alternar espontaneamente para outra\nIdentidade de gênero (autodeclarada): ${p.gender_identity || "não informada"}\nOcupação: ${p.occupation || "não informada"}\nFormação: ${p.education || "não informada"}\nInteresses: ${p.interests || "não informados"}\nObjetivos: ${p.goals || "não informados"}\nOutras preferências: ${p.about || "não informadas"}\nNão deduza informações ausentes nem mencione dados pessoais sem pertinência.` : "";
   const perguntaSobreCodigo = [...mensagens].reverse().find(m => m.role === "user")?.content || "";
-  const precisaContextoAlfred = /\\b(alfred|seu código|seu funcionamento|sua arquitetura|repositório|github|commit|autoconhecimento|memória do alfred|backend do alfred|frontend do alfred)\\b/i.test(perguntaSobreCodigo);
+  const precisaContextoAlfred = /\b(alfred|seu código|seu funcionamento|sua arquitetura|repositório|github|commit|autoconhecimento|memória do alfred|backend do alfred|frontend do alfred)\b/i.test(perguntaSobreCodigo);
   // Evita consultas ao GitHub em perguntas gerais; esse contexto só ajuda em questões sobre o próprio Alfred.
   const [autoconhecimento, contextoCodigo] = precisaContextoAlfred
     ? await Promise.all([obterAutoconhecimento(), obterContextoCodigoAlfred(perguntaSobreCodigo)])
@@ -2569,6 +2569,13 @@ function escaparHtml(t) {
 }
 
 // ── CONVERSAS ─────────────────────────────────────────────
+let filaPersistenciaConversas = Promise.resolve();
+function agendarSalvamentoConversa(primeiraMsg) {
+  filaPersistenciaConversas = filaPersistenciaConversas
+    .then(() => salvarConversaAtual(primeiraMsg))
+    .catch(error => console.warn("Falha ao salvar conversa:", error?.message || error));
+}
+
 async function salvarConversaAtual(primeiraMsg) {
   const titulo = estado.tituloRamificacao || (primeiraMsg.slice(0,40) + (primeiraMsg.length > 40 ? "…" : ""));
   if (!estado.convAtualId) estado.convAtualId = crypto.randomUUID();
