@@ -75,7 +75,8 @@ async function approve(id,sessionId){if(!confirm("Criar uma branch e um Pull Req
 $("create").addEventListener("click",()=>act({action:"create",title:$("sessionTitle").value,max_rounds:Number($("rounds").value),auto_enabled:$("auto").checked}));
 $("run").addEventListener("click",()=>act({action:"run",session_id:state.current.id}));
 $("pause").addEventListener("click",()=>act({action:"pause",session_id:state.current.id}));
-$("resume").addEventListener("click",()=>act({action:"resume",session_id:state.current.id}));\n$("autoToggle").addEventListener("click",()=>act({action:"auto",session_id:state.current.id,enabled:!Number(state.current.auto_enabled)}));
+$("resume").addEventListener("click",()=>act({action:"resume",session_id:state.current.id}));
+$("autoToggle").addEventListener("click",()=>act({action:"auto",session_id:state.current.id,enabled:!Number(state.current.auto_enabled)}));
 $("refresh").addEventListener("click",load);
 load();
 </script>
