@@ -1028,9 +1028,9 @@ async function navegarNaWeb(texto) {
 
 function pareceFactual(texto) {
   const t = String(texto || "").toLowerCase();
-  return /\\b(o que|quem|quando|onde|como|por que|porquê|qual|quais|liste|listar|todos|todas|ordem|cronolog|filmograf|discograf|bibliograf|episód|temporada|filme|filmes|série|séries|livro|livros|álbum|música|canção|obra|obras|personagem|elenco|lançamento|estreia|data|ano|década|história|histórico|histórica|aconteceu|ocorreu|fundou|criou|inventou|morreu|nasceu|presidente|governador|prefeito|eleição|lei|artigo|pesquise|pesquisa|compare|comparação|diferença|estatística|número|preço|resultado|notícia|atual|hoje|agora|fonte|referência|tradução|título oficial)\\b/i.test(t)
-    || /\\b(19|20)\\d{2}\\b/.test(t)
-    || /\\b(quem foi|quem é|quando foi|em que ano|qual a ordem|ordem de lançamento|lista completa|todos os filmes|todas as obras)\\b/i.test(t);
+  return /\b(o que|quem|quando|onde|como|por que|porquê|qual|quais|liste|listar|todos|todas|ordem|cronolog|filmograf|discograf|bibliograf|episód|temporada|filme|filmes|série|séries|livro|livros|álbum|música|canção|obra|obras|personagem|elenco|lançamento|estreia|data|ano|década|história|histórico|histórica|aconteceu|ocorreu|fundou|criou|inventou|morreu|nasceu|presidente|governador|prefeito|eleição|lei|artigo|pesquise|pesquisa|compare|comparação|diferença|estatística|número|preço|resultado|notícia|atual|hoje|agora|fonte|referência|tradução|título oficial)\b/i.test(t)
+    || /\b(19|20)\d{2}\b/.test(t)
+    || /\b(quem foi|quem é|quando foi|em que ano|qual a ordem|ordem de lançamento|lista completa|todos os filmes|todas as obras)\b/i.test(t);
 }
 
 // ── ENVIAR MENSAGEM ───────────────────────────────────────
@@ -1076,9 +1076,9 @@ async function enviarMensagem(texto) {
     if (modo !== "imagem" && pesquisaObrigatoria) {
       resultadosBusca = await buscarNaWeb(texto);
       if (resultadosBusca.length) {
-        contextoBusca = "RESULTADOS REAIS DA PESQUISA (use apenas estas fontes e URLs; não extrapole o que elas sustentam):\\n\\n" + resultadosBusca
-          .map((r,i) => `[${i+1}] ${r.title}\\n${r.snippet}\\nURL: ${r.url}`)
-          .join('\\n\\n');
+        contextoBusca = "RESULTADOS REAIS DA PESQUISA (use apenas estas fontes e URLs; não extrapole o que elas sustentam):\n\n" + resultadosBusca
+          .map((r,i) => `[${i+1}] ${r.title}\n${r.snippet}\nURL: ${r.url}`)
+          .join('\n\n');
         toast(`🔍 ${resultadosBusca.length} resultados encontrados`, "info");
       }
     }
@@ -1098,10 +1098,10 @@ async function enviarMensagem(texto) {
       });
       if (pesquisaObrigatoria && resultadosBusca.length) {
         const urlsPermitidas = new Set(resultadosBusca.map(r => r.url));
-        const urlsCitadas = resposta.text.match(/https?:\\/\\/[^\\s)\\]}>]+/g) || [];
+        const urlsCitadas = resposta.text.match(/https?:\/\/[^\s)\\]}>]+/g) || [];
         const naoVerificadas = urlsCitadas.filter(u => !urlsPermitidas.has(u.replace(/[.,;]+$/, "")));
         if (naoVerificadas.length) {
-          resposta.text += "\\n\\n*Nota: a resposta incluiu links que não constavam nos resultados consultados; esses links não foram verificados.*";
+          resposta.text += "\n\n*Nota: a resposta incluiu links que não constavam nos resultados consultados; esses links não foram verificados.*";
         }
       }
     }
