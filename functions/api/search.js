@@ -60,28 +60,8 @@ export async function onRequestGet(context) {
     }
   } catch {}
 
-  // Complemento enciclopédico. Identificado claramente como Wikipédia.
-  if (results.length < 5) {
-    try {
-      const wikiUrl = "https://pt.wikipedia.org/w/api.php?action=query&list=search&srsearch=" + encodeURIComponent(query) + "&format=json&utf8=1&srlimit=5";
-      const wikiResponse = await fetch(wikiUrl, {
-        headers: { "User-Agent": "AlfredAssistant/1.0 (factual search)" },
-        signal: AbortSignal.timeout(7000),
-      });
-      if (wikiResponse.ok) {
-        const wikiData = await wikiResponse.json();
-        for (const item of (wikiData.query?.search || [])) {
-          add({
-            title: item.title,
-            snippet: String(item.snippet || "").replace(/<[^>]*>/g, ""),
-            url: "https://pt.wikipedia.org/wiki/" + encodeURIComponent(item.title.replace(/ /g, "_")),
-            source: "Wikipédia",
-          });
-        }
-      }
-    } catch {}
-  }
-
+  // Não inserir resultados enciclopédicos genéricos como preenchimento.
+  // Uma busca sem resultados relevantes deve permanecer vazia, nunca receber links aleatórios.
   const normalizar = value => String(value || "").toLocaleLowerCase("pt-BR")
     .normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9 ]/g, " ");
   const stopwords = new Set(["que","como","qual","quais","quem","quando","onde","para","por","com","uma","uns","das","dos","de","da","do","em","no","na","nos","nas","e","ou","a","o","as","os","um","ser","foi","sao","sua","seu","sobre","lista","liste","todos","todas","ordem","cronologica"]);
@@ -95,14 +75,26 @@ export async function onRequestGet(context) {
     return { ...item, relevance: termos.length ? Number((pontos / (termos.length * 3)).toFixed(3)) : 1, coverage: Number(cobertura.toFixed(3)), _matches: correspondentes.length };
   }).filter(item => !termos.length || (item._matches > 0 && item.coverage >= 0.2))
     .sort((a,b) => b.relevance - a.relevance);
-  const finais = ranqueados.slice(0,8).map(({_matches,...item})=>item);
+  const consultaJuridica = /\\b(process(ar|o)|indeniza(c|ç)(a|ã)o|juiz|juizado|advogad|defensoria|direito|lei|processo|reclama(c|ç)(a|ã)o|procon|consumidor|empresa|contrato|crime|delegacia)\\b/i.test(query);
+  const dominiosJuridicos = /(^|\\.)((gov\\.br)|(jus\\.br)|(planalto\\.gov\\.br)|(cnj\\.jus\\.br)|(stj\\.jus\\.br)|(stf\\.jus\\.br)|(mp\\.br)|(def\\.br)|(defensoria\\.ba\\.def\\.br)|(consumidor\\.gov\\.br))$/i;
+  const finais = ranqueados.filter(item => {
+    if (item.relevance < 0.45 || item.coverage < 0.4) return false;
+    if (consultaJuridica) {
+      let host = "";
+      try { host = new URL(item.url).hostname.replace(/^www\\./i, ""); } catch { return false; }
+      return dominiosJuridicos.test(host);
+    }
+    return true;
+  }).slice(0,8).map(({_matches,...item})=>item);
 
   return new Response(JSON.stringify({
     results: finais,
     query,
     searched: true,
     sufficientResults: finais.length > 0,
-    message: finais.length ? null : "A pesquisa não encontrou resultados com correspondência suficiente com os termos da consulta. Reformule ou forneça uma fonte; não complete com resultados aleatórios.",
+    message: finais.length ? null : (consultaJuridica
+      ? "A pesquisa não encontrou fontes jurídicas institucionais suficientemente relacionadas. Não foram anexados links genéricos ou enciclopédicos."
+      : "A pesquisa não encontrou resultados com correspondência suficiente com os termos da consulta. Reformule ou forneça uma fonte; não complete com resultados aleatórios."),
   }), { headers });
 }
 
