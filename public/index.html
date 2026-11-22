@@ -1290,6 +1290,33 @@ async function obterContextoMemoriaPessoal(pergunta) {
   }
 }
 
+async function salvarMemoriaExplicita(pergunta) {
+  const match = String(pergunta || "").trim().match(/^(?:alfred[, ]+)?(?:lembre-se|lembre|guarde|memorize)(?:\\s+de que|\\s+que|\\s+de)?\\s*[:,—-]?\\s*(.{5,})$/i);
+  if (!match) return false;
+  const content = match[1].trim();
+  if (/\\b(senha|password|token|chave privada|código de autenticação|codigo de autenticacao)\\b/i.test(content)) {
+    toast("Não vou guardar senhas, tokens ou códigos de autenticação na memória.", "info");
+    return false;
+  }
+  const category = /\\b(prefiro|gosto|não gosto|nao gosto|me chame|trate-me)\\b/i.test(content) ? "preference" :
+    /\\b(objetivo|meta|quero alcançar|quero alcancar)\\b/i.test(content) ? "goal" :
+    /\\b(projeto|estou desenvolvendo|estou construindo)\\b/i.test(content) ? "project" :
+    /\\b(decidi|decisão|decisao)\\b/i.test(content) ? "decision" : "fact";
+  try {
+    const r = await fetch("/api/memory", {
+      method:"POST", credentials:"same-origin", headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({action:"remember",category,content,source_type:"explicit_instruction",confidence:5})
+    });
+    const data = await r.json();
+    if (!r.ok) throw new Error(data.error || "Não foi possível guardar a memória.");
+    toast("Informação guardada na sua memória pessoal.", "sucesso");
+    return true;
+  } catch (error) {
+    toast(error.message || "Falha ao guardar a memória.", "erro");
+    return false;
+  }
+}
+
 async function registrarEventoOperacional(eventType, title, detail) {
   try {
     await fetch("/api/memory", {
@@ -1334,6 +1361,7 @@ async function enviarMensagem(texto) {
     let contextoBusca = "";
     let respostaMemoria = null;
     if (!["imagem","github","python","conselho","busca","navegador"].includes(modo)) {
+      await salvarMemoriaExplicita(texto);
       respostaMemoria = await buscarRespostaMemoriaLocal(texto);
       if (respostaMemoria) atualizarPensando(elPensando, "Resposta encontrada na memória verificada do Alfred...");
       const contextoPessoal = await obterContextoMemoriaPessoal(texto);
