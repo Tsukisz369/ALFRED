@@ -7,6 +7,3 @@ binding = "DB"
 database_name = "alfred-db"
 database_id = "99a7f057-9064-4685-9100-f49ca4b67edd"
 migrations_dir = "migrations"
-
-[browser]
-binding = "BROWSER"
