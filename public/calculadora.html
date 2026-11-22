@@ -118,7 +118,7 @@ table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:8px;borde
   if(/[=;{}]/.test(expr)||/\b(import|createUnit|config|evaluate|parse|compile|parser|reviver|random|format)\b/i.test(expr)) throw Error("Expressão não permitida.");
   const tree=math.parse(expr);
   tree.traverse((node)=>{
-   if(["AssignmentNode","FunctionAssignmentNode","AccessorNode","IndexNode","BlockNode","ObjectNode","ArrayNode"].includes(node.type)) throw Error("Esta estrutura não é permitida nesta calculadora.");
+   if(["AssignmentNode","FunctionAssignmentNode","AccessorNode","IndexNode","BlockNode","ObjectNode"].includes(node.type)) throw Error("Esta estrutura não é permitida nesta calculadora.");
    if(node.type==="FunctionNode"){
     const name=node.fn?.name;
     const allowed=["sin","cos","tan","asin","acos","atan","atan2","sinh","cosh","tanh","sqrt","cbrt","abs","exp","log","log10","log2","round","floor","ceil","fix","sign","min","max","mean","median","mode","std","variance","sum","prod","factorial","gcd","lcm","mod","combinations","permutations","det","inv","transpose","trace","diag","size"];
