@@ -810,9 +810,7 @@ body::before {
             <div class="painel-menu">
           <button class="chip-ferramenta" data-modo="navegador" title="Ler uma página com navegador remoto"><i data-lucide="globe" aria-hidden="true"></i> Navegador</button>
           <button class="chip-ferramenta" data-modo="imagem" title="Geração de imagem"><i data-lucide="image" aria-hidden="true"></i> Imagem</button>
-          <button class="chip-ferramenta" data-modo="codigo" title="Planejar e escrever código; execute trechos JavaScript no sandbox isolado do Alfred"><i data-lucide="code-2" aria-hidden="true"></i> Codex</button>
           <button class="chip-ferramenta" data-modo="conselho" title="Envia sua pergunta aos provedores habilitados em paralelo; serviços pagos podem gerar custos. Depois compara as respostas."><i data-lucide="brain" aria-hidden="true"></i> Conselho de IAs</button>
-          <button class="chip-ferramenta" data-modo="python" title="Executar cálculos no serviço Python do Alfred"><i data-lucide="terminal" aria-hidden="true"></i> Python</button>
           <button class="chip-ferramenta" data-modo="github" title="Consultar e propor alterações em repositório autorizado">⌘ GitHub</button>
           <button class="chip-ferramenta" id="btn-arquivo" title="Anexar arquivo para leitura"><i data-lucide="paperclip" aria-hidden="true"></i> Arquivo</button>
           <input type="file" id="input-arquivo" hidden accept=".txt,.md,.csv,.json,.html,.css,.js,.py,.xml,.yaml,.yml,.log,.pdf,.docx">
@@ -1263,7 +1261,7 @@ function primeiroPresetDisponivel() {
 
 function classificarComplexidadePergunta(texto, modo) {
   const t = String(texto || "").trim();
-  if (modo === "codigo" || modo === "visao" || modo === "github" || modo === "conselho") return "alta";
+  if (modo === "visao" || modo === "github" || modo === "conselho") return "alta";
   const sinaisAltos = /\b(analise|análise|compare|comparar|em profundidade|detalhadamente|passo a passo|projeto|arquitetura|programa|programação|código|debug|depurar|pesquisa|artigo|monografia|tese|dissertação|cronologia|lista completa|todos os|todas as|calcule|resolva|equação|integral|derivada|prova|demonstre)\b/i;
   const sinaisMedios = /\b(explique|explicar|como funciona|como faço|como fazer|por que|porque|diferença|resumo|organize|planeje|planejar|recomende|avalie|avalie|história|contexto|motivo|causa|consequência)\b/i;
   if (sinaisAltos.test(t) || t.length > 650 || (t.match(/\?/g) || []).length >= 3) return "alta";
@@ -1539,7 +1537,7 @@ async function enviarMensagem(texto) {
     let resultadosBusca = [];
     let contextoBusca = "";
     let respostaMemoria = null;
-    if (!imagem && !["imagem","github","python","conselho","busca","navegador"].includes(modo)) {
+    if (!imagem && !["imagem","github","conselho","busca","navegador"].includes(modo)) {
       const resultadoMemoriaExplicita = await salvarMemoriaExplicita(texto);
       if (resultadoMemoriaExplicita === true) contextoBusca += (contextoBusca ? "\n\n" : "") + "CONFIRMAÇÃO OPERACIONAL: a informação solicitada pelo usuário foi salva na memória pessoal desta conta.";
       if (resultadoMemoriaExplicita === false) contextoBusca += (contextoBusca ? "\n\n" : "") + "CONFIRMAÇÃO OPERACIONAL: o pedido de memória não foi salvo. Não afirme que a informação foi guardada; informe a falha de maneira breve.";
@@ -1574,7 +1572,7 @@ async function enviarMensagem(texto) {
     }
 
     let contextoMatematico = "";
-    if (!imagem && !respostaMemoria && modo !== "imagem" && modo !== "python" && pareceMatematica(texto)) {
+    if (!imagem && !respostaMemoria && modo !== "imagem" && pareceMatematica(texto)) {
       contextoMatematico = await calcularMatematicaLocal(texto);
       if (!contextoMatematico) contextoMatematico = "A ferramenta não conseguiu converter esta questão em uma operação verificável. Resolva com cuidado, mostre os passos e confira o resultado substituindo-o na expressão. Se faltarem dados ou a resolução exigir um método não suportado, explique a limitação em vez de inventar números.";
       contextoBusca += (contextoBusca ? "\n\n" : "") + "FERRAMENTA MATEMÁTICA / PROTOCOLO DE VERIFICAÇÃO:\n" + contextoMatematico;
@@ -1590,8 +1588,6 @@ async function enviarMensagem(texto) {
       resposta = { text:d.text, model:d.model || "Gemini Vision" };
     } else if (respostaMemoria) {
       resposta = respostaMemoria;
-    } else if (modo === "python") {
-      resposta = await executarPythonAlfred(texto);
     } else if (modo === "imagem") {
       resposta = await gerarRespostaImagem(texto);
     } else if (modo === "conselho") {
@@ -1916,14 +1912,6 @@ function sanitizarPromptMarkdown(prompt) {
     .replace(/\r?\n+/g, " ")
     .replace(/([\\`*_\[\]#>])/g, "\\$1")
     .trim();
-}
-
-async function executarPythonAlfred(texto) {
-  const expression = String(texto || "").replace(/^(python|calcule|calcular|resolva|quanto é)\s*/i, "").replace(/[?=]$/, "").trim();
-  const r = await fetch("/api/python", { method:"POST", headers:{"Content-Type":"application/json"}, credentials:"same-origin", body:JSON.stringify({expression}) });
-  let data={}; try { data=await r.json(); } catch {}
-  if (!r.ok || !data.ok) throw new Error(data.error || "O serviço Python não conseguiu calcular.");
-  return { text:"**Resultado Python:** "+data.result+"\n\n*Executado no Worker Python do Alfred.*", model:"python-worker" };
 }
 
 async function gerarRespostaImagem(prompt) {
