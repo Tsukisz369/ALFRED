@@ -5,7 +5,7 @@ import { scoreSourcePath, withLineNumbers } from "./prometheus-evidence.mjs";
 const MAX_ROUNDS = 8;
 const MAX_CONTEXT_CHARS = 30000;
 const MAX_FILE_CHARS = 9000;
-const MAX_TOTAL_SOURCE_CHARS = 26000;
+const MAX_TOTAL_SOURCE_CHARS = 20000;
 const MAX_SOURCE_FILES = 20;
 const MAX_HISTORY_CHARS = 3200;
 const MAX_REVIEW_CHARS = 36000;
