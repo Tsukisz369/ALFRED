@@ -21,7 +21,11 @@ class Scripts(HTMLParser):
             self.items.append("".join(self.current))
             self.in_script = False
 
-for html in (Path("public/index.html"), Path("public/biblioteca.html")):
+files = sorted(Path("public").glob("*.html"))
+if not files:
+    raise SystemExit("Nenhuma página HTML encontrada em public/.")
+
+for html in files:
     parser = Scripts()
     parser.feed(html.read_text(encoding="utf-8"))
     for number, source in enumerate(parser.items, 1):
@@ -31,4 +35,4 @@ for html in (Path("public/index.html"), Path("public/biblioteca.html")):
             f.write(source)
             f.flush()
             subprocess.run(["node", "--check", f.name], check=True)
-    print(f"OK: {html}")
+    print(f"OK: {html} ({len(parser.items)} bloco(s) de script)")
