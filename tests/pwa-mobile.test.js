@@ -13,7 +13,8 @@ test("Alfred declara metadados e manifesto de aplicativo instalável",()=>{
   assert.match(html,/apple-mobile-web-app-capable/);
   assert.equal(manifest.display,"standalone");
   assert.equal(manifest.start_url,"/");
-  assert.ok(manifest.icons.some(item=>item.src==="/icons/alfred.svg"));
+  assert.ok(manifest.icons.some(item=>item.src==="/icons/alfred.svg"&&item.sizes==="192x192"));
+  assert.ok(manifest.icons.some(item=>item.src==="/icons/alfred.svg"&&item.sizes==="512x512"));
   assert.match(icon,/<svg[\s>]/);
 });
 
