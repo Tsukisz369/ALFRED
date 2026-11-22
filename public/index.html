@@ -1829,7 +1829,20 @@ async function chamarBackend(mensagens, infoModelo, contextoBusca, opcoes = {}) 
       throw new Error("Resposta inválida do servidor (JSON malformado)");
     }
 
-    const textoResposta = dados.text || dados.reply || dados.content || "(sem resposta)";
+    const textoResposta = String(dados.text || dados.reply || dados.content || "(sem resposta)");
+    const perguntaAtual = [...mensagens].reverse().find(m => m.role === "user")?.content || "";
+    const pedidoJuridico = /\b(processar|processo|ação judicial|acao judicial|advogad[oa]|direito[s]?|procon|juizado|defensoria|indenizaç|indenizac|consumidor|reclamação formal|reclamacao formal|empresa|cobrança indevida|cobranca indevida)\b/i.test(perguntaAtual);
+    const recusaGenerica = textoResposta.trim().length < 500
+      && /^(?:desculpe[,!]?\s*)?(?:mas\s*)?(?:não posso|nao posso|não consigo|nao consigo|não estou autorizado|nao estou autorizado).{0,220}(?:ajudar|isso|com isso|nesse pedido|nessa solicitação|nessa solicitacao)/i.test(textoResposta.trim());
+    if (pedidoJuridico && recusaGenerica && permitirFallback) {
+      const proximo = await proximoProviderFallback(tentados, fallbackOrder);
+      if (proximo) {
+        const modeloAlternativo = resolverModelo(preferenciaParaProvider(proximo));
+        atualizarBarraStatus(modeloAlternativo);
+        toast("A primeira IA recusou uma pergunta jurídica geral. Consultando outro provedor…", "info");
+        return chamarBackend(mensagens, modeloAlternativo, contextoBusca, { permitirFallback, tentados, fallbackOrder });
+      }
+    }
     const tokensRecebidos = dados.tokens ?? dados.usage?.total_tokens;
     registrarUso(provider, tokensRecebidos, textoEntrada, textoResposta);
     atualizarStatusApi(provider, atingiuLimite(provider) ? "limitado" : "ativo", "");
