@@ -2845,6 +2845,8 @@ async function reproduzirRespostaChamada(texto) {
     if(urlAudioChamada)URL.revokeObjectURL(urlAudioChamada);
     urlAudioChamada=URL.createObjectURL(blob);
     audioRespostaChamada=new Audio(urlAudioChamada);
+    audioRespostaChamada.playsInline=true;
+    audioRespostaChamada.preload="auto";
     audioRespostaChamada.onended=()=>{processandoChamada=false;retomarEscutaChamada();};
     audioRespostaChamada.onerror=()=>{processandoChamada=false;retomarEscutaChamada();};
     await audioRespostaChamada.play();
