@@ -1742,6 +1742,7 @@ async function enviarMensagem(texto) {
     adicionarMensagem({ ...dadosMsg, _index: estado.mensagens.length - 1 });
     await salvarConversaAtual(texto);
     await registrarEventoOperacional("interaction", "Conversa concluída", "Modo: " + (modo || "chat") + "; modelo: " + String(modeloFinal || "não informado").slice(0,100) + ". O conteúdo da conversa não foi copiado para a linha do tempo.");
+    return dadosMsg;
   } catch (err) {
     console.error("Erro inesperado ao enviar mensagem:", err);
     const msgFalha = err?.message || "Erro inesperado no processamento da mensagem.";
@@ -1751,6 +1752,7 @@ async function enviarMensagem(texto) {
       content: `Peço perdão, senhor — ocorreu uma falha inesperada ao processar sua solicitação.\n\n**Diagnóstico:** ${msgFalha}`,
       timestamp: Date.now(),
     });
+    return null;
   } finally {
     if (elPensando?._pensandoTimer) clearInterval(elPensando._pensandoTimer);
     if (elPensando && elPensando.parentNode) elPensando.remove();
@@ -2543,6 +2545,27 @@ document.getElementById("select-modelo").addEventListener("change", (e) => {
     atualizarBarraStatus(resolverModelo(e.target.value));
   }
 });
+function atualizarSeletorModelo(valor) {
+  const select=document.getElementById("select-modelo");
+  if(!select)return;
+  select.value=valor;
+  estado.modeloSelecionado=valor;
+  const opcao=select.options[select.selectedIndex];
+  const label=valor==="auto"?"Auto":(opcao?.textContent||"Modelo").replace(/\s*\(.+\)$/,"");
+  const trigger=document.getElementById("modelo-atual");
+  if(trigger)trigger.innerHTML=label+' <i data-lucide="chevron-down" aria-hidden="true"></i>';
+  document.querySelectorAll(".opcao-modelo").forEach(button=>button.classList.toggle("selecionado",button.dataset.modelo===valor));
+  if(window.lucide?.createIcons)window.lucide.createIcons();
+  if(valor==="auto"){
+    const el=document.getElementById("status-modelo");
+    if(el)el.textContent="— Seleção automática —";
+  }else atualizarBarraStatus(resolverModelo(valor));
+}
+document.querySelectorAll(".opcao-modelo").forEach(button=>button.addEventListener("click",()=>{
+  atualizarSeletorModelo(button.dataset.modelo);
+  document.getElementById("menu-modelos")?.removeAttribute("open");
+}));
+
 
 // Chips de modo
 document.querySelectorAll(".chip-ferramenta").forEach(chip => {
@@ -2593,20 +2616,36 @@ async function lerArquivoSelecionado(input) {
   } catch(err) { toast(err.message||"Falha ao ler o arquivo.","erro"); }
   finally { input.value=""; }
 }
-// VOZ: ditado e chamada mãos-livres
+// VOZ: ditado e chamada bidirecional com STT/TTS no servidor.
 let reconhecimentoVoz = null;
 let chamadaAtiva = false;
 let transcricaoChamada = "";
 let temporizadorSilencio = null;
 let processandoChamada = false;
+let streamChamada = null;
+let gravadorChamada = null;
+let chunksChamada = [];
+let contextoAudioChamada = null;
+let analisadorChamada = null;
+let frameAudioChamada = 0;
+let inicioFalaChamada = 0;
+let ultimaVozChamada = 0;
+let audioRespostaChamada = null;
+let urlAudioChamada = null;
+let microfoneSilenciado = false;
+let monitorSilencioAtivo = false;
+
 function suporteReconhecimentoVoz() { return window.SpeechRecognition || window.webkitSpeechRecognition || null; }
 function configurarVoz() {
   document.getElementById("btn-microfone").addEventListener("click", alternarDitado);
   document.getElementById("btn-chamada").addEventListener("click", alternarChamada);
+  document.getElementById("voice-call-close").addEventListener("click", encerrarChamada);
+  document.getElementById("voice-end").addEventListener("click", encerrarChamada);
+  document.getElementById("voice-mute").addEventListener("click", alternarSilencioChamada);
 }
 function criarReconhecedor(continuo) {
   const Speech = suporteReconhecimentoVoz();
-  if (!Speech) throw new Error("Este navegador não oferece reconhecimento de voz. Use uma versão recente do Chrome ou Edge.");
+  if (!Speech) throw new Error("Reconhecimento de voz nativo indisponível.");
   const rec = new Speech(); rec.lang = "pt-BR"; rec.continuous = Boolean(continuo); rec.interimResults = true; return rec;
 }
 function alternarDitado() {
@@ -2620,36 +2659,208 @@ function alternarDitado() {
     rec.start(); toast("Estou ouvindo. Fale sua mensagem.", "info");
   } catch(err) { botao.classList.remove("ativo"); toast(err.message, "erro"); }
 }
-function alternarChamada() {
-  if (chamadaAtiva) { encerrarChamada(); return; }
-  try { chamadaAtiva=true; document.getElementById("btn-chamada").classList.add("ativo"); toast("Chamada iniciada. Pode falar; responderei por voz.", "sucesso"); ouvirNaChamada(); }
-  catch(err) { encerrarChamada(); toast(err.message, "erro"); }
+function definirEstadoChamada(state,status,subtitle) {
+  const overlay=document.getElementById("voice-call-overlay");
+  if(!overlay)return;
+  overlay.dataset.state=state;
+  const statusEl=document.getElementById("voice-call-status");
+  const subtitleEl=document.getElementById("voice-call-subtitle");
+  if(statusEl)statusEl.textContent=status;
+  if(subtitleEl)subtitleEl.textContent=subtitle||"Conversa por voz";
 }
-function ouvirNaChamada() {
-  if (!chamadaAtiva || processandoChamada) return;
+async function alternarChamada() {
+  if(chamadaAtiva){encerrarChamada();return;}
+  chamadaAtiva=true;
+  const overlay=document.getElementById("voice-call-overlay");
+  overlay.hidden=false;
+  document.body.classList.add("voice-call-open");
+  document.getElementById("btn-chamada").classList.add("ativo");
+  document.getElementById("voice-transcript").textContent="Preparando o microfone…";
+  definirEstadoChamada("connecting","Conectando ao Alfred","Permita o acesso ao microfone");
+  try {
+    if(!navigator.mediaDevices?.getUserMedia)throw new Error("Este navegador não permite acesso ao microfone. Abra o Alfred em HTTPS num navegador atualizado.");
+    streamChamada=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
+    if(!chamadaAtiva)return;
+    const Speech=suporteReconhecimentoVoz();
+    if(Speech)iniciarReconhecimentoChamada();
+    else iniciarGravacaoChamada();
+  } catch(err) {
+    encerrarChamada();
+    toast("Não foi possível iniciar a chamada: "+(err.message||"microfone indisponível"),"erro");
+  }
+}
+function iniciarReconhecimentoChamada() {
+  if(!chamadaAtiva||processandoChamada||microfoneSilenciado)return;
   try {
     const rec=criarReconhecedor(true); reconhecimentoVoz=rec; transcricaoChamada="";
-    rec.onresult=evento=>{ for(let i=evento.resultIndex;i<evento.results.length;i++) if(evento.results[i].isFinal) transcricaoChamada+=evento.results[i][0].transcript+" "; clearTimeout(temporizadorSilencio); if(transcricaoChamada.trim()) temporizadorSilencio=setTimeout(()=>{try{rec.stop();}catch{}},1400); };
-    rec.onerror=evento=>{ if(evento.error!=="no-speech" && chamadaAtiva) toast("Áudio: "+evento.error,"erro"); };
+    definirEstadoChamada("listening","Ouvindo você","Fale naturalmente. Alfred responderá por voz.");
+    document.getElementById("voice-transcript").textContent="Estou ouvindo…";
+    rec.onresult=evento=>{
+      let parcial="";
+      for(let i=evento.resultIndex;i<evento.results.length;i++){
+        const trecho=evento.results[i][0].transcript;
+        if(evento.results[i].isFinal)transcricaoChamada+=trecho+" ";
+        else parcial+=trecho;
+      }
+      document.getElementById("voice-transcript").textContent=(transcricaoChamada+parcial).trim()||"Estou ouvindo…";
+      clearTimeout(temporizadorSilencio);
+      if(transcricaoChamada.trim())temporizadorSilencio=setTimeout(()=>{try{rec.stop();}catch{}},1100);
+    };
+    rec.onerror=evento=>{if(evento.error!=="no-speech"&&chamadaAtiva)document.getElementById("voice-call-status").textContent="Reconectando microfone…";};
     rec.onend=async()=>{
-      if(reconhecimentoVoz===rec) reconhecimentoVoz=null; clearTimeout(temporizadorSilencio); const fala=transcricaoChamada.trim(); if(!chamadaAtiva)return;
-      if(!fala){setTimeout(ouvirNaChamada,250);return;} processandoChamada=true;
-      try {
-        await enviarMensagem(fala); const resposta=estado.mensagens[estado.mensagens.length-1];
-        if(chamadaAtiva && resposta?.role==="assistant" && window.speechSynthesis){
-          const utterance=new SpeechSynthesisUtterance(resposta.content); utterance.lang="pt-BR"; utterance.rate=1;
-          utterance.onend=()=>{processandoChamada=false;if(chamadaAtiva)setTimeout(ouvirNaChamada,250);};
-          utterance.onerror=()=>{processandoChamada=false;if(chamadaAtiva)setTimeout(ouvirNaChamada,250);}; window.speechSynthesis.speak(utterance);
-        } else {processandoChamada=false;if(chamadaAtiva)setTimeout(ouvirNaChamada,250);}
-      } catch(err) {processandoChamada=false;if(chamadaAtiva)setTimeout(ouvirNaChamada,500);}
+      if(reconhecimentoVoz===rec)reconhecimentoVoz=null;
+      clearTimeout(temporizadorSilencio);
+      const fala=transcricaoChamada.trim();
+      if(!chamadaAtiva)return;
+      if(!fala){setTimeout(iniciarReconhecimentoChamada,300);return;}
+      await processarFalaChamada(fala);
     };
     rec.start();
-  } catch(err) {encerrarChamada();toast(err.message,"erro");}
+  }catch(err){toast(err.message,"erro");encerrarChamada();}
+}
+async function iniciarGravacaoChamada() {
+  if(!chamadaAtiva||!streamChamada||processandoChamada||microfoneSilenciado)return;
+  try {
+    const opcoes=["audio/mp4","audio/webm;codecs=opus","audio/webm","audio/ogg;codecs=opus"];
+    const mime=opcoes.find(x=>window.MediaRecorder?.isTypeSupported?.(x))||"";
+    if(!window.MediaRecorder)throw new Error("Este navegador não oferece gravação de áudio compatível.");
+    chunksChamada=[];
+    gravadorChamada=new MediaRecorder(streamChamada,mime?{mimeType:mime}:undefined);
+    gravadorChamada.ondataavailable=event=>{if(event.data?.size)chunksChamada.push(event.data);};
+    gravadorChamada.onstop=transcreverGravacaoChamada;
+    gravadorChamada.start(250);
+    definirEstadoChamada("listening","Ouvindo você","Fale naturalmente. A pausa na fala envia sua mensagem.");
+    document.getElementById("voice-transcript").textContent="Estou ouvindo…";
+    iniciarDetectorSilencio();
+  }catch(err){toast(err.message||"Não foi possível capturar o áudio.","erro");encerrarChamada();}
+}
+function iniciarDetectorSilencio() {
+  if(!streamChamada||!window.AudioContext)return;
+  try {
+    contextoAudioChamada=contextoAudioChamada||new AudioContext();
+    const source=contextoAudioChamada.createMediaStreamSource(streamChamada);
+    analisadorChamada=contextoAudioChamada.createAnalyser();
+    analisadorChamada.fftSize=512;
+    source.connect(analisadorChamada);
+    const dados=new Uint8Array(analisadorChamada.fftSize);
+    inicioFalaChamada=0;ultimaVozChamada=0;monitorSilencioAtivo=true;
+    const verificar=()=>{
+      if(!monitorSilencioAtivo||!chamadaAtiva||!gravadorChamada||gravadorChamada.state!=="recording")return;
+      analisadorChamada.getByteTimeDomainData(dados);
+      let soma=0;for(let i=0;i<dados.length;i++){const v=(dados[i]-128)/128;soma+=v*v;}
+      const rms=Math.sqrt(soma/dados.length),agora=Date.now();
+      if(rms>0.018){if(!inicioFalaChamada)inicioFalaChamada=agora;ultimaVozChamada=agora;}
+      if(inicioFalaChamada&&agora-inicioFalaChamada>650&&agora-ultimaVozChamada>1250&&agora-inicioFalaChamada>1600){
+        monitorSilencioAtivo=false;try{gravadorChamada.stop();}catch{}return;
+      }
+      if(!inicioFalaChamada&&agora-(window.__alfredVoiceStart||agora)>14000){
+        monitorSilencioAtivo=false;try{gravadorChamada.stop();}catch{}return;
+      }
+      frameAudioChamada=requestAnimationFrame(verificar);
+    };
+    window.__alfredVoiceStart=Date.now();
+    frameAudioChamada=requestAnimationFrame(verificar);
+  }catch(error){console.warn("Detector de silêncio indisponível:",error?.message||error);}
+}
+async function transcreverGravacaoChamada() {
+  monitorSilencioAtivo=false;cancelAnimationFrame(frameAudioChamada);
+  if(!chamadaAtiva)return;
+  const blob=new Blob(chunksChamada,{type:chunksChamada[0]?.type||"audio/mp4"});
+  chunksChamada=[];
+  if(blob.size<1000){setTimeout(iniciarGravacaoChamada,250);return;}
+  processandoChamada=true;
+  definirEstadoChamada("thinking","Entendendo você","Convertendo sua fala em mensagem");
+  try {
+    const form=new FormData();form.append("audio",blob,"fala."+((blob.type.includes("webm"))?"webm":(blob.type.includes("ogg")?"ogg":"m4a")));
+    const response=await fetch("/api/voice/transcribe",{method:"POST",credentials:"same-origin",body:form});
+    const data=await response.json().catch(()=>({}));
+    if(!response.ok)throw new Error(data.error||"Falha ao transcrever o áudio.");
+    const fala=String(data.text||"").trim();
+    if(fala)await processarFalaChamada(fala);
+    else {processandoChamada=false;if(chamadaAtiva)setTimeout(iniciarGravacaoChamada,300);}
+  }catch(error){
+    processandoChamada=false;
+    document.getElementById("voice-transcript").textContent=error.message||"Não consegui entender o áudio.";
+    definirEstadoChamada("listening","Ainda estou aqui","Tente falar novamente.");
+    if(chamadaAtiva)setTimeout(iniciarGravacaoChamada,700);
+  }
+}
+async function processarFalaChamada(fala) {
+  if(!chamadaAtiva)return;
+  processandoChamada=true;
+  document.getElementById("voice-transcript").textContent="Você: "+fala;
+  definirEstadoChamada("thinking","Alfred está pensando","Preparando uma resposta");
+  try {
+    const resposta=await enviarMensagem(fala);
+    const texto=String(resposta?.content||"").trim();
+    if(!texto)throw new Error("Alfred não conseguiu produzir uma resposta.");
+    document.getElementById("voice-transcript").textContent="Alfred: "+texto.slice(0,220);
+    await reproduzirRespostaChamada(texto);
+  }catch(error){
+    document.getElementById("voice-transcript").textContent=error.message||"Não consegui responder.";
+    processandoChamada=false;
+    if(chamadaAtiva)setTimeout(retomarEscutaChamada,700);
+  }
+}
+async function reproduzirRespostaChamada(texto) {
+  if(!chamadaAtiva)return;
+  definirEstadoChamada("speaking","Alfred está falando","Você pode interromper ou encerrar a chamada.");
+  try {
+    const response=await fetch("/api/voice/speak",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({text:texto.slice(0,4500)})});
+    if(!response.ok)throw new Error("Síntese indisponível");
+    const blob=await response.blob();
+    if(!blob.size)throw new Error("Áudio vazio");
+    if(urlAudioChamada)URL.revokeObjectURL(urlAudioChamada);
+    urlAudioChamada=URL.createObjectURL(blob);
+    audioRespostaChamada=new Audio(urlAudioChamada);
+    audioRespostaChamada.onended=()=>{processandoChamada=false;retomarEscutaChamada();};
+    audioRespostaChamada.onerror=()=>{processandoChamada=false;retomarEscutaChamada();};
+    await audioRespostaChamada.play();
+  }catch(error){
+    console.warn("TTS do servidor indisponível; usando voz do navegador:",error?.message||error);
+    if("speechSynthesis"in window){
+      const fala=new SpeechSynthesisUtterance(String(texto).replace(/https?:\/\/\S+/g," link ").replace(/[#*_>]/g," ").replace(/\s+/g," ").trim());
+      fala.lang="pt-BR";fala.rate=1;
+      fala.onend=()=>{processandoChamada=false;retomarEscutaChamada();};
+      fala.onerror=()=>{processandoChamada=false;retomarEscutaChamada();};
+      window.speechSynthesis.cancel();window.speechSynthesis.speak(fala);
+    }else{processandoChamada=false;retomarEscutaChamada();}
+  }
+}
+function retomarEscutaChamada() {
+  if(!chamadaAtiva)return;
+  processandoChamada=false;
+  if(microfoneSilenciado){definirEstadoChamada("muted","Microfone silenciado","Toque no microfone para voltar a falar.");return;}
+  setTimeout(()=>{if(!chamadaAtiva||processandoChamada)return;if(suporteReconhecimentoVoz())iniciarReconhecimentoChamada();else iniciarGravacaoChamada();},300);
+}
+function alternarSilencioChamada() {
+  microfoneSilenciado=!microfoneSilenciado;
+  const button=document.getElementById("voice-mute");
+  button.innerHTML=microfoneSilenciado?'<i data-lucide="mic-off" aria-hidden="true"></i>':'<i data-lucide="mic" aria-hidden="true"></i>';
+  button.setAttribute("aria-label",microfoneSilenciado?"Ativar microfone":"Silenciar microfone");
+  if(streamChamada)streamChamada.getAudioTracks().forEach(track=>track.enabled=!microfoneSilenciado);
+  if(reconhecimentoVoz){try{reconhecimentoVoz.stop();}catch{}}
+  if(microfoneSilenciado)definirEstadoChamada("muted","Microfone silenciado","Toque no microfone para voltar a falar.");
+  else if(!processandoChamada)retomarEscutaChamada();
+  if(window.lucide?.createIcons)window.lucide.createIcons();
 }
 function encerrarChamada() {
-  chamadaAtiva=false; processandoChamada=false; clearTimeout(temporizadorSilencio);
-  if(reconhecimentoVoz){try{reconhecimentoVoz.onend=null;reconhecimentoVoz.stop();}catch{} reconhecimentoVoz=null;}
-  if(window.speechSynthesis)window.speechSynthesis.cancel(); document.getElementById("btn-chamada").classList.remove("ativo"); toast("Chamada encerrada.","info");
+  chamadaAtiva=false;processandoChamada=false;microfoneSilenciado=false;
+  clearTimeout(temporizadorSilencio);monitorSilencioAtivo=false;cancelAnimationFrame(frameAudioChamada);
+  if(reconhecimentoVoz){try{reconhecimentoVoz.onend=null;reconhecimentoVoz.stop();}catch{}reconhecimentoVoz=null;}
+  if(gravadorChamada&&gravadorChamada.state!=="inactive"){try{gravadorChamada.onstop=null;gravadorChamada.stop();}catch{}}
+  gravadorChamada=null;chunksChamada=[];
+  if(streamChamada){streamChamada.getTracks().forEach(track=>track.stop());streamChamada=null;}
+  if(contextoAudioChamada){contextoAudioChamada.close().catch(()=>{});contextoAudioChamada=null;}
+  if(audioRespostaChamada){audioRespostaChamada.pause();audioRespostaChamada.src="";audioRespostaChamada=null;}
+  if(urlAudioChamada){URL.revokeObjectURL(urlAudioChamada);urlAudioChamada=null;}
+  if(window.speechSynthesis)window.speechSynthesis.cancel();
+  document.getElementById("btn-chamada").classList.remove("ativo");
+  document.getElementById("voice-call-overlay").hidden=true;
+  document.body.classList.remove("voice-call-open");
+  document.getElementById("voice-call-overlay").dataset.state="";
+  document.getElementById("voice-mute").innerHTML='<i data-lucide="mic" aria-hidden="true"></i>';
+  if(window.lucide?.createIcons)window.lucide.createIcons();
 }
 // ── LOGIN SOCIAL / TELEFONE (Supabase Auth opcional) ──────
 function statusAuthExterno(mensagem, tipo="info") {
