@@ -55,11 +55,9 @@ export function parseDuckDuckGoResults(html, query, limit = 8) {
     const url = resolveDuckDuckGoUrl(attribute(tag, "href"));
     if (!title || !url || seen.has(url)) continue;
 
-    const previousResult = source.lastIndexOf('class="result', start);
-    const nextResult = source.indexOf('class="result', close + 4);
-    const blockStart = previousResult >= 0 ? previousResult : Math.max(0, start - 500);
-    const blockEnd = nextResult >= 0 ? nextResult : Math.min(source.length, close + 2200);
-    const block = source.slice(blockStart, blockEnd);
+    const nextAnchor = source.indexOf('class="result__a"', close + 4);
+    const blockEnd = nextAnchor >= 0 ? nextAnchor : Math.min(source.length, close + 2200);
+    const block = source.slice(start, blockEnd);
     const snippetMatch = block.match(/<[^>]*class=["'][^"']*result__snippet[^"']*["'][^>]*>([\s\S]*?)<\/(?:a|div|td)>/i);
     const snippet = stripHtml(snippetMatch?.[1] || "");
     const titleText = normalizeSearchText(title);
