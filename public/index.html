@@ -413,6 +413,8 @@ body::before {
   border:1px solid var(--borda); border-radius:8px; background:var(--bg-2);
   color:var(--fg-1); font-size:20px;
 }
+.menu-mais-recursos > summary { width:auto; padding:0 12px; font-size:18px; }
+.menu-compacto .painel-menu { max-height:min(70vh,520px); overflow-y:auto; }
 .menu-topo > summary:hover, .menu-mais-recursos > summary:hover {
   background:var(--bg-3); color:var(--fg-0);
 }
@@ -2647,6 +2649,18 @@ document.getElementById("btn-tema").addEventListener("click", () => {
 document.querySelectorAll(".chip-sugestao").forEach(chip =>
   chip.addEventListener("click", () => enviarMensagem(chip.dataset.msg))
 );
+
+// Fechamento consistente dos menus compactos ao escolher uma opção ou tocar fora.
+document.querySelectorAll(".menu-compacto").forEach(menu => {
+  menu.addEventListener("click", evento => {
+    if (evento.target.closest(".painel-menu button, .painel-menu a")) menu.open = false;
+  });
+});
+document.addEventListener("click", evento => {
+  document.querySelectorAll(".menu-compacto[open]").forEach(menu => {
+    if (!menu.contains(evento.target)) menu.open = false;
+  });
+});
 
 // Preferências de movimento reduzido
 if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
