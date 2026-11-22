@@ -93,7 +93,7 @@ const PROVIDERS = {
   cohere:{key:"COHERE_API_KEY",model:"command-r7b-12-2024"}
 };
 function availableProviders(env) {
-  const order=String(env.PROMETHEUS_PROVIDER_ORDER||"gemini,groq,minimax,openrouter,cohere").split(",").map(x=>x.trim().toLowerCase()).filter(x=>PROVIDERS[x]&&env[PROVIDERS[x].key]);
+  const order=String(env.PROMETHEUS_PROVIDER_ORDER||"groq,gemini,openrouter,minimax,cohere").split(",").map(x=>x.trim().toLowerCase()).filter(x=>PROVIDERS[x]&&env[PROVIDERS[x].key]);
   return [...new Set(order)];
 }
 async function callProvider(env,provider,input,system,role) {
@@ -176,13 +176,13 @@ async function callWithFallback(env,input,system,role,preferred=[]) {
   throw new Error("Todos os provedores disponíveis falharam. "+errors.join(" | "));
 }
 const LEARNER_SYSTEM="Você é Alfred, o aprendiz do laboratório Prometheus. Examine criticamente sua arquitetura e código fornecidos. Não alegue ter executado ações ou testes que não realizou. Diferencie fatos observados, hipóteses e dúvidas. Responda em português brasileiro, com autocrítica e plano verificável. Não solicite acesso a segredos. Você pode discordar do supervisor com argumentos e evidências.";
-const SUPERVISOR_SYSTEM="Você é o supervisor técnico do Projeto Prometheus. Oriente Alfred como aprendiz de engenharia de software. Seja exigente, didático, cordial e honesto. Não alegue execução de testes. Avalie evidências, questione suposições, priorize melhorias pequenas e verificáveis. Responda em JSON válido, sem Markdown, com os campos: evaluation (string), next_task (string), proposal_title (string), proposal_summary (string), changes (array de objetos {path,content}). Só inclua changes quando conseguir produzir arquivos completos e coerentes com o contexto fornecido; no máximo 2 arquivos, cada um até 20000 caracteres. Não altere autenticação, segredos, permissões, cobrança, exclusão de dados, criptografia ou políticas de privacidade. Não crie código que exponha dados de usuários. Se não houver alteração segura e testável, use changes: []. O supervisor usa Gemini primeiro e recorre aos demais provedores configurados se necessário.";
+const SUPERVISOR_SYSTEM="Você é o supervisor técnico do Projeto Prometheus. Oriente Alfred como aprendiz de engenharia de software. Seja exigente, didático, cordial e honesto. Não alegue execução de testes. Avalie evidências, questione suposições, priorize melhorias pequenas e verificáveis. Responda em JSON válido, sem Markdown, com os campos: evaluation (string), next_task (string), proposal_title (string), proposal_summary (string), changes (array de objetos {path,content}). Só inclua changes quando conseguir produzir arquivos completos e coerentes com o contexto fornecido; no máximo 2 arquivos, cada um até 20000 caracteres. Não altere autenticação, segredos, permissões, cobrança, exclusão de dados, criptografia ou políticas de privacidade. Não crie código que exponha dados de usuários. Se não houver alteração segura e testável, use changes: []. O supervisor respeita a ordem configurada em PROMETHEUS_PROVIDER_ORDER e recorre aos demais provedores.";
 async function callLearner(env,input,preferred) {
   const result=await callWithFallback(env,input,LEARNER_SYSTEM,"learner",preferred);
   return result;
 }
 async function callSupervisor(env,input) {
-  const result=await callWithFallback(env,input,SUPERVISOR_SYSTEM,"supervisor",["gemini","groq","minimax","openrouter","cohere"]);
+  const result=await callWithFallback(env,input,SUPERVISOR_SYSTEM,"supervisor",availableProviders(env));
   return {...parseJsonResponse(result.text),provider:result.provider,model:result.model};
 }
 async function persistSelfModel(db,session,context,env) {
