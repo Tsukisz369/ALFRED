@@ -2150,6 +2150,7 @@ document.getElementById("github-disconnect").addEventListener("click",desconecta
 // ── PERFIL INDIVIDUAL ─────────────────────────────────────
 function abrirPerfil() {
   const p = estado.perfil || {};
+  document.getElementById("titulo-perfil").textContent = p.onboarding_completed ? "Meu perfil e preferências" : "Vamos personalizar o Alfred";
   document.getElementById("perfil-nome").value = p.display_name || estado.usuario || "";
   document.getElementById("perfil-genero").value = p.gender_identity || "";
   document.getElementById("perfil-tratamento").value = p.treatment || "Você";
