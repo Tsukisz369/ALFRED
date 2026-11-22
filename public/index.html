@@ -74,6 +74,17 @@ html, body { height: 100%; font-family: var(--fonte-corpo); font-size: 15px;
   line-height: 1.6; background: var(--bg-0); color: var(--fg-0); overflow: hidden; }
 
 /* Perfil individual */
+.modal-github{position:fixed;inset:0;z-index:201;background:rgba(0,0,0,.72);display:none;align-items:center;justify-content:center;padding:16px;overflow:auto}
+.modal-github.aberto{display:flex}
+.cartao-github{width:min(100%,780px);max-height:94vh;overflow:auto;background:var(--bg-1);border:1px solid var(--borda);border-radius:16px;padding:22px;box-shadow:0 25px 80px rgba(0,0,0,.5)}
+.cartao-github h2{font-family:var(--fonte-display);font-size:21px;margin-bottom:5px}
+.cartao-github p{color:var(--fg-2);font-size:12px;margin-bottom:12px}
+.cartao-github input,.cartao-github textarea{width:100%;background:var(--bg-3);border:1px solid var(--borda);border-radius:9px;padding:10px 12px;color:var(--fg-0);font:13px var(--fonte-mono)}
+.cartao-github label{display:block;font-size:12px;color:var(--fg-2);margin:10px 0 5px}
+.github-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:12px}
+.github-row button{width:auto;padding:10px 13px}
+.github-status{padding:9px 11px;border:1px solid var(--borda);border-radius:8px;color:var(--fg-1);font-size:12px;margin:12px 0}
+#github-editor{min-height:240px;resize:vertical;white-space:pre;tab-size:2}
 .modal-perfil{position:fixed;inset:0;z-index:200;background:rgba(0,0,0,.72);display:none;align-items:center;justify-content:center;padding:16px;overflow:auto}
 .modal-perfil.aberto{display:flex}
 .cartao-perfil{width:min(100%,620px);max-height:92vh;overflow:auto;background:var(--bg-1);border:1px solid var(--borda);border-radius:16px;padding:22px;box-shadow:0 25px 80px rgba(0,0,0,.5)}
@@ -543,6 +554,32 @@ body::before {
   </div>
 </div>
 
+<div class="modal-github" id="modal-github" role="dialog" aria-modal="true" aria-labelledby="titulo-github">
+  <div class="cartao-github">
+    <h2 id="titulo-github">Conectar repositório GitHub</h2>
+    <p>Conecte apenas um repositório usando um Fine-grained Personal Access Token. Recomendação: selecione somente o repositório desejado e conceda Metadata: Read-only e Contents: Read and write. O token é criptografado no D1 do Alfred.</p>
+    <div class="github-status" id="github-status">Verificando conexão…</div>
+    <div id="github-connect-fields">
+      <div class="grade-perfil">
+        <div><label for="github-owner">Proprietário</label><input id="github-owner" value="Tsukisz369" autocomplete="off"></div>
+        <div><label for="github-repo">Repositório</label><input id="github-repo" value="ALFRED" autocomplete="off"></div>
+      </div>
+      <label for="github-token">Fine-grained token (não será exibido novamente)</label><input id="github-token" type="password" autocomplete="off" placeholder="github_pat_…">
+      <p><a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">Criar token de acesso limitado ↗</a></p>
+      <div class="github-row"><button id="github-connect">Autorizar este repositório</button><button class="btn-icone" id="github-close-connect" type="button" title="Fechar">×</button></div>
+    </div>
+    <div id="github-file-fields" style="display:none">
+      <label for="github-path">Caminho do arquivo no repositório</label>
+      <div class="github-row"><input id="github-path" style="flex:1" placeholder="public/index.html"><button id="github-load-file">Ler arquivo</button></div>
+      <label for="github-editor">Conteúdo do arquivo (pode revisar ou editar)</label>
+      <textarea id="github-editor" spellcheck="false"></textarea>
+      <label for="github-commit-message">Mensagem do commit</label><input id="github-commit-message" value="Atualização revisada pelo Alfred">
+      <div class="github-row"><button id="github-use-alfred" class="secondary">Usar arquivo com Alfred</button><button id="github-save-file">Gravar no GitHub</button><button id="github-disconnect" class="secondary">Desconectar</button><button id="github-close" class="btn-icone" type="button" title="Fechar">×</button></div>
+      <p>O Alfred pode propor uma versão no chat. A gravação no repositório só acontece após clicar em “Aplicar no GitHub” e confirmar.</p>
+    </div>
+  </div>
+</div>
+
 <!-- ── APP PRINCIPAL ─────────────────────────────────────── -->
 <div id="app">
   <div class="barra-topo">
@@ -553,7 +590,7 @@ body::before {
     </div>
     <div class="status-modelo" id="status-modelo">— Em espera —</div>
     <div class="acoes-topo">
-      <button class="btn-icone" id="btn-perfil" title="Meu perfil e preferências">👤</button><button class="btn-icone btn-chamada" id="btn-chamada" title="Iniciar chamada por voz">📞</button><button class="btn-icone" id="btn-tema" title="Alternar tema">◑</button>
+      <button class="btn-icone" id="btn-perfil" title="Meu perfil e preferências">👤</button><button class="btn-icone" id="btn-github" title="Conectar repositório GitHub">⌘</button><button class="btn-icone btn-chamada" id="btn-chamada" title="Iniciar chamada por voz">📞</button><button class="btn-icone" id="btn-tema" title="Alternar tema">◑</button>
       <button class="btn-icone" id="btn-sair" title="Sair">⏻</button>
     </div>
   </div>
@@ -609,6 +646,7 @@ body::before {
           <button class="chip-ferramenta" data-modo="codigo" title="Modo código">💻 Código</button>
           <button class="chip-ferramenta" data-modo="visao" title="Análise visual">👁 Visão</button>
           <button class="chip-ferramenta" id="btn-calculadora" title="Abrir calculadora matemática avançada">🧮 Calculadora</button>
+          <button class="chip-ferramenta" data-modo="github" title="Consultar e propor alterações em repositório autorizado">⌘ GitHub</button>
           <button class="chip-ferramenta" id="btn-arquivo" title="Anexar arquivo para leitura">📎 Arquivo</button>
           <input type="file" id="input-arquivo" hidden accept=".txt,.md,.csv,.json,.html,.css,.js,.py,.xml,.yaml,.yml,.log,.pdf,.docx">
           <select class="select-modelo" id="select-modelo">
@@ -713,6 +751,8 @@ const estado = {
   conversas: [],
   armazenamento: { conversations: 0, bytes: 0 },
   perfil: null,
+  githubArquivo: null,
+  githubConexao: null,
   convAtualId: null,
   modoAtivo: null,
   modeloSelecionado: "auto",
@@ -1207,7 +1247,11 @@ async function enviarMensagem(texto) {
       toast("🌐 Página carregada pelo navegador", "sucesso");
     }
 
-    const pesquisaObrigatoria = modo === "busca" || (modo !== "imagem" && pareceFactual(texto) && !pareceMatematica(texto));
+    if (modo === "github") {
+      if (!estado.githubArquivo) throw new Error("Leia um arquivo no painel GitHub antes de solicitar alterações.");
+      contextoBusca = "REPOSITÓRIO GITHUB AUTORIZADO: "+estado.githubArquivo.repository+"\nARQUIVO: "+estado.githubArquivo.path+"\nSHA ATUAL: "+estado.githubArquivo.sha+"\nINSTRUÇÃO: revise a solicitação e produza o ARQUIVO COMPLETO atualizado em um único bloco de código, preservando toda a funcionalidade existente. Não use reticências nem omita partes. Não afirme que gravou o arquivo. A gravação só ocorre após autorização do usuário.\n\nCONTEÚDO ATUAL DO ARQUIVO:\n```\n"+estado.githubArquivo.content+"\n```";
+    }
+    const pesquisaObrigatoria = modo === "busca" || (modo !== "imagem" && modo !== "github" && pareceFactual(texto) && !pareceMatematica(texto));
     if (modo !== "imagem" && pesquisaObrigatoria) {
       resultadosBusca = await buscarNaWeb(texto);
       if (resultadosBusca.length) {
@@ -1255,6 +1299,7 @@ async function enviarMensagem(texto) {
       sources: resultadosBusca,
       image: resposta.image || null,
       timestamp: Date.now(),
+      githubPatch: modo === "github" && estado.githubArquivo ? { path:estado.githubArquivo.path, sha:estado.githubArquivo.sha, request:texto } : null,
     };
     estado.mensagens.push({ role:"assistant", content:resposta.text });
     adicionarMensagem({ ...dadosMsg, _index: estado.mensagens.length - 1 });
@@ -1476,6 +1521,13 @@ function adicionarMensagem(msg) {
     criarAcao("↗", "Compartilhar conversa", () => compartilharConversa());
     criarAcao("↻", "Tentar novamente", () => tentarNovamente(indice));
     criarAcao("⑂", "Ramificar em novo chat", () => ramificarConversa(indice));
+    if (msg.githubPatch) {
+      const aplicar = document.createElement("button");
+      aplicar.type="button"; aplicar.className="btn-acao-resposta";
+      aplicar.textContent="✓ Aplicar no GitHub"; aplicar.title="Criar commit com esta versão";
+      aplicar.addEventListener("click",()=>aplicarCodigoGeradoGitHub(msg.content,msg.githubPatch));
+      acoes.appendChild(aplicar);
+    }
     conteudo.appendChild(acoes);
   }
   c.appendChild(el);
@@ -1794,6 +1846,7 @@ document.getElementById("select-modelo").addEventListener("change", (e) => {
 document.querySelectorAll(".chip-ferramenta").forEach(chip => {
   chip.addEventListener("click", () => {
     const modo = chip.dataset.modo;
+    if (modo === "github") abrirGitHub();
     if (estado.modoAtivo === modo) {
       estado.modoAtivo = null;
       chip.classList.remove("ativo");
@@ -1972,6 +2025,98 @@ document.getElementById("auth-verificar-codigo").addEventListener("click",async(
     await finalizarLoginExterno(data.session);
   }catch(err){toast("Código inválido ou expirado: "+err.message,"erro");}
 });
+
+// ── CONEXÃO COM REPOSITÓRIO GITHUB ────────────────────────
+async function abrirGitHub() {
+  document.getElementById("modal-github").classList.add("aberto");
+  await atualizarStatusGitHub();
+}
+function fecharGitHub() { document.getElementById("modal-github").classList.remove("aberto"); }
+async function atualizarStatusGitHub() {
+  const status=document.getElementById("github-status");
+  try{
+    const r=await fetch("/api/github",{credentials:"same-origin",cache:"no-store"});
+    const data=await r.json();
+    if(!r.ok)throw new Error(data.error||"Falha ao consultar GitHub.");
+    estado.githubConexao=data;
+    document.getElementById("github-connect-fields").style.display=data.connected?"none":"block";
+    document.getElementById("github-file-fields").style.display=data.connected?"block":"none";
+    status.textContent=data.connected?"Conectado: "+data.repository+" · branch "+data.branch:"Não conectado. Autorize somente um repositório.";
+    return data;
+  }catch(err){status.textContent=err.message;return null;}
+}
+async function conectarGitHub() {
+  const btn=document.getElementById("github-connect");btn.disabled=true;btn.textContent="Validando…";
+  try{
+    const r=await fetch("/api/github",{method:"POST",headers:{"Content-Type":"application/json"},credentials:"same-origin",body:JSON.stringify({owner:document.getElementById("github-owner").value.trim(),repo:document.getElementById("github-repo").value.trim(),token:document.getElementById("github-token").value.trim()})});
+    const data=await r.json();if(!r.ok)throw new Error(data.error+(data.detail?": "+data.detail:""));
+    document.getElementById("github-token").value="";
+    await atualizarStatusGitHub();toast("Repositório autorizado: "+data.repository,"sucesso");
+  }catch(err){toast(err.message,"erro");}
+  finally{btn.disabled=false;btn.textContent="Autorizar este repositório";}
+}
+async function carregarArquivoGitHub() {
+  const path=document.getElementById("github-path").value.trim();
+  if(!path)return toast("Informe o caminho do arquivo.","info");
+  const btn=document.getElementById("github-load-file");btn.disabled=true;btn.textContent="Lendo…";
+  try{
+    const r=await fetch("/api/github?path="+encodeURIComponent(path),{credentials:"same-origin",cache:"no-store"});
+    const data=await r.json();if(!r.ok)throw new Error(data.error+(data.detail?": "+data.detail:""));
+    estado.githubArquivo=data.file;
+    document.getElementById("github-editor").value=data.file.content;
+    document.getElementById("github-status").textContent="Arquivo carregado: "+data.file.repository+"/"+path+" · SHA "+data.file.sha.slice(0,8);
+  }catch(err){toast(err.message,"erro");}
+  finally{btn.disabled=false;btn.textContent="Ler arquivo";}
+}
+function usarArquivoComAlfred() {
+  if(!estado.githubArquivo)return toast("Leia um arquivo primeiro.","info");
+  estado.modoAtivo="github";
+  document.querySelectorAll(".chip-ferramenta").forEach(c=>c.classList.toggle("ativo",c.dataset.modo==="github"));
+  fecharGitHub();
+  document.getElementById("input-chat").focus();
+  toast("Arquivo carregado no contexto. Peça a alteração; nada será gravado sem sua confirmação.","sucesso");
+}
+async function gravarArquivoGitHub(path,sha,content,message) {
+  const r=await fetch("/api/github",{method:"PUT",headers:{"Content-Type":"application/json"},credentials:"same-origin",body:JSON.stringify({path,sha,content,message})});
+  const data=await r.json();if(!r.ok)throw new Error(data.error+(data.detail?": "+data.detail:""));
+  if(estado.githubArquivo?.path===path){estado.githubArquivo.sha=data.fileSha;estado.githubArquivo.content=content;document.getElementById("github-editor").value=content;}
+  return data;
+}
+async function salvarArquivoGitHub() {
+  if(!estado.githubArquivo)return toast("Leia um arquivo primeiro.","info");
+  if(!confirm("Gravar este conteúdo no repositório GitHub? Será criado um commit."))return;
+  const btn=document.getElementById("github-save-file");btn.disabled=true;
+  try{
+    const result=await gravarArquivoGitHub(estado.githubArquivo.path,estado.githubArquivo.sha,document.getElementById("github-editor").value,document.getElementById("github-commit-message").value||"Atualização pelo Alfred");
+    toast("Commit criado no GitHub: "+String(result.commit||"").slice(0,8),"sucesso");
+  }catch(err){toast(err.message,"erro");}
+  finally{btn.disabled=false;}
+}
+async function desconectarGitHub() {
+  if(!confirm("Revogar a conexão do Alfred com este repositório?"))return;
+  const r=await fetch("/api/github",{method:"DELETE",credentials:"same-origin"});
+  const d=await r.json();if(!r.ok)return toast(d.error||"Falha ao desconectar.","erro");
+  estado.githubArquivo=null;estado.githubConexao=null;await atualizarStatusGitHub();toast("GitHub desconectado.","sucesso");
+}
+async function aplicarCodigoGeradoGitHub(texto,patch) {
+  const match=String(texto||"").match(/```(?:[a-zA-Z0-9_+-]*)\s*\n([\s\S]*?)```/);
+  if(!match)return toast("Não encontrei um bloco de código completo para aplicar.","erro");
+  if(!confirm("Aplicar a versão proposta em "+patch.path+" no repositório GitHub? Isso criará um commit."))return;
+  try{
+    const result=await gravarArquivoGitHub(patch.path,patch.sha,match[1],"Alfred: "+String(patch.request||"alteração solicitada").slice(0,120));
+    toast("Alteração gravada. Commit "+String(result.commit||"").slice(0,8),"sucesso");
+    estado.githubArquivo=null;estado.modoAtivo=null;document.querySelectorAll(".chip-ferramenta").forEach(c=>c.classList.remove("ativo"));
+  }catch(err){toast(err.message,"erro");}
+}
+document.getElementById("btn-github").addEventListener("click",abrirGitHub);
+document.getElementById("github-close").addEventListener("click",fecharGitHub);
+document.getElementById("github-close-connect").addEventListener("click",fecharGitHub);
+document.getElementById("modal-github").addEventListener("click",e=>{if(e.target.id==="modal-github")fecharGitHub();});
+document.getElementById("github-connect").addEventListener("click",conectarGitHub);
+document.getElementById("github-load-file").addEventListener("click",carregarArquivoGitHub);
+document.getElementById("github-use-alfred").addEventListener("click",usarArquivoComAlfred);
+document.getElementById("github-save-file").addEventListener("click",salvarArquivoGitHub);
+document.getElementById("github-disconnect").addEventListener("click",desconectarGitHub);
 
 // ── PERFIL INDIVIDUAL ─────────────────────────────────────
 function abrirPerfil() {
