@@ -30,6 +30,109 @@ export function limiteTokensDeSaida(messages, provider) {
   return Math.min(6000, Math.max(3000, Math.ceil(totalChars / 3)));
 }
 
+
+export const GROQ_MODEL_LIMITS = Object.freeze({
+  "allam-2-7b": { rpm: 30, rpd: 7000, tpm: 6000, tpd: 500000 },
+  "openai/gpt-oss-20b": { rpm: 30, rpd: 1000, tpm: 8000, tpd: 200000 },
+  "openai/gpt-oss-120b": { rpm: 30, rpd: 1000, tpm: 8000, tpd: 200000 },
+  "openai/gpt-oss-safeguard-20b": { rpm: 3, rpd: 1000, tpm: 2000, tpd: 200000 },
+  "qwen/qwen3.8-27b": { rpm: 30, rpd: 1000, tpm: 8000, tpd: 200000 },
+  "meta-llama/llama-prompt-guard-2-22m": { rpm: 30, rpd: 14400, tpm: 15000, tpd: 500000, specialized: true },
+  "meta-llama/llama-prompt-guard-2-86m": { rpm: 30, rpd: 14400, tpm: 15000, tpd: 500000, specialized: true },
+  "whisper-large-v3": { rpm: 20, rph: 7200, rpd: 2000, audioSecondsPerHour: 7200, audioSecondsPerDay: 28800, specialized: true },
+  "whisper-large-v3-turbo": { rpm: 20, rph: 7200, rpd: 2000, audioSecondsPerHour: 7200, audioSecondsPerDay: 28800, specialized: true },
+  "canopylabs/orpheus-arabic-saudi": { rpm: 10, rpd: 100, tpm: 1200, tpd: 3600, specialized: true },
+  "canopylabs/orpheus-v1-english": { rpm: 10, rpd: 100, tpm: 1200, tpd: 3600, specialized: true },
+});
+
+export function estimarTokensGroq(messages, maxOutputTokens = 1800) {
+  const inputChars = (Array.isArray(messages) ? messages : []).reduce((sum, message) => sum + String(message?.content || "").length, 0);
+  return Math.max(1, Math.ceil(inputChars / 4)) + Math.max(1, Number(maxOutputTokens) || 1800);
+}
+
+function groqWindowKey(model, type, start) {
+  return { model, type, start };
+}
+
+async function reservarJanelaGroq(db, model, type, start, requestLimit, tokenLimit, reserveTokens, nowIso) {
+  const row = await db.prepare(`
+    INSERT INTO alfred_groq_usage_windows
+      (model_id, window_type, window_start, requests, tokens, updated_at)
+    VALUES (?, ?, ?, 1, ?, ?)
+    ON CONFLICT(model_id, window_type, window_start) DO UPDATE SET
+      requests = alfred_groq_usage_windows.requests + 1,
+      tokens = alfred_groq_usage_windows.tokens + excluded.tokens,
+      updated_at = excluded.updated_at
+    WHERE alfred_groq_usage_windows.requests < ?
+      AND alfred_groq_usage_windows.tokens + excluded.tokens <= ?
+    RETURNING requests, tokens
+  `).bind(model, type, start, reserveTokens, nowIso, requestLimit, tokenLimit).first();
+  return Boolean(row);
+}
+
+async function compensarJanelaGroq(db, model, type, start, reserveTokens) {
+  await db.prepare(`
+    UPDATE alfred_groq_usage_windows
+    SET requests = MAX(0, requests - 1),
+        tokens = MAX(0, tokens - ?),
+        updated_at = ?
+    WHERE model_id = ? AND window_type = ? AND window_start = ?
+  `).bind(reserveTokens, new Date().toISOString(), model, type, start).run();
+}
+
+export async function reservarCotaGroq(db, model, messages, maxOutputTokens, now = Date.now()) {
+  const limits = GROQ_MODEL_LIMITS[model];
+  if (!limits || limits.specialized) {
+    return { ok: false, status: 400, error: "Este modelo Groq não está habilitado para conversas gerais no Alfred." };
+  }
+  const inputTokens = Math.ceil((Array.isArray(messages) ? messages : []).reduce((sum, m) => sum + String(m?.content || "").length, 0) / 4);
+  const outputBudget = Math.max(128, Math.min(Number(maxOutputTokens) || 1800, limits.tpm - inputTokens));
+  const reserveTokens = inputTokens + outputBudget;
+  if (inputTokens >= limits.tpm || reserveTokens > limits.tpm) {
+    return { ok: false, status: 413, error: `A solicitação excede a janela de ${limits.tpm.toLocaleString("pt-BR")} tokens por minuto do modelo ${model}. Reduza o histórico ou divida a tarefa.` };
+  }
+  const minuteStart = Math.floor(now / 60000) * 60;
+  const dayStart = Math.floor(now / 86400000) * 86400;
+  const nowIso = new Date(now).toISOString();
+  const minuteOk = await reservarJanelaGroq(db, model, "minute", minuteStart, limits.rpm, limits.tpm, reserveTokens, nowIso);
+  if (!minuteOk) return { ok: false, status: 429, error: `Limite por minuto da Groq atingido para ${model} (${limits.rpm} RPM / ${limits.tpm.toLocaleString("pt-BR")} TPM). Aguarde a renovação da janela.` };
+  const dayOk = await reservarJanelaGroq(db, model, "day", dayStart, limits.rpd, limits.tpd, reserveTokens, nowIso);
+  if (!dayOk) {
+    await compensarJanelaGroq(db, model, "minute", minuteStart, reserveTokens);
+    return { ok: false, status: 429, error: `Limite diário da Groq atingido para ${model} (${limits.rpd.toLocaleString("pt-BR")} RPD / ${limits.tpd.toLocaleString("pt-BR")} TPD).` };
+  }
+  return { ok: true, model, limits, minuteStart, dayStart, reserveTokens, maxOutputTokens: outputBudget };
+}
+
+export async function reconciliarCotaGroq(db, reservation, actualTokens = 0) {
+  if (!reservation?.ok || !db) return;
+  const actual = Math.max(0, Math.ceil(Number(actualTokens) || 0));
+  const delta = actual - reservation.reserveTokens;
+  if (!delta) return;
+  const nowIso = new Date().toISOString();
+  await db.batch([
+    db.prepare("UPDATE alfred_groq_usage_windows SET tokens = MAX(0, tokens + ?), updated_at = ? WHERE model_id = ? AND window_type = 'minute' AND window_start = ?")
+      .bind(delta, nowIso, reservation.model, reservation.minuteStart),
+    db.prepare("UPDATE alfred_groq_usage_windows SET tokens = MAX(0, tokens + ?), updated_at = ? WHERE model_id = ? AND window_type = 'day' AND window_start = ?")
+      .bind(delta, nowIso, reservation.model, reservation.dayStart),
+  ]);
+}
+
+export function extrairCabecalhosLimiteGroq(headers) {
+  const read = name => {
+    const value = headers?.get?.(name);
+    return value == null ? null : value;
+  };
+  return {
+    limitRequests: read("x-ratelimit-limit-requests"),
+    remainingRequests: read("x-ratelimit-remaining-requests"),
+    resetRequests: read("x-ratelimit-reset-requests"),
+    limitTokens: read("x-ratelimit-limit-tokens"),
+    remainingTokens: read("x-ratelimit-remaining-tokens"),
+    resetTokens: read("x-ratelimit-reset-tokens"),
+  };
+}
+
 export async function onRequestPost(context) {
   const { request, env } = context;
   const user = await getUser(request, env);
@@ -68,7 +171,14 @@ export async function onRequestPost(context) {
 
   // Calcula o orçamento antes de chamar qualquer provedor. Sem esta variável,
   // as chamadas falham com ReferenceError e o frontend percorre todos os fallbacks.
-  const outputLimit = limiteTokensDeSaida(messages, provider);
+  let outputLimit = limiteTokensDeSaida(messages, provider);
+  let groqReservation = null;
+  if (provider === "groq") {
+    if (!env.DB) return json({ error: "Banco D1 indisponível para controlar as cotas globais da Groq." }, 503);
+    groqReservation = await reservarCotaGroq(env.DB, model, messages, outputLimit);
+    if (!groqReservation.ok) return json({ error: groqReservation.error, provider, model, quota: GROQ_MODEL_LIMITS[model] || null }, groqReservation.status);
+    outputLimit = groqReservation.maxOutputTokens;
+  }
 
   // Controle de uso via KV (se configurado)
   const today = new Date().toISOString().slice(0, 10);
@@ -86,13 +196,13 @@ export async function onRequestPost(context) {
   const DAILY_LIMITS = {
     gemini:     1_400_000,  // Flash free tier
     antigravity: 120_000,   // orçamento local; o limite real é controlado pelo Gemini API
-    groq:       130_000,    // tokens/dia estimado free
+    groq:       130_000,    // legado; não aplicado: Groq usa cotas globais por modelo em D1
     openrouter: 180_000,
     minimax:    900_000,
     cohere:     100_000, // limite local estimado de tokens; a cota de chamadas é controlada pelo trial da Cohere
   };
 
-  if (currentUsage >= (DAILY_LIMITS[provider] || 100_000)) {
+  if (provider !== "groq" && currentUsage >= (DAILY_LIMITS[provider] || 100_000)) {
     return new Response(JSON.stringify({
       error: "limite_diario",
       message: `Limite diário do ${provider} atingido. Tente outro provedor.`,
@@ -119,6 +229,9 @@ export async function onRequestPost(context) {
       return new Response(JSON.stringify({ error: "Provedor desconhecido" }), { status: 400, headers });
     }
   } catch (err) {
+    if (groqReservation) {
+      try { await reconciliarCotaGroq(env.DB, groqReservation, 0); } catch (quotaError) { console.error("Falha ao reconciliar reserva Groq:", quotaError); }
+    }
     return new Response(JSON.stringify({
       error: err.message,
       provider: err.provider || provider,
@@ -128,8 +241,13 @@ export async function onRequestPost(context) {
     }), { status: 502, headers });
   }
 
+  if (groqReservation) {
+    try { await reconciliarCotaGroq(env.DB, groqReservation, result.tokens); }
+    catch (quotaError) { console.error("Falha ao reconciliar consumo Groq:", quotaError); }
+  }
+
   // Salva uso estimado no KV
-  if (env.ALFRED_KV && result.tokens) {
+  if (provider !== "groq" && env.ALFRED_KV && result.tokens) {
     try {
       await env.ALFRED_KV.put(usageKey, String(currentUsage + result.tokens), {
         expirationTtl: 60 * 60 * 25, // expira em 25h
@@ -142,6 +260,7 @@ export async function onRequestPost(context) {
     tokens:   result.tokens,
     provider,
     model,
+    rateLimits: result.rateLimits || null,
   }), { headers });
 }
 
@@ -251,8 +370,9 @@ async function callGroq(key, model, messages, system, maxOutputTokens = 1800) {
   if (!r.ok) throw erroDoProvedor("Groq", model, r.status, data);
 
   return {
-    text:   data.choices?.[0]?.message?.content || "(sem resposta)",
-    tokens: data.usage?.total_tokens || 200,
+    text: data.choices?.[0]?.message?.content || "(sem resposta)",
+    tokens: Number(data.usage?.total_tokens || 0) || Math.ceil((msgs.reduce((sum, message) => sum + String(message.content || "").length, 0) + 0) / 4),
+    rateLimits: extrairCabecalhosLimiteGroq(r.headers),
   };
 }
 
