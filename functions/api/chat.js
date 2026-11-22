@@ -126,6 +126,7 @@ async function callGemini(key, model, messages, system) {
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${key}`;
   const r = await fetch(url, {
     method: "POST",
+    signal: AbortSignal.timeout(45000),
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
       contents: history,
@@ -154,6 +155,7 @@ async function callGroq(key, model, messages, system) {
 
   const r = await fetch("https://api.groq.com/openai/v1/chat/completions", {
     method: "POST",
+    signal: AbortSignal.timeout(45000),
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
     body: JSON.stringify({ model, messages: msgs, max_tokens: 1800, temperature: 0.7 }),
   });
@@ -172,11 +174,14 @@ async function callOpenRouter(key, model, messages, system) {
   if (system) msgs.push({ role: "system", content: system });
   msgs.push(...messages);
 
+  const token = String(key || "").trim().replace(/^Bearer\s+/i, "");
+  if (!token) throw new Error("OPENROUTER_API_KEY está vazia no ambiente do Cloudflare.");
   const r = await fetch("https://openrouter.ai/api/v1/chat/completions", {
     method: "POST",
+    signal: AbortSignal.timeout(45000),
     headers: {
       "Content-Type": "application/json",
-      Authorization:  `Bearer ${key}`,
+      Authorization:  `Bearer ${token}`,
       "HTTP-Referer": "https://www.kimpierre.com.br/alfred",
       "X-Title":      "Alfred Butler",
     },
@@ -199,15 +204,27 @@ async function callMiniMax(key, model, messages, system) {
 
   const r = await fetch("https://api.minimax.chat/v1/text/chatcompletion_v2", {
     method: "POST",
+    signal: AbortSignal.timeout(45000),
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
     body: JSON.stringify({ model, messages: msgs, max_tokens: 1500, temperature: 0.7 }),
   });
 
   const data = await r.json();
-  if (!r.ok) throw new Error(data.base_resp?.status_msg || `MiniMax ${r.status}`);
+  if (!r.ok) throw new Error(data.base_resp?.status_msg || data.error?.message || `MiniMax HTTP ${r.status}`);
+  if (data.base_resp && Number(data.base_resp.status_code) !== 0) {
+    throw new Error(`MiniMax ${data.base_resp.status_code}: ${data.base_resp.status_msg || "erro informado pelo provedor"}`);
+  }
+
+  const content = data.choices?.[0]?.message?.content;
+  const text = Array.isArray(content)
+    ? content.map(part => typeof part === "string" ? part : part?.text || "").join("")
+    : content;
+  if (typeof text !== "string" || !text.trim()) {
+    throw new Error("MiniMax retornou resposta vazia. Verifique status_code, saldo e filtros de conteúdo da API.");
+  }
 
   return {
-    text:   data.choices?.[0]?.message?.content || "(sem resposta)",
+    text,
     tokens: data.usage?.total_tokens || 150,
   };
 }
