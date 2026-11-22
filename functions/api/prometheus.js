@@ -140,12 +140,12 @@ async function createPullRequest(db,proposal,env,userId) {
   const ref=await gh(root+"/git/ref/heads/"+encodeURIComponent(branch),token);
   const baseSha=ref.object.sha;
   const baseCommit=await gh(root+"/git/commits/"+baseSha,token);
-  const tree=await gh(root+"/git/trees",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({base_tree:baseCommit.tree.sha,tree:changes.map(x=>({path:x.path,mode:"100644",type:"blob",content:x.content}))})},token);
+  const tree=await gh(root+"/git/trees",token,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({base_tree:baseCommit.tree.sha,tree:changes.map(x=>({path:x.path,mode:"100644",type:"blob",content:x.content}))})});
   const suffix=proposal.id.replace(/-/g,"").slice(0,10);
   const branchName="prometheus/proposal-"+suffix;
-  await gh(root+"/git/refs",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({ref:"refs/heads/"+branchName,sha:baseSha})},token);
-  const commit=await gh(root+"/git/commits",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({message:"Prometheus: "+proposal.title,tree:tree.sha,parents:[baseSha]})},token);
-  await gh(root+"/git/refs/heads/"+encodeURIComponent(branchName),{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({sha:commit.sha,force:false})},token);
+  await gh(root+"/git/refs",token,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({ref:"refs/heads/"+branchName,sha:baseSha})});
+  const commit=await gh(root+"/git/commits",token,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({message:"Prometheus: "+proposal.title,tree:tree.sha,parents:[baseSha]})});
+  await gh(root+"/git/refs/heads/"+branchName.split("/").map(encodeURIComponent).join("/"),token,{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({sha:commit.sha,force:false})});
   const pr=await gh(root+"/pulls",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({title:"[Prometheus] "+proposal.title,head:branchName,base:branch,body:"Proposta produzida no laboratório Prometheus.\n\n"+proposal.summary+"\n\nEsta alteração foi gerada por IA e precisa de revisão humana e testes antes de ser incorporada."})},token);
   await db.prepare("UPDATE prometheus_proposals SET status='pull_request',pull_request_url=?,updated_at=? WHERE id=? AND user_id=?").bind(pr.html_url,now(),proposal.id,userId).run();
   return pr.html_url;
