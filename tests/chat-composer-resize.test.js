@@ -4,19 +4,25 @@ import { readFile } from "node:fs/promises";
 
 const html = await readFile(new URL("../public/index.html", import.meta.url), "utf8");
 
-test("campo de mensagem cresce com o conteúdo e passa a rolar após o limite", () => {
-  assert.match(html, /function redimensionarTextarea\(\)/);
-  assert.match(html, /ta\.style\.height = "auto"/);
-  assert.match(html, /Math\.max\(120, Math\.min\(240, viewport \* 0\.35\)\)/);
-  assert.match(html, /ta\.style\.overflowY = alturaConteudo > limite \? "auto" : "hidden"/);
-  assert.match(html, /\.input-chat\{width:100%;min-height:28px;max-height:none/);
+test("campo de mensagem cresce pelo espelho CSS Grid e rola somente após o limite", () => {
+  assert.match(html, /id="composer-textarea-wrap"/);
+  assert.match(html, /composer-textarea-wrap::after/);
+  assert.match(html, /content:attr\(data-replicated-value\)/);
+  assert.match(html, /grid-template-rows:minmax\(28px,auto\)/);
+  assert.match(html, /white-space:pre-wrap/);
+  assert.match(html, /overflow-wrap:anywhere/);
+  assert.match(html, /max-height:min\(240px,35dvh\)/);
+  assert.match(html, /max-height:128px/);
+  assert.doesNotMatch(html, /ta\.style\.height\s*=/);
 });
 
-test("campo de mensagem pode ser maximizado e restaurado sem substituir os controles existentes", () => {
+test("maximizar e restaurar expande a própria caixa de escrita sem substituir controles", () => {
   assert.match(html, /id="btn-expandir-composer"/);
   assert.match(html, /function alternarMaximizacaoComposer\(\)/);
-  assert.match(html, /composer\.classList\.toggle\("composer-maximizado"\)/);
-  assert.match(html, /#composer\.composer-maximizado \.input-chat/);
+  assert.match(html, /window\.AlfredComposer\.toggle\(composer, botao, ta\)/);
+  assert.match(html, /#composer\.composer-maximizado \.composer-textarea-wrap/);
+  assert.match(html, /min-height:min\(42dvh,420px\)/);
+  assert.match(html, /max-height:min\(62dvh,560px\)/);
   assert.match(html, /id="btn-enviar"/);
   assert.match(html, /id="btn-microfone"/);
   assert.match(html, /id="btn-camera-visivel"/);
