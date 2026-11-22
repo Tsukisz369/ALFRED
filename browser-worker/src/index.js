@@ -47,7 +47,11 @@ export default {
         return json({ error: detail || `Browser Run HTTP ${response.status}` }, 502);
       }
 
-      const markdown = (await response.text()).slice(0, MAX_TEXT_LENGTH);
+      const payload = await response.json().catch(() => null);
+      if (!payload || payload.success === false) {
+        return json({ error: payload?.errors?.[0]?.message || "Browser Run não conseguiu extrair a página." }, 502);
+      }
+      const markdown = String(payload.result || payload.markdown || "").slice(0, MAX_TEXT_LENGTH);
       if (!markdown.trim()) return json({ error: "A página não retornou conteúdo legível." }, 502);
 
       return json({ url: target, markdown, truncated: markdown.length >= MAX_TEXT_LENGTH });
