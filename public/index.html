@@ -1098,7 +1098,7 @@ async function enviarMensagem(texto) {
       });
       if (pesquisaObrigatoria && resultadosBusca.length) {
         const urlsPermitidas = new Set(resultadosBusca.map(r => r.url));
-        const urlsCitadas = resposta.text.match(/https?:\/\/[^\s)\\]}>]+/g) || [];
+        const urlsCitadas = resposta.text.match(/https?:\/\/\S+/g) || [];
         const naoVerificadas = urlsCitadas.filter(u => !urlsPermitidas.has(u.replace(/[.,;]+$/, "")));
         if (naoVerificadas.length) {
           resposta.text += "\n\n*Nota: a resposta incluiu links que não constavam nos resultados consultados; esses links não foram verificados.*";
