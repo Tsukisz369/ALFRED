@@ -3423,7 +3423,7 @@ function iniciarDetectorSilencio() {
       analisadorChamada.getByteTimeDomainData(dados);
       let soma=0;for(let i=0;i<dados.length;i++){const v=(dados[i]-128)/128;soma+=v*v;}
       const rms=Math.sqrt(soma/dados.length),agora=Date.now();
-      if(rms>0.018){if(!inicioFalaChamada)inicioFalaChamada=agora;ultimaVozChamada=agora;}
+      if(rms>0.009){if(!inicioFalaChamada)inicioFalaChamada=agora;ultimaVozChamada=agora;}
       if(inicioFalaChamada&&agora-inicioFalaChamada>650&&agora-ultimaVozChamada>1550&&agora-inicioFalaChamada>1600){
         monitorSilencioAtivo=false;try{gravadorChamada.stop();}catch{}return;
       }
@@ -3481,30 +3481,38 @@ async function processarFalaChamada(fala) {
 async function reproduzirRespostaChamada(texto) {
   if(!chamadaAtiva)return;
   definirEstadoChamada("speaking","Alfred está falando","Você pode interromper ou encerrar a chamada.");
-  try {
-    const response=await fetch("/api/voice/speak",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({text:texto.slice(0,4500)})});
+  const textoFalado=String(texto).replace(/https?:\/\/\S+/g," link ").replace(/[#*_>]/g," ").replace(/\s+/g," ").trim();
+  // No iPhone, a voz nativa costuma ser mais confiável do que iniciar um áudio remoto
+  // depois de vários segundos de captura/transcrição.
+  if("speechSynthesis" in window && typeof SpeechSynthesisUtterance!=="undefined"){
+    try{
+      window.speechSynthesis.cancel();
+      const utterance=new SpeechSynthesisUtterance(textoFalado.slice(0,4500));
+      utterance.lang="pt-BR";utterance.rate=1;utterance.pitch=1;
+      const voices=window.speechSynthesis.getVoices();
+      const pt=voices.find(v=>/^pt(-|_)/i.test(v.lang));
+      if(pt)utterance.voice=pt;
+      utterance.onend=()=>{if(chamadaAtiva){processandoChamada=false;retomarEscutaChamada();}};
+      utterance.onerror=()=>{if(chamadaAtiva){processandoChamada=false;retomarEscutaChamada();}};
+      window.speechSynthesis.speak(utterance);
+      return;
+    }catch(error){console.warn("Voz nativa indisponível:",error?.message||error);}
+  }
+  try{
+    const response=await fetch("/api/voice/speak",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({text:textoFalado.slice(0,4500)})});
     if(!response.ok)throw new Error("Síntese indisponível");
     if(!chamadaAtiva)return;
-    const blob=await response.blob();
-    if(!chamadaAtiva)return;
-    if(!blob.size)throw new Error("Áudio vazio");
+    const blob=await response.blob();if(!blob.size)throw new Error("Áudio vazio");
     if(urlAudioChamada)URL.revokeObjectURL(urlAudioChamada);
-    urlAudioChamada=URL.createObjectURL(blob);
-    audioRespostaChamada=new Audio(urlAudioChamada);
-    audioRespostaChamada.playsInline=true;
-    audioRespostaChamada.preload="auto";
+    urlAudioChamada=URL.createObjectURL(blob);audioRespostaChamada=new Audio(urlAudioChamada);
+    audioRespostaChamada.playsInline=true;audioRespostaChamada.preload="auto";
     audioRespostaChamada.onended=()=>{processandoChamada=false;retomarEscutaChamada();};
     audioRespostaChamada.onerror=()=>{processandoChamada=false;retomarEscutaChamada();};
     await audioRespostaChamada.play();
   }catch(error){
-    console.warn("TTS do servidor indisponível; usando voz do navegador:",error?.message||error);
-    if("speechSynthesis"in window){
-      const fala=new SpeechSynthesisUtterance(String(texto).replace(/https?:\/\/\S+/g," link ").replace(/[#*_>]/g," ").replace(/\s+/g," ").trim());
-      fala.lang="pt-BR";fala.rate=1;
-      fala.onend=()=>{processandoChamada=false;retomarEscutaChamada();};
-      fala.onerror=()=>{processandoChamada=false;retomarEscutaChamada();};
-      window.speechSynthesis.cancel();window.speechSynthesis.speak(fala);
-    }else{processandoChamada=false;retomarEscutaChamada();}
+    console.warn("Síntese de voz indisponível:",error?.message||error);
+    document.getElementById("voice-transcript").textContent="Não consegui reproduzir a resposta em áudio. Você pode ler a resposta no histórico.";
+    processandoChamada=false;if(chamadaAtiva)retomarEscutaChamada();
   }
 }
 function retomarEscutaChamada() {
