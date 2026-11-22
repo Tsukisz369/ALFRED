@@ -1145,7 +1145,7 @@ async function obterMotorMatematico() {
   return window.math || null;
 }
 function pareceMatematica(texto) {
-  return /\b(calcul[aeo]|quanto é|resolva|resolver|equação|equacao|derivada|derivar|integral|integre|raiz de|raizes de|raízes de|simplifique)\b/i.test(String(texto || ""));
+  return /\b(calcul(?:e|a|o|ar)|quanto é|resolva|resolve|resolver|equação|equacao|derivada|derivar|integral|integre|raiz de|raizes de|raízes de|simplifique)\b/i.test(String(texto || ""));
 }
 function avaliarExpressaoSegura(math, expressao, scope={}) {
   const tree=math.parse(String(expressao || ""));
@@ -1164,7 +1164,7 @@ async function calcularMatematicaLocal(texto) {
   if(!math) return "";
   const original=String(texto||"").trim();
   try {
-    const semPrefixo=original.replace(/^(?:por favor[, ]*)?(?:calcule|calcular|resolva|resolver|simplifique|quanto é|qual o resultado de|resultado de|derivada de|derivar|integre|integral de|equação)\s*/i,"").replace(/[?!.]+$/,"").trim();
+    const semPrefixo=original.replace(/^(?:por favor[, ]*)?(?:(?:calcule|calcular|resolva|resolve|resolver)\s+(?:(?:a|uma)\s+)?(?:equação\s+)?|simplifique\s+|quanto é\s+|qual o resultado de\s+|resultado de\s+|derivada de\s+|derivar\s+|integre\s+|integral de\s+|equação\s*)/i,"").replace(/[?!.]+$/,"").trim();
     if (/\bderivada\b|\bderivar\b/i.test(original)) {
       const expr=original.replace(/^.*?\b(?:derivada de|derivar)\s*/i,"").replace(/\s+(?:em|no ponto)\s+x\s*=.*$/i,"").replace(/[?!.]+$/,"").trim();
       if(!expr || expr.length>250) return "";
@@ -1268,7 +1268,8 @@ async function enviarMensagem(texto) {
     let contextoMatematico = "";
     if (modo !== "imagem" && pareceMatematica(texto)) {
       contextoMatematico = await calcularMatematicaLocal(texto);
-      if (contextoMatematico) contextoBusca += (contextoBusca ? "\n\n" : "") + "FERRAMENTA MATEMÁTICA DETERMINÍSTICA:\n" + contextoMatematico;
+      if (!contextoMatematico) contextoMatematico = "A ferramenta não conseguiu converter esta questão em uma operação verificável. Resolva com cuidado, mostre os passos e confira o resultado substituindo-o na expressão. Se faltarem dados ou a resolução exigir um método não suportado, explique a limitação em vez de inventar números.";
+      contextoBusca += (contextoBusca ? "\n\n" : "") + "FERRAMENTA MATEMÁTICA / PROTOCOLO DE VERIFICAÇÃO:\n" + contextoMatematico;
     }
 
     let resposta;
