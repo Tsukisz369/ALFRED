@@ -20,17 +20,17 @@ test("pedidos para compilar conversas recebem orçamento ampliado", () => {
   assert.ok(limiteTokensDeSaida(messages, "openrouter") > 1500);
 });
 
-test("orçamento ampliado tem teto de seis mil tokens", () => {
+test("orçamento ampliado tem teto de dez mil tokens", () => {
   const messages = [
     { role: "user", content: "Material. ".repeat(30000) },
     { role: "user", content: "Compile tudo na íntegra." }
   ];
-  assert.equal(limiteTokensDeSaida(messages, "gemini"), 6000);
+  assert.equal(limiteTokensDeSaida(messages, "gemini"), 10000);
 });
 
 test("rota principal calcula o limite antes de despachar para qualquer provedor", () => {
   const declaration = chatSource.indexOf("const outputLimit = limiteTokensDeSaida(messages, provider);");
-  const dispatch = chatSource.indexOf("result = await callGemini(KEYS.gemini, model, messages, systemPrompt, outputLimit);");
+  const dispatch = chatSource.indexOf("result = await callGemini(KEYS.gemini, model, messages, systemPromptEfetivo, outputLimit);");
   assert.notEqual(declaration, -1, "o limite é calculado dentro da rota");
   assert.ok(dispatch > declaration, "o limite é calculado antes da primeira chamada de API");
   for (const provider of ["callGemini", "callAntigravity", "callGroq", "callOpenRouter", "callMiniMax", "callCohere"]) {
@@ -54,4 +54,26 @@ test("Antigravity extrai output_text e aceita respostas estruturadas", () => {
   assert.equal(extrairTextoAntigravity({ output_text: "  Resposta final  " }), "Resposta final");
   assert.equal(extrairTextoAntigravity({ outputs: [{ text: "Parte A" }, { text: "Parte B" }] }), "Parte A\n\nParte B");
   assert.equal(extrairTextoAntigravity({ status: "incomplete" }), "");
+});
+
+
+test("questionário numerado com sessenta itens recebe orçamento suficiente sem palavra-chave de compilação", () => {
+  const questions = Array.from({ length: 60 }, (_, i) => `${i + 1}. Explique o conceito e apresente um exemplo.`).join("\n");
+  const messages = [{ role: "user", content: `Questionário de avaliação — 60 perguntas\n\n${questions}` }];
+  assert.equal(limiteTokensDeSaida(messages, "gemini"), 8800);
+  assert.equal(limiteTokensDeSaida(messages, "antigravity"), 8800);
+  assert.equal(limiteTokensDeSaida(messages, "openrouter"), 6000);
+});
+
+test("perguntas comuns continuam com orçamento padrão", () => {
+  assert.equal(limiteTokensDeSaida([{ role: "user", content: "Explique a diferença entre Estado e governo." }], "gemini"), 1800);
+});
+
+
+test("instruções de completude são aplicadas a listas numeradas extensas", () => {
+  const source = chatSource;
+  assert.match(source, /REQUISITO DE COMPLETUDE/);
+  assert.match(source, /Responda a TODOS os itens/);
+  assert.match(source, /nunca encerre como se a tarefa estivesse completa/);
+  assert.match(source, /systemPromptEfetivo/);
 });

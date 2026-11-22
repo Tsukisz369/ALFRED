@@ -2474,7 +2474,7 @@ async function chamarBackend(mensagens, infoModelo, contextoBusca, opcoes = {}) 
       method: "POST",
       headers: { "Content-Type": "application/json" },
       credentials: "same-origin",
-      signal: AbortSignal.timeout(provider === "antigravity" ? 180000 : 22000),
+      signal: AbortSignal.timeout(provider === "antigravity" ? 18000 : 22000),
       body: JSON.stringify({ messages: mensagens, provider, model, systemPrompt: sistema }),
     });
 

@@ -24,10 +24,19 @@ export function limiteTokensDeSaida(messages, provider) {
   const history = Array.isArray(messages) ? messages : [];
   const lastUser = [...history].reverse().find(message => message?.role === "user")?.content || "";
   const totalChars = history.reduce((sum, message) => sum + String(message?.content || "").length, 0);
+  const numeracoes = [...String(lastUser).matchAll(/(?:^|\n)\s*(\d{1,2})[.)]\s+/g)]
+    .map(match => Number(match[1]));
+  const quantidadePerguntas = numeracoes.length ? Math.max(...numeracoes) : 0;
   const pedidoDeCompilacao = /organize|organizar|compile|compilar|re[uú]na|reunir|consolide|consolidar|transcreva|transcrever|reproduza|sem perder nada|na [ií]ntegra|todas as perguntas|todas as respostas|bloco [uú]nico/i.test(lastUser);
-  if (!pedidoDeCompilacao) return provider === "openrouter" || provider === "minimax" ? 1500 : 1800;
-  // Respostas extensas recebem orçamento proporcional ao material de origem, com teto previsível.
-  return Math.min(6000, Math.max(3000, Math.ceil(totalChars / 3)));
+  const pedidoExtenso = quantidadePerguntas >= 8 || totalChars >= 10000 || pedidoDeCompilacao;
+  if (!pedidoExtenso) return provider === "openrouter" || provider === "minimax" ? 1500 : 1800;
+
+  // Questionários numerados precisam de orçamento proporcional ao número de itens,
+  // mesmo quando o usuário não usa palavras como "compile" ou "todas as perguntas".
+  const porPergunta = quantidadePerguntas >= 8 ? quantidadePerguntas * 130 + 1000 : 0;
+  const porMaterial = Math.ceil(totalChars / 3);
+  const tetoProvider = provider === "openrouter" || provider === "minimax" || provider === "cohere" ? 6000 : 10000;
+  return Math.min(tetoProvider, Math.max(4000, porPergunta, porMaterial));
 }
 
 
@@ -171,6 +180,12 @@ export async function onRequestPost(context) {
   // Calcula o orçamento antes de chamar qualquer provedor. Sem esta variável,
   // as chamadas falham com ReferenceError e o frontend percorre todos os fallbacks.
   const outputLimit = limiteTokensDeSaida(messages, provider);
+  const ultimaMensagemUsuario = [...messages].reverse().find(message => message.role === "user")?.content || "";
+  const maiorNumeroDePergunta = Math.max(0, ...[...ultimaMensagemUsuario.matchAll(/(?:^|\n)\s*(\d{1,2})[.)]\s+/g)].map(match => Number(match[1])));
+  const promptCompletude = maiorNumeroDePergunta >= 8
+    ? `\n\nREQUISITO DE COMPLETUDE: a mensagem contém um questionário ou lista numerada de ${maiorNumeroDePergunta} itens. Responda a TODOS os itens, na ordem original, sem pular nenhum. Seja objetivo em cada resposta para caber no limite disponível. Antes de concluir, confira que o último número respondido é ${maiorNumeroDePergunta}. Se não for possível concluir tudo, informe explicitamente até qual item conseguiu responder e por quê; nunca encerre como se a tarefa estivesse completa.`
+    : "";
+  const systemPromptEfetivo = String(systemPrompt || "") + promptCompletude;
   let groqReservation = null;
   if (provider === "groq") {
     if (!env.DB) return json({ error: "Banco D1 indisponível para controlar as cotas globais da Groq." }, 503);
@@ -217,17 +232,17 @@ export async function onRequestPost(context) {
 
   try {
     if (provider === "gemini") {
-      result = await callGemini(KEYS.gemini, model, messages, systemPrompt, outputLimit);
+      result = await callGemini(KEYS.gemini, model, messages, systemPromptEfetivo, outputLimit);
     } else if (provider === "antigravity") {
-      result = await callAntigravity(KEYS.antigravity, model, messages, systemPrompt, outputLimit);
+      result = await callAntigravity(KEYS.antigravity, model, messages, systemPromptEfetivo, outputLimit);
     } else if (provider === "groq") {
-      result = await callGroq(KEYS.groq, model, messages, systemPrompt, groqReservation?.maxOutputTokens || outputLimit);
+      result = await callGroq(KEYS.groq, model, messages, systemPromptEfetivo, groqReservation?.maxOutputTokens || outputLimit);
     } else if (provider === "openrouter") {
-      result = await callOpenRouter(KEYS.openrouter, model, messages, systemPrompt, outputLimit);
+      result = await callOpenRouter(KEYS.openrouter, model, messages, systemPromptEfetivo, outputLimit);
     } else if (provider === "minimax") {
-      result = await callMiniMax(KEYS.minimax, model, messages, systemPrompt, outputLimit);
+      result = await callMiniMax(KEYS.minimax, model, messages, systemPromptEfetivo, outputLimit);
     } else if (provider === "cohere") {
-      result = await callCohere(KEYS.cohere, model, messages, systemPrompt, outputLimit);
+      result = await callCohere(KEYS.cohere, model, messages, systemPromptEfetivo, outputLimit);
     } else {
       return new Response(JSON.stringify({ error: "Provedor desconhecido" }), { status: 400, headers });
     }
@@ -300,7 +315,7 @@ async function callAntigravity(key, model, messages, system, maxOutputTokens = 1
   const totalBudget = maxOutputTokens >= 3000 ? 40000 : 24000;
   const r = await fetch("https://generativelanguage.googleapis.com/v1beta/interactions", {
     method: "POST",
-    signal: AbortSignal.timeout(180000),
+    signal: AbortSignal.timeout(15000),
     headers: {
       "Content-Type": "application/json",
       "x-goog-api-key": token,
