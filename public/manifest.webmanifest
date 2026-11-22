@@ -1,0 +1,18 @@
+{
+  "id": "/",
+  "name": "Alfred — Assistente Pessoal",
+  "short_name": "Alfred",
+  "description": "Seu assistente pessoal em um aplicativo web.",
+  "lang": "pt-BR",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "any",
+  "background_color": "#0a0a0b",
+  "theme_color": "#0a0a0b",
+  "categories": ["productivity", "utilities"],
+  "icons": [
+    { "src": "/icons/alfred.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
