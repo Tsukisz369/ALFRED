@@ -2222,6 +2222,7 @@ async function enviarMensagem(texto) {
         ? { provider:"cloudflare-ai", model:"FLUX.1 schnell", nivelComplexidade:"baixa", fallbackOrder:[] }
         : selecionarModelo(modo, pref, texto);
     atualizarBarraStatus(infoModelo);
+    registrarEtapaAtividade("Roteamento inicial", `Preferência: ${pref}. Provedor escolhido: ${infoModelo.provider}. Modelo: ${infoModelo.model}. Complexidade: ${infoModelo.nivelComplexidade}.`, "ok");
     atualizarPensando(elPensando, infoModelo.nivelComplexidade === "alta" ? "Analisando a complexidade da solicitação..." : infoModelo.nivelComplexidade === "media" ? "Escolhendo o modelo adequado..." : "Preparando uma resposta rápida...");
 
     if (!imagem && pref !== "auto" && infoModelo.indisponivel && modo !== "imagem") {
@@ -2372,7 +2373,7 @@ async function enviarMensagem(texto) {
     return null;
   } finally {
     if (elPensando?._pensandoTimer) registrarDuracaoAtividade(elPensando);
-    if (elPensando && elPensando.parentNode) elPensando.remove();
+    if (elPensando) elPensando.classList.add("atividade-concluida");
     estado.pensando = false;
     if (btnEnviar) btnEnviar.disabled = false;
   }
@@ -2577,6 +2578,9 @@ async function chamarBackend(mensagens, infoModelo, contextoBusca, opcoes = {}) 
   let falhouPorLimite = false;
 
   try {
+    registrarEtapaAtividade("Modelo e provedor selecionados", `Provedor: ${provider}. Modelo: ${model}. Ordem de fallback: ${fallbackOrder.join(" → ") || "nenhuma"}.`, "ok");
+    registrarEtapaAtividade("Solicitação enviada", `Mensagens: ${mensagens.length}. Prompt de sistema: ${sistema.length} caracteres. Conteúdo enviado conforme payload da requisição.`, "ok");
+    const inicioRequisicao = performance.now();
     const r = await fetch("/api/chat", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -2603,7 +2607,8 @@ async function chamarBackend(mensagens, infoModelo, contextoBusca, opcoes = {}) 
       throw new Error("Resposta inválida do servidor (JSON malformado)");
     }
 
-    const textoResposta = String(dados.text || dados.reply || dados.content || "(sem resposta)");\n    registrarEtapaAtividade("Resposta recebida", `HTTP ${r.status}. Tempo de rede: ${((performance.now()-inicioRequisicao)/1000).toFixed(2)} s. Modelo informado pelo servidor: ${dados.model || model}. Tokens: ${dados.tokens ?? dados.usage?.total_tokens ?? "não informados"}. Resposta: ${textoResposta.length} caracteres.`, "ok");
+    const textoResposta = String(dados.text || dados.reply || dados.content || "(sem resposta)");
+    registrarEtapaAtividade("Resposta recebida", `HTTP ${r.status}. Tempo de rede: ${((performance.now()-inicioRequisicao)/1000).toFixed(2)} s. Modelo informado: ${dados.model || model}. Tokens: ${dados.tokens ?? dados.usage?.total_tokens ?? "não informados"}. Resposta: ${textoResposta.length} caracteres.`, "ok");\n    registrarEtapaAtividade("Resposta recebida", `HTTP ${r.status}. Tempo de rede: ${((performance.now()-inicioRequisicao)/1000).toFixed(2)} s. Modelo informado pelo servidor: ${dados.model || model}. Tokens: ${dados.tokens ?? dados.usage?.total_tokens ?? "não informados"}. Resposta: ${textoResposta.length} caracteres.`, "ok");
     const perguntaAtual = [...mensagens].reverse().find(m => m.role === "user")?.content || "";
     const pedidoJuridico = /\b(processar|processo|ação judicial|acao judicial|advogad[oa]|direito[s]?|procon|juizado|defensoria|indenizaç|indenizac|consumidor|reclamação formal|reclamacao formal|cobrança indevida|cobranca indevida)\b/i.test(perguntaAtual);
     const recusaGenerica = textoResposta.trim().length < 500
@@ -4210,3 +4215,7 @@ if (document.body) observadorIcones.observe(document.body,{childList:true,subtre
 </script>
 </body>
 </html>
+<style id="alfred-model-menu-spacing-final">
+.menu-modelos-painel-portal button{width:calc(100% - 10px)!important;margin:5px!important;min-height:38px!important;padding:8px 10px!important;border-radius:12px!important}
+.menu-modelos-painel-portal{gap:1px!important;padding:8px!important}
+</style>
