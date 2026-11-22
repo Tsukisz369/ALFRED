@@ -1843,6 +1843,17 @@ async function chamarBackend(mensagens, infoModelo, contextoBusca, opcoes = {}) 
         return chamarBackend(mensagens, modeloAlternativo, contextoBusca, { permitirFallback, tentados, fallbackOrder });
       }
     }
+    if (pedidoJuridico && recusaGenerica) {
+      const contingencia = await respostaDeContingencia(mensagens);
+      const textoContingencia = String(contingencia?.text || "");
+      const aindaRecusou = textoContingencia.trim().length < 500
+        && /^(?:desculpe[,!]?[ ]*)?(?:mas[ ]*)?(?:não posso|nao posso|não consigo|nao consigo).{0,220}(?:ajudar|isso|com isso)/i.test(textoContingencia.trim());
+      if (textoContingencia && !aindaRecusou && contingencia.model !== "alfred-offline") return contingencia;
+      return {
+        text: "Se você está no Brasil, o caminho depende do problema. Em geral: (1) reúna contratos, notas, mensagens, comprovantes e protocolos; (2) registre uma tentativa de solução por escrito; (3) se for uma relação de consumo, procure o Procon ou o Consumidor.gov.br quando a empresa participar; (4) se não houver acordo, avalie o Juizado Especial Cível ou a Defensoria Pública, caso não possa pagar advogado. Se houver crime ou ameaça, procure a polícia ou o Ministério Público. Não apague provas nem faça ameaças.\n\nPara indicar o caminho adequado, me diga: o que aconteceu, se envolve uma empresa ou uma pessoa, e em qual estado você está. Isso é orientação geral, não substitui a análise de um profissional do Direito.",
+        model: "alfred-orientacao-juridica-geral",
+      };
+    }
     const tokensRecebidos = dados.tokens ?? dados.usage?.total_tokens;
     registrarUso(provider, tokensRecebidos, textoEntrada, textoResposta);
     atualizarStatusApi(provider, atingiuLimite(provider) ? "limitado" : "ativo", "");
