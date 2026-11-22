@@ -82,7 +82,7 @@ export async function onRequestGet({ request, env }) {
     let architectureFiles = [];
     try {
       const tree = await gh(base + "/git/trees/" + encodeURIComponent(headSha) + "?recursive=1", token);
-      architectureFiles = (tree.tree || []).filter(item => item.type === "blob" && /^(functions\/api\/|public\/|migrations\/|automation-worker\/|ALFRED_CONSTITUTION\.md|wrangler\\.toml)/.test(item.path))
+      architectureFiles = (tree.tree || []).filter(item => item.type === "blob" && /^(functions\/api\/|public\/|migrations\/|automation-worker\/|ALFRED_CONSTITUTION\.md|wrangler\.toml)/.test(item.path))
         .map(item => item.path).slice(0, 100);
     } catch {}
 
