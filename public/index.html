@@ -645,7 +645,7 @@ body::before {
           <button class="chip-ferramenta" data-modo="busca" title="Priorizar busca na web">🔍 Busca</button>
           <button class="chip-ferramenta" data-modo="navegador" title="Ler uma página com navegador remoto">🌐 Navegador</button>
           <button class="chip-ferramenta" data-modo="imagem" title="Geração de imagem">🎨 Imagem</button>
-          <button class="chip-ferramenta" data-modo="codigo" title="Modo código">💻 Código</button>
+          <button class="chip-ferramenta" data-modo="codigo" title="Planejar e escrever código; execute trechos JavaScript no sandbox isolado do Alfred">💻 Codex</button>
           <button class="chip-ferramenta" data-modo="visao" title="Análise visual">👁 Visão</button>
           <button class="chip-ferramenta" data-modo="conselho" title="Envia sua pergunta aos provedores habilitados em paralelo; serviços pagos podem gerar custos. Depois compara as respostas.">🧠 Conselho de IAs</button>
           <button class="chip-ferramenta" id="btn-calculadora" title="Abrir calculadora matemática avançada">🧮 Calculadora</button>
@@ -1622,6 +1622,26 @@ function adicionarMensagem(msg) {
     criarAcao("↗", "Compartilhar conversa", () => compartilharConversa());
     criarAcao("↻", "Tentar novamente", () => tentarNovamente(indice));
     criarAcao("⑂", "Ramificar em novo chat", () => ramificarConversa(indice));
+    const blocoJs = String(msg.content || "").match(/```(?:javascript|js)\\s*\\n([\\s\\S]*?)```/i);
+    if (blocoJs) {
+      const executar = document.createElement("button");
+      executar.type = "button"; executar.className = "btn-acao-resposta";
+      executar.textContent = "▶ Executar no sandbox"; executar.title = "Executar este trecho JavaScript isolado, sem acesso à rede";
+      executar.addEventListener("click", async () => {
+        if (!confirm("Executar este código JavaScript no sandbox isolado do Alfred? O código não terá acesso à rede nem aos arquivos da sua conta.")) return;
+        executar.disabled = true; executar.textContent = "Executando…";
+        try {
+          const r = await fetch("/api/code", { method:"POST", headers:{"Content-Type":"application/json"}, credentials:"same-origin", body:JSON.stringify({code:blocoJs[1]}) });
+          const d = await r.json();
+          const saida = r.ok && d.ok ? "Execução concluída.\\n\\n**Resultado:**\\n\\n```json\\n" + JSON.stringify(d.result, null, 2) + "\\n```" : "A execução falhou: " + (d.error || "erro desconhecido");
+          estado.mensagens.push({role:"assistant",content:saida});
+          adicionarMensagem({role:"assistant",content:saida,model:"sandbox",timestamp:Date.now()});
+          await salvarConversaAtual("Resultado da execução");
+        } catch (e) { toast("Falha no sandbox: " + e.message, "erro"); }
+        finally { executar.disabled = false; executar.textContent = "▶ Executar no sandbox"; }
+      });
+      acoes.appendChild(executar);
+    }
     if (msg.githubPatch) {
       const aplicar = document.createElement("button");
       aplicar.type="button"; aplicar.className="btn-acao-resposta";
