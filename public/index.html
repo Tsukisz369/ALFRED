@@ -465,9 +465,25 @@ body::before {
 .envoltorio-input:focus-within { border-color:var(--roxo-lt); box-shadow:0 0 0 3px var(--roxo-glow); }
 
 .input-chat {
-  flex:1; background:none; border:none; outline:none;
+  flex:1; width:100%; min-width:0; min-height:28px; display:block;
+  box-sizing:border-box; background:none; border:none; outline:none;
   color:var(--fg-0); font-size:14px; font-family:var(--fonte-corpo);
-  resize:none; max-height:160px; line-height:1.6; overflow-y:auto;
+  resize:none; max-height:none; line-height:1.6; overflow-y:hidden;
+}
+.btn-expandir-composer {
+  width:30px; height:30px; min-width:30px; min-height:30px; flex:0 0 30px;
+  display:flex; align-items:center; justify-content:center;
+  border:1px solid transparent; border-radius:9px; background:transparent;
+  color:var(--fg-2); cursor:pointer; padding:0; font-size:17px; line-height:1;
+}
+.btn-expandir-composer:hover,.btn-expandir-composer[aria-pressed="true"] {
+  color:var(--roxo-lt); background:var(--bg-3); border-color:var(--borda);
+}
+#composer.composer-maximizado .input-chat {
+  max-height:min(62dvh,560px);
+}
+#composer.composer-maximizado {
+  border-color:rgba(179,154,255,.55);
 }
 .input-chat::placeholder { color:var(--fg-3); }
 .btn-camera { width:34px;height:34px;flex:0 0 34px;border-radius:9px;display:flex;align-items:center;justify-content:center;background:transparent;color:var(--fg-2);border:1px solid transparent;cursor:pointer; }
@@ -647,7 +663,8 @@ body::before {
 .sidebar-backdrop[hidden]{display:none!important}
 .sidebar-backdrop{position:fixed;inset:0;z-index:55;background:rgba(0,0,0,.58);backdrop-filter:blur(2px)}
 .envoltorio-input{display:flex;flex-direction:column;align-items:stretch;gap:6px;padding:11px 12px 8px;border-radius:22px}
-.input-chat{width:100%;min-height:28px;max-height:180px;padding:1px 2px;display:block}
+.input-chat{width:100%;min-height:28px;max-height:none;padding:1px 2px;display:block}
+.btn-expandir-composer{width:30px;height:30px;min-width:30px;min-height:30px;flex:0 0 30px}
 .composer-acoes{display:flex;align-items:center;gap:5px;min-height:38px}
 .composer-spacer{flex:1}
 .composer-acoes .btn-icone,.composer-acoes .btn-voz,.composer-acoes .btn-enviar{width:34px;height:34px;min-width:34px;min-height:34px;flex:0 0 34px;border-radius:50%;padding:0}
@@ -1159,6 +1176,7 @@ html,body,#app,.corpo-app,.area-chat,.mensagens,.barra-lateral,.barra-topo,
                   <button type="button" class="opcao-modelo" data-modelo="minimax">MiniMax Text-01</button>
                 </div>
               </details>
+              <button type="button" class="btn-expandir-composer" id="btn-expandir-composer" title="Maximizar área de escrita" aria-label="Maximizar área de escrita" aria-pressed="false">⤢</button>
               <span class="composer-spacer"></span>
               <button class="btn-icone btn-camera composer-camera" id="btn-camera-visivel" type="button" title="Tirar foto" aria-label="Tirar foto"><i data-lucide="camera" aria-hidden="true"></i></button>
               <button class="btn-voz" id="btn-microfone" title="Ditado por voz" aria-label="Ditado por voz"><i data-lucide="mic" aria-hidden="true"></i></button>
@@ -3060,8 +3078,32 @@ function toast(msg, tipo="info") {
 
 function redimensionarTextarea() {
   const ta = document.getElementById("input-chat");
-  ta.style.height = "auto";
-  ta.style.height = Math.min(ta.scrollHeight, 160) + "px";
+  if (!ta) return;
+  const composer = document.getElementById("composer");
+  const maximizado = composer?.classList.contains("composer-maximizado");
+  const alturaViewport = window.visualViewport?.height || window.innerHeight || 800;
+  const limite = maximizado
+    ? Math.min(560, Math.max(180, alturaViewport * 0.62))
+    : Math.min(240, Math.max(120, alturaViewport * 0.35));
+  // Zera a altura antes de medir para que também encolha quando o texto é apagado.
+  ta.style.height = "0px";
+  const alturaConteudo = ta.scrollHeight;
+  const alturaFinal = Math.max(28, Math.min(alturaConteudo, limite));
+  ta.style.height = alturaFinal + "px";
+  ta.style.overflowY = alturaConteudo > limite ? "auto" : "hidden";
+}
+
+function alternarMaximizacaoComposer() {
+  const composer = document.getElementById("composer");
+  const botao = document.getElementById("btn-expandir-composer");
+  const ta = document.getElementById("input-chat");
+  if (!composer || !botao || !ta) return;
+  const maximizado = composer.classList.toggle("composer-maximizado");
+  botao.setAttribute("aria-pressed", String(maximizado));
+  botao.setAttribute("aria-label", maximizado ? "Restaurar área de escrita" : "Maximizar área de escrita");
+  botao.title = maximizado ? "Restaurar área de escrita" : "Maximizar área de escrita";
+  botao.textContent = maximizado ? "⤡" : "⤢";
+  redimensionarTextarea();
 }
 
 // Mantém o chat e o compositor acima do teclado virtual em navegadores móveis.
@@ -3090,6 +3132,7 @@ document.getElementById("input-imagem").addEventListener("change",event=>{
 });
 document.getElementById("remover-imagem").addEventListener("click",()=>{if(estado.imagemPendente?.previewUrl)URL.revokeObjectURL(estado.imagemPendente.previewUrl);estado.imagemPendente=null;atualizarImagemPendente();});
 document.getElementById("input-chat").addEventListener("input", redimensionarTextarea);
+document.getElementById("btn-expandir-composer").addEventListener("click", alternarMaximizacaoComposer);
 document.getElementById("btn-arquivo").addEventListener("click", () => document.getElementById("input-arquivo").click());
 document.getElementById("input-arquivo").addEventListener("change", event => lerArquivoSelecionado(event.target));
 configurarVoz();
