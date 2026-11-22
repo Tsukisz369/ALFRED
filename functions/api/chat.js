@@ -37,8 +37,6 @@ export async function onRequestPost(context) {
     openrouter: env.OPENROUTER_API_KEY,
     minimax: env.MINIMAX_API_KEY,
     cohere: env.COHERE_API_KEY,
-    deepseek: env.DEEPSEEK_API_KEY,
-    openai: env.OPENAI_API_KEY,
   };
 
   if (!Object.prototype.hasOwnProperty.call(KEYS, provider)) return json({ error: "Provedor desconhecido." }, 400);
@@ -64,8 +62,6 @@ export async function onRequestPost(context) {
     openrouter: 180_000,
     minimax:    900_000,
     cohere:     100_000, // limite local estimado de tokens; a cota de chamadas é controlada pelo trial da Cohere
-    deepseek:   500_000, // limite local estimado; o faturamento real é controlado pela DeepSeek
-    openai:     500_000, // limite local estimado; o faturamento real é controlado pela OpenAI
   };
 
   if (currentUsage >= (DAILY_LIMITS[provider] || 100_000)) {
@@ -89,10 +85,6 @@ export async function onRequestPost(context) {
       result = await callMiniMax(KEYS.minimax, model, messages, systemPrompt);
     } else if (provider === "cohere") {
       result = await callCohere(KEYS.cohere, model, messages, systemPrompt);
-    } else if (provider === "deepseek") {
-      result = await callDeepSeek(KEYS.deepseek, model, messages, systemPrompt);
-    } else if (provider === "openai") {
-      result = await callOpenAI(KEYS.openai, model, messages, systemPrompt);
     } else {
       return new Response(JSON.stringify({ error: "Provedor desconhecido" }), { status: 400, headers });
     }
@@ -201,56 +193,6 @@ async function callOpenRouter(key, model, messages, system) {
     text:   data.choices?.[0]?.message?.content || "(sem resposta)",
     tokens: data.usage?.total_tokens || 150,
   };
-}
-
-async function callOpenAI(key, model, messages, system) {
-  const input = messages.map(message => ({
-    role: message.role,
-    content: [{ type: "input_text", text: message.content }],
-  }));
-  const r = await fetch("https://api.openai.com/v1/responses", {
-    method: "POST",
-    signal: AbortSignal.timeout(45000),
-    headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
-    body: JSON.stringify({
-      model,
-      instructions: system || "",
-      input,
-      max_output_tokens: 3000,
-    }),
-  });
-  const data = await r.json();
-  if (!r.ok) throw new Error(data.error?.message || `OpenAI HTTP ${r.status}`);
-  const text = data.output_text || (data.output || [])
-    .flatMap(item => item.content || [])
-    .filter(part => part.type === "output_text")
-    .map(part => part.text || "")
-    .join("");
-  if (typeof text !== "string" || !text.trim()) throw new Error("OpenAI retornou uma resposta vazia.");
-  return { text, tokens: data.usage?.total_tokens || ((data.usage?.input_tokens || 0) + (data.usage?.output_tokens || 0)) || 200 };
-}
-
-async function callDeepSeek(key, model, messages, system) {
-  const msgs = [];
-  if (system) msgs.push({ role: "system", content: system });
-  msgs.push(...messages);
-  const r = await fetch("https://api.deepseek.com/chat/completions", {
-    method: "POST",
-    signal: AbortSignal.timeout(45000),
-    headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
-    body: JSON.stringify({
-      model,
-      messages: msgs,
-      max_tokens: 3000,
-      temperature: 0.2,
-      thinking: { type: "disabled" },
-    }),
-  });
-  const data = await r.json();
-  if (!r.ok) throw new Error(data.error?.message || `DeepSeek HTTP ${r.status}`);
-  const text = data.choices?.[0]?.message?.content;
-  if (typeof text !== "string" || !text.trim()) throw new Error("DeepSeek retornou uma resposta vazia.");
-  return { text, tokens: data.usage?.total_tokens || 200 };
 }
 
 async function callCohere(key, model, messages, system) {
