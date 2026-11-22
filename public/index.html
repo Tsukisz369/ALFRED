@@ -1543,7 +1543,7 @@ async function enviarMensagem(texto) {
         contextoBusca = "RESULTADOS REAIS DA PESQUISA (use apenas estas fontes e URLs; não extrapole o que elas sustentam):\n\n" + resultadosBusca
           .map((r,i) => `[${i+1}] ${r.title}\n${r.snippet}\nURL: ${r.url}`)
           .join('\n\n');
-        toast(`🔍 ${resultadosBusca.length} resultados encontrados`, "info");
+        toast(`${resultadosBusca.length} resultados encontrados`, "info");
       }
     }
 
