@@ -1874,7 +1874,7 @@ async function enviarMensagem(texto) {
     let respostaMemoria = null;
     const modosSemCache = ["imagem","github","conselho","busca","navegador"];
     const cacheElegivel = !imagem && !modosSemCache.includes(modo) && !pareceFactual(texto)
-      && !/^(?:alfred[, ]+)?(?:lembre-se|lembre|guarde|memorize)\\b/i.test(texto);
+      && !/^(?:alfred[, ]+)?(?:lembre-se|lembre|guarde|memorize)\b/i.test(texto);
     if (cacheElegivel) {
       atualizarPensando(elPensando, "Consultando respostas anteriores da sua conta…");
       respostaMemoria = await consultarRespostaArmazenada(texto);
