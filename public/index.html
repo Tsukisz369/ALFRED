@@ -2551,7 +2551,8 @@ function atualizarSeletorModelo(valor) {
   select.value=valor;
   estado.modeloSelecionado=valor;
   const opcao=select.options[select.selectedIndex];
-  const label=valor==="auto"?"Auto":(opcao?.textContent||"Modelo").replace(/\s*\(.+\)$/,"");
+  const labels={"auto":"Auto","gemini-flash":"Gemini","gemini-lite":"Lite","gemini-lite-35":"Lite 3.5","groq-llama":"Qwen","groq-gemma":"GPT-OSS 20B","groq-mistral":"GPT-OSS 120B","openrouter-free":"OpenRouter","openrouter-north":"North","cohere-r7b":"Cohere","minimax":"MiniMax"};
+  const label=labels[valor]||(opcao?.textContent||"Modelo").replace(/\s*\(.+\)$/,"");
   const trigger=document.getElementById("modelo-atual");
   if(trigger)trigger.innerHTML=label+' <i data-lucide="chevron-down" aria-hidden="true"></i>';
   document.querySelectorAll(".opcao-modelo").forEach(button=>button.classList.toggle("selecionado",button.dataset.modelo===valor));
@@ -2580,6 +2581,7 @@ document.querySelectorAll(".chip-ferramenta").forEach(chip => {
       estado.modoAtivo = modo;
       chip.classList.add("ativo");
     }
+    chip.closest("details")?.removeAttribute("open");
   });
 });
 
@@ -2634,6 +2636,7 @@ let audioRespostaChamada = null;
 let urlAudioChamada = null;
 let microfoneSilenciado = false;
 let monitorSilencioAtivo = false;
+let temporizadorGravacaoFallback = null;
 
 function suporteReconhecimentoVoz() { return window.SpeechRecognition || window.webkitSpeechRecognition || null; }
 function configurarVoz() {
@@ -2737,7 +2740,9 @@ async function iniciarGravacaoChamada() {
 function iniciarDetectorSilencio() {
   if(!streamChamada||!window.AudioContext)return;
   try {
-    contextoAudioChamada=contextoAudioChamada||new AudioContext();
+    const AudioCtx=window.AudioContext||window.webkitAudioContext;
+    if(!AudioCtx){temporizadorGravacaoFallback=setTimeout(()=>{if(gravadorChamada?.state==="recording")gravadorChamada.stop();},8500);return;}
+    contextoAudioChamada=contextoAudioChamada||new AudioCtx();
     const source=contextoAudioChamada.createMediaStreamSource(streamChamada);
     analisadorChamada=contextoAudioChamada.createAnalyser();
     analisadorChamada.fftSize=512;
@@ -2763,7 +2768,7 @@ function iniciarDetectorSilencio() {
   }catch(error){console.warn("Detector de silêncio indisponível:",error?.message||error);}
 }
 async function transcreverGravacaoChamada() {
-  monitorSilencioAtivo=false;cancelAnimationFrame(frameAudioChamada);
+  monitorSilencioAtivo=false;cancelAnimationFrame(frameAudioChamada);clearTimeout(temporizadorGravacaoFallback);
   if(!chamadaAtiva)return;
   const blob=new Blob(chunksChamada,{type:chunksChamada[0]?.type||"audio/mp4"});
   chunksChamada=[];
@@ -2846,7 +2851,7 @@ function alternarSilencioChamada() {
 }
 function encerrarChamada() {
   chamadaAtiva=false;processandoChamada=false;microfoneSilenciado=false;
-  clearTimeout(temporizadorSilencio);monitorSilencioAtivo=false;cancelAnimationFrame(frameAudioChamada);
+  clearTimeout(temporizadorSilencio);clearTimeout(temporizadorGravacaoFallback);monitorSilencioAtivo=false;cancelAnimationFrame(frameAudioChamada);
   if(reconhecimentoVoz){try{reconhecimentoVoz.onend=null;reconhecimentoVoz.stop();}catch{}reconhecimentoVoz=null;}
   if(gravadorChamada&&gravadorChamada.state!=="inactive"){try{gravadorChamada.onstop=null;gravadorChamada.stop();}catch{}}
   gravadorChamada=null;chunksChamada=[];
