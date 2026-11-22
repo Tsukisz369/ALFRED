@@ -645,7 +645,7 @@ body::before {
           <button class="chip-ferramenta" data-modo="imagem" title="Geração de imagem">🎨 Imagem</button>
           <button class="chip-ferramenta" data-modo="codigo" title="Modo código">💻 Código</button>
           <button class="chip-ferramenta" data-modo="visao" title="Análise visual">👁 Visão</button>
-          <button class="chip-ferramenta" data-modo="conselho" title="Consultar em paralelo os provedores de IA habilitados e comparar as respostas">🧠 Conselho de IAs</button>
+          <button class="chip-ferramenta" data-modo="conselho" title="Envia sua pergunta aos provedores habilitados em paralelo; serviços pagos podem gerar custos. Depois compara as respostas.">🧠 Conselho de IAs</button>
           <button class="chip-ferramenta" id="btn-calculadora" title="Abrir calculadora matemática avançada">🧮 Calculadora</button>
           <button class="chip-ferramenta" data-modo="github" title="Consultar e propor alterações em repositório autorizado">⌘ GitHub</button>
           <button class="chip-ferramenta" id="btn-arquivo" title="Anexar arquivo para leitura">📎 Arquivo</button>
@@ -925,8 +925,11 @@ function iniciarApp(usuario) {
   inicializarStatusApis();
   carregarConversas();
   carregarPerfil();
-  // Testa os provedores gratuitos em paralelo assim que o usuário entra.
-  Promise.allSettled(["gemini", "groq", "openrouter", "deepseek", "openai"].map(nome => verificarApi(nome)));
+  // Testa somente os provedores que possuem chave configurada no servidor.
+  fetch("/api/config", { cache:"no-store" }).then(r => r.json()).then(cfg => {
+    const habilitados = Object.entries(cfg.configuredProviders || {}).filter(([,ok]) => ok).map(([nome]) => nome);
+    return Promise.allSettled(habilitados.map(nome => verificarApi(nome)));
+  }).catch(err => console.warn("Não foi possível obter os provedores configurados:", err));
   toast(`Bem-vindo, ${usuario}. Alfred ao seu serviço.`, "sucesso");
 }
 
@@ -1382,7 +1385,7 @@ async function proximoProviderFallback(tentados) {
 }
 
 async function consultarConselho(mensagens, contexto, modeloSintese) {
-  const candidatos = ["gemini", "groq", "openrouter", "deepseek", "openai"];
+  const candidatos = ["openai", "deepseek", "gemini", "groq", "openrouter"];
   const disponiveis = candidatos.filter(p => estado.statusApis[p] === "ativo" && !atingiuLimite(p));
   if (disponiveis.length < 2) {
     return { text: "O Conselho de IAs precisa de pelo menos dois provedores ativos. No momento, só encontrei " + disponiveis.length + ". Configure as chaves de mais provedores no Cloudflare e teste novamente.", model: modeloSintese.model };
