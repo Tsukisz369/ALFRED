@@ -2608,7 +2608,7 @@ async function chamarBackend(mensagens, infoModelo, contextoBusca, opcoes = {}) 
     }
 
     const textoResposta = String(dados.text || dados.reply || dados.content || "(sem resposta)");
-    registrarEtapaAtividade("Resposta recebida", `HTTP ${r.status}. Tempo de rede: ${((performance.now()-inicioRequisicao)/1000).toFixed(2)} s. Modelo informado: ${dados.model || model}. Tokens: ${dados.tokens ?? dados.usage?.total_tokens ?? "não informados"}. Resposta: ${textoResposta.length} caracteres.`, "ok");\n    registrarEtapaAtividade("Resposta recebida", `HTTP ${r.status}. Tempo de rede: ${((performance.now()-inicioRequisicao)/1000).toFixed(2)} s. Modelo informado pelo servidor: ${dados.model || model}. Tokens: ${dados.tokens ?? dados.usage?.total_tokens ?? "não informados"}. Resposta: ${textoResposta.length} caracteres.`, "ok");
+    registrarEtapaAtividade("Resposta recebida", `HTTP ${r.status}. Tempo de rede: ${((performance.now()-inicioRequisicao)/1000).toFixed(2)} s. Modelo informado: ${dados.model || model}. Tokens: ${dados.tokens ?? dados.usage?.total_tokens ?? "não informados"}. Resposta: ${textoResposta.length} caracteres.`, "ok");
     const perguntaAtual = [...mensagens].reverse().find(m => m.role === "user")?.content || "";
     const pedidoJuridico = /\b(processar|processo|ação judicial|acao judicial|advogad[oa]|direito[s]?|procon|juizado|defensoria|indenizaç|indenizac|consumidor|reclamação formal|reclamacao formal|cobrança indevida|cobranca indevida)\b/i.test(perguntaAtual);
     const recusaGenerica = textoResposta.trim().length < 500
