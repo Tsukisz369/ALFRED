@@ -1,0 +1,45 @@
+/* ALFRED DESIGN SYSTEM — padrão visual global
+   Minimalismo funcional: hierarquia clara, superfícies discretas e foco no conteúdo.
+   Não altera a geometria estrutural do chat nem o comportamento dos componentes. */
+:root{
+ --alfred-bg:#0b0b0d;--alfred-surface:#121216;--alfred-surface-2:#19191f;
+ --alfred-border:rgba(255,255,255,.085);--alfred-border-hover:rgba(255,255,255,.16);
+ --alfred-text:#f4f4f5;--alfred-muted:#a1a1aa;--alfred-subtle:#71717a;
+ --alfred-accent:#8b5cf6;--alfred-accent-hover:#a78bfa;--alfred-focus:rgba(139,92,246,.28);
+ --alfred-radius:12px;--alfred-radius-sm:9px;
+}
+html{scrollbar-color:#393641 transparent}
+body{background-color:var(--alfred-bg);color:var(--alfred-text);font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+h1,h2,h3,h4{letter-spacing:-.025em;line-height:1.25}
+h1{font-weight:680}h2{font-weight:640}h3{font-weight:620}
+p{line-height:1.65}
+a{transition:color .15s ease}
+button,.btn,input,select,textarea{font-family:inherit}
+button,.btn{transition:background-color .15s ease,border-color .15s ease,color .15s ease,transform .15s ease}
+button:active,.btn:active{transform:translateY(1px)}
+:where(input,select,textarea,[contenteditable="true"]){outline:none;transition:border-color .15s ease,box-shadow .15s ease}
+:where(input,select,textarea,[contenteditable="true"]):focus{border-color:var(--alfred-accent)!important;box-shadow:0 0 0 3px var(--alfred-focus)}
+:where(.card,.panel,.arch-node,.cartao-login,.cartao-perfil,.cartao-github,.live-item){
+ background-color:var(--alfred-surface);border-color:var(--alfred-border);box-shadow:none
+}
+:where(.card,.panel){border-radius:var(--alfred-radius)}
+:where(.card,.panel) h2{letter-spacing:-.02em}
+:where(.btn,button){border-radius:var(--alfred-radius-sm)}
+:where(.btn:not(.primary):not(.danger),button.secondary){background:var(--alfred-surface-2);border:1px solid var(--alfred-border);color:var(--alfred-text)}
+:where(.btn.primary,button:not(.secondary):not(.danger)){background:#6d28d9;border:1px solid #7c3aed;color:#fff}
+:where(.btn.primary,button:not(.secondary):not(.danger)):hover{background:#7c3aed}
+:where(.btn.danger,button.danger){background:#351b22;border:1px solid rgba(239,68,68,.24);color:#fecaca}
+:where(.btn,button):focus-visible{outline:2px solid var(--alfred-accent-hover);outline-offset:2px}
+:where(input,select,textarea){background:var(--alfred-bg);border:1px solid var(--alfred-border);border-radius:var(--alfred-radius-sm);color:var(--alfred-text)}
+:where(.muted,.sub,.small){color:var(--alfred-muted)}
+:where(.tag,.status){font-weight:550;letter-spacing:0}
+:where(.item,.entry,.file,.fileitem){border-color:var(--alfred-border)}
+:where(pre,.output,.diff,.arch-view,.arch-files){background:#0e0e11;border-color:var(--alfred-border);border-radius:var(--alfred-radius-sm)}
+:where(table th){font-weight:620}
+:where(hr){border:0;border-top:1px solid var(--alfred-border)}
+::selection{background:rgba(139,92,246,.3);color:#fff}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+@media(max-width:640px){
+ :where(.card,.panel){padding:15px}
+ :where(main,.wrap){padding-left:15px;padding-right:15px}
+}
