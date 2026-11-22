@@ -1622,7 +1622,7 @@ function adicionarMensagem(msg) {
     criarAcao("↗", "Compartilhar conversa", () => compartilharConversa());
     criarAcao("↻", "Tentar novamente", () => tentarNovamente(indice));
     criarAcao("⑂", "Ramificar em novo chat", () => ramificarConversa(indice));
-    const blocoJs = String(msg.content || "").match(/```(?:javascript|js)\\s*\\n([\\s\\S]*?)```/i);
+    const blocoJs = String(msg.content || "").match(/```(?:javascript|js)\s*\n([\s\S]*?)```/i);
     if (blocoJs) {
       const executar = document.createElement("button");
       executar.type = "button"; executar.className = "btn-acao-resposta";
@@ -1633,7 +1633,7 @@ function adicionarMensagem(msg) {
         try {
           const r = await fetch("/api/code", { method:"POST", headers:{"Content-Type":"application/json"}, credentials:"same-origin", body:JSON.stringify({code:blocoJs[1]}) });
           const d = await r.json();
-          const saida = r.ok && d.ok ? "Execução concluída.\\n\\n**Resultado:**\\n\\n```json\\n" + JSON.stringify(d.result, null, 2) + "\\n```" : "A execução falhou: " + (d.error || "erro desconhecido");
+          const saida = r.ok && d.ok ? "Execução concluída.\n\n**Resultado:**\n\n```json\n" + JSON.stringify(d.result, null, 2) + "\n```" : "A execução falhou: " + (d.error || "erro desconhecido");
           estado.mensagens.push({role:"assistant",content:saida});
           adicionarMensagem({role:"assistant",content:saida,model:"sandbox",timestamp:Date.now()});
           await salvarConversaAtual("Resultado da execução");
@@ -1641,6 +1641,37 @@ function adicionarMensagem(msg) {
         finally { executar.disabled = false; executar.textContent = "▶ Executar no sandbox"; }
       });
       acoes.appendChild(executar);
+    }
+
+    const blocoLocal = String(msg.content || "").match(/```(python|py|javascript|js)\s*\n([\s\S]*?)```/i);
+    if (blocoLocal) {
+      const executarLocal = document.createElement("button");
+      executarLocal.type = "button"; executarLocal.className = "btn-acao-resposta";
+      executarLocal.textContent = "🖥 Executar no computador"; executarLocal.title = "Executar no seu computador após autorização";
+      executarLocal.addEventListener("click", async () => {
+        if (!confirm("Posso utilizar seu equipamento para executar este código? O agente local pedirá uma segunda confirmação no terminal.")) return;
+        let pairing = localStorage.getItem("alfred_local_agent_key");
+        if (!pairing) {
+          pairing = prompt("Digite o código de pareamento mostrado pelo Alfred Local no terminal:");
+          if (!pairing) return;
+          localStorage.setItem("alfred_local_agent_key", pairing.trim());
+        }
+        const language = blocoLocal[1].toLowerCase();
+        const command = language === "python" || language === "py" ? ["python", "-c", blocoLocal[2]] : ["node", "-e", blocoLocal[2]];
+        executarLocal.disabled = true; executarLocal.textContent = "Aguardando autorização…";
+        try {
+          const r = await fetch("http://127.0.0.1:8765/execute", { method:"POST", headers:{"Content-Type":"application/json","X-Alfred-Pairing":pairing.trim()}, body:JSON.stringify({command,cwd:"."}) });
+          const d = await r.json();
+          if (r.status === 401) localStorage.removeItem("alfred_local_agent_key");
+          const saidaLocal = d.ok ? "Execução local concluída.\n\n**Saída:**\n\n```text\n"+(d.stdout||"(sem saída)")+"\n```"+(d.stderr?"\n**Avisos:**\n"+d.stderr:"") : "A execução local não foi concluída.\n"+(d.error||d.stderr||"Verifique o terminal do agente.");
+          estado.mensagens.push({role:"assistant",content:saidaLocal});
+          adicionarMensagem({role:"assistant",content:saidaLocal,model:"alfred-local-agent",timestamp:Date.now()});
+          await salvarConversaAtual("Resultado local");
+        } catch (e) {
+          toast("Não consegui acessar o agente local. Inicie alfred_agent.py no computador e tente novamente.", "erro");
+        } finally { executarLocal.disabled = false; executarLocal.textContent = "🖥 Executar no computador"; }
+      });
+      acoes.appendChild(executarLocal);
     }
     if (msg.githubPatch) {
       const aplicar = document.createElement("button");
