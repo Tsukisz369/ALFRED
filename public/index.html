@@ -632,6 +632,7 @@ const estado = {
   usuario: null,
   mensagens: [],
   conversas: [],
+  armazenamento: { conversations: 0, bytes: 0 },
   convAtualId: null,
   modoAtivo: null,
   modeloSelecionado: "auto",
@@ -1354,6 +1355,7 @@ async function carregarConversas() {
     if (!r.ok) throw new Error("Não foi possível carregar seu histórico.");
     const data = await r.json();
     estado.conversas = data.conversations || [];
+    estado.armazenamento = data.storage || { conversations: estado.conversas.length, bytes: 0 };
   } catch (err) {
     estado.conversas = [];
     toast(err.message, "erro");
@@ -1364,10 +1366,11 @@ async function carregarConversas() {
 function atualizarUsoMemoria() {
   const el = document.getElementById("uso-memoria");
   if (!el) return;
-  const bytes = new TextEncoder().encode(JSON.stringify(estado.conversas || [])).length;
+  const bytes = Number(estado.armazenamento?.bytes || 0);
   const tamanho = bytes < 1024 ? `${bytes} B` : bytes < 1048576
     ? `${(bytes / 1024).toFixed(1)} KB` : `${(bytes / 1048576).toFixed(2)} MB`;
-  el.innerHTML = `Armazenamento das conversas: <strong>${tamanho}</strong> · ${(estado.conversas || []).length} tópicos`;
+  const quantidade = Number(estado.armazenamento?.conversations ?? estado.conversas.length);
+  el.innerHTML = `Memória de conversas: <strong>${tamanho}</strong> · ${quantidade} tópicos no total`;
 }
 
 function renderizarHistorico() {
@@ -1408,22 +1411,18 @@ async function apagarConversa(id) {
 }
 
 async function apagarTodasConversas() {
-  if (!estado.conversas.length) return toast("Não há conversas para apagar.", "info");
-  if (!confirm(`Apagar os ${estado.conversas.length} tópicos deste usuário? Esta ação não pode ser desfeita.`)) return;
-  for (const conversa of [...estado.conversas]) {
-    const r = await fetch(`/api/conversations/${encodeURIComponent(conversa.id)}`, {
-      method: "DELETE", credentials: "same-origin",
-    });
-    if (!r.ok) {
-      toast("Algumas conversas não puderam ser apagadas. Atualize o histórico.", "erro");
-      await carregarConversas();
-      return;
-    }
-  }
-  estado.conversas = [];
-  novaConversa();
-  atualizarUsoMemoria();
-  toast("Todas as conversas foram apagadas.", "sucesso");
+  const quantidade = Number(estado.armazenamento?.conversations || estado.conversas.length);
+  if (!quantidade) return toast("Não há conversas para apagar.", "info");
+  if (!confirm(`Apagar definitivamente todos os ${quantidade} tópicos deste usuário?`)) return;
+  try {
+    const r = await fetch("/api/conversations", { method: "DELETE", credentials: "same-origin" });
+    if (!r.ok) throw new Error("Não foi possível apagar todas as conversas.");
+    estado.conversas = [];
+    estado.armazenamento = { conversations: 0, bytes: 0 };
+    novaConversa();
+    atualizarUsoMemoria();
+    toast("Todas as conversas foram apagadas.", "sucesso");
+  } catch (err) { toast(err.message, "erro"); }
 }
 
 function carregarConversa(id) {
