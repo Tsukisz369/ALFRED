@@ -116,7 +116,8 @@ async function commitFilesAtomically(row,token,files,message) {
   if(!Array.isArray(files)||files.length<1||files.length>20)throw new Error("O lote deve conter de 1 a 20 arquivos.");
   const paths=new Set();let total=0;
   for(const file of files){
-    if(!file||!validPath(file.path)||typeof file.content!=="string"||typeof file.sha!=="string"||!file.sha)throw new Error("Cada arquivo precisa de caminho, conteúdo e SHA da versão lida.");
+    const isNew=file?.isNew===true;
+    if(!file||!validPath(file.path)||typeof file.content!=="string"||(!isNew&&(typeof file.sha!=="string"||!file.sha))||(isNew&&file.sha))throw new Error("Cada arquivo existente precisa de SHA; arquivos novos devem estar explicitamente marcados como novos.");
     if(paths.has(file.path))throw new Error("Caminho duplicado no lote: "+file.path);
     paths.add(file.path);total+=file.content.length;
     if(file.content.length>300000)throw new Error("Arquivo acima de 300 KB: "+file.path);
@@ -125,9 +126,23 @@ async function commitFilesAtomically(row,token,files,message) {
   const ref=await githubFetch(repoApi(row,"/git/ref/heads/"+encodeURIComponent(row.default_branch)),token);
   const baseSha=ref.object.sha;
   const base=await githubFetch(repoApi(row,"/git/commits/"+baseSha),token);
-  for(const file of files){
-    const current=await readRepoFile(row,token,file.path);
-    if(current.sha!==file.sha)throw new Error("O arquivo "+file.path+" mudou no GitHub desde que foi lido. Recarregue-o antes de aplicar.");
+  if(files.some(file=>file.isNew===true)){
+    const currentTree=await githubFetch(repoApi(row,"/git/trees/"+base.tree.sha+"?recursive=1"),token);
+    if(currentTree.truncated)throw new Error("A árvore do repositório é extensa demais para confirmar que o novo caminho ainda está livre. Recarregue e tente novamente.");
+    const existingPaths=new Set((currentTree.tree||[]).filter(item=>item.type==="blob").map(item=>item.path));
+    for(const file of files){
+      if(file.isNew===true){
+        if(existingPaths.has(file.path))throw new Error("O arquivo "+file.path+" já existe no GitHub. Recarregue-o como arquivo existente.");
+      }else{
+        const current=await readRepoFile(row,token,file.path);
+        if(current.sha!==file.sha)throw new Error("O arquivo "+file.path+" mudou no GitHub desde que foi lido. Recarregue-o antes de aplicar.");
+      }
+    }
+  }else{
+    for(const file of files){
+      const current=await readRepoFile(row,token,file.path);
+      if(current.sha!==file.sha)throw new Error("O arquivo "+file.path+" mudou no GitHub desde que foi lido. Recarregue-o antes de aplicar.");
+    }
   }
   const tree=await githubFetch(repoApi(row,"/git/trees"),token,{
     method:"POST",headers:{"Content-Type":"application/json"},
