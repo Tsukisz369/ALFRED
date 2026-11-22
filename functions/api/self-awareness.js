@@ -31,7 +31,6 @@ async function inspect(env, user) {
   }));
   checks.push({ id: "workers_ai", label: "Cloudflare Workers AI", status: env.AI ? "binding_presente" : "ausente", detail: env.AI ? "Binding detectado; modelo e cota não foram testados." : "Configure o binding AI no projeto Pages." });
   checks.push({ id: "storage", label: "Armazenamento R2", status: env.FILES ? "binding_presente" : "ausente", detail: env.FILES ? "Binding detectado; leitura e gravação não foram testadas." : "Binding FILES não detectado." });
-  checks.push({ id: "python", label: "Worker Python", status: env.ALFRED_PYTHON ? "binding_presente" : "ausente", detail: env.ALFRED_PYTHON ? "Service binding detectado; execução não testada." : "Configure ALFRED_PYTHON." });
   checks.push({ id: "codex", label: "Sandbox Codex", status: env.ALFRED_CODE_SANDBOX ? "binding_presente" : "ausente", detail: env.ALFRED_CODE_SANDBOX ? "Service binding detectado; execução não testada." : "Configure ALFRED_CODE_SANDBOX." });
   checks.push({ id: "browser", label: "Navegador remoto", status: env.ALFRED_BROWSER ? "binding_presente" : "ausente", detail: env.ALFRED_BROWSER ? "Service binding detectado; navegação não testada." : "Configure ALFRED_BROWSER." });
   checks.push({ id: "kv", label: "KV de limites", status: env.ALFRED_KV ? "binding_presente" : "ausente", detail: env.ALFRED_KV ? "Binding detectado." : "Sem KV; alguns contadores podem não persistir." });
