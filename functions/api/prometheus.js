@@ -287,8 +287,8 @@ async function runCycle(db,session,env) {
 function safeProposalPath(path) {
   if(!path||path.length>180||path.startsWith("/")||path.split("/").some(x=>!x||x==="."||x==="..")) return false;
   if(/(^|\/)(\.github|migrations|secrets?|\.env)(\/|$)/i.test(path)) return false;
-  if(!/^(functions\/api\/|public\/)/.test(path)) return false;
-  return /\.(js|css|html)$/.test(path);
+  if(!/^(functions\/api\/|public\/|tests\/)/.test(path)) return false;
+  return /\.(m?js|css|html)$/.test(path);
 }
 async function createPullRequest(db,proposal,env,userId) {
   const connection=await db.prepare("SELECT * FROM github_connections WHERE user_id=?").bind(userId).first();
