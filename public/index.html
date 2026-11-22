@@ -386,6 +386,53 @@ body::before {
 .btn-acao-resposta:hover { color:var(--fg-0); background:var(--bg-3); border-color:var(--borda); }
 .btn-acao-resposta.selecionado { color:var(--roxo-lt); background:var(--roxo-glow); border-color:var(--roxo-dk); }
 .btn-acao-resposta:focus-visible { outline:2px solid var(--roxo-lt); outline-offset:2px; }
+
+/* Menus compactos: ações secundárias aparecem sob demanda */
+.menu-compacto { position:relative; flex-shrink:0; }
+.menu-compacto > summary { list-style:none; cursor:pointer; user-select:none; }
+.menu-compacto > summary::-webkit-details-marker { display:none; }
+.menu-compacto .painel-menu {
+  position:absolute; z-index:80; top:calc(100% + 8px); right:0;
+  min-width:210px; max-width:min(88vw,280px); padding:7px;
+  display:flex; flex-direction:column; gap:3px;
+  background:var(--bg-1); border:1px solid var(--borda-hover);
+  border-radius:12px; box-shadow:0 14px 38px rgba(0,0,0,.42);
+}
+.menu-compacto .painel-menu a,
+.menu-compacto .painel-menu button {
+  display:flex; align-items:center; gap:9px; width:100%;
+  padding:9px 10px; border:0; border-radius:8px;
+  background:transparent; color:var(--fg-1); text-align:left;
+  text-decoration:none; font:13px var(--fonte-corpo); cursor:pointer;
+}
+.menu-compacto .painel-menu a:hover,
+.menu-compacto .painel-menu button:hover { background:var(--bg-3); color:var(--fg-0); }
+.menu-compacto .painel-menu .ativo { color:var(--roxo-lt); background:var(--roxo-glow); }
+.menu-topo > summary, .menu-mais-recursos > summary {
+  width:36px; height:36px; display:flex; align-items:center; justify-content:center;
+  border:1px solid var(--borda); border-radius:8px; background:var(--bg-2);
+  color:var(--fg-1); font-size:20px;
+}
+.menu-topo > summary:hover, .menu-mais-recursos > summary:hover {
+  background:var(--bg-3); color:var(--fg-0);
+}
+.menu-ferramentas { display:flex; align-items:center; gap:8px; }
+.menu-ferramentas > summary {
+  width:38px; height:38px; display:flex; align-items:center; justify-content:center;
+  border:1px solid var(--borda); border-radius:11px; background:var(--bg-2);
+  color:var(--fg-0); font-size:22px;
+}
+.menu-ferramentas .painel-menu { right:auto; left:0; bottom:calc(100% + 8px); top:auto; }
+.menu-contexto-msg { position:relative; }
+.menu-contexto-msg > summary {
+  width:32px; height:30px; display:flex; align-items:center; justify-content:center;
+  border:1px solid var(--borda); border-radius:8px; background:var(--bg-2);
+  color:var(--fg-2); font-size:20px;
+}
+.menu-contexto-msg .painel-menu { top:auto; bottom:calc(100% + 7px); }
+.menu-contexto-msg .painel-menu button { font-size:12px; }
+.menu-contexto-msg .painel-menu button.selecionado { color:var(--roxo-lt); background:var(--roxo-glow); }
+
 .btn-baixar-resposta { border:0; background:transparent; color:var(--fg-3); cursor:pointer; font-size:10px; font-family:var(--fonte-mono); padding:2px 5px; }
 .btn-baixar-resposta:hover { color:var(--roxo-lt); }
 .emblema-modelo {
@@ -599,8 +646,16 @@ body::before {
     </div>
     <div class="status-modelo" id="status-modelo">— Em espera —</div>
     <div class="acoes-topo">
-      <button class="btn-icone" id="btn-perfil" title="Meu perfil e preferências">👤</button><button class="btn-icone" id="btn-github" title="Conectar repositório GitHub">⌘</button><button class="btn-icone btn-chamada" id="btn-chamada" title="Iniciar chamada por voz">📞</button><button class="btn-icone" id="btn-tema" title="Alternar tema">◑</button>
-      <button class="btn-icone" id="btn-sair" title="Sair">⏻</button>
+      <button class="btn-icone btn-chamada" id="btn-chamada" title="Iniciar chamada por voz" aria-label="Iniciar chamada por voz">📞</button>
+      <details class="menu-compacto menu-topo">
+        <summary title="Mais opções" aria-label="Mais opções">⋯</summary>
+        <div class="painel-menu">
+          <button type="button" id="btn-perfil">👤 Meu perfil e preferências</button>
+          <button type="button" id="btn-github">⌘ Conectar GitHub</button>
+          <button type="button" id="btn-tema">◑ Alternar tema</button>
+          <button type="button" id="btn-sair">⏻ Sair da conta</button>
+        </div>
+      </details>
     </div>
   </div>
 
@@ -608,12 +663,17 @@ body::before {
     <div class="barra-lateral" id="barra-lateral">
       <div class="secao-lateral">
         <button class="btn-novo-chat" id="btn-novo-chat">✦ Nova Conversa</button>
-        <a class="btn-novo-chat" href="/biblioteca.html" style="display:block;text-align:center;text-decoration:none;margin-top:8px">📚 Biblioteca pessoal</a>
-        <a class="btn-novo-chat" href="/autoconhecimento.html" style="display:block;text-align:center;text-decoration:none;margin-top:8px;background:linear-gradient(135deg,#3730a3,#4c1d95)">🧠 Autoconhecimento</a>
-        <a class="btn-novo-chat" href="/evolucao.html" style="display:block;text-align:center;text-decoration:none;margin-top:8px">📈 Evolução 2.0</a>
-        <a class="btn-novo-chat" href="/codex.html" style="display:block;text-align:center;text-decoration:none;margin-top:8px">⌘ Codex multi-arquivo</a>
-        <a class="btn-novo-chat" href="/visao.html" style="display:block;text-align:center;text-decoration:none;margin-top:8px">👁 Visão</a>
-        <a class="btn-novo-chat" href="/dispositivos.html" style="display:block;text-align:center;text-decoration:none;margin-top:8px">📡 Dispositivos</a>
+        <details class="menu-compacto menu-mais-recursos" style="margin-top:8px">
+          <summary title="Mais recursos" aria-label="Mais recursos">＋ <span style="font:12px var(--fonte-corpo);margin-left:5px">Mais recursos</span></summary>
+          <div class="painel-menu">
+            <a href="/biblioteca.html">📚 Biblioteca pessoal</a>
+            <a href="/autoconhecimento.html">🧠 Autoconhecimento</a>
+            <a href="/evolucao.html">📈 Evolução 2.0</a>
+            <a href="/codex.html">⌘ Codex multi-arquivo</a>
+            <a href="/visao.html">👁 Visão</a>
+            <a href="/dispositivos.html">📡 Dispositivos</a>
+          </div>
+        </details>
       </div>
       <div class="secao-lateral">
         <div class="titulo-secao">Fontes de Inteligência</div>
@@ -655,7 +715,9 @@ body::before {
           </div>
         </div>
         <div class="ferramentas-input">
-          <button class="chip-ferramenta" data-modo="busca" title="Priorizar busca na web">🔍 Busca</button>
+          <details class="menu-compacto menu-ferramentas">
+            <summary title="Adicionar ferramenta" aria-label="Adicionar ferramenta">＋</summary>
+            <div class="painel-menu">
           <button class="chip-ferramenta" data-modo="navegador" title="Ler uma página com navegador remoto">🌐 Navegador</button>
           <button class="chip-ferramenta" data-modo="imagem" title="Geração de imagem">🎨 Imagem</button>
           <button class="chip-ferramenta" data-modo="codigo" title="Planejar e escrever código; execute trechos JavaScript no sandbox isolado do Alfred">💻 Codex</button>
@@ -666,6 +728,8 @@ body::before {
           <button class="chip-ferramenta" data-modo="github" title="Consultar e propor alterações em repositório autorizado">⌘ GitHub</button>
           <button class="chip-ferramenta" id="btn-arquivo" title="Anexar arquivo para leitura">📎 Arquivo</button>
           <input type="file" id="input-arquivo" hidden accept=".txt,.md,.csv,.json,.html,.css,.js,.py,.xml,.yaml,.yml,.log,.pdf,.docx">
+          </div>
+          </details>
           <select class="select-modelo" id="select-modelo">
             <option value="auto">🤖 Seleção automática</option>
             <option value="gemini-flash">Gemini 3.8 Flash</option>
@@ -1718,12 +1782,20 @@ function adicionarMensagem(msg) {
 
     const acoes = document.createElement("div");
     acoes.className = "acoes-resposta";
+    const menuContexto = document.createElement("details");
+    menuContexto.className = "menu-compacto menu-contexto-msg";
+    menuContexto.innerHTML = '<summary title="Ações da mensagem" aria-label="Ações da mensagem">⋯</summary><div class="painel-menu"></div>';
+    const painelAcoes = menuContexto.querySelector(".painel-menu");
+    painelAcoes.addEventListener("click", evento => {
+      if (evento.target.closest("button")) menuContexto.open = false;
+    });
+    acoes.appendChild(menuContexto);
     const criarAcao = (rotulo, titulo, callback, classe="") => {
       const botao = document.createElement("button");
       botao.type = "button"; botao.className = "btn-acao-resposta " + classe;
       botao.textContent = rotulo; botao.title = titulo; botao.setAttribute("aria-label", titulo);
       botao.addEventListener("click", callback);
-      acoes.appendChild(botao);
+      painelAcoes.appendChild(botao);
       return botao;
     };
     criarAcao("⧉", "Copiar resposta", () => copiarTexto(msg.content));
@@ -1751,7 +1823,7 @@ function adicionarMensagem(msg) {
         } catch (e) { toast("Falha no sandbox: " + e.message, "erro"); }
         finally { executar.disabled = false; executar.textContent = "▶ Executar no sandbox"; }
       });
-      acoes.appendChild(executar);
+      painelAcoes.appendChild(executar);
     }
 
     const blocoLocal = String(msg.content || "").match(/```(python|py|javascript|js)\s*\n([\s\S]*?)```/i);
@@ -1782,14 +1854,14 @@ function adicionarMensagem(msg) {
           toast("Não consegui acessar o agente local. Inicie alfred_agent.py no computador e tente novamente.", "erro");
         } finally { executarLocal.disabled = false; executarLocal.textContent = "🖥 Executar no computador"; }
       });
-      acoes.appendChild(executarLocal);
+      painelAcoes.appendChild(executarLocal);
     }
     if (msg.githubPatch) {
       const aplicar = document.createElement("button");
       aplicar.type="button"; aplicar.className="btn-acao-resposta";
       aplicar.textContent="✓ Aplicar no GitHub"; aplicar.title="Criar commit com esta versão";
       aplicar.addEventListener("click",()=>aplicarCodigoGeradoGitHub(msg.content,msg.githubPatch));
-      acoes.appendChild(aplicar);
+      painelAcoes.appendChild(aplicar);
     }
     conteudo.appendChild(acoes);
   }
