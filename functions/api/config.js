@@ -1,6 +1,6 @@
 import { json } from "../_auth.js";
 export async function onRequestGet({ env }) {
-  const providers = [...new Set(String(env.SUPABASE_ENABLED_PROVIDERS || "").split(",").map(x=>x.trim().toLowerCase()).map(x=>x==="twitter"?"x":x).filter(x=>["google","apple","facebook","x"].includes(x)))];
+  const providers = [...new Set(String(env.SUPABASE_ENABLED_PROVIDERS || "").split(",").map(x=>x.trim().toLowerCase()).map(x=>x==="twitter"?"x":x).filter(x=>["google","facebook","x","github","discord"].includes(x)))];
   return json({
     turnstileSiteKey: env.TURNSTILE_SITE_KEY || null,
     supabaseUrl: env.SUPABASE_URL || null,
