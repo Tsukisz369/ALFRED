@@ -325,8 +325,10 @@ export async function onRequestGet({request,env}) {
     const observations=await env.DB.prepare("SELECT category,statement,evidence_json,confidence,source_commit,created_at FROM prometheus_observations WHERE user_id=? ORDER BY created_at DESC LIMIT 12").bind(user.id).all().catch(()=>({results:[]}));
     const nextRound=Number(latest?.current_round||0)+1;
     const pendingEvaluation=latestMessages.some(m=>m.role==="learner"&&Number(JSON.parse(m.metadata_json||"{}").round||0)===nextRound)&&!latestMessages.some(m=>m.role==="supervisor"&&Number(JSON.parse(m.metadata_json||"{}").round||0)===nextRound);
-    const connection=await env.DB.prepare("SELECT repo_owner,repo_name,default_branch FROM github_connections WHERE user_id=?").bind(user.id).first().catch(()=>null);
-    return json({sessions:sessions.results||[],proposals:proposals.results||[],messages:latestMessages,pendingEvaluation,selfModel:modelRow?JSON.parse(modelRow.model_json):null,selfModelUpdatedAt:modelRow?.updated_at||null,observations:observations.results||[],githubConnected:Boolean(connection),repository:connection?connection.repo_owner+"/"+connection.repo_name:null,configured:{providers:availableProviders(env),cron:Boolean(env.PROMETHEUS_CRON_SECRET)}});
+    const connection=await env.DB.prepare("SELECT repo_owner,repo_name,default_branch,encrypted_token,iv FROM github_connections WHERE user_id=?").bind(user.id).first().catch(()=>null);
+    let repositoryHead=null,repositoryHeadError=null;
+    if(connection){try{const token=await decryptToken(connection,env);const branch=connection.default_branch||"main";const ref=await gh("https://api.github.com/repos/"+encodeURIComponent(connection.repo_owner)+"/"+encodeURIComponent(connection.repo_name)+"/git/ref/heads/"+encodeURIComponent(branch),token);repositoryHead=ref.object?.sha||null;}catch(error){repositoryHeadError=String(error.message||error).slice(0,240);}}
+    return json({sessions:sessions.results||[],proposals:proposals.results||[],messages:latestMessages,pendingEvaluation,selfModel:modelRow?JSON.parse(modelRow.model_json):null,selfModelUpdatedAt:modelRow?.updated_at||null,observations:observations.results||[],githubConnected:Boolean(connection),repository:connection?connection.repo_owner+"/"+connection.repo_name:null,repositoryBranch:connection?.default_branch||"main",repositoryHead,repositoryHeadError,configured:{providers:availableProviders(env),cron:Boolean(env.PROMETHEUS_CRON_SECRET)}});
   }catch(error){return json({error:"Não foi possível carregar o Prometheus.",detail:error.message},500);}
 }
 
