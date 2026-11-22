@@ -1512,6 +1512,7 @@ async function enviarMensagem(texto) {
   document.getElementById("input-chat").value = "";
   redimensionarTextarea();
   const imagemDataUrl = imagem ? imagem.dataUrl : null;
+  if (imagem?.previewUrl) URL.revokeObjectURL(imagem.previewUrl);
   estado.imagemPendente = null;
   atualizarImagemPendente();
 
@@ -1526,11 +1527,11 @@ async function enviarMensagem(texto) {
     const pref = selectModeloEl ? selectModeloEl.value : estado.modeloSelecionado;
     estado.modeloSelecionado = pref;
 
-    const infoModelo = selecionarModelo(modo, pref, texto);
+    const infoModelo = imagem ? { provider:"gemini", model:"gemini-3.1-flash-lite", nivelComplexidade:"alta", fallbackOrder:["gemini"] } : selecionarModelo(modo, pref, texto);
     atualizarBarraStatus(infoModelo);
     atualizarPensando(elPensando, infoModelo.nivelComplexidade === "alta" ? "Analisando a complexidade da solicitação..." : infoModelo.nivelComplexidade === "media" ? "Escolhendo o modelo adequado..." : "Preparando uma resposta rápida...");
 
-    if (pref !== "auto" && infoModelo.indisponivel && modo !== "imagem") {
+    if (!imagem && pref !== "auto" && infoModelo.indisponivel && modo !== "imagem") {
       const nomeProv = PROVIDERS[infoModelo.provider]?.nome || infoModelo.provider;
       toast(`Aviso: ${nomeProv} está marcado como indisponível (${infoModelo.motivoIndisponibilidade}). Tentando envio manual…`, "info");
     }
@@ -1771,7 +1772,7 @@ async function obterContextoCodigoAlfred(pergunta) {
     if (/mem[oó]ria|lembr|aprend|evolu/i.test(q)) { add("functions/api/memory.js"); add("functions/api/evaluation.js"); add("migrations/0002_evolution.sql"); }
     if (/provedor|modelo|gemini|groq|openrouter|chat|resposta|fallback|ia/i.test(q)) { add("functions/api/chat.js"); add("functions/api/fallback.js"); }
     if (/github|commit|vers[aã]o|reposit[oó]rio|autoconhecimento|arquitetura|pr[oó]prio c[oó]digo/i.test(q)) { add("functions/api/github.js"); add("functions/api/self.js"); add("functions/api/self-awareness.js"); }
-    if (/login|autentica|interface|bot[aã]o|visual|p[aá]gina/i.test(q)) { add("public/autoconhecimento.html"); add("public/index.html"); }
+    if (/login|autentica|interface|bot[aã]o|visual|p[aá]gina/i.test(q)) { add("public/evolucao.html"); add("public/index.html"); }
     add("wrangler.toml");
     if (!priorities.length) { add("functions/api/self.js"); add("functions/api/github.js"); add("functions/api/self-awareness.js"); }
     const selected=priorities.slice(0,4);
