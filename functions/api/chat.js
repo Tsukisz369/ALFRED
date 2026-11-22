@@ -8,6 +8,28 @@ import { json, getUser, rateLimit } from "../_auth.js";
  * roteamento automático por task type, controle de limites via KV.
  */
 
+export function erroDoProvedor(provider, model, status, data) {
+  const detail = data?.error?.message || data?.message || data?.error?.status_msg ||
+    data?.base_resp?.status_msg || data?.error || "O provedor recusou a solicitação sem informar detalhes.";
+  const code = data?.error?.status || data?.error?.code || data?.code || data?.base_resp?.status_code || null;
+  const error = new Error(`${provider} HTTP ${status} (${model}): ${String(detail).slice(0, 700)}`);
+  error.upstreamStatus = status;
+  error.upstreamCode = code == null ? null : String(code).slice(0, 120);
+  error.provider = provider;
+  error.model = model;
+  return error;
+}
+
+export function limiteTokensDeSaida(messages, provider) {
+  const history = Array.isArray(messages) ? messages : [];
+  const lastUser = [...history].reverse().find(message => message?.role === "user")?.content || "";
+  const totalChars = history.reduce((sum, message) => sum + String(message?.content || "").length, 0);
+  const pedidoDeCompilacao = /organize|organizar|compile|compilar|re[uú]na|reunir|consolide|consolidar|transcreva|transcrever|reproduza|sem perder nada|na [ií]ntegra|todas as perguntas|todas as respostas|bloco [uú]nico/i.test(lastUser);
+  if (!pedidoDeCompilacao) return provider === "openrouter" || provider === "minimax" ? 1500 : 1800;
+  // Respostas extensas recebem orçamento proporcional ao material de origem, com teto previsível.
+  return Math.min(6000, Math.max(3000, Math.ceil(totalChars / 3)));
+}
+
 export async function onRequestPost(context) {
   const { request, env } = context;
   const user = await getUser(request, env);
@@ -76,20 +98,26 @@ export async function onRequestPost(context) {
 
   try {
     if (provider === "gemini") {
-      result = await callGemini(KEYS.gemini, model, messages, systemPrompt);
+      result = await callGemini(KEYS.gemini, model, messages, systemPrompt, outputLimit);
     } else if (provider === "groq") {
-      result = await callGroq(KEYS.groq, model, messages, systemPrompt);
+      result = await callGroq(KEYS.groq, model, messages, systemPrompt, outputLimit);
     } else if (provider === "openrouter") {
-      result = await callOpenRouter(KEYS.openrouter, model, messages, systemPrompt);
+      result = await callOpenRouter(KEYS.openrouter, model, messages, systemPrompt, outputLimit);
     } else if (provider === "minimax") {
-      result = await callMiniMax(KEYS.minimax, model, messages, systemPrompt);
+      result = await callMiniMax(KEYS.minimax, model, messages, systemPrompt, outputLimit);
     } else if (provider === "cohere") {
-      result = await callCohere(KEYS.cohere, model, messages, systemPrompt);
+      result = await callCohere(KEYS.cohere, model, messages, systemPrompt, outputLimit);
     } else {
       return new Response(JSON.stringify({ error: "Provedor desconhecido" }), { status: 400, headers });
     }
   } catch (err) {
-    return new Response(JSON.stringify({ error: err.message }), { status: 502, headers });
+    return new Response(JSON.stringify({
+      error: err.message,
+      provider: err.provider || provider,
+      model: err.model || model,
+      upstreamStatus: err.upstreamStatus || null,
+      upstreamCode: err.upstreamCode || null,
+    }), { status: 502, headers });
   }
 
   // Salva uso estimado no KV
@@ -113,7 +141,7 @@ export async function onRequestOptions() { return new Response(null, { status: 2
 
 // ── Implementações das APIs ──
 
-async function callGemini(key, model, messages, system) {
+async function callGemini(key, model, messages, system, maxOutputTokens = 1800) {
   // Instruções de sistema nativas: não simular uma conversa usuário/modelo.
   const history = messages.map(m => ({
     role: m.role === "assistant" ? "model" : "user",
@@ -128,7 +156,7 @@ async function callGemini(key, model, messages, system) {
     body: JSON.stringify({
       contents: history,
       systemInstruction: system ? { parts: [{ text: system }] } : undefined,
-      generationConfig: { maxOutputTokens: 1800, temperature: 0.2 },
+      generationConfig: { maxOutputTokens, temperature: 0.2 },
       safetySettings: [
         { category: "HARM_CATEGORY_HARASSMENT",    threshold: "BLOCK_ONLY_HIGH" },
         { category: "HARM_CATEGORY_HATE_SPEECH",   threshold: "BLOCK_ONLY_HIGH" },
@@ -138,7 +166,7 @@ async function callGemini(key, model, messages, system) {
   });
 
   const data = await r.json();
-  if (!r.ok) throw new Error(data.error?.message || `Gemini ${r.status}`);
+  if (!r.ok) throw erroDoProvedor("Gemini", model, r.status, data);
 
   return {
     text:   data.candidates?.[0]?.content?.parts?.[0]?.text || "(sem resposta)",
@@ -146,7 +174,7 @@ async function callGemini(key, model, messages, system) {
   };
 }
 
-async function callGroq(key, model, messages, system) {
+async function callGroq(key, model, messages, system, maxOutputTokens = 1800) {
   const msgs = [];
   if (system) msgs.push({ role: "system", content: system });
   msgs.push(...messages);
@@ -155,11 +183,11 @@ async function callGroq(key, model, messages, system) {
     method: "POST",
     signal: AbortSignal.timeout(45000),
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
-    body: JSON.stringify({ model, messages: msgs, max_tokens: 1800, temperature: 0.2 }),
+    body: JSON.stringify({ model, messages: msgs, max_tokens: maxOutputTokens, temperature: 0.2 }),
   });
 
   const data = await r.json();
-  if (!r.ok) throw new Error(data.error?.message || `Groq ${r.status}`);
+  if (!r.ok) throw erroDoProvedor("Groq", model, r.status, data);
 
   return {
     text:   data.choices?.[0]?.message?.content || "(sem resposta)",
@@ -167,7 +195,7 @@ async function callGroq(key, model, messages, system) {
   };
 }
 
-async function callOpenRouter(key, model, messages, system) {
+async function callOpenRouter(key, model, messages, system, maxOutputTokens = 1500) {
   const msgs = [];
   if (system) msgs.push({ role: "system", content: system });
   msgs.push(...messages);
@@ -183,11 +211,11 @@ async function callOpenRouter(key, model, messages, system) {
       "HTTP-Referer": "https://www.kimpierre.com.br/alfred",
       "X-Title":      "Alfred Butler",
     },
-    body: JSON.stringify({ model, messages: msgs, max_tokens: 1500, temperature: 0.2 }),
+    body: JSON.stringify({ model, messages: msgs, max_tokens: maxOutputTokens, temperature: 0.2 }),
   });
 
   const data = await r.json();
-  if (!r.ok) throw new Error(data.error?.message || `OpenRouter ${r.status}`);
+  if (!r.ok) throw erroDoProvedor("OpenRouter", model, r.status, data);
 
   return {
     text:   data.choices?.[0]?.message?.content || "(sem resposta)",
@@ -195,7 +223,7 @@ async function callOpenRouter(key, model, messages, system) {
   };
 }
 
-async function callCohere(key, model, messages, system) {
+async function callCohere(key, model, messages, system, maxOutputTokens = 1800) {
   const msgs = [];
   if (system) msgs.push({ role: "system", content: system });
   msgs.push(...messages);
@@ -204,11 +232,11 @@ async function callCohere(key, model, messages, system) {
     method: "POST",
     signal: AbortSignal.timeout(45000),
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
-    body: JSON.stringify({ model, messages: msgs, max_tokens: 1800, temperature: 0.2 }),
+    body: JSON.stringify({ model, messages: msgs, max_tokens: maxOutputTokens, temperature: 0.2 }),
   });
 
   const data = await r.json();
-  if (!r.ok) throw new Error(data.message || data.error?.message || `Cohere HTTP ${r.status}`);
+  if (!r.ok) throw erroDoProvedor("Cohere", model, r.status, data);
 
   const content = data.message?.content;
   const text = Array.isArray(content)
@@ -223,7 +251,7 @@ async function callCohere(key, model, messages, system) {
   };
 }
 
-async function callMiniMax(key, model, messages, system) {
+async function callMiniMax(key, model, messages, system, maxOutputTokens = 1500) {
   const msgs = [];
   if (system) msgs.push({ role: "system", name: "alfred_sys", content: system });
   messages.forEach(m => msgs.push({ ...m, name: m.role === "assistant" ? "alfred" : "user" }));
@@ -232,11 +260,11 @@ async function callMiniMax(key, model, messages, system) {
     method: "POST",
     signal: AbortSignal.timeout(45000),
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
-    body: JSON.stringify({ model, messages: msgs, max_tokens: 1500, temperature: 0.2 }),
+    body: JSON.stringify({ model, messages: msgs, max_tokens: maxOutputTokens, temperature: 0.2 }),
   });
 
   const data = await r.json();
-  if (!r.ok) throw new Error(data.base_resp?.status_msg || data.error?.message || `MiniMax HTTP ${r.status}`);
+  if (!r.ok) throw erroDoProvedor("MiniMax", model, r.status, data);
   if (data.base_resp && Number(data.base_resp.status_code) !== 0) {
     throw new Error(`MiniMax ${data.base_resp.status_code}: ${data.base_resp.status_msg || "erro informado pelo provedor"}`);
   }
