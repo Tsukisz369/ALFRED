@@ -82,12 +82,27 @@ export async function onRequestGet(context) {
     } catch {}
   }
 
+  const normalizar = value => String(value || "").toLocaleLowerCase("pt-BR")
+    .normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9 ]/g, " ");
+  const stopwords = new Set(["que","como","qual","quais","quem","quando","onde","para","por","com","uma","uns","das","dos","de","da","do","em","no","na","nos","nas","e","ou","a","o","as","os","um","ser","foi","sao","sua","seu","sobre","lista","liste","todos","todas","ordem","cronologica"]);
+  const termos = normalizar(query).split(/\s+/).filter(t => t.length > 2 && !stopwords.has(t));
+  const ranqueados = results.map(item => {
+    const titulo = normalizar(item.title);
+    const trecho = normalizar(item.snippet);
+    const correspondentes = termos.filter(t => titulo.includes(t) || trecho.includes(t));
+    const pontos = termos.reduce((total,t) => total + (titulo.includes(t) ? 3 : trecho.includes(t) ? 1 : 0), 0);
+    const cobertura = termos.length ? correspondentes.length / termos.length : 1;
+    return { ...item, relevance: termos.length ? Number((pontos / (termos.length * 3)).toFixed(3)) : 1, coverage: Number(cobertura.toFixed(3)), _matches: correspondentes.length };
+  }).filter(item => !termos.length || (item._matches > 0 && item.coverage >= 0.2))
+    .sort((a,b) => b.relevance - a.relevance);
+  const finais = ranqueados.slice(0,8).map(({_matches,...item})=>item);
+
   return new Response(JSON.stringify({
-    results: results.slice(0, 8),
+    results: finais,
     query,
     searched: true,
-    sufficientResults: results.length > 0,
-    message: results.length ? null : "Nenhum resultado verificável foi encontrado. Não afirme que houve pesquisa bem-sucedida.",
+    sufficientResults: finais.length > 0,
+    message: finais.length ? null : "A pesquisa não encontrou resultados com correspondência suficiente com os termos da consulta. Reformule ou forneça uma fonte; não complete com resultados aleatórios.",
   }), { headers });
 }
 
