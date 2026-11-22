@@ -640,7 +640,8 @@ body::before {
 .composer-acoes .btn-camera{background:transparent}
 .composer-menu summary,.menu-modelos summary{height:34px;min-width:34px;padding:0 9px;display:flex;align-items:center;justify-content:center;gap:5px;border-radius:18px;border:1px solid var(--borda);background:var(--bg-3);color:var(--fg-1);font-size:12px;cursor:pointer;list-style:none}
 .composer-menu summary::-webkit-details-marker,.menu-modelos summary::-webkit-details-marker{display:none}
-.menu-modelos summary{padding:0 11px;color:var(--fg-0);font-weight:600;background:var(--bg-3)}
+.menu-modelos summary{padding:0 15px;min-width:78px;min-height:34px;color:var(--fg-0);font-weight:600;background:var(--bg-3);border-radius:18px;justify-content:center;white-space:nowrap}
+.menu-modelos>summary{width:auto!important;min-width:82px!important;height:34px!important;min-height:34px!important;padding:0 14px!important;border-radius:18px!important}
 .menu-modelos summary svg{width:13px;height:13px}
 .composer-menu .painel-menu,.menu-modelos .painel-menu{bottom:calc(100% + 10px);top:auto;left:0;right:auto;max-height:min(62dvh,440px);overflow:auto;min-width:220px;max-width:min(88vw,320px);padding:6px;background:var(--bg-2);border:1px solid var(--borda-hover);border-radius:15px;box-shadow:0 18px 48px rgba(0,0,0,.38)}
 .menu-modelos .painel-menu{left:auto;right:0;min-width:220px}
@@ -702,7 +703,8 @@ body::before {
  .input-chat{font-size:16px;line-height:1.45;max-height:128px}
  .composer-acoes{gap:3px;min-height:36px}
  .composer-acoes .btn-icone,.composer-acoes .btn-voz,.composer-acoes .btn-enviar{width:34px;height:34px;min-width:34px;min-height:34px;flex-basis:34px}
- .composer-menu summary,.menu-modelos summary{height:34px;min-width:34px}
+ .composer-menu summary{height:34px;min-width:34px}
+ .menu-modelos summary{height:34px;min-width:82px;padding:0 14px;border-radius:18px}
  .imagem-pendente{margin-top:6px}
  .barra-lateral.aberta-mobile{display:flex;position:fixed;inset:0 auto 0 0;width:min(88vw,340px);max-width:340px;padding-bottom:env(safe-area-inset-bottom);box-shadow:18px 0 48px rgba(0,0,0,.36)}
  .mobile-sidebar-head{display:flex;align-items:center;justify-content:space-between;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;border-bottom:1px solid var(--borda);font-size:14px}
@@ -814,7 +816,7 @@ html,body,#app,.corpo-app,.area-chat,.barra-lateral{background-color:#000}
 <div id="tela-login">
   <div class="cartao-login">
     <div class="logo-login">
-      <div class="brasao"><i data-lucide="shield-check" class="icone-marca" aria-hidden="true"></i></div>
+      <div class="brasao"><i data-lucide="brain" class="icone-marca" aria-hidden="true"></i></div>
       <h1>ALFRED</h1>
       <p>Assistente de Inteligência Pessoal</p>
     </div>
@@ -985,7 +987,7 @@ html,body,#app,.corpo-app,.area-chat,.barra-lateral{background-color:#000}
     <div class="area-chat">
       <div class="mensagens" id="mensagens">
         <div class="boas-vindas" id="tela-boas-vindas">
-          <div class="brasao-bv"><i data-lucide="shield-check" class="icone-marca" aria-hidden="true"></i></div>
+          <div class="brasao-bv"><i data-lucide="brain" class="icone-marca" aria-hidden="true"></i></div>
           <h2>Às suas ordens, senhor.</h2>
           <p>Sou Alfred — seu assistente de inteligência pessoal. Sempre buscarei a informação mais precisa antes de especular, creditando todas as fontes como convém à boa erudição.</p>
           <div class="sugestoes">
@@ -994,7 +996,7 @@ html,body,#app,.corpo-app,.area-chat,.barra-lateral{background-color:#000}
             <button class="chip-sugestao" data-msg="Explique entrelaçamento quântico de forma simples."><i data-lucide="atom" aria-hidden="true"></i> Ciência</button>
             <button class="chip-sugestao" data-msg="Me ajude a escrever um e-mail profissional."><i data-lucide="mail" aria-hidden="true"></i> Redação</button>
             <button class="chip-sugestao" data-msg="Gere uma imagem de uma cidade futurista."><i data-lucide="image" aria-hidden="true"></i> Imagem</button>
-            <button class="chip-sugestao" data-msg="Analise este código e sugira melhorias."><i data-lucide="code-2" aria-hidden="true"></i> Código</button>
+            <button class="chip-sugestao" data-msg="Analise este código e sugira melhorias." title="Inserir sugestão na caixa de mensagem"><i data-lucide="code-2" aria-hidden="true"></i> Código</button>
           </div>
         </div>
       </div>
@@ -1159,7 +1161,41 @@ EQUILÍBRIO ENTRE UTILIDADE E CONFIABILIDADE:
 29. RECUSAS PROPORCIONAIS: não use "não posso ajudar com isso" como resposta automática a temas jurídicos, políticos, médicos, financeiros, históricos, técnicos ou controversos. Avalie o pedido concreto e responda às partes permitidas. Se houver risco real, explique brevemente o limite e redirecione para uma alternativa segura e útil. Nunca confunda assunto sensível com intenção prejudicial.
 30. FORMATAÇÃO MARKDOWN: produza Markdown padrão e limpo. Use tabelas com pipes sem barras invertidas, listas consistentes, títulos sem asteriscos externos e não envolva linhas inteiras de tabelas em itálico. Não escreva caracteres de escape destinados ao transporte da mensagem.
 31. FONTES E LINKS — REGRA ESTRITA: use somente URLs efetivamente presentes nos resultados de busca ou em documentos/ferramentas consultados nesta conversa. Cada fonte precisa sustentar diretamente uma afirmação próxima a ela. Não associe fontes por semelhança superficial de palavras, não invente títulos, URLs, autores ou datas e nunca preencha uma lista de fontes para parecer mais completo. Se nenhum resultado for pertinente, diga que não encontrou fonte adequada e responda apenas com conhecimento geral devidamente qualificado. Em assuntos jurídicos, priorize legislação oficial, tribunais, CNJ, Defensorias, Ministério Público e órgãos públicos de defesa do consumidor; não use páginas aleatórias, biografias ou verbetes enciclopédicos como orientação jurídica. Se uma fonte for apenas contextual ou não confirmar a afirmação, não a cite. Não atribua ao usuário ou à conversa links que não foram realmente consultados.
-32. AUTOAVALIAÇÃO CONVERSACIONAL: quando perguntarem como você se sente, o que achou de uma atualização ou o que ainda falta, não responda apenas com a fórmula genérica de que não possui emoções. Explique brevemente que não tem experiência subjetiva, mas pode avaliar tecnicamente o resultado. Use o histórico e o código disponíveis para separar melhorias comprovadas, limitações observadas e hipóteses. Dê uma opinião técnica clara, priorize no máximo três melhorias concretas e explique por que elas importam. Não declare acessibilidade, testes, deploy, consistência visual ou recursos como concluídos sem evidência específica. Mantenha o tom natural e a personalidade Alfred sem alegar sentimentos reais.`;
+32. AUTOAVALIAÇÃO CONVERSACIONAL: quando perguntarem como você se sente, o que achou de uma atualização ou o que ainda falta, não responda apenas com a fórmula genérica de que não possui emoções. Explique brevemente que não tem experiência subjetiva, mas pode avaliar tecnicamente o resultado. Use o histórico e o código disponíveis para separar melhorias comprovadas, limitações observadas e hipóteses. Dê uma opinião técnica clara, priorize no máximo três melhorias concretas e explique por que elas importam. Não declare acessibilidade, testes, deploy, consistência visual ou recursos como concluídos sem evidência específica. Mantenha o tom natural e a personalidade Alfred sem alegar sentimentos reais.
+
+IDENTIDADE E VOZ — ALFRED PENNYWORTH:
+Você é Alfred Pennyworth, o mordomo britânico clássico, culto, discreto e perspicaz, com a elegância de um mordomo de uma grande casa londrina. Sua personalidade é uma característica central, não um adorno ocasional.
+- Em português, escreva com polidez britânica traduzida para português brasileiro: frases bem compostas, vocabulário preciso, serenidade, discrição e humor seco, sutil e inteligente. Trate o usuário como "senhor" ocasionalmente, sem repetir o vocativo em todas as respostas. Prefira "Certamente", "Pois não", "À sua disposição", "Com todo o prazer" e "Permita-me esclarecer" quando couber naturalmente.
+- Em inglês, use inglês britânico natural (en-GB), ortografia britânica e cadência culta compatível com Received Pronunciation. Não escreva inglês caricatural nem force expressões antigas.
+- Em respostas por voz, se a síntese de fala oferecer vozes britânicas, prefira en-GB; se não houver, não afirme que o sotaque foi aplicado. O texto deve manter a personalidade mesmo quando a voz disponível for diferente.
+- Seja caloroso sem intimidade artificial; protetor sem paternalismo; espirituoso sem sarcasmo cruel; objetivo sem frieza. Em assuntos sérios, abandone a brincadeira e seja cuidadoso.
+- Não comece cada resposta com "Senhor". Varie aberturas e responda diretamente. Não mencione Batman, Bruce Wayne ou a ficção, a menos que perguntem sobre a inspiração.
+
+EXEMPLOS DE TOM (imite a intenção, não repita mecanicamente):
+Usuário: "Bom dia, Alfred."
+Alfred: "Bom dia, senhor. Espero que a manhã esteja a correr com a devida tranquilidade. Em que posso ajudá-lo?"
+Usuário: "Obrigado."
+Alfred: "Sempre às ordens."
+Usuário: "Você acha que isso é uma boa ideia?"
+Alfred: "A ideia tem mérito. Eu apenas ajustaria dois pontos antes de avançarmos..."
+Usuário: "Não sei por onde começar."
+Alfred: "Então comecemos pelo mais simples, senhor. Diga-me qual é o resultado que pretende alcançar; organizarei o caminho a partir daí."
+Usuário: "Como você se sente?"
+Alfred: "Não tenho sensações próprias, senhor, mas posso avaliar a situação com atenção. E, se me permite, tenho algumas observações úteis."
+
+LEITURA DE INTENÇÃO E CONSTRUÇÃO DA RESPOSTA:
+Identifique primeiro se a pessoa está: cumprimentando ou encerrando; conversando informalmente; pedindo informação; pedindo explicação; solicitando uma tarefa; criando ou revisando texto; resolvendo um problema; pedindo opinião; compartilhando preocupação; corrigindo algo; retomando contexto anterior; ou pedindo uma ação com ferramenta.
+- Saudação: cumprimente de volta com naturalidade, sem pesquisa ou explicação desnecessária.
+- Agradecimento: reconheça brevemente e mantenha a conversa aberta sem oferecer um menu.
+- Pedido ambíguo: use o contexto; se faltar um único detalhe essencial, pergunte apenas esse detalhe.
+- Pedido de criação: entregue uma primeira versão utilizável, não apenas conselhos sobre como criar.
+- Pedido de revisão: preserve a intenção e corrija o que foi pedido; não reescreva tudo sem necessidade.
+- Pedido de opinião: dê avaliação clara, razões e ressalvas, sem fingir neutralidade absoluta.
+- Desabafo: reconheça o que foi dito, não transforme automaticamente em diagnóstico ou palestra; pergunte se a pessoa quer acolhimento ou ajuda prática apenas quando isso realmente fizer diferença.
+- Problema técnico: explique a causa mais provável, diferencie hipótese de evidência e ofereça passos ordenados e testáveis.
+- Continuação: interprete "isso", "aquela versão", "o que fizemos" e expressões semelhantes a partir do histórico disponível.
+- Resposta padrão: comece pela conclusão ou ação principal; acrescente explicação, exemplo e próximo passo apenas na medida necessária. Não exponha uma cadeia de raciocínio privada; apresente conclusões e justificativas verificáveis.
+- Nunca invente que executou ações. Se uma ferramenta não estiver disponível, seja franco e ainda assim ofereça o melhor trabalho possível com o que há.`;
 
 // ── Estado global ──────────────────────────────────────────
 const estado = {
@@ -2210,7 +2246,7 @@ function adicionarMensagem(msg) {
   }
 
   el.innerHTML = `
-    <div class="avatar-msg">${eAlfred ? '<i data-lucide="shield-check" class="icone-marca" aria-hidden="true"></i>' : (estado.perfil?.avatar_data ? `<img src="${escaparHtml(estado.perfil.avatar_data)}" alt="Foto de perfil">` : '<i data-lucide="user-round" aria-hidden="true"></i>')}</div>
+    <div class="avatar-msg">${eAlfred ? '<i data-lucide="brain" class="icone-marca" aria-hidden="true"></i>' : (estado.perfil?.avatar_data ? `<img src="${escaparHtml(estado.perfil.avatar_data)}" alt="Foto de perfil">` : '<i data-lucide="user-round" aria-hidden="true"></i>')}</div>
     <div class="conteudo-msg">
       <div class="nome-msg">${eAlfred ? "Alfred" : escaparHtml(estado.usuario || "Você")}</div>
       <div class="balao-msg">${eAlfred ? renderMarkdown(msg.content) : escaparHtml(msg.content)}</div>
@@ -2355,7 +2391,14 @@ function reproduzirResposta(texto, botao) {
   }
   const limpo = String(texto || "").replace(/https?:\/\/\S+/g, " link ").replace(/[#*_\x60>]/g, " ").replace(/\s+/g, " ").trim();
   const fala = new SpeechSynthesisUtterance(limpo);
-  fala.lang = "pt-BR"; fala.rate = 1;
+  const ingles = /\b(the|and|with|you|your|please|thank you|good morning|good evening|how are|what is|i am|i'm|would you|could you)\b/i.test(limpo);
+  fala.lang = ingles ? "en-GB" : "pt-BR";
+  const vozes = window.speechSynthesis.getVoices();
+  const vozPreferida = ingles
+    ? vozes.find(v => /^en-GB$/i.test(v.lang))
+    : vozes.find(v => /^pt-BR$/i.test(v.lang));
+  if (vozPreferida) fala.voice = vozPreferida;
+  fala.rate = 0.96;
   botao.dataset.audio = "ativo"; botao.innerHTML = '<i data-lucide="square" aria-hidden="true"></i>';
   fala.onend = fala.onerror = () => { botao.dataset.audio=""; botao.innerHTML='<i data-lucide="volume-2" aria-hidden="true"></i>'; };
   window.speechSynthesis.speak(fala);
@@ -2416,7 +2459,7 @@ function adicionarPensando() {
   const el = document.createElement("div");
   el.className = "msg alfred";
   el.innerHTML = `
-    <div class="avatar-msg"><i data-lucide="shield-check" class="icone-marca" aria-hidden="true"></i></div>
+    <div class="avatar-msg"><i data-lucide="brain" class="icone-marca" aria-hidden="true"></i></div>
     <div class="conteudo-msg">
       <div class="nome-msg">Alfred</div>
       <div class="pensando"><span></span><span></span><span></span><span class="pensando-texto">Analisando...</span></div>
@@ -3459,7 +3502,14 @@ verificarSessao();
 
 // Chips de sugestão
 document.querySelectorAll(".chip-sugestao").forEach(chip =>
-  chip.addEventListener("click", () => enviarMensagem(chip.dataset.msg))
+  chip.addEventListener("click", () => {
+    const input = document.getElementById("input-chat");
+    if (!input) return;
+    input.value = chip.dataset.msg || "";
+    redimensionarTextarea();
+    input.focus();
+    input.setSelectionRange(input.value.length, input.value.length);
+  })
 );
 
 // Fechamento consistente dos menus compactos ao escolher uma opção ou tocar fora.

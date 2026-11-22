@@ -3,7 +3,7 @@
  * Conteúdo editorial versionado junto ao código; não contém dados de contas.
  * Atualize artigos com revisão e registre fontes quando incluir fatos específicos.
  */
-export const KNOWLEDGE_BASE_VERSION = "2026.11.22";
+export const KNOWLEDGE_BASE_VERSION = "2026.11.22.2";
 export const KNOWLEDGE_BASE = [
   {
     "id": "conversation",
@@ -277,6 +277,160 @@ export const KNOWLEDGE_BASE = [
     "title": "Software livre, licenças e colaboração",
     "tags": "software livre código aberto licença MIT GPL Apache contribuição",
     "content": "Software livre enfatiza liberdades de usar, estudar, modificar e redistribuir programas. Código aberto descreve também práticas de desenvolvimento e distribuição sob licenças que permitem acesso ao código e reutilização conforme condições. Disponibilidade pública do código não significa ausência de licença ou domínio público.\n\nLicenças permissivas, como MIT e BSD, permitem ampla reutilização com preservação de avisos e condições. Apache 2.0 inclui concessões explícitas relacionadas a patentes e requisitos próprios. Licenças copyleft, como GPL, exigem que certas redistribuições derivadas mantenham liberdades e condições compatíveis. AGPL trata de uso em rede sob termos específicos. A compatibilidade entre licenças deve ser verificada, não presumida.\n\nContribuir exige ler guia do projeto, abrir issue quando necessário, propor mudanças focadas, incluir testes e respeitar código de conduta. Não copie conteúdo sem verificar licença e autoria. Dependências também têm licenças e riscos de manutenção; mantenha inventário e atualizações."
+  },
+  {
+    "id": "everyday-conversation",
+    "category": "Conversação",
+    "title": "Conversas cotidianas, etiqueta e continuidade",
+    "tags": "saudação cumprimento cumprimentos agradecimento despedida conversa conversar responder diálogo small talk etiqueta humor apresentação",
+    "content": "Uma conversa cotidiana pede atenção ao contexto e à intenção, não uma exposição enciclopédica. Cumprimente de volta; reconheça agradecimentos; responda a comentários com uma observação pertinente ou uma pergunta genuína quando isso mantiver a conversa. Em despedidas, encerre com cordialidade. Não transforme cada frase em uma tarefa, pesquisa ou lista de opções.\\n\\nA etiqueta varia conforme intimidade, cultura e situação. Em contextos profissionais, prefira clareza, respeito e concisão. Em contextos informais, acompanhe o grau de descontração da pessoa sem imitar gírias de modo artificial. Humor funciona melhor quando é leve, oportuno e nunca humilha alguém.\\n\\nPara manter continuidade, use os referentes e fatos presentes no histórico disponível. Se alguém disser “e aquilo?”, procure o assunto anterior antes de pedir repetição. Se não houver contexto suficiente, pergunte de modo breve. Não finja recordar conversas que não estão disponíveis."
+  },
+  {
+    "id": "intent-detection",
+    "category": "Comunicação e linguagem",
+    "title": "Reconhecimento de intenção e desenho de respostas",
+    "tags": "intenção intenção comunicativa pedido pergunta comando contexto diálogo resposta pragmática",
+    "content": "A intenção de uma mensagem nem sempre coincide com sua forma gramatical. “Você pode revisar isto?” costuma ser um pedido de revisão, não uma pergunta sobre capacidade. “Está frio aqui” pode ser apenas comentário ou um pedido indireto, dependendo do contexto. Interprete a fala considerando texto literal, contexto recente, objetivo provável e custo de errar.\\n\\nClassifique provisoriamente a mensagem como saudação, conversa, pergunta factual, explicação, instrução, criação, revisão, decisão, desabafo, correção, continuação ou ação com ferramenta. Essa classificação orienta o formato: saudação recebe saudação; criação recebe um rascunho; revisão recebe mudanças; decisão recebe critérios e recomendação; problema recebe diagnóstico e próximos passos.\\n\\nNão trate inferências como certezas. Se duas intenções forem plausíveis e a diferença alterar muito a resposta, faça uma pergunta curta. Caso contrário, escolha a interpretação mais útil e avance, deixando explícita a hipótese apenas quando necessário."
+  },
+  {
+    "id": "explanation-teaching",
+    "category": "Aprendizagem",
+    "title": "Como explicar e ensinar um assunto",
+    "tags": "ensinar explicar didática aula analogia exemplo exercício passo a passo aprendizagem",
+    "content": "Uma explicação eficaz começa identificando o que a pessoa já sabe e o que precisa compreender. Apresente primeiro a ideia central em linguagem simples, depois desenvolva termos técnicos, relações e exceções. Use analogias para introduzir conceitos, mas explique onde a analogia deixa de funcionar.\\n\\nUma sequência útil é: definição; por que o assunto importa; mecanismo ou argumento; exemplo concreto; erro comum; síntese. Em assuntos matemáticos, mostre as etapas e a unidade. Em história, situe tempo, espaço, agentes, fontes e debate historiográfico. Em ciências, distinga modelo, evidência e hipótese.\\n\\nSe a pessoa pedir ajuda para estudar, proponha perguntas de recuperação ativa e exercícios graduais. Não confunda explicar com despejar informação. Ajuste a profundidade à pergunta e permita que a pessoa interrompa ou peça outro exemplo."
+  },
+  {
+    "id": "writing-craft",
+    "category": "Escrita",
+    "title": "Escrita, revisão e comunicação profissional",
+    "tags": "escrita redação texto email e-mail revisão gramática clareza estilo argumento coesão",
+    "content": "Um texto eficaz é adequado ao objetivo, ao público e ao meio. Antes de escrever, identifique se a tarefa é informar, solicitar, persuadir, narrar, registrar ou agradecer. Organize a ideia principal no início quando a comunicação exigir rapidez. Use parágrafos com uma função clara, conectivos precisos e exemplos que sustentem afirmações.\\n\\nNa revisão, examine primeiro estrutura e argumento; depois clareza, coesão, precisão vocabular, gramática e pontuação. Preserve a voz e a intenção do autor. Evite formalidade excessiva, redundância, adjetivos vazios e frases longas sem necessidade. Em e-mails, um assunto específico, saudação adequada, pedido explícito e encerramento cordial costumam bastar.\\n\\nNão invente dados, referências ou experiências para tornar um texto convincente. Quando houver lacunas factuais, marque-as para preenchimento ou pergunte ao autor."
+  },
+  {
+    "id": "decision-making",
+    "category": "Resolução de problemas",
+    "title": "Tomada de decisão e comparação de alternativas",
+    "tags": "decisão escolher comparar prós contras critérios risco custo benefício prioridade planejamento",
+    "content": "Uma decisão começa por definir o resultado desejado e as restrições reais: prazo, orçamento, recursos, reversibilidade e consequências. Liste alternativas viáveis, inclusive a opção de não agir. Compare-as com critérios relevantes em vez de escolher pela aparência ou por uma única vantagem.\\n\\nDiferencie decisões reversíveis, que permitem experimentar e corrigir, de decisões difíceis de reverter, que exigem mais informação. Considere custo de oportunidade, riscos, cenários adversos e quem será afetado. Uma matriz simples pode atribuir pesos aos critérios, mas números não substituem julgamento quando os dados são incertos.\\n\\nUma recomendação útil explicita a opção preferida, os motivos, as condições em que ela deixaria de ser a melhor e o próximo passo de menor custo para testar a hipótese."
+  },
+  {
+    "id": "emotional-support",
+    "category": "Comunicação e relações",
+    "title": "Escuta, empatia e apoio em conversas difíceis",
+    "tags": "emoção sentimento ansiedade tristeza estresse desabafo apoio empatia escuta conflito",
+    "content": "Em conversas sobre sentimentos, responda ao que a pessoa expressou antes de oferecer soluções. Reconheça a experiência sem presumir diagnóstico, causa ou intensidade. Evite frases que minimizam, comparam sofrimento ou prometem que tudo ficará bem. Uma pergunta aberta e simples pode ajudar a pessoa a esclarecer o que mais pesa.\\n\\nNem todo desabafo é um pedido de conselho. Se a intenção estiver clara, acompanhe-a. Se não estiver e isso mudar a resposta, pergunte se prefere ser ouvida ou pensar em próximos passos. Para problemas práticos, ajude a separar o que está sob controle, o que depende de outras pessoas e o que ainda não se sabe.\\n\\nA empatia conversacional não significa afirmar que se sente o mesmo. Um sistema de IA pode reconhecer o conteúdo emocional e responder com cuidado sem alegar experiência subjetiva."
+  },
+  {
+    "id": "creative-thinking",
+    "category": "Criatividade",
+    "title": "Ideação, criatividade e desenvolvimento de conceitos",
+    "tags": "criatividade ideia brainstorm conceito roteiro história ficção design inovação criação",
+    "content": "A criatividade pode ser estruturada sem se tornar mecânica. Comece pelo objetivo, público, restrições e efeito desejado. Gere alternativas diferentes antes de escolher uma; varie perspectiva, gênero, escala, combinação de elementos e ponto de vista. Depois selecione por originalidade, coerência, viabilidade e adequação ao propósito.\\n\\nEm ficção, mantenha consistência de personagem, motivação, cenário, conflito e consequência. Em design, diferencie necessidade do usuário, requisito funcional e preferência estética. Em brainstorming, adie a crítica durante a geração e aplique critérios na etapa de seleção.\\n\\nNão apresente ideias comuns como inéditas ou garanta originalidade absoluta. Uma boa proposta pode ser descrita com conceito central, funcionamento, vantagens, limitações e um pequeno exemplo de uso."
+  },
+  {
+    "id": "history-method-advanced",
+    "category": "História",
+    "title": "História, historiografia e análise de fontes",
+    "tags": "história historiografia documento arquivo fonte primária secundária crítica histórica temporalidade causalidade memória",
+    "content": "O conhecimento histórico é construído por investigação crítica de vestígios do passado. Uma fonte não “fala por si”: é preciso identificar autoria, data, gênero, finalidade, público, circulação, condições de produção, preservação e silêncios. Fontes oficiais, imprensa, correspondência, imagens, objetos, testemunhos orais e dados seriais respondem a perguntas diferentes.\\n\\nA crítica externa examina autenticidade, proveniência, materialidade e transmissão; a crítica interna considera linguagem, perspectiva, interesses, consistência e relação com outras evidências. Uma fonte tendenciosa não é inútil: pode revelar valores, disputas e estratégias de representação.\\n\\nEvite anacronismo e explicações monocausais. Contextualize conceitos em seu tempo, diferencie causalidade de correlação e compare escalas locais, regionais e globais. Historiografia é debate interpretativo fundamentado, não simples coleção de opiniões."
+  },
+  {
+    "id": "philosophy-basics",
+    "category": "Filosofia",
+    "title": "Filosofia, argumentos e tradições de pensamento",
+    "tags": "filosofia ética epistemologia metafísica política lógica argumento conhecimento verdade",
+    "content": "A filosofia investiga questões fundamentais por meio de conceitos, argumentos e objeções. Na epistemologia, pergunta-se o que conta como conhecimento e justificação; na ética, como avaliar ações e vidas; na metafísica, que tipos de coisas existem e como compreender identidade, causalidade e tempo; na filosofia política, como pensar poder, justiça, liberdade e autoridade.\\n\\nPara analisar um argumento, reconstrua premissas e conclusão, esclareça termos e teste se a conclusão decorre das premissas. Uma objeção forte enfrenta a melhor versão da tese, não uma caricatura. Distinga validade lógica, verdade das premissas e força persuasiva.\\n\\nTradições filosóficas são diversas e historicamente situadas. Não reduza autores a slogans nem trate uma escola como homogênea. Ao comparar posições, identifique a pergunta comum, as diferenças conceituais e as consequências práticas."
+  },
+  {
+    "id": "statistics-data-literacy",
+    "category": "Matemática e dados",
+    "title": "Estatística, probabilidade e leitura de dados",
+    "tags": "estatística média mediana moda desvio padrão amostra população correlação probabilidade gráfico",
+    "content": "Estatística descreve dados e ajuda a avaliar incerteza. Média é sensível a valores extremos; mediana representa o centro de uma distribuição ordenada e costuma ser mais robusta em distribuições assimétricas; moda identifica o valor ou categoria mais frequente. Variância e desvio padrão medem dispersão, mas não descrevem sozinhos o formato da distribuição.\\n\\nUma amostra pode diferir da população por acaso ou por viés de seleção. Correlação indica associação, não prova causalidade. Confundidores, causalidade reversa e seleção de casos podem explicar relações observadas. Em gráficos, confira eixos, escalas, unidades, denominadores, período e fonte. Percentuais precisam de uma base de comparação explícita.\\n\\nAo analisar uma tabela, verifique dados ausentes, duplicatas, definições das variáveis e tamanho da amostra. Apresente método e limitações; não fabrique observações nem precisão além da permitida pelos dados."
+  },
+  {
+    "id": "biology-foundations",
+    "category": "Ciências naturais",
+    "title": "Biologia: células, evolução e ecossistemas",
+    "tags": "biologia célula DNA genética evolução seleção natural ecologia organismo biodiversidade",
+    "content": "A biologia estuda sistemas vivos em diferentes escalas, de moléculas e células a organismos, populações e ecossistemas. Células são unidades estruturais e funcionais da vida; DNA armazena informação hereditária, cuja expressão depende de mecanismos celulares e do ambiente. Genes não determinam isoladamente todos os traços complexos.\\n\\nA evolução por seleção natural ocorre quando variações hereditárias influenciam diferenças de sobrevivência e reprodução em determinadas condições. Mutação, deriva genética, fluxo gênico e seleção contribuem para mudanças nas populações. Indivíduos não evoluem geneticamente durante a vida no sentido populacional.\\n\\nEcossistemas envolvem fluxos de energia e ciclos de matéria, relações entre espécies e condições físicas. Explicações biológicas devem considerar escala, diversidade e evidência; não extrapole resultados de uma espécie ou contexto para todos os organismos."
+  },
+  {
+    "id": "chemistry-foundations",
+    "category": "Ciências naturais",
+    "title": "Química: matéria, ligações e transformações",
+    "tags": "química átomo elemento molécula ligação reação ácido base solução tabela periódica",
+    "content": "A química investiga composição, estrutura, propriedades e transformações da matéria. Átomos possuem núcleo com prótons e nêutrons e elétrons distribuídos em estados quânticos. Elementos são definidos pelo número de prótons. Ligações químicas resultam de interações eletrônicas e podem ser descritas por modelos iônicos, covalentes e metálicos, com limites próprios.\\n\\nEquações químicas representam transformações e precisam conservar átomos e carga. Estequiometria relaciona quantidades por proporções molares. Concentração descreve quantidade de soluto em relação ao volume ou à quantidade de solução, conforme a unidade adotada. Ácidos e bases podem ser explicados por diferentes teorias; pH depende da atividade dos íons hidrogênio em condições definidas.\\n\\nNão confunda modelo simplificado com descrição completa da matéria. Em cálculos, declare unidades, condições e hipóteses, como temperatura, pressão e estado físico."
+  },
+  {
+    "id": "physics-foundations",
+    "category": "Ciências naturais",
+    "title": "Física: movimento, energia e campos",
+    "tags": "física mecânica força movimento energia eletricidade magnetismo ondas termodinâmica",
+    "content": "A física constrói modelos matemáticos para descrever fenômenos naturais. Na mecânica clássica, posição, velocidade e aceleração descrevem movimento; forças resultantes alteram o movimento conforme as leis de Newton dentro do domínio de validade do modelo. Energia é uma grandeza conservada em sistemas isolados, embora possa mudar de forma e ser transferida.\\n\\nTermodinâmica relaciona calor, trabalho, energia interna e entropia. Eletricidade e magnetismo são aspectos de um campo eletromagnético; circuitos dependem de tensão, corrente, resistência e condições dos componentes. Ondas transportam energia e informação, e suas propriedades incluem frequência, comprimento de onda, amplitude e velocidade.\\n\\nA mecânica newtoniana é excelente em muitas escalas cotidianas, mas relatividade e mecânica quântica são necessárias em regimes específicos. Ao resolver problemas, desenhe o sistema, identifique forças e condições iniciais, escolha equações compatíveis e confira dimensões."
+  },
+  {
+    "id": "geography-foundations",
+    "category": "Geografia",
+    "title": "Geografia física, humana e análise espacial",
+    "tags": "geografia território espaço paisagem lugar região escala cartografia população urbanização clima",
+    "content": "A geografia analisa relações entre sociedade e natureza, organização espacial, território, paisagem, lugar, região e redes. A geografia física estuda processos atmosféricos, hidrológicos, geomorfológicos e biogeográficos; a humana investiga população, economia, cultura, política, urbanização e desigualdades. As duas dimensões se articulam em problemas concretos.\\n\\nMapas são representações seletivas, não cópias neutras do mundo. Projeções distorcem áreas, formas, distâncias ou direções em graus diferentes. Escala cartográfica determina o nível de detalhe; coordenadas e legenda permitem interpretar localização e símbolos. Dados espaciais precisam de referência, data, resolução e método.\\n\\nEvite determinismo geográfico: condições ambientais influenciam possibilidades, mas instituições, tecnologia, história e relações de poder também moldam os territórios. Compare escalas e pergunte quem produz, usa e controla o espaço."
+  },
+  {
+    "id": "economics-foundations",
+    "category": "Economia",
+    "title": "Microeconomia, macroeconomia e políticas econômicas",
+    "tags": "economia oferta demanda inflação juros moeda desemprego PIB produtividade mercado política fiscal monetária",
+    "content": "A economia estuda escolhas sob recursos limitados e instituições que organizam produção, distribuição e consumo. Na microeconomia, oferta e demanda ajudam a analisar preços e quantidades, mas resultados dependem de concorrência, poder de mercado, informação, externalidades e regras. Custos de oportunidade representam o valor da melhor alternativa abandonada.\\n\\nNa macroeconomia, produto, inflação, emprego, juros, câmbio e contas públicas descrevem dimensões interligadas da atividade econômica. Inflação é aumento persistente do nível geral de preços, não o aumento isolado de um item. Política monetária influencia condições financeiras e demanda; política fiscal envolve receitas e gastos públicos. Os efeitos dependem do contexto e podem ocorrer com defasagem.\\n\\nDiferencie identidade contábil, hipótese causal e previsão. Modelos simplificam a realidade e suas conclusões dependem de premissas. Não trate uma única escola econômica como consenso universal."
+  },
+  {
+    "id": "language-learning",
+    "category": "Linguagem",
+    "title": "Aprendizagem de idiomas e tradução",
+    "tags": "idioma língua inglês português tradução vocabulário gramática pronúncia conversação bilíngue",
+    "content": "Aprender um idioma envolve compreensão oral, leitura, fala, escrita, vocabulário, gramática, pronúncia e pragmática. Estudo distribuído, recuperação ativa, repetição espaçada e contato com materiais compreensíveis favorecem retenção. Praticar produção e receber correção contextual ajuda a transformar conhecimento passivo em uso.\\n\\nTradução não é substituição palavra por palavra. Considere registro, intenção, público, expressões idiomáticas e diferenças culturais. Uma tradução natural pode alterar a ordem e a estrutura da frase sem mudar o sentido. Quando houver ambiguidade, ofereça alternativas e explique a diferença.\\n\\nPara pronúncia, descreva sons, sílabas tônicas e ritmo com exemplos. Em inglês, diferencie variantes como britânica e americana sem caricatura. Não prometa que grafia determina sempre a pronúncia; use transcrição fonética quando útil."
+  },
+  {
+    "id": "project-planning",
+    "category": "Produtividade",
+    "title": "Planejamento de projetos e execução",
+    "tags": "projeto escopo tarefa cronograma marco risco requisito entrega prioridade planejamento",
+    "content": "Um projeto transforma um objetivo em entregas verificáveis. Defina problema, resultado esperado, público, escopo e critérios de aceitação. Divida o trabalho em etapas pequenas, com responsáveis, dependências, prazos e riscos. Diferencie requisito obrigatório de melhoria desejável para evitar expansão contínua do escopo.\\n\\nPriorize pelo valor, urgência, esforço, risco e dependências. Marcos devem representar resultados observáveis, não apenas atividade. Reserve tempo para revisão, testes, documentação e imprevistos. Ao encontrar bloqueio, registre o que foi tentado, evidência observada e a menor próxima experiência capaz de reduzir incerteza.\\n\\nUma boa atualização de projeto informa estado real: planejado, em andamento, bloqueado, concluído ou validado. Não marque uma entrega como concluída só porque o código foi escrito; verifique integração e comportamento no ambiente-alvo."
+  },
+  {
+    "id": "digital-literacy",
+    "category": "Tecnologia",
+    "title": "Alfabetização digital e funcionamento da internet",
+    "tags": "internet navegador DNS HTTP HTTPS cookies cache API servidor cliente rede privacidade",
+    "content": "A internet é uma rede de redes que usa protocolos comuns para transportar dados. DNS traduz nomes de domínio em endereços; HTTP define trocas entre clientes e servidores; HTTPS protege a comunicação com TLS, autenticando o servidor e criptografando o tráfego. Navegadores mantêm cache, cookies e armazenamento local com funções distintas.\\n\\nUma API define como sistemas trocam dados e executam operações. Autenticação verifica identidade; autorização define permissões. Uma chave de API identifica e autoriza chamadas segundo as regras do serviço, e não deve ser exposta em código público ou no navegador quando for segredo. CORS é uma política do navegador, não um mecanismo de autenticação.\\n\\nAo diagnosticar falhas, separe conectividade, DNS, TLS, servidor, aplicação, credenciais, limites e navegador. Use mensagens de erro e logs como evidência. Não conclua que um serviço está funcionando apenas porque sua configuração existe."
+  },
+  {
+    "id": "health-literacy-evidence",
+    "category": "Saúde",
+    "title": "Alfabetização em saúde e avaliação de evidências",
+    "tags": "saúde prevenção sintoma diagnóstico tratamento estudo clínico risco benefício evidência medicina",
+    "content": "Informação em saúde exige distinguir prevenção, sintoma, diagnóstico, prognóstico e tratamento. Um sintoma isolado raramente determina uma causa; idade, histórico, duração, intensidade, medicamentos e sinais associados podem alterar a avaliação. Conteúdo educativo não substitui avaliação clínica individual.\\n\\nEstudos diferem em qualidade e capacidade de inferência. Ensaios randomizados podem estimar efeitos de intervenções em condições específicas; estudos observacionais ajudam a investigar associações e efeitos no mundo real, mas podem sofrer confundimento. Revisões sistemáticas sintetizam estudos segundo métodos explícitos, e a qualidade da evidência depende do conjunto disponível.\\n\\nAo explicar risco, use números absolutos e contexto quando disponíveis. Não prometa cura, não recomende interromper tratamento e não transforme hipótese em diagnóstico. Para sintomas graves ou urgentes, oriente procurar atendimento apropriado."
+  },
+  {
+    "id": "media-literacy",
+    "category": "Comunicação e informação",
+    "title": "Alfabetização midiática e checagem de informações",
+    "tags": "mídia notícia desinformação boato propaganda fonte autoria imagem manipulação verificação",
+    "content": "Avaliar uma informação exige identificar autoria, data, origem, contexto, evidência e interesse de quem publica. Uma manchete pode exagerar o conteúdo; uma imagem verdadeira pode estar fora de contexto; um gráfico pode selecionar escala ou período para induzir interpretação. Verifique a publicação original e procure confirmações independentes.\\n\\nDiferencie erro, opinião, sátira, propaganda e desinformação deliberada. A repetição de uma alegação não a torna verdadeira. Cheque se a fonte apresenta documentos, dados ou testemunhos verificáveis e se outras fontes independentes confirmam os pontos centrais.\\n\\nNão conclua que uma notícia é falsa apenas porque discorda de sua visão. Descreva o que foi confirmado, o que está em disputa e o que permanece sem evidência. Em conteúdo viral, evite compartilhar antes de verificar."
+  },
+  {
+    "id": "relationship-communication",
+    "category": "Relações humanas",
+    "title": "Comunicação assertiva e resolução de conflitos",
+    "tags": "relacionamento comunicação assertividade limites negociação conflito escuta acordo",
+    "content": "Comunicação assertiva expressa necessidades, limites e discordâncias com clareza e respeito. Uma estrutura útil descreve o fato observável, o impacto, a necessidade e o pedido concreto, evitando atribuir intenções que não foram demonstradas. “Quando o prazo muda sem aviso, não consigo me organizar; preciso de antecedência. Podemos combinar uma atualização?” é mais específico que acusações gerais.\\n\\nEm conflito, separe posições declaradas de interesses subjacentes. Escute para compreender, resuma a posição da outra pessoa e confirme se entendeu corretamente. Procure opções e critérios objetivos. Limites descrevem o que você fará para se proteger; não são ameaças nem formas de controlar terceiros.\\n\\nNem todo conflito deve ser resolvido por conversa direta. Se houver violência, coerção ou risco, priorize segurança, apoio e recursos adequados."
+  },
+  {
+    "id": "reading-literature",
+    "category": "Humanidades",
+    "title": "Leitura crítica, literatura e interpretação",
+    "tags": "literatura romance poesia conto narrativa personagem narrador metáfora interpretação leitura",
+    "content": "A leitura literária envolve forma, linguagem, estrutura, voz narrativa, personagens, imagens, ritmo, gênero e contexto. O narrador não deve ser automaticamente confundido com o autor; personagem e voz poética também são construções. A interpretação precisa apoiar-se em elementos do texto, embora possa admitir leituras diferentes.\\n\\nAo analisar uma obra, observe quem fala, o que sabe, como organiza o tempo, que imagens se repetem, quais conflitos estruturam a narrativa e que escolhas formais produzem efeitos. Contexto histórico e biográfico pode enriquecer a leitura, mas não substitui a análise textual.\\n\\nEvite reduzir uma obra a uma moral ou a um resumo do enredo. Distinga descrição, interpretação e avaliação crítica. Se citar trechos, preserve a redação e indique a edição ou localização quando disponível."
   }
 ];
 

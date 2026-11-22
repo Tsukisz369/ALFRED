@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { KNOWLEDGE_BASE, KNOWLEDGE_BASE_VERSION, searchKnowledge, buildOfflineKnowledgeContext, normalizeKnowledgeText } from "../functions/_knowledge-base.js";
 
 test("base local possui cobertura ampla e versão identificável",()=>{
-  assert.ok(KNOWLEDGE_BASE.length>=20);
+  assert.ok(KNOWLEDGE_BASE.length>=60);
   assert.ok(KNOWLEDGE_BASE_VERSION);
   assert.equal(new Set(KNOWLEDGE_BASE.map(x=>x.id)).size,KNOWLEDGE_BASE.length);
 });
@@ -13,6 +13,11 @@ test("recupera assuntos em português ignorando acentos",()=>{
   assert.ok(searchKnowledge("seguranca digital e criptografia").some(x=>x.id==="security"));
   assert.ok(searchKnowledge("modelos de inteligência artificial").some(x=>x.id==="ai"));
   assert.ok(searchKnowledge("inflação e juros").some(x=>x.id==="economics"));
+  assert.ok(searchKnowledge("como conversar e responder a cumprimentos").some(x=>x.id==="everyday-conversation"));
+  assert.ok(searchKnowledge("como ensinar um conceito com exemplos").some(x=>x.id==="explanation-teaching"));
+  assert.ok(searchKnowledge("como avaliar uma notícia e desinformação").some(x=>x.id==="media-literacy"));
+  assert.ok(searchKnowledge("biologia genética e seleção natural").some(x=>x.id==="biology-foundations"));
+  assert.ok(searchKnowledge("planejar um projeto com tarefas e prazos").some(x=>x.id==="project-planning"));
 });
 
 test("contexto offline reúne trechos pertinentes",()=>{
