@@ -48,9 +48,18 @@ export async function onRequestGet({ request, env }) {
     await ensure(env.DB);
     const url = new URL(request.url);
     const q = clean(url.searchParams.get("q"), 220).toLocaleLowerCase("pt-BR");
-    const memories = await env.DB.prepare(`SELECT id,category,content,source_type,source_ref,confidence,created_at,updated_at,last_used_at
-      FROM alfred_memories WHERE user_id=? AND status='active' AND (?='' OR content LIKE ? OR category LIKE ?)
-      ORDER BY confidence DESC,updated_at DESC LIMIT 30`).bind(user.id,q,q ? `%${q}%` : "%",q ? `%${q}%` : "%").all();
+    const stop = new Set(["que","para","com","uma","uns","das","dos","por","sua","seu","como","mais","sobre","isso","esse","essa","the","and","from","this","that"]);
+    const terms = [...new Set(q.split(/[^\\p{L}\\p{N}]+/u).filter(term => term.length > 2 && !stop.has(term))].slice(0, 8);
+    let memories;
+    if (terms.length) {
+      const where = terms.map(() => "(content LIKE ? OR category LIKE ?)").join(" OR ");
+      const binds = [user.id, ...terms.flatMap(term => [`%${term}%`, `%${term}%`])];
+      memories = await env.DB.prepare(`SELECT id,category,content,source_type,source_ref,confidence,created_at,updated_at,last_used_at
+        FROM alfred_memories WHERE user_id=? AND status='active' AND (${where})
+        ORDER BY confidence DESC,updated_at DESC LIMIT 30`).bind(...binds).all();
+    } else {
+      memories = await env.DB.prepare("SELECT id,category,content,source_type,source_ref,confidence,created_at,updated_at,last_used_at FROM alfred_memories WHERE user_id=? AND status='active' ORDER BY confidence DESC,updated_at DESC LIMIT 30").bind(user.id).all();
+    }
     const events = await env.DB.prepare("SELECT id,event_type,title,detail,source,created_at FROM alfred_events WHERE user_id=? ORDER BY created_at DESC LIMIT 40").bind(user.id).all();
     const feedback = await env.DB.prepare("SELECT id,rating,model,context_label,correction,created_at FROM alfred_feedback WHERE user_id=? ORDER BY created_at DESC LIMIT 20").bind(user.id).all();
     const tasks = await env.DB.prepare("SELECT id,task_type,title,cadence,active,next_run_at,last_run_at FROM alfred_tasks WHERE user_id=? ORDER BY created_at DESC LIMIT 30").bind(user.id).all();
