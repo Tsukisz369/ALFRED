@@ -1709,6 +1709,7 @@ async function buscarRespostaMemoriaLocal(pergunta) {
     const q = normalizar(pergunta);
     const item = (data.entries || []).find(entry => normalizar(entry.question) === q);
     if (!item) return null;
+    if(item.kind==="offline" || !item.source_url) return {text:"**Base de conhecimento local — "+item.question+"**\\n\\n"+item.answer+"\\n\\n*Referência editorial offline do Alfred; não é uma verificação de fatos atuais.*",model:"alfred-offline-knowledge"};
     return { text:item.answer + "\n\n**Fonte verificada:** [" + (item.source_title || "Consultar fonte") + "](" + item.source_url + ")\n\n*Recuperado da memória coletiva do Alfred sem consultar um modelo de IA.*", model:"alfred-knowledge-memory" };
   } catch { return null; }
 }
