@@ -1440,7 +1440,7 @@ async function consultarConselho(mensagens, contexto, modeloSintese) {
 }
 
 async function buscarRespostaMemoriaLocal(pergunta) {
-  const normalizar = valor => String(valor || "").toLocaleLowerCase("pt-BR").normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").replace(/[^a-z0-9 ]/g, " ").replace(/\\s+/g, " ").trim();
+  const normalizar = valor => String(valor || "").toLocaleLowerCase("pt-BR").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9 ]/g, " ").replace(/\s+/g, " ").trim();
   try {
     const r = await fetch("/api/knowledge?q=" + encodeURIComponent(pergunta.slice(0,180)), { credentials:"same-origin", cache:"no-store" });
     if (!r.ok) return null;
@@ -1448,7 +1448,7 @@ async function buscarRespostaMemoriaLocal(pergunta) {
     const q = normalizar(pergunta);
     const item = (data.entries || []).find(entry => normalizar(entry.question) === q);
     if (!item) return null;
-    return { text:item.answer + "\\n\\n**Fonte verificada:** [" + (item.source_title || "Consultar fonte") + "](" + item.source_url + ")\\n\\n*Recuperado da memória coletiva do Alfred sem consultar um modelo de IA.*", model:"alfred-knowledge-memory" };
+    return { text:item.answer + "\n\n**Fonte verificada:** [" + (item.source_title || "Consultar fonte") + "](" + item.source_url + ")\n\n*Recuperado da memória coletiva do Alfred sem consultar um modelo de IA.*", model:"alfred-knowledge-memory" };
   } catch { return null; }
 }
 
