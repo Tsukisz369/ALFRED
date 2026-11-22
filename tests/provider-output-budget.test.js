@@ -33,7 +33,7 @@ test("rota principal calcula o limite antes de despachar para qualquer provedor"
   const dispatch = chatSource.indexOf("result = await callGemini(KEYS.gemini, model, messages, systemPrompt, outputLimit);");
   assert.notEqual(declaration, -1, "o limite é calculado dentro da rota");
   assert.ok(dispatch > declaration, "o limite é calculado antes da primeira chamada de API");
-  for (const provider of ["callGemini", "callGroq", "callOpenRouter", "callMiniMax", "callCohere"]) {
+  for (const provider of ["callGemini", "callAntigravity", "callGroq", "callOpenRouter", "callMiniMax", "callCohere"]) {
     assert.match(chatSource, new RegExp(provider + "\\([^;]*outputLimit\\)"));
   }
 });
@@ -52,6 +52,6 @@ test("Antigravity recebe instruções do Alfred e histórico recente em ordem", 
 
 test("Antigravity extrai output_text e aceita respostas estruturadas", () => {
   assert.equal(extrairTextoAntigravity({ output_text: "  Resposta final  " }), "Resposta final");
-  assert.equal(extrairTextoAntigravity({ outputs: [{ text: "Parte A" }, { text: "Parte B" }] }), "Parte A\\n\\nParte B");
+  assert.equal(extrairTextoAntigravity({ outputs: [{ text: "Parte A" }, { text: "Parte B" }] }), "Parte A\n\nParte B");
   assert.equal(extrairTextoAntigravity({ status: "incomplete" }), "");
 });
