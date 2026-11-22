@@ -1,5 +1,6 @@
 import { json, sameOrigin, getUser, rateLimit } from "../_auth.js";
 import { localLearnerAudit, localSupervisorReview, buildSelfModel } from "./prometheus-local.js";
+import { scoreSourcePath, withLineNumbers } from "./prometheus-evidence.mjs";
 
 const MAX_ROUNDS = 8;
 const MAX_CONTEXT_CHARS = 32000;
@@ -59,20 +60,6 @@ async function gh(url, token, options={}) {
   const data=await r.json().catch(()=>({}));
   if(!r.ok) throw new Error(data.message||"GitHub HTTP "+r.status);
   return data;
-}
-function scoreSourcePath(path) {
-  const p=String(path||"").toLowerCase();
-  let score=0;
-  if(["package.json","wrangler.toml","vite.config.js","vitest.config.js","vitest.config.ts"].includes(p))score+=100;
-  if(p.startsWith("migrations/"))score+=95;
-  if(/(^|\/)(test|tests|__tests__|spec)(\/|\.)/.test(p)||/\.(test|spec)\.[cm]?[jt]sx?$/.test(p))score+=90;
-  if(/(^|\/)(functions|src)\//.test(p))score+=65;
-  if(/prometheus|auth|chat|self-awareness|self\.js/.test(p))score+=35;
-  if(p.startsWith(".github/workflows/"))score+=20;
-  if(/(\.lock$|\.map$|\.min\.|\.svg$|\.png$|\.jpg$|\.webp$|\.pdf$|\.md$)/.test(p))score-=60;
-  if(/(^|\/)(node_modules|dist|build|coverage|\.git)(\/|$)/.test(p))score-=200;
-  if(/(^|\/)(\.env|secrets?)(\/|$)/.test(p))score-=300;
-  return score;
 }
 async function sourceContext(db,userId,env) {
   const row=await db.prepare("SELECT repo_owner,repo_name,default_branch,encrypted_token,iv FROM github_connections WHERE user_id=?").bind(userId).first().catch(()=>null);
@@ -249,7 +236,7 @@ async function runCycle(db,session,env) {
     await db.prepare("UPDATE prometheus_sessions SET current_round=?,status=?,updated_at=? WHERE id=? AND user_id=?").bind(nextRound,status,now(),session.id,session.user_id).run();
     return {round:nextRound,status,evaluation:completed?.content||"Avaliação já registrada.",resumed:true,reconciled:true};
   }
-  const compactFiles=(context.files||[]).map(file=>({path:file.path,content:String(file.content||"").slice(0,MAX_FILE_CHARS),truncated:Boolean(file.truncated),unavailable:Boolean(file.unavailable)}));
+  const compactFiles=(context.files||[]).map(file=>({path:file.path,content:withLineNumbers(String(file.content||"").slice(0,MAX_FILE_CHARS)),truncated:Boolean(file.truncated),unavailable:Boolean(file.unavailable)}));
   const safeContext={repository:context.repository||null,branch:context.branch||null,commit:context.commit||null,note:context.note,inspection:context.inspection||null,files:compactFiles};
   const transcript=history.slice(-6).map(m=>(m.role==="learner"?"ALFRED":m.role==="supervisor"?"SUPERVISOR":"SISTEMA")+":\n"+String(m.content||"").slice(0,900)).join("\n\n").slice(-MAX_HISTORY_CHARS);
   const lastSupervisor=[...history].reverse().find(m=>m.role==="supervisor");
