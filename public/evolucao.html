@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Alfred · Evolução 2.0</title>
+<style>
+:root{color-scheme:dark;--bg:#09090c;--panel:#15151d;--line:#2c2b37;--fg:#f4f4f5;--muted:#a1a1aa;--purple:#8b5cf6;--green:#4ade80;--red:#f87171}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:15px Inter,system-ui,sans-serif;line-height:1.55}main{max-width:1100px;margin:28px auto;padding:0 18px}.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}h1{font-size:26px;margin:0}h2{font-size:17px;margin:0 0 10px}a{color:#c4b5fd;text-decoration:none}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;margin-top:16px}.panel{background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:16px;margin-top:14px}.metric{font-size:29px;font-weight:750}.muted{color:var(--muted);font-size:13px}input,textarea,select{width:100%;padding:10px;border:1px solid var(--line);border-radius:8px;background:#0b0b10;color:white;font:inherit}textarea{min-height:85px;resize:vertical}label{display:block;margin:10px 0 5px}button{border:0;border-radius:8px;padding:9px 13px;background:var(--purple);color:white;font-weight:650;cursor:pointer}button.secondary{background:#30303a}button.danger{background:#6b2028}.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.entry{padding:12px 0;border-top:1px solid var(--line)}.entry:first-child{border-top:0}.entry strong{display:block}.tag{font-size:11px;color:#c4b5fd}.status-pass{color:var(--green)}.status-fail{color:var(--red)}.status-skip{color:#fbbf24}.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px}@media(max-width:600px){main{margin:18px auto}}
+</style></head><body><main>
+<div class="top"><div><h1>🧠 ALFRED 2.0 — Evolução operacional</h1><div class="muted">Memória individual, avaliação, aprendizado validado e iniciativa agendada.</div></div><a href="/">← Voltar ao chat</a></div>
+<div class="grid">
+<div class="panel"><div class="metric" id="memCount">—</div><div class="muted">Memórias individuais</div></div>
+<div class="panel"><div class="metric" id="eventCount">—</div><div class="muted">Registros autobiográficos</div></div>
+<div class="panel"><div class="metric" id="feedbackCount">—</div><div class="muted">Avaliações recebidas</div></div>
+<div class="panel"><div class="metric" id="taskCount">—</div><div class="muted">Rotinas cadastradas</div></div>
+</div>
+<section class="panel"><div class="top"><h2>Laboratório de autoavaliação</h2><button id="runTests">Executar bateria de testes</button></div><p class="muted">Testes determinísticos e integrações conectadas. Provedores de IA não são consultados automaticamente para evitar consumir créditos ou cotas.</p><div id="evalStatus" class="muted">Nenhuma execução nesta sessão.</div><div id="evalResults"></div></section>
+<div class="two">
+<section class="panel"><h2>Memória autobiográfica</h2><p class="muted">Registre decisões, projetos, objetivos, fatos e procedimentos que devem permanecer associados somente à sua conta.</p>
+<label for="category">Categoria</label><select id="category"><option value="project">Projeto</option><option value="decision">Decisão</option><option value="goal">Objetivo</option><option value="fact">Fato</option><option value="preference">Preferência</option><option value="lesson">Aprendizado</option><option value="workflow">Procedimento</option></select>
+<label for="memory">O que devo lembrar?</label><textarea id="memory" maxlength="1800" placeholder="Escreva uma informação duradoura..."></textarea>
+<label for="confidence">Confiança</label><select id="confidence"><option value="5">5 — confirmada pelo usuário/fonte</option><option value="4">4 — alta</option><option value="3" selected>3 — razoável</option><option value="2">2 — incerta</option><option value="1">1 — hipótese</option></select>
+<button id="saveMemory" style="margin-top:12px">Guardar memória</button><div id="memoryStatus" class="muted"></div>
+</section>
+<section class="panel"><h2>Inteligência social</h2><p class="muted">Adaptação baseada nas preferências declaradas — não em supostos sentimentos inferidos.</p>
+<label for="tone">Tom</label><select id="tone"><option value="natural">Natural</option><option value="formal">Formal</option><option value="casual">Casual</option></select>
+<label for="detail">Profundidade das respostas</label><select id="detail"><option value="concise">Concisa</option><option value="balanced">Equilibrada</option><option value="detailed">Detalhada</option></select>
+<label for="initiative">Iniciativa</label><select id="initiative"><option value="low">Baixa — só quando solicitado</option><option value="medium">Moderada</option><option value="high">Alta — sugerir próximos passos</option></select>
+<label for="humor">Humor</label><select id="humor"><option value="off">Evitar</option><option value="subtle">Sutil</option><option value="playful">Descontraído</option></select>
+<button id="savePrefs" style="margin-top:12px">Salvar preferências</button><div id="prefsStatus" class="muted"></div>
+</section>
+</div>
+<div class="two">
+<section class="panel"><h2>Iniciativa e rotinas</h2><p class="muted">O Worker agendado gera lembretes internos. Ele não envia mensagens, não gasta dinheiro e não altera arquivos automaticamente.</p>
+<label for="taskType">Tipo de rotina</label><select id="taskType"><option value="weekly_review">Revisão geral</option><option value="integration_audit">Auditoria de integrações</option><option value="knowledge_review">Revisão da memória coletiva</option><option value="project_checkpoint">Revisão de projetos</option><option value="memory_maintenance">Manutenção da memória</option></select>
+<label for="taskTitle">Título</label><input id="taskTitle" maxlength="120" value="Revisão semanal do Alfred">
+<label for="cadence">Frequência</label><select id="cadence"><option value="weekly">Semanal</option><option value="daily">Diária</option></select>
+<button id="addTask" style="margin-top:12px">Agendar rotina</button><div id="taskStatus" class="muted"></div>
+</section>
+<section class="panel"><h2>Aprendizado por experiência</h2><p class="muted">Correções e avaliações explícitas são registradas. Elas ajudam a ajustar procedimentos e memória, mas não treinam automaticamente os pesos do modelo.</p>
+<label for="correction">Correção ou lição aprendida</label><textarea id="correction" maxlength="3000" placeholder="O que estava errado e qual é a formulação correta?"></textarea>
+<button id="saveCorrection" style="margin-top:12px">Registrar correção</button><div id="correctionStatus" class="muted"></div>
+<p class="muted" style="margin-top:14px">A memória coletiva fica na <a href="/biblioteca.html">Biblioteca pessoal</a>: cada contribuição precisa de fonte e aprovação antes de aparecer para outros usuários.</p>
+</section>
+</div>
+<div class="two">
+<section class="panel"><h2>Linha do tempo operacional</h2><div id="events" class="muted">Carregando…</div></section>
+<section class="panel"><h2>Memórias recuperáveis</h2><div id="memories" class="muted">Carregando…</div><h2 style="margin-top:18px">Rotinas agendadas</h2><div id="tasks" class="muted">Carregando…</div></section>
+</div>
+<section class="panel"><h2>Outros módulos</h2><div class="row"><a href="/autoconhecimento.html">Autoconhecimento e diagnóstico</a><span>·</span><a href="/codex.html">Codex multi-arquivo</a><span>·</span><a href="/visao.html">Visão por imagem</a><span>·</span><a href="/dispositivos.html">Sensores e dispositivos</a><span>·</span><a href="/biblioteca.html">Biblioteca / Drive / conhecimento coletivo</a></div></section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+async function api(url,options={}){const r=await fetch(url,{credentials:"same-origin",cache:"no-store",...options});const d=await r.json();if(!r.ok)throw new Error(d.error||"Falha na solicitação");return d}
+function el(tag,cls,text){const n=document.createElement(tag);if(cls)n.className=cls;if(text)n.textContent=text;return n}
+async function load(){try{const d=await api("/api/memory");$("memCount").textContent=d.memories.length;$("eventCount").textContent=d.events.length;$("feedbackCount").textContent=d.feedback.length;$("taskCount").textContent=d.tasks.filter(x=>x.active).length;
+$("tone").value=d.preferences.tone;$("detail").value=d.preferences.detail_level;$("initiative").value=d.preferences.initiative;$("humor").value=d.preferences.humor;
+const events=$("events");events.replaceChildren();if(!d.events.length)events.textContent="Ainda não há eventos registrados.";for(const item of d.events){const box=el("div","entry");box.append(el("strong","",item.title),el("div","muted",item.detail||item.event_type),el("div","tag",new Date(item.created_at).toLocaleString("pt-BR")+" · "+item.event_type));const del=el("button","danger","Apagar");del.onclick=()=>remove("event",item.id);box.append(del);events.append(box)}
+const memories=$("memories");memories.replaceChildren();if(!d.memories.length)memories.textContent="Nenhuma memória permanente registrada.";for(const item of d.memories){const box=el("div","entry");box.append(el("strong","",item.content),el("div","tag",item.category+" · confiança "+item.confidence+"/5"));const del=el("button","danger","Apagar");del.onclick=()=>remove("memory",item.id);box.append(del);memories.append(box)}
+const tasks=$("tasks");tasks.replaceChildren();if(!d.tasks.length)tasks.textContent="Nenhuma rotina agendada.";for(const item of d.tasks){const box=el("div","entry");box.append(el("strong","",item.title),el("div","muted",(item.cadence==="daily"?"Diária":"Semanal")+" · próxima execução "+new Date(item.next_run_at).toLocaleString("pt-BR")));const del=el("button","danger","Remover");del.onclick=()=>remove("task",item.id);box.append(del);tasks.append(box)}
+}catch(e){$("events").textContent=e.message}}
+async function post(payload){return api("/api/memory",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)})}
+async function remove(kind,id){if(!confirm("Apagar este registro?"))return;try{await api("/api/memory",{method:"DELETE",headers:{"Content-Type":"application/json"},body:JSON.stringify({kind,id})});await load()}catch(e){alert(e.message)}}
+$("saveMemory").onclick=async()=>{try{await post({action:"remember",category:$("category").value,content:$("memory").value,confidence:Number($("confidence").value)});$("memory").value="";$("memoryStatus").textContent="Memória registrada nesta conta.";await load()}catch(e){$("memoryStatus").textContent=e.message}};
+$("savePrefs").onclick=async()=>{try{await post({action:"preferences",tone:$("tone").value,detail_level:$("detail").value,initiative:$("initiative").value,humor:$("humor").value});$("prefsStatus").textContent="Preferências salvas."; }catch(e){$("prefsStatus").textContent=e.message}};
+$("addTask").onclick=async()=>{try{await post({action:"task",task_type:$("taskType").value,title:$("taskTitle").value,cadence:$("cadence").value});$("taskStatus").textContent="Rotina cadastrada. Para executá-la no horário, instale o Worker agendado.";await load()}catch(e){$("taskStatus").textContent=e.message}};
+$("saveCorrection").onclick=async()=>{try{const correction=$("correction").value.trim();if(correction.length<10)throw new Error("Escreva uma correção mais completa.");await post({action:"feedback",rating:"correction",context_label:"Correção registrada no painel de evolução",correction});$("correction").value="";$("correctionStatus").textContent="Correção registrada como feedback individual.";await load()}catch(e){$("correctionStatus").textContent=e.message}};
+$("runTests").onclick=async()=>{const b=$("runTests");b.disabled=true;$("evalStatus").textContent="Executando testes sem chamar provedores pagos…";$("evalResults").replaceChildren();try{const d=await api("/api/evaluation",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"run"})});$("evalStatus").textContent=d.passed+" aprovados · "+d.failed+" falharam · "+d.skipped+" não executados · "+d.duration_ms+" ms";for(const t of d.results){const p=el("div","entry");p.append(el("strong",t.status==="passed"?"status-pass":t.status==="failed"?"status-fail":"status-skip",t.status.toUpperCase()+" — "+t.name),el("div","muted",t.detail));$("evalResults").append(p)}}catch(e){$("evalStatus").textContent=e.message}finally{b.disabled=false}};
+load();api("/api/evaluation").then(d=>{if(d.latest_results){$("evalStatus").textContent="Última execução: "+(d.runs[0]?.passed||0)+" aprovados · "+(d.runs[0]?.failed||0)+" falhas.";}}).catch(()=>{});
+</script></body></html>
