@@ -1,6 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { limiteTokensDeSaida } from "../functions/api/chat.js";
+import { readFile } from "node:fs/promises";
+
+const chatSource = await readFile(new URL("../functions/api/chat.js", import.meta.url), "utf8");
 
 test("perguntas comuns mantêm o orçamento padrão de saída", () => {
   assert.equal(limiteTokensDeSaida([{ role: "user", content: "Olá, como vai?" }], "gemini"), 1800);
@@ -23,4 +26,14 @@ test("orçamento ampliado tem teto de seis mil tokens", () => {
     { role: "user", content: "Compile tudo na íntegra." }
   ];
   assert.equal(limiteTokensDeSaida(messages, "gemini"), 6000);
+});
+
+test("rota principal calcula o limite antes de despachar para qualquer provedor", () => {
+  const declaration = chatSource.indexOf("const outputLimit = limiteTokensDeSaida(messages, provider);");
+  const dispatch = chatSource.indexOf("result = await callGemini(KEYS.gemini, model, messages, systemPrompt, outputLimit);");
+  assert.notEqual(declaration, -1, "o limite é calculado dentro da rota");
+  assert.ok(dispatch > declaration, "o limite é calculado antes da primeira chamada de API");
+  for (const provider of ["callGemini", "callGroq", "callOpenRouter", "callMiniMax", "callCohere"]) {
+    assert.match(chatSource, new RegExp(provider + "\\([^;]*outputLimit\\)"));
+  }
 });

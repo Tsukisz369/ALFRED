@@ -65,6 +65,10 @@ export async function onRequestPost(context) {
   if (!KEYS[provider]) return json({ error: `A chave do provedor ${provider} não foi configurada no Cloudflare.` }, 503);
   if (!Array.isArray(messages) || messages.length > 100 || messages.some(m => !m || !["user", "assistant"].includes(m.role) || typeof m.content !== "string" || m.content.length > 30000)) return json({ error: "Histórico de mensagens inválido." }, 400);
 
+  // Calcula o orçamento antes de chamar qualquer provedor. Sem esta variável,
+  // as chamadas falham com ReferenceError e o frontend percorre todos os fallbacks.
+  const outputLimit = limiteTokensDeSaida(messages, provider);
+
   // Controle de uso via KV (se configurado)
   const today = new Date().toISOString().slice(0, 10);
   const usageKey = `usage:${provider}:${today}`;
