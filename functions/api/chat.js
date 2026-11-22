@@ -50,10 +50,6 @@ export function estimarTokensGroq(messages, maxOutputTokens = 1800, systemPrompt
   return Math.max(1, Math.ceil(inputChars / 4)) + Math.max(1, Number(maxOutputTokens) || 1800);
 }
 
-function groqWindowKey(model, type, start) {
-  return { model, type, start };
-}
-
 async function reservarJanelaGroq(db, model, type, start, requestLimit, tokenLimit, reserveTokens, nowIso) {
   const row = await db.prepare(`
     INSERT INTO alfred_groq_usage_windows
@@ -95,6 +91,8 @@ export async function reservarCotaGroq(db, model, messages, maxOutputTokens, sys
   const minuteStart = Math.floor(now / 60000) * 60;
   const dayStart = Math.floor(now / 86400000) * 86400;
   const nowIso = new Date(now).toISOString();
+  await db.prepare("DELETE FROM alfred_groq_usage_windows WHERE (window_type = 'minute' AND window_start < ?) OR (window_type = 'day' AND window_start < ?)")
+    .bind(minuteStart - 7200, dayStart - 172800).run();
   const minuteOk = await reservarJanelaGroq(db, model, "minute", minuteStart, limits.rpm, limits.tpm, reserveTokens, nowIso);
   if (!minuteOk) return { ok: false, status: 429, error: `Limite por minuto da Groq atingido para ${model} (${limits.rpm} RPM / ${limits.tpm.toLocaleString("pt-BR")} TPM). Aguarde a renovação da janela.` };
   const dayOk = await reservarJanelaGroq(db, model, "day", dayStart, limits.rpd, limits.tpd, reserveTokens, nowIso);
@@ -176,7 +174,12 @@ export async function onRequestPost(context) {
   let groqReservation = null;
   if (provider === "groq") {
     if (!env.DB) return json({ error: "Banco D1 indisponível para controlar as cotas globais da Groq." }, 503);
-    groqReservation = await reservarCotaGroq(env.DB, model, messages, outputLimit, systemPrompt);
+    try {
+      groqReservation = await reservarCotaGroq(env.DB, model, messages, outputLimit, systemPrompt);
+    } catch (quotaError) {
+      console.error("Falha ao reservar cota global Groq:", quotaError);
+      return json({ error: "Não foi possível consultar/reservar a cota global da Groq no D1. A chamada foi interrompida para não ultrapassar os limites da organização." }, 503);
+    }
     if (!groqReservation.ok) return json({ error: groqReservation.error, provider, model, quota: GROQ_MODEL_LIMITS[model] || null }, groqReservation.status);
     outputLimit = groqReservation.maxOutputTokens;
   }
