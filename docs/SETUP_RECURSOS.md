@@ -50,7 +50,7 @@ A biblioteca terá o botão **Conectar Google Drive**. O Alfred cria uma pasta v
 
 ## 4. Memória coletiva com revisão
 
-As contribuições são enviadas pela Biblioteca e ficam como `pending`. Só entradas verificadas aparecem nas consultas coletivas. Para habilitar revisão administrativa, crie o secret `ALFRED_KNOWLEDGE_ADMIN_KEY` no Cloudflare. A rota administrativa é `PUT /api/knowledge` com o cabeçalho `X-Alfred-Admin-Key` e corpo JSON contendo `id` e `status` (`verified` ou `rejected`).
+As contribuições são enviadas pela Biblioteca e ficam como `pending`. Só entradas verificadas aparecem nas consultas coletivas. Para habilitar revisão administrativa, crie o secret `ALFRED_KNOWLEDGE_ADMIN_KEY` no Cloudflare. A rota administrativa é `PUT /api/knowledge` com o cabeçalho `X-Alfred-Admin-Key` e corpo JSON contendo `id` e `status` (`verified` ou `rejected`). Para arquivar cada entrada aprovada no GitHub, crie também o secret opcional `ALFRED_KNOWLEDGE_GITHUB_TOKEN`, um fine-grained PAT restrito a `Tsukisz369/ALFRED` com `Contents: Read and write`. O arquivo será salvo em `knowledge/verified/` com a fonte e a data de verificação.
 
 Não armazene conversas privadas completas no repositório. A memória coletiva deve guardar apenas conhecimento selecionado, com fonte e revisão.
 
