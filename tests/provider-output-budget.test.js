@@ -68,3 +68,12 @@ test("questionário numerado com sessenta itens recebe orçamento suficiente sem
 test("perguntas comuns continuam com orçamento padrão", () => {
   assert.equal(limiteTokensDeSaida([{ role: "user", content: "Explique a diferença entre Estado e governo." }], "gemini"), 1800);
 });
+
+
+test("instruções de completude são aplicadas a listas numeradas extensas", () => {
+  const source = chatSource;
+  assert.match(source, /REQUISITO DE COMPLETUDE/);
+  assert.match(source, /Responda a TODOS os itens/);
+  assert.match(source, /nunca encerre como se a tarefa estivesse completa/);
+  assert.match(source, /systemPromptEfetivo/);
+});
