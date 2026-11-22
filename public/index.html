@@ -2589,9 +2589,15 @@ async function chamarBackend(mensagens, infoModelo, contextoBusca, opcoes = {}) 
     let textoResposta = String(dados.text || dados.reply || dados.content || "(sem resposta)");
     // Se o provedor encerrou por limite de saída, continue a resposta em novas
     // chamadas ao mesmo modelo, preservando o trecho já produzido.
-    const respostaFoiCortada = motivo => /^(?:length|max_tokens|max_output_tokens|token_limit)$/i.test(String(motivo || ""));
+    const respostaFoiCortada = (motivo, texto = "") => {
+      if (/^(?:length|max_tokens|max_output_tokens|token_limit)$/i.test(String(motivo || ""))) return true;
+      const final = String(texto || "").trim();
+      // Alguns gateways omitem finish_reason mesmo entregando um fragmento.
+      // Uma resposta longa terminando sem pontuação é tratada como possível corte.
+      return final.length >= 80 && /[\\p{L}\\p{N}]$/u.test(final) && !/[.!?…:;\\]})"'»]$/u.test(final);
+    };
     let motivoFim = dados.finishReason || dados.finish_reason || null;
-    for (let parte = 0; parte < 3 && respostaFoiCortada(motivoFim); parte++) {
+    for (let parte = 0; parte < 3 && respostaFoiCortada(motivoFim, textoResposta); parte++) {
       atualizarPensando(elPensando, "A resposta ficou extensa; continuando do ponto em que parou…");
       const historicoContinuacao = [
         ...mensagens,
