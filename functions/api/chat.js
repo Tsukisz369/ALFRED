@@ -204,20 +204,30 @@ async function callOpenRouter(key, model, messages, system) {
 }
 
 async function callOpenAI(key, model, messages, system) {
-  const msgs = [];
-  if (system) msgs.push({ role: "system", content: system });
-  msgs.push(...messages);
-  const r = await fetch("https://api.openai.com/v1/chat/completions", {
+  const input = messages.map(message => ({
+    role: message.role,
+    content: [{ type: "input_text", text: message.content }],
+  }));
+  const r = await fetch("https://api.openai.com/v1/responses", {
     method: "POST",
     signal: AbortSignal.timeout(45000),
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
-    body: JSON.stringify({ model, messages: msgs, max_completion_tokens: 3000 }),
+    body: JSON.stringify({
+      model,
+      instructions: system || "",
+      input,
+      max_output_tokens: 3000,
+    }),
   });
   const data = await r.json();
   if (!r.ok) throw new Error(data.error?.message || `OpenAI HTTP ${r.status}`);
-  const text = data.choices?.[0]?.message?.content;
+  const text = data.output_text || (data.output || [])
+    .flatMap(item => item.content || [])
+    .filter(part => part.type === "output_text")
+    .map(part => part.text || "")
+    .join("");
   if (typeof text !== "string" || !text.trim()) throw new Error("OpenAI retornou uma resposta vazia.");
-  return { text, tokens: data.usage?.total_tokens || 200 };
+  return { text, tokens: data.usage?.total_tokens || ((data.usage?.input_tokens || 0) + (data.usage?.output_tokens || 0)) || 200 };
 }
 
 async function callDeepSeek(key, model, messages, system) {
