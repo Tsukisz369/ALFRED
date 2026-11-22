@@ -29,7 +29,7 @@ function resolveDuckDuckGoUrl(raw) {
   try {
     const parsed = new URL(raw, "https://duckduckgo.com");
     const redirected = parsed.searchParams.get("uddg");
-    const target = redirected ? decodeURIComponent(redirected) : parsed.href;
+    const target = redirected || parsed.href;
     const url = new URL(target);
     if (!["http:", "https:"].includes(url.protocol)) return "";
     return url.origin + url.pathname.replace(/\/$/, "") + url.search;
