@@ -1423,6 +1423,26 @@ async function consultarConselho(mensagens, contexto, modeloSintese) {
   return { ...sintese, text: "## Conselho de IAs\n\n" + sintese.text + "\n\n---\n**Consultados:** " + boas.map(x => PROVIDERS[x.provider]?.nome || x.provider).join(", ") + (validas.length > boas.length ? "\n**Indisponíveis:** " + validas.filter(x=>!x.text).map(x=>PROVIDERS[x.provider]?.nome || x.provider).join(", ") : "") };
 }
 
+async function respostaDeContingencia(mensagens) {
+  const pergunta = [...mensagens].reverse().find(m => m.role === "user")?.content || "";
+  try {
+    const memoria = await fetch("/api/knowledge?q=" + encodeURIComponent(pergunta.slice(0,180)), { credentials:"same-origin", cache:"no-store" });
+    if (memoria.ok) {
+      const dados = await memoria.json();
+      const item = (dados.entries || [])[0];
+      if (item?.answer && item?.source_url) {
+        return { text: item.answer + "\\n\\n**Fonte verificada:** [" + (item.source_title || "Consultar fonte") + "](" + item.source_url + ")\\n\\n*Recuperado da memória coletiva do Alfred; nenhuma API de IA foi necessária.*", model:"alfred-knowledge-memory" };
+      }
+    }
+  } catch {}
+  try {
+    const r = await fetch("/api/fallback", { method:"POST", headers:{"Content-Type":"application/json"}, credentials:"same-origin", body:JSON.stringify({prompt:pergunta}) });
+    const data = await r.json();
+    if (r.ok && data.text) return { text:data.text, model:data.mode || "alfred-offline" };
+  } catch {}
+  return { text:"Os provedores de IA estão indisponíveis e o modo de contingência também não conseguiu responder. Não vou inventar uma resposta. Tente novamente em instantes.", model:"alfred-offline" };
+}
+
 async function chamarBackend(mensagens, infoModelo, contextoBusca, opcoes = {}) {
   const { provider, model } = infoModelo;
   const permitirFallback = Boolean(opcoes.permitirFallback);
@@ -1441,10 +1461,7 @@ async function chamarBackend(mensagens, infoModelo, contextoBusca, opcoes = {}) 
         return chamarBackend(mensagens, proximoModelo, contextoBusca, { permitirFallback, tentados, fallbackOrder });
       }
     }
-    return {
-      text: `Peço mil desculpas, senhor — o canal **${PROVIDERS[provider]?.nome || provider}** atingiu o limite diário estimado de tokens.`,
-      model,
-    };
+    return await respostaDeContingencia(mensagens);
   }
 
   const p = estado.perfil || {};
@@ -1509,11 +1526,8 @@ async function chamarBackend(mensagens, infoModelo, contextoBusca, opcoes = {}) 
       }
     }
 
-    toast(diagnostico, "erro");
-    return {
-      text: `Peço perdão, senhor — não foi possível concluir a consulta com **${PROVIDERS[provider]?.nome || provider}** (\`${model}\`).\n\n**Diagnóstico:** ${diagnostico}`,
-      model,
-    };
+    toast("Todos os provedores falharam. Ativando contingência local.", "info");
+    return await respostaDeContingencia(mensagens);
   } finally {
     estado.requisicoesAtivas[provider] = Math.max(0, (estado.requisicoesAtivas[provider] || 1) - 1);
   }
