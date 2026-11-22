@@ -2638,6 +2638,7 @@ let gravadorChamada = null;
 let chunksChamada = [];
 let contextoAudioChamada = null;
 let analisadorChamada = null;
+let fonteAudioChamada = null;
 let frameAudioChamada = 0;
 let inicioFalaChamada = 0;
 let ultimaVozChamada = 0;
@@ -2754,10 +2755,12 @@ function iniciarDetectorSilencio() {
     const AudioCtx=window.AudioContext||window.webkitAudioContext;
     if(!AudioCtx){temporizadorGravacaoFallback=setTimeout(()=>{if(gravadorChamada?.state==="recording")gravadorChamada.stop();},8500);return;}
     contextoAudioChamada=contextoAudioChamada||new AudioCtx();
-    const source=contextoAudioChamada.createMediaStreamSource(streamChamada);
+    if(fonteAudioChamada){try{fonteAudioChamada.disconnect();}catch{}}
+    fonteAudioChamada=contextoAudioChamada.createMediaStreamSource(streamChamada);
     analisadorChamada=contextoAudioChamada.createAnalyser();
     analisadorChamada.fftSize=512;
-    source.connect(analisadorChamada);
+    fonteAudioChamada.connect(analisadorChamada);
+    temporizadorGravacaoFallback=setTimeout(()=>{if(gravadorChamada?.state==="recording")gravadorChamada.stop();},25000);
     const dados=new Uint8Array(analisadorChamada.fftSize);
     inicioFalaChamada=0;ultimaVozChamada=0;monitorSilencioAtivo=true;
     const verificar=()=>{
@@ -2780,6 +2783,7 @@ function iniciarDetectorSilencio() {
 }
 async function transcreverGravacaoChamada() {
   monitorSilencioAtivo=false;cancelAnimationFrame(frameAudioChamada);clearTimeout(temporizadorGravacaoFallback);
+  if(fonteAudioChamada){try{fonteAudioChamada.disconnect();}catch{}fonteAudioChamada=null;}
   if(!chamadaAtiva)return;
   const blob=new Blob(chunksChamada,{type:chunksChamada[0]?.type||"audio/mp4"});
   chunksChamada=[];
@@ -2867,6 +2871,7 @@ function encerrarChamada() {
   if(gravadorChamada&&gravadorChamada.state!=="inactive"){try{gravadorChamada.onstop=null;gravadorChamada.stop();}catch{}}
   gravadorChamada=null;chunksChamada=[];
   if(streamChamada){streamChamada.getTracks().forEach(track=>track.stop());streamChamada=null;}
+  if(fonteAudioChamada){try{fonteAudioChamada.disconnect();}catch{}fonteAudioChamada=null;}
   if(contextoAudioChamada){contextoAudioChamada.close().catch(()=>{});contextoAudioChamada=null;}
   if(audioRespostaChamada){audioRespostaChamada.pause();audioRespostaChamada.src="";audioRespostaChamada=null;}
   if(urlAudioChamada){URL.revokeObjectURL(urlAudioChamada);urlAudioChamada=null;}
