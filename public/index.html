@@ -2391,7 +2391,14 @@ function reproduzirResposta(texto, botao) {
   }
   const limpo = String(texto || "").replace(/https?:\/\/\S+/g, " link ").replace(/[#*_\x60>]/g, " ").replace(/\s+/g, " ").trim();
   const fala = new SpeechSynthesisUtterance(limpo);
-  fala.lang = "pt-BR"; fala.rate = 1;
+  const ingles = /\\b(the|and|with|you|your|please|thank you|good morning|good evening|how are|what is|i am|i'm|would you|could you)\\b/i.test(limpo);
+  fala.lang = ingles ? "en-GB" : "pt-BR";
+  const vozes = window.speechSynthesis.getVoices();
+  const vozPreferida = ingles
+    ? vozes.find(v => /^en-GB$/i.test(v.lang))
+    : vozes.find(v => /^pt-BR$/i.test(v.lang));
+  if (vozPreferida) fala.voice = vozPreferida;
+  fala.rate = 0.96;
   botao.dataset.audio = "ativo"; botao.innerHTML = '<i data-lucide="square" aria-hidden="true"></i>';
   fala.onend = fala.onerror = () => { botao.dataset.audio=""; botao.innerHTML='<i data-lucide="volume-2" aria-hidden="true"></i>'; };
   window.speechSynthesis.speak(fala);
