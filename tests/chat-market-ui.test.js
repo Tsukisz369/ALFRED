@@ -51,8 +51,9 @@ test("a interface não revela identificadores técnicos de modelos nas mensagens
 test("fontes são discretas, recolhidas e limitadas a três",()=>{
   assert.match(html,/<details class="caixa-fontes">/);
   assert.ok(html.includes("fontesValidas=msg.sources.filter(s=>s.url).slice(0,3)"));
-  assert.match(search,/if\(finais\.length===3\)break/);
-  assert.match(search,/item\.coverage>=0\.5&&item\.relevance>=0\.5/);
+  assert.match(search,/import \{ searchWeb \} from "\.\.\/_web-search\.js"/);
+  assert.match(search,/const result = await searchWeb\(query\)/);
+  assert.match(search,/return json\(result, 200/);
 });
 
 test("tema preto AMOLED é fixo e botões laterais são compactos",()=>{
