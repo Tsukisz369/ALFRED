@@ -10,6 +10,8 @@ class EvolutionSchemaTests(unittest.TestCase):
         self.db.execute("PRAGMA foreign_keys = ON")
         self.db.executescript((ROOT / "migrations/0001_initial.sql").read_text(encoding="utf-8"))
         self.db.executescript((ROOT / "migrations/0002_evolution.sql").read_text(encoding="utf-8"))
+        self.db.executescript((ROOT / "migrations/0003_answer_cache.sql").read_text(encoding="utf-8"))
+        self.db.executescript((ROOT / "migrations/0004_groq_usage_windows.sql").read_text(encoding="utf-8"))
         self.db.executemany(
             "INSERT INTO users (id,email,name,password_hash,password_salt,created_at) VALUES (?,?,?,?,?,?)",
             [
@@ -25,6 +27,7 @@ class EvolutionSchemaTests(unittest.TestCase):
         expected = {
             "alfred_memories", "alfred_events", "alfred_feedback",
             "alfred_social_preferences", "alfred_tasks", "alfred_eval_runs",
+            "alfred_answer_cache", "alfred_groq_usage_windows",
         }
         actual = {row[0] for row in self.db.execute(
             "SELECT name FROM sqlite_master WHERE type='table'"
@@ -61,6 +64,20 @@ class EvolutionSchemaTests(unittest.TestCase):
         )
         self.assertEqual(self.db.execute("SELECT COUNT(*) FROM alfred_feedback").fetchone()[0],1)
         self.assertEqual(self.db.execute("SELECT detail FROM alfred_events").fetchone()[0],"No transcript stored")
+
+    def test_groq_quota_windows_are_global_and_model_scoped(self):
+        self.db.execute(
+            "INSERT INTO alfred_groq_usage_windows (model_id,window_type,window_start,requests,tokens,updated_at) VALUES (?,?,?,?,?,?)",
+            ("openai/gpt-oss-20b","minute",1795363200,1,2000,"2026-11-22T00:00:00Z"),
+        )
+        row = self.db.execute(
+            "SELECT requests,tokens FROM alfred_groq_usage_windows WHERE model_id=? AND window_type=?",
+            ("openai/gpt-oss-20b","minute"),
+        ).fetchone()
+        self.assertEqual(row, (1,2000))
+        # O contador não tem user_id: todos os usuários compartilham a mesma cota organizacional.
+        columns = {r[1] for r in self.db.execute("PRAGMA table_info(alfred_groq_usage_windows)")}
+        self.assertNotIn("user_id", columns)
 
     def test_scheduled_tasks_are_per_user(self):
         self.db.execute(
