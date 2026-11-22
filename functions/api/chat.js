@@ -24,10 +24,19 @@ export function limiteTokensDeSaida(messages, provider) {
   const history = Array.isArray(messages) ? messages : [];
   const lastUser = [...history].reverse().find(message => message?.role === "user")?.content || "";
   const totalChars = history.reduce((sum, message) => sum + String(message?.content || "").length, 0);
+  const numeracoes = [...String(lastUser).matchAll(/(?:^|\\n)\\s*(\\d{1,2})[.)]\\s+/g)]
+    .map(match => Number(match[1]));
+  const quantidadePerguntas = numeracoes.length ? Math.max(...numeracoes) : 0;
   const pedidoDeCompilacao = /organize|organizar|compile|compilar|re[uú]na|reunir|consolide|consolidar|transcreva|transcrever|reproduza|sem perder nada|na [ií]ntegra|todas as perguntas|todas as respostas|bloco [uú]nico/i.test(lastUser);
-  if (!pedidoDeCompilacao) return provider === "openrouter" || provider === "minimax" ? 1500 : 1800;
-  // Respostas extensas recebem orçamento proporcional ao material de origem, com teto previsível.
-  return Math.min(6000, Math.max(3000, Math.ceil(totalChars / 3)));
+  const pedidoExtenso = quantidadePerguntas >= 8 || totalChars >= 10000 || pedidoDeCompilacao;
+  if (!pedidoExtenso) return provider === "openrouter" || provider === "minimax" ? 1500 : 1800;
+
+  // Questionários numerados precisam de orçamento proporcional ao número de itens,
+  // mesmo quando o usuário não usa palavras como "compile" ou "todas as perguntas".
+  const porPergunta = quantidadePerguntas >= 8 ? quantidadePerguntas * 130 + 1000 : 0;
+  const porMaterial = Math.ceil(totalChars / 3);
+  const tetoProvider = provider === "openrouter" || provider === "minimax" || provider === "cohere" ? 6000 : 10000;
+  return Math.min(tetoProvider, Math.max(4000, porPergunta, porMaterial));
 }
 
 
@@ -300,7 +309,7 @@ async function callAntigravity(key, model, messages, system, maxOutputTokens = 1
   const totalBudget = maxOutputTokens >= 3000 ? 40000 : 24000;
   const r = await fetch("https://generativelanguage.googleapis.com/v1beta/interactions", {
     method: "POST",
-    signal: AbortSignal.timeout(180000),
+    signal: AbortSignal.timeout(15000),
     headers: {
       "Content-Type": "application/json",
       "x-goog-api-key": token,
