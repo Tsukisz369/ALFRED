@@ -180,6 +180,12 @@ export async function onRequestPost(context) {
   // Calcula o orçamento antes de chamar qualquer provedor. Sem esta variável,
   // as chamadas falham com ReferenceError e o frontend percorre todos os fallbacks.
   const outputLimit = limiteTokensDeSaida(messages, provider);
+  const ultimaMensagemUsuario = [...messages].reverse().find(message => message.role === "user")?.content || "";
+  const maiorNumeroDePergunta = Math.max(0, ...[...ultimaMensagemUsuario.matchAll(/(?:^|\\n)\\s*(\\d{1,2})[.)]\\s+/g)].map(match => Number(match[1])));
+  const promptCompletude = maiorNumeroDePergunta >= 8
+    ? `\\n\\nREQUISITO DE COMPLETUDE: a mensagem contém um questionário ou lista numerada de ${maiorNumeroDePergunta} itens. Responda a TODOS os itens, na ordem original, sem pular nenhum. Seja objetivo em cada resposta para caber no limite disponível. Antes de concluir, confira que o último número respondido é ${maiorNumeroDePergunta}. Se não for possível concluir tudo, informe explicitamente até qual item conseguiu responder e por quê; nunca encerre como se a tarefa estivesse completa.`
+    : "";
+  const systemPromptEfetivo = String(systemPrompt || "") + promptCompletude;
   let groqReservation = null;
   if (provider === "groq") {
     if (!env.DB) return json({ error: "Banco D1 indisponível para controlar as cotas globais da Groq." }, 503);
@@ -226,17 +232,17 @@ export async function onRequestPost(context) {
 
   try {
     if (provider === "gemini") {
-      result = await callGemini(KEYS.gemini, model, messages, systemPrompt, outputLimit);
+      result = await callGemini(KEYS.gemini, model, messages, systemPromptEfetivo, outputLimit);
     } else if (provider === "antigravity") {
-      result = await callAntigravity(KEYS.antigravity, model, messages, systemPrompt, outputLimit);
+      result = await callAntigravity(KEYS.antigravity, model, messages, systemPromptEfetivo, outputLimit);
     } else if (provider === "groq") {
-      result = await callGroq(KEYS.groq, model, messages, systemPrompt, groqReservation?.maxOutputTokens || outputLimit);
+      result = await callGroq(KEYS.groq, model, messages, systemPromptEfetivo, groqReservation?.maxOutputTokens || outputLimit);
     } else if (provider === "openrouter") {
-      result = await callOpenRouter(KEYS.openrouter, model, messages, systemPrompt, outputLimit);
+      result = await callOpenRouter(KEYS.openrouter, model, messages, systemPromptEfetivo, outputLimit);
     } else if (provider === "minimax") {
-      result = await callMiniMax(KEYS.minimax, model, messages, systemPrompt, outputLimit);
+      result = await callMiniMax(KEYS.minimax, model, messages, systemPromptEfetivo, outputLimit);
     } else if (provider === "cohere") {
-      result = await callCohere(KEYS.cohere, model, messages, systemPrompt, outputLimit);
+      result = await callCohere(KEYS.cohere, model, messages, systemPromptEfetivo, outputLimit);
     } else {
       return new Response(JSON.stringify({ error: "Provedor desconhecido" }), { status: 400, headers });
     }
