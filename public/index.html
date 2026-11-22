@@ -1147,8 +1147,10 @@ async function obterMotorMatematico() {
 function pareceMatematica(texto) {
   return /\b(calcul(?:e|a|o|ar)|quanto é|resolva|resolve|resolver|equação|equacao|derivada|derivar|integral|integre|raiz de|raizes de|raízes de|simplifique)\b/i.test(String(texto || ""));
 }
-function avaliarExpressaoSegura(math, expressao, scope={}) {
-  const tree=math.parse(String(expressao || ""));
+function compilarExpressaoSegura(math, expressao, scope={}) {
+  const expr=String(expressao||"").trim();
+  if(!expr||expr.length>300) throw new Error("A expressão deve ter entre 1 e 300 caracteres.");
+  const tree=math.parse(expr);
   const funcoes=new Set(["sin","cos","tan","asin","acos","atan","atan2","sinh","cosh","tanh","sqrt","cbrt","abs","exp","log","log10","log2","round","floor","ceil","fix","sign","min","max","mean","median","mode","std","variance","sum","prod","factorial","gcd","lcm","mod","combinations","permutations"]);
   const simbolos=new Set(["pi","e","i","tau","phi",...funcoes]);
   tree.traverse(node=>{
@@ -1156,8 +1158,12 @@ function avaliarExpressaoSegura(math, expressao, scope={}) {
     if(node.type==="FunctionNode" && !funcoes.has(node.fn?.name)) throw new Error("Função não permitida.");
     if(node.type==="SymbolNode" && !simbolos.has(node.name) && !Object.prototype.hasOwnProperty.call(scope,node.name)) throw new Error("Variável não definida: "+node.name);
   });
-  return tree.compile().evaluate(scope);
+  return tree.compile();
 }
+function avaliarExpressaoSegura(math, expressao, scope={}) {
+  return compilarExpressaoSegura(math,expressao,scope).evaluate(scope);
+}
+
 async function calcularMatematicaLocal(texto) {
   if(!pareceMatematica(texto)) return "";
   const math=await obterMotorMatematico();
@@ -1168,7 +1174,7 @@ async function calcularMatematicaLocal(texto) {
     if (/\bderivada\b|\bderivar\b/i.test(original)) {
       const expr=original.replace(/^.*?\b(?:derivada de|derivar)\s*/i,"").replace(/\s+(?:em|no ponto)\s+x\s*=.*$/i,"").replace(/[?!.]+$/,"").trim();
       if(!expr || expr.length>250) return "";
-      const derivada=math.derivative(math.parse(expr),"x");
+      const derivada=math.derivative(compilarExpressaoSegura(math,expr,{x:0}),"x");
       const at=original.match(/\bx\s*=\s*(-?\d+(?:[.,]\d+)?)/i);
       let resultado="Derivada calculada simbolicamente: f'(x) = "+derivada.toString();
       if(at) resultado+="; no ponto x="+at[1]+" resulta "+math.format(derivada.evaluate({x:Number(at[1].replace(",","."))}),{precision:14});
@@ -1178,15 +1184,18 @@ async function calcularMatematicaLocal(texto) {
       const m=original.match(/integral(?: de)?\s+(.+?)\s+(?:entre|de)\s+(-?\d+(?:[.,]\d+)?)\s+(?:e|a)\s+(-?\d+(?:[.,]\d+)?)/i);
       if(!m) return "";
       const expr=m[1].trim(),a=Number(m[2].replace(",",".")),b=Number(m[3].replace(",","."));
-      const n=2000,step=(b-a)/n,fn=x=>Number(avaliarExpressaoSegura(math,expr,{x}));
+      const compiled=compilarExpressaoSegura(math,expr,{x:0});
+      const n=2000,step=(b-a)/n,fn=x=>Number(compiled.evaluate({x}));
       let soma=fn(a)+fn(b);for(let i=1;i<n;i++)soma+=(i%2?4:2)*fn(a+i*step);
       return "Integral numérica pelo método de Simpson (n=2000), de "+a+" a "+b+": "+math.format(soma*step/3,{precision:14});
     }
     if (semPrefixo.includes("=") && /\bx\b/i.test(semPrefixo)) {
       const lados=semPrefixo.split("=");if(lados.length!==2)return "";
-      const fn=x=>Number(avaliarExpressaoSegura(math,"("+lados[0]+")-("+lados[1]+")",{x}));
+      const compiled=compilarExpressaoSegura(math,"("+lados[0]+")-("+lados[1]+")",{x:0});
+      const fn=x=>Number(compiled.evaluate({x}));
       const min=-1000,max=1000,n=20000,dx=(max-min)/n,raizes=[];let x0=min,y0=fn(x0);
-      for(let i=1;i<=n;i++){const x1=min+i*dx,y1=fn(x1);if(Number.isFinite(y0)&&Number.isFinite(y1)&&y0*y1<0){let lo=x0,hi=x1,fl=y0;for(let k=0;k<80;k++){const mid=(lo+hi)/2,fm=fn(mid);if(Math.abs(fm)<1e-13){lo=hi=mid;break;}if(fl*fm<=0)hi=mid;else{lo=mid;fl=fm;}}raizes.push((lo+hi)/2);}x0=x1;y0=y1;}
+      for(let i=1;i<=n;i++){const x1=min+i*dx,y1=fn(x1);if(Number.isFinite(y0)&&Math.abs(y0)<1e-10)raizes.push(x0);else if(Number.isFinite(y0)&&Number.isFinite(y1)&&y0*y1<0){let lo=x0,hi=x1,fl=y0;for(let k=0;k<80;k++){const mid=(lo+hi)/2,fm=fn(mid);if(Math.abs(fm)<1e-13){lo=hi=mid;break;}if(fl*fm<=0)hi=mid;else{lo=mid;fl=fm;}}raizes.push((lo+hi)/2);}x0=x1;y0=y1;}
+      if(Number.isFinite(y0)&&Math.abs(y0)<1e-10)raizes.push(x0);
       const unicas=raizes.filter((v,i)=>raizes.findIndex(r=>Math.abs(r-v)<1e-7)===i);
       if(!unicas.length)return "O método numérico não detectou raízes reais por mudança de sinal no intervalo [-1000, 1000].";
       return "Raízes reais aproximadas, calculadas numericamente no intervalo [-1000, 1000]: "+unicas.map((r,i)=>"x"+(i+1)+" ≈ "+math.format(r,{precision:14})).join("; ")+". Pode não detectar raízes tangenciais ou complexas.";
