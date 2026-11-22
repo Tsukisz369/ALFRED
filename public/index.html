@@ -1363,7 +1363,7 @@ function diagnosticarFalha(err, provider) {
 async function proximoProviderFallback(tentados) {
   // Prioriza os provedores gratuitos já testados; verifica sob demanda os ainda não verificados.
   // MiniMax fica fora da rotação enquanto não houver saldo/crédito confirmado.
-  const prioridade = ["gemini", "groq", "openrouter"];
+  const prioridade = ["gemini", "groq", "openrouter", "cohere"];
   for (const nome of prioridade) {
     if (tentados.has(nome) || atingiuLimite(nome) || estado.statusApis[nome] === "nao_configurado") continue;
 
@@ -1371,7 +1371,9 @@ async function proximoProviderFallback(tentados) {
       await verificarApi(nome);
     }
 
-    if (!tentados.has(nome) && estado.statusApis[nome] === "ativo" && !atingiuLimite(nome)) {
+    // Um teste inicial pode falhar por timeout transitório. Em vez de bloquear
+    // o provedor para sempre, tentamos a chamada real e deixamos a API confirmar.
+    if (!tentados.has(nome) && (estado.statusApis[nome] === "ativo" || estado.statusApis[nome] === "erro") && !atingiuLimite(nome)) {
       return nome;
     }
   }
