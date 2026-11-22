@@ -2,6 +2,12 @@
 
 Os endpoints e as interfaces já estão no repositório. Os serviços externos abaixo precisam ser habilitados na conta Cloudflare/Google antes de funcionar.
 
+## 0. Modelo de contingência do Cloudflare
+
+O binding `AI` já foi declarado em `wrangler.toml`. Depois do próximo deployment, o Alfred tentará `@cf/zai-org/glm-4.7-flash` quando todos os provedores principais falharem; se o Workers AI também falhar ou esgotar a cota, continuará com memória verificada e cálculo local.
+
+A cota publicada no Workers Free é de **10.000 Neurons por dia sem cobrança**. Em conta Workers Paid, o consumo acima da cota gratuita é cobrado; portanto, não habilite uso pago se a regra é não gastar. No plano Free, ao esgotar a cota, as novas chamadas falham e o Alfred usa o modo determinístico. Consulte o painel Workers AI para acompanhar o consumo.
+
 ## 1. Biblioteca privada com R2
 
 1. No Cloudflare, abra **R2 Object Storage** e crie um bucket chamado `alfred-user-files`.
@@ -76,4 +82,4 @@ O código está em `local-agent/alfred_agent.py`. Ele roda somente em `127.0.0.1
 
 ## 7. Próximas integrações
 
-O modo Codex completo ainda exige o sandbox efêmero de execução (Cloudflare Dynamic Workers / Worker Loader), integração de leitura e diff dos projetos, execução de testes, revisão das alterações e aprovação antes de gravar. O recurso existente de GitHub continua disponível, mas não deve ser confundido com um agente Codex completo.
+O sandbox efêmero de JavaScript e o botão de execução local já estão implementados. Ainda falta evoluir o Codex para agente multi-arquivo: explorar repositórios automaticamente, planejar alterações em vários arquivos, produzir diffs, executar uma suíte de testes completa e aplicar o conjunto como uma operação revisável. O modo GitHub existente já lê e grava um arquivo por vez.
