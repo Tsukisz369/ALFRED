@@ -172,6 +172,111 @@ export const KNOWLEDGE_BASE = [
     "title": "Ética prática e decisões responsáveis",
     "tags": "ética responsabilidade consentimento justiça dano autonomia",
     "content": "Decisões éticas podem ser analisadas por deveres e direitos, consequências, virtudes, cuidado, justiça e relações de poder. Nenhuma abordagem isolada resolve todos os casos. Pergunte quem é afetado, quem decide, quem assume riscos, quem recebe benefícios, se há consentimento informado, se alternativas menos danosas existem e se a decisão pode ser justificada publicamente.\n\nAutonomia exige informação compreensível e liberdade real de escolha. Consentimento não é válido quando obtido por coerção ou ocultação relevante. Justiça envolve distribuição de benefícios e encargos, tratamento igual em situações equivalentes e atenção a desigualdades estruturais. Responsabilidade inclui prever efeitos razoáveis, corrigir danos e reconhecer limites de competência.\n\nEm sistemas automatizados, avalie privacidade, viés, explicabilidade, contestação, supervisão humana e impacto sobre pessoas vulneráveis. Não confunda conformidade legal com legitimidade ética: cumprir a lei é necessário, mas pode não resolver todas as questões morais."
+  },
+  {
+    "id": "physics",
+    "category": "Ciências naturais",
+    "title": "Física: conceitos fundamentais",
+    "tags": "física movimento força energia trabalho potência ondas eletricidade",
+    "content": "A física descreve fenômenos naturais por modelos matemáticos testáveis. Na mecânica clássica, posição, velocidade e aceleração descrevem movimento. As leis de Newton relacionam força resultante e variação do movimento: em referenciais inerciais, a força resultante é massa vezes aceleração. A terceira lei descreve pares de interação entre corpos diferentes. Peso é a força gravitacional sobre um corpo; massa mede inércia e não é sinônimo de peso.\n\nEnergia é uma grandeza conservada em sistemas isolados; pode mudar de forma. Trabalho mecânico transfere energia por força ao longo de deslocamento. Potência é taxa de transferência de energia. Calor é energia transferida devido a diferença de temperatura, não algo armazenado como substância. Temperatura está relacionada ao estado térmico e à distribuição microscópica de energia.\n\nOndas transportam energia e informação; frequência é número de ciclos por unidade de tempo e comprimento de onda é distância entre pontos em mesma fase. Eletricidade envolve cargas, campos, tensão, corrente e resistência. Lei de Ohm relaciona tensão, corrente e resistência em materiais e condições apropriados. Modelos clássicos têm limites: relatividade é necessária em velocidades altas e gravitação intensa; mecânica quântica descreve escalas microscópicas."
+  },
+  {
+    "id": "biology",
+    "category": "Ciências naturais",
+    "title": "Biologia: vida, células e evolução",
+    "tags": "biologia célula genética evolução ecologia organismo",
+    "content": "A célula é unidade estrutural e funcional básica dos seres vivos. Células procarióticas não possuem núcleo delimitado por membrana; eucarióticas possuem núcleo e organelas. DNA armazena informação hereditária; genes são regiões funcionais do material genético. Expressão gênica envolve transcrição e tradução, reguladas por mecanismos celulares e ambientais. Mutação cria variação genética; seus efeitos dependem do contexto.\n\nA teoria evolutiva explica mudanças em populações ao longo de gerações. Seleção natural altera frequências de características hereditárias quando diferenças afetam sucesso reprodutivo; deriva genética, fluxo gênico e mutação também moldam populações. Evolução não tem objetivo predeterminado nem significa progresso inevitável. Indivíduos se desenvolvem; populações evoluem.\n\nEcologia estuda relações entre organismos e ambientes. Ecossistemas envolvem fluxos de energia e ciclos de matéria. Cadeias alimentares são simplificações de redes tróficas. Nicho ecológico descreve condições e recursos associados à vida de uma espécie. Biodiversidade sustenta funções ecológicas, mas relações são complexas e dependem de escala, história e perturbações."
+  },
+  {
+    "id": "chemistry",
+    "category": "Ciências naturais",
+    "title": "Química: matéria e transformações",
+    "tags": "química átomo molécula ligação reação ácido base",
+    "content": "A matéria é constituída por átomos, formados por núcleo com prótons e nêutrons e elétrons ao redor. Número atômico corresponde ao número de prótons; isótopos têm mesmo número de prótons e diferentes números de nêutrons. Elementos estão organizados na tabela periódica segundo propriedades relacionadas à estrutura eletrônica.\n\nLigações químicas resultam de interações entre átomos. Ligações covalentes compartilham pares de elétrons; ligações iônicas envolvem atração entre íons; ligações metálicas explicam propriedades de metais. Moléculas têm geometria e polaridade que influenciam propriedades. Reações químicas reorganizam átomos; equações devem conservar elementos e carga. Massa molar conecta quantidade de matéria e massa.\n\nÁcidos e bases podem ser definidos por diferentes teorias. Na abordagem de Brønsted-Lowry, ácido doa próton e base o recebe. pH é escala logarítmica relacionada à atividade de íons hidrogênio em solução; não é uma medida linear. Concentração, temperatura e solvente influenciam reações. Fórmulas simplificadas precisam ser usadas dentro das condições em que são válidas."
+  },
+  {
+    "id": "statistics",
+    "category": "Dados",
+    "title": "Estatística e probabilidade",
+    "tags": "estatística probabilidade média mediana distribuição amostra inferência",
+    "content": "Estatística descritiva resume dados; inferência usa amostras para estimar ou testar afirmações sobre populações. População é conjunto de interesse; amostra é subconjunto observado. Amostragem aleatória pode reduzir viés de seleção, mas não corrige automaticamente erro de medição, não resposta ou cobertura incompleta. Amostras de conveniência limitam generalização.\n\nDistribuições descrevem padrões e variabilidade. Média, mediana e moda medem aspectos distintos de tendência central. Variância e desvio-padrão medem dispersão; quartis e intervalo interquartil são mais robustos a extremos. Distribuição normal é importante, mas muitos fenômenos não são normais. A lei dos grandes números e o teorema central do limite têm condições específicas; não justificam qualquer conclusão baseada em amostra grande.\n\nProbabilidade condicional atualiza a chance de um evento diante de informação. Independência significa que saber um evento não altera a probabilidade do outro. Taxas-base importam: um teste com alta precisão aparente pode produzir muitos falsos positivos quando a condição é rara. Sempre diferencie sensibilidade, especificidade, valor preditivo e prevalência."
+  },
+  {
+    "id": "psychology",
+    "category": "Ciências humanas",
+    "title": "Psicologia: comportamento e cognição",
+    "tags": "psicologia comportamento cognição emoção memória percepção",
+    "content": "Psicologia estuda comportamento e processos mentais por abordagens diversas: cognitiva, comportamental, social, desenvolvimental, neuropsicológica, psicodinâmica e outras. Nenhuma teoria explica integralmente todas as pessoas ou contextos. Cognição inclui atenção, percepção, memória, linguagem, aprendizagem e tomada de decisão. Emoções envolvem componentes fisiológicos, cognitivos, expressivos e sociais.\n\nMemória não é gravação literal. Recordações são reconstruídas e podem mudar com contexto, expectativas e informação posterior. Atenção é limitada e seletiva. Heurísticas simplificam decisões e podem ser úteis, mas também produzem vieses. Reforço e punição descrevem consequências que alteram probabilidade de comportamentos; não devem ser confundidos com julgamento moral.\n\nResultados psicológicos dependem de método, amostra, cultura e contexto. Evite diagnosticar alguém com base em conversa breve, estereótipos ou listas online. Sofrimento persistente merece acolhimento e avaliação profissional. Ao conversar, não presuma intenções ocultas; pergunte, valide a experiência relatada e ofereça opções sem impor interpretações."
+  },
+  {
+    "id": "sociology",
+    "category": "Ciências humanas",
+    "title": "Sociologia: estrutura, ação e desigualdade",
+    "tags": "sociologia sociedade classe raça gênero instituição desigualdade",
+    "content": "Sociologia investiga relações sociais, instituições, conflitos, normas, identidades e mudanças históricas. Estrutura social descreve padrões relativamente duráveis que condicionam oportunidades e ações; agência destaca capacidade de agir dentro de condições concretas. A relação entre estrutura e agência é questão central, não oposição simples.\n\nInstituições como família, escola, Estado, mercado e religião organizam práticas e distribuem recursos e autoridade. Classe, raça, gênero, território e geração podem interagir na produção de desigualdades. Estratificação não é apenas diferença individual de renda: envolve poder, prestígio, acesso, discriminação e reprodução social. Mobilidade social deve ser analisada com dados e contexto histórico.\n\nNormas sociais variam entre grupos e períodos. Desvio é categoria definida em relações de poder e processos de rotulação, não qualidade natural de pessoas. Movimentos sociais podem contestar instituições e redefinir direitos e identidades. Uma análise sociológica evita explicar fenômenos complexos apenas por escolhas individuais ou por uma causa estrutural única."
+  },
+  {
+    "id": "anthropology",
+    "category": "Ciências humanas",
+    "title": "Antropologia e diversidade cultural",
+    "tags": "antropologia cultura etnografia etnocentrismo relativismo",
+    "content": "Antropologia estuda diversidade humana, modos de vida, relações, símbolos, materialidade e transformações culturais. Cultura não é conjunto fixo de costumes nem atributo biológico; é processo aprendido, disputado e recriado em relações sociais. Grupos não são internamente homogêneos e identidades podem ser múltiplas e situacionais.\n\nEtnografia envolve convivência, observação participante, escuta, registro e interpretação contextualizada. A posição do pesquisador influencia o campo; reflexividade e ética são indispensáveis. Consentimento, confidencialidade, reciprocidade e cuidado com impactos da pesquisa devem orientar o trabalho. Relatos de participantes não são meras ilustrações: são formas de conhecimento que precisam ser interpretadas com rigor.\n\nEtnocentrismo julga outras práticas a partir de padrões próprios como se fossem universais. Relativização cultural busca compreender práticas em seus contextos, mas não exige abandonar análise crítica de violência, desigualdade ou direitos. Evite exotizar comunidades, congelar tradições ou falar por pessoas sem reconhecer suas próprias vozes e disputas internas."
+  },
+  {
+    "id": "literature",
+    "category": "Artes e cultura",
+    "title": "Leitura e análise literária",
+    "tags": "literatura narrativa poesia romance conto personagem narrador",
+    "content": "A análise literária considera forma, linguagem, gênero, voz, estrutura, ritmo, imagens, personagens, espaço, temporalidade e contexto de produção e recepção. Narrador não é automaticamente o autor. Em primeira pessoa, o narrador pode ser limitado ou não confiável; em terceira pessoa, o foco narrativo também pode restringir informação. Personagens não precisam representar diretamente grupos reais.\n\nPoesia organiza ritmo, som, imagem, metáfora, sintaxe e disposição gráfica. Prosa narrativa constrói enredo, cenas, elipses, descrições e perspectivas. Gêneros são convenções históricas flexíveis, não caixas imutáveis. Uma interpretação convincente parte de elementos do texto, explica como funcionam e situa a obra sem reduzir sua complexidade a uma mensagem única.\n\nContexto histórico pode iluminar escolhas formais e temas, mas não substitui leitura atenta. Diferencie intenção autoral documentada, efeito textual e interpretação do leitor. Ao citar uma obra, confirme edição e paginação. Não invente trechos nem atribua frases a autores sem fonte confiável."
+  },
+  {
+    "id": "linguistics",
+    "category": "Linguagem",
+    "title": "Linguística e funcionamento da língua",
+    "tags": "linguística linguagem língua fonética gramática semântica pragmática",
+    "content": "Linguística estuda linguagem humana em diferentes níveis. Fonética examina sons como fenômenos físicos; fonologia investiga como sistemas linguísticos organizam contrastes sonoros. Morfologia estuda estrutura das palavras; sintaxe, combinações e relações; semântica, significado; pragmática, uso em contexto. Sociolinguística analisa variação e relações entre língua, sociedade, identidade e poder.\n\nLínguas variam por região, grupo, situação e época. Variedade linguística não é versão defeituosa de uma língua. Norma-padrão é convenção social e institucional usada em certos contextos formais, não medida de inteligência. Preconceito linguístico transforma diferenças sistemáticas em hierarquias sociais. Adequação depende do gênero, interlocutor, propósito e contexto.\n\nTradução envolve escolhas semânticas, culturais e pragmáticas; equivalência raramente é palavra por palavra. Ambiguidade pode ser lexical, sintática ou contextual. Ao explicar gramática, diferencie descrição de uso e prescrição normativa, e ofereça exemplos reais."
+  },
+  {
+    "id": "git",
+    "category": "Tecnologia",
+    "title": "Git e fluxo de trabalho colaborativo",
+    "tags": "git github branch commit merge pull request revisão",
+    "content": "Git é um sistema distribuído de controle de versão. Um repositório contém histórico de snapshots chamados commits. Cada commit registra árvore de arquivos, autor, mensagem e referência ao commit anterior. Branch é uma referência móvel para uma linha de desenvolvimento. Commit local não significa que alterações foram enviadas ao servidor; push publica commits; pull/fetch atualizam referências remotas.\n\nUm fluxo comum: criar branch a partir de main atualizada, realizar mudanças pequenas, executar testes, revisar diff, fazer commits com mensagens claras, enviar branch e abrir Pull Request. O PR permite discussão, verificações automáticas e revisão antes do merge. Merge integra histórico; rebase reaplica commits sobre outra base e altera seus identificadores. Não faça force push em branch compartilhada sem coordenação.\n\nConflitos de merge indicam alterações incompatíveis na mesma região; resolva entendendo a intenção de ambos os lados, não escolhendo automaticamente um trecho. Após merge, confirme commit na branch principal e deploy correspondente. CI verde confirma apenas os testes definidos, não toda a correção funcional em produção."
+  },
+  {
+    "id": "databases",
+    "category": "Tecnologia",
+    "title": "Bancos de dados e SQL",
+    "tags": "banco de dados SQL tabela índice transação D1 SQLite",
+    "content": "Bancos relacionais organizam dados em tabelas com linhas e colunas. Chaves primárias identificam registros; chaves estrangeiras expressam relações e integridade referencial. Restrições NOT NULL, UNIQUE e CHECK ajudam a impedir estados inválidos. Índices aceleram consultas específicas, mas aumentam custo de escrita e armazenamento; devem acompanhar padrões reais de acesso.\n\nSQL inclui SELECT para consulta, INSERT para inclusão, UPDATE para alteração e DELETE para remoção. Use parâmetros vinculados em vez de concatenar entradas em SQL, prevenindo injeção. Transações agrupam operações que devem respeitar propriedades ACID: atomicidade, consistência, isolamento e durabilidade, conforme suporte do sistema. Uma instrução atômica não equivale a uma transação entre múltiplos serviços.\n\nNormalização reduz redundância e anomalias, mas modelos também precisam considerar consultas, desempenho e evolução de esquema. Migrações devem ser versionadas, repetíveis quando possível e testadas com dados representativos. Backups só são confiáveis quando a restauração foi testada. Em sistemas multiusuário, toda consulta e mutação deve aplicar o escopo de autorização no servidor, não confiar em filtros enviados pelo navegador."
+  },
+  {
+    "id": "project-management",
+    "category": "Trabalho e organização",
+    "title": "Gestão de projetos e priorização",
+    "tags": "projeto planejamento escopo risco prioridade entrega tarefa",
+    "content": "Projeto é esforço temporário para produzir resultado definido. Delimite objetivo, escopo, entregáveis, critérios de aceite, responsáveis, dependências, prazo, orçamento e riscos. Diferencie requisito de solução: descreva o problema e o resultado esperado antes de escolher tecnologia ou interface.\n\nPriorize por valor, urgência, risco, custo e dependências. Uma matriz impacto-esforço ajuda a selecionar experimentos, mas não substitui julgamento. Divida entregas grandes em incrementos pequenos e verificáveis. Mantenha lista explícita do que não será feito agora para controlar expansão de escopo. Critérios de conclusão devem ser observáveis: teste executado, comportamento demonstrado, documentação atualizada.\n\nGestão ágil enfatiza ciclos curtos, feedback e adaptação, mas cerimônias não garantem agilidade. Retrospectivas devem gerar mudanças concretas. Estimativas são hipóteses, não promessas. Comunique riscos cedo, registre decisões e mantenha plano de reversão para mudanças críticas."
+  },
+  {
+    "id": "personal-finance",
+    "category": "Economia",
+    "title": "Finanças pessoais e investimentos básicos",
+    "tags": "finanças pessoais reserva emergência renda fixa ações diversificação risco",
+    "content": "Organização financeira começa por registrar renda líquida, despesas fixas e variáveis, dívidas, vencimentos e objetivos. Fluxo de caixa mostra quando o dinheiro entra e sai; orçamento mensal deve prever gastos irregulares. Reserva de emergência precisa ser acessível, de baixo risco e dimensionada conforme estabilidade de renda, dependentes e despesas essenciais. Dinheiro de curto prazo não deve depender de ativos voláteis.\n\nRenda fixa tem regras de remuneração e riscos próprios: crédito do emissor, liquidez, prazo, inflação e marcação a mercado. Títulos prefixados e indexados à inflação podem oscilar de preço antes do vencimento. Ações representam participação em empresas e podem sofrer perdas relevantes. Fundos e ETFs diversificam, mas possuem taxas, riscos e composição específicos. Diversificação reduz concentração, não elimina risco sistêmico.\n\nCompare rentabilidade líquida de impostos e custos, prazo, liquidez, garantia aplicável e risco. Rentabilidade passada não garante resultado futuro. Evite investir por pressão, boatos ou promessa de retorno garantido. Para decisão concreta, consulte documentos oficiais, taxas atuais e sua capacidade de suportar perdas."
+  },
+  {
+    "id": "communication",
+    "category": "Comunicação",
+    "title": "Comunicação interpessoal e resolução de conflitos",
+    "tags": "comunicação escuta conflito negociação limites empatia",
+    "content": "Comunicação eficaz combina escuta, clareza, contexto e respeito. Escuta ativa envolve prestar atenção, resumir o que entendeu e confirmar antes de responder. Em conflitos, descreva comportamento observável e impacto em vez de atribuir intenção sem evidência. Use mensagens específicas: o que aconteceu, como afetou, o que precisa mudar e qual pedido concreto está sendo feito.\n\nNegociação identifica interesses por trás de posições, gera alternativas e define critérios verificáveis. Limites pessoais descrevem o que alguém fará ou não fará; não são ameaça nem tentativa de controlar o outro. Em conversas difíceis, escolha momento adequado, evite generalizações como “sempre” e “nunca” e registre acordos importantes.\n\nEmpatia não exige concordância. É possível reconhecer a experiência de alguém e discordar de sua interpretação ou decisão. Quando houver intimidação, violência ou risco, priorize segurança e apoio apropriado em vez de insistir numa conversa direta."
+  },
+  {
+    "id": "open-source",
+    "category": "Tecnologia",
+    "title": "Software livre, licenças e colaboração",
+    "tags": "software livre código aberto licença MIT GPL Apache contribuição",
+    "content": "Software livre enfatiza liberdades de usar, estudar, modificar e redistribuir programas. Código aberto descreve também práticas de desenvolvimento e distribuição sob licenças que permitem acesso ao código e reutilização conforme condições. Disponibilidade pública do código não significa ausência de licença ou domínio público.\n\nLicenças permissivas, como MIT e BSD, permitem ampla reutilização com preservação de avisos e condições. Apache 2.0 inclui concessões explícitas relacionadas a patentes e requisitos próprios. Licenças copyleft, como GPL, exigem que certas redistribuições derivadas mantenham liberdades e condições compatíveis. AGPL trata de uso em rede sob termos específicos. A compatibilidade entre licenças deve ser verificada, não presumida.\n\nContribuir exige ler guia do projeto, abrir issue quando necessário, propor mudanças focadas, incluir testes e respeitar código de conduta. Não copie conteúdo sem verificar licença e autoria. Dependências também têm licenças e riscos de manutenção; mantenha inventário e atualizações."
   }
 ];
 
