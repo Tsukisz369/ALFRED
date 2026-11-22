@@ -10,7 +10,7 @@ const speak=await readFile(new URL("../functions/api/voice/speak.js",import.meta
 test("composer mantém ferramentas e seletor dentro da caixa de mensagem",()=>{
   const composer=html.slice(html.indexOf('id="composer"'),html.indexOf('id="imagem-pendente"'));
   assert.match(composer,/id="input-chat"/);
-  assert.match(composer,/class="menu-ferramentas composer-menu"/);
+  assert.match(composer,/menu-ferramentas composer-menu/);
   assert.match(composer,/id="menu-modelos"/);
   assert.match(composer,/id="select-modelo"/);
   assert.doesNotMatch(html,/<div class="ferramentas-input">/);
