@@ -2684,6 +2684,7 @@ async function chamarBackend(mensagens, infoModelo, contextoBusca, opcoes = {}) 
     }
     const tokensRecebidos = dados.tokens ?? dados.usage?.total_tokens;
     registrarUso(provider, tokensRecebidos, textoEntrada, textoResposta);
+    onStage({ title:"Resposta recebida do provedor", detail:"" + (PROVIDERS[provider]?.nome || provider) + " retornou conteúdo; modelo: " + String(dados.model || model) + (tokensRecebidos ? "; tokens informados: " + String(tokensRecebidos) : "") + "." });
     atualizarStatusApi(provider, atingiuLimite(provider) ? "limitado" : "ativo", "");
 
     return {
@@ -2694,6 +2695,7 @@ async function chamarBackend(mensagens, infoModelo, contextoBusca, opcoes = {}) 
 
   } catch (err) {
     const diagnostico = diagnosticarFalha(err, provider);
+    onStage({ title:"Tentativa de provedor falhou", detail:(PROVIDERS[provider]?.nome || provider) + ": " + String(diagnostico).slice(0,240) });
     console.error(`Erro ${provider}:`, err);
 
     // Rate limits, modelos descontinuados e falhas internas de tool use podem afetar
