@@ -101,8 +101,11 @@ export async function reconciliarCotaCloudflare(db, reservation, actualNeurons =
 }
 
 export function resolverModeloCloudflare(model) {
-  const found = CLOUDFLARE_AI_MODELS[model] || MODELS_BY_ID.get(model);
-  if (!found || found.freeTier !== true) {
+  const alias = typeof model === "string" ? model : "";
+  const found = CLOUDFLARE_AI_MODELS[alias]
+    ? { key: alias, ...CLOUDFLARE_AI_MODELS[alias] }
+    : MODELS_BY_ID.get(model);
+  if (!found || found.freeTier !== true || !found.key) {
     throw new Error("Modelo Workers AI não autorizado na rota gratuita do Alfred.");
   }
   return found;
