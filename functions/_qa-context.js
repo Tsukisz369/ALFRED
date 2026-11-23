@@ -2,7 +2,7 @@
  * Recupera exemplos da MKQA para contextualizar o chat.
  * O corpus é público e compartilhado; dados privados de usuários nunca são consultados.
  */
-const STOPWORDS = new Set(["que","foi","para","com","uma","uns","umas","dos","das","por","como","qual","quais","quando","onde","quem","the","and","was","what","how","does","did"]);
+const STOPWORDS = new Set(["que","foi","para","com","uma","uns","umas","dos","das","por","nao","como","qual","quais","quando","onde","quem","the","and","was","what","how","does","did"]);
 
 export function normalizarTermosMKQA(value) {
   return [...new Set(String(value || "").toLocaleLowerCase("pt-BR").normalize("NFD")
