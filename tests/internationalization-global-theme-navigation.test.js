@@ -57,7 +57,9 @@ test("tema usa tokens claros globais e componentes das páginas auxiliares", asy
   for (const selector of [".provider-grid",".tool-panel",".arch-node",".live-item",".cartao-perfil",".mensagens"]) {
     assert.ok(css.includes(selector), "seletor ausente: " + selector);
   }
-  assert.match(css, /--bg-0:#f4f4f7/);
+  assert.ok(css.includes("--bg-0:#fff"));
+  assert.ok(css.includes("--bg-0:#000"));
+  assert.ok(css.includes("--fg-0:#080808"));
   assert.match(css, /color-scheme:light/);
   assert.match(js, /prefers-color-scheme: light/);
   assert.match(js, /meta\[name="color-scheme"\]/);
