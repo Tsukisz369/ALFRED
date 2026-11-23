@@ -9,7 +9,7 @@
 </main><script src="/theme.js"></script><script src="/i18n.js"></script><script>
 const language=document.getElementById("language"),theme=document.getElementById("theme");
 try{language.value=localStorage.getItem("alfred-language")||"pt-BR";theme.value=localStorage.getItem("alfred-theme")||"dark"}catch{}
-language.addEventListener("change",async()=>{const status=document.getElementById("language-status");status.textContent="Idioma salvo. Traduzindo a interface…";try{await window.AlfredI18n?.setLanguage(language.value);status.textContent="Idioma aplicado à interface. As novas respostas seguirão esta preferência.";}catch{status.textContent="Não foi possível aplicar o idioma neste momento.";}});
+language.addEventListener("change",async()=>{const status=document.getElementById("language-status");status.textContent="Idioma salvo. Traduzindo a interface…";try{await window.AlfredI18n?.setLanguage(language.value);status.textContent=language.value!=="pt-BR"&&document.documentElement.dataset.i18nStatus==="fallback"?"Idioma salvo. O serviço de tradução está indisponível; alguns textos podem permanecer no idioma original.":"Idioma aplicado à interface. As novas respostas seguirão esta preferência.";}catch{status.textContent="Não foi possível aplicar o idioma neste momento.";}});
 theme.addEventListener("change",()=>{try{localStorage.setItem("alfred-theme",theme.value)}catch{};window.AlfredTheme?.apply();document.getElementById("theme-status").textContent="Preferência de aparência salva.";});
 </script><script src="/navigation.js"></script>
 </body></html>
