@@ -207,7 +207,7 @@ test("pedidos explícitos Context7 exigem resolver e consultar a documentação 
   assert.match(chat, /\{ request, env, forceContext7 \}/);
   assert.match(chat, /allowedFunctionNames: \[round === 0 \? "context7_resolve_library" : "context7_query_docs"\]/);
   assert.match(chat, /tool_choice:\s*toolContext\?\.forceContext7/);
-  assert.match(chat, /round === 0[\\s\\S]*context7_resolve_library[\\s\\S]*round === 1[\\s\\S]*context7_query_docs[\\s\\S]*: "none"/);
+  assert.match(chat, /round === 0[\s\S]*context7_resolve_library[\s\S]*round === 1[\s\S]*context7_query_docs[\s\S]*: "none"/);
   assert.match(chat, /const resolved = calls\.some\(call => call\.name === "context7_resolve_library" && call\.ok\)/);
   assert.match(chat, /const queried = calls\.some\(call => call\.name === "context7_query_docs" && call\.ok\)/);
   assert.match(cloudflare, /tool_choice: \{ type: "function", function: \{ name: round === 0 \? "context7_resolve_library" : "context7_query_docs" \} \}/);
