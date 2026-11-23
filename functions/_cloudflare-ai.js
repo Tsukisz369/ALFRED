@@ -15,6 +15,61 @@ export const CLOUDFLARE_AI_MODELS = Object.freeze({
 
 const MODELS_BY_ID = new Map(Object.entries(CLOUDFLARE_AI_MODELS).map(([key, value]) => [value.id, { key, ...value }]));
 
+export const CLOUDFLARE_AI_DAILY_BUDGET_NEURONS = 8000;
+const NEURONS_PER_MILLION = Object.freeze({
+  "@cf/zai-org/glm-4.7-flash": { input: 5500, output: 36400 },
+  "@cf/google/gemma-4-26b-a4b-it": { input: 9091, output: 27273 },
+});
+
+export function estimarNeuronasCloudflare(model, messages, system = "", maxOutputTokens = 1800) {
+  const selected = resolverModeloCloudflare(model);
+  const rates = NEURONS_PER_MILLION[selected.id];
+  const chars = (Array.isArray(messages) ? messages : []).reduce((sum, message) => sum + String(message?.content || "").length, 0) + String(system || "").length;
+  const inputTokens = Math.max(1, Math.ceil(chars / 4));
+  const outputTokens = Math.max(128, Math.min(Number(maxOutputTokens) || 1800, 6000));
+  // Reserva conservadora: 35% de margem para tokenizer, raciocínio interno e variações do modelo.
+  return Math.max(1, Math.ceil(((inputTokens * rates.input) + (outputTokens * rates.output)) / 1_000_000 * 1.35));
+}
+
+export async function reservarCotaCloudflare(db, model, messages, system = "", maxOutputTokens = 1800, now = Date.now()) {
+  if (!db) return { ok: false, status: 503, error: "D1 indisponível: a rota gratuita foi interrompida para evitar consumo sem controle de orçamento." };
+  const selected = resolverModeloCloudflare(model);
+  const reserveNeurons = estimarNeuronasCloudflare(selected.id, messages, system, maxOutputTokens);
+  const dayStart = Math.floor(now / 86400000) * 86400;
+  const nowIso = new Date(now).toISOString();
+  try {
+    const row = await db.prepare(\`
+      INSERT INTO alfred_groq_usage_windows
+        (model_id, window_type, window_start, requests, tokens, updated_at)
+      VALUES ('cloudflare-workers-ai-free', 'day', ?, 1, ?, ?)
+      ON CONFLICT(model_id, window_type, window_start) DO UPDATE SET
+        requests = alfred_groq_usage_windows.requests + 1,
+        tokens = alfred_groq_usage_windows.tokens + excluded.tokens,
+        updated_at = excluded.updated_at
+      WHERE alfred_groq_usage_windows.tokens + excluded.tokens <= ?
+      RETURNING requests, tokens
+    \`).bind(dayStart, reserveNeurons, nowIso, CLOUDFLARE_AI_DAILY_BUDGET_NEURONS).first();
+    if (!row) return { ok: false, status: 429, error: "O orçamento diário gratuito do Alfred para Cloudflare Workers AI foi atingido (8.000 de 10.000 Neurons reservados). Aguarde a renovação diária; nenhum provedor pago será acionado." };
+    return { ok: true, model: selected.id, dayStart, reserveNeurons, budgetNeurons: CLOUDFLARE_AI_DAILY_BUDGET_NEURONS };
+  } catch (error) {
+    const failure = new Error("Não foi possível reservar o orçamento gratuito de Workers AI no D1. A chamada foi interrompida para evitar cobrança sem controle.");
+    failure.cause = error;
+    throw failure;
+  }
+}
+
+export async function reconciliarCotaCloudflare(db, reservation, actualNeurons = 0) {
+  if (!reservation?.ok || !db) return;
+  const actual = Math.max(0, Math.ceil(Number(actualNeurons) || 0));
+  const delta = actual - reservation.reserveNeurons;
+  if (!delta) return;
+  await db.prepare(\`
+    UPDATE alfred_groq_usage_windows
+    SET tokens = MAX(0, tokens + ?), updated_at = ?
+    WHERE model_id = 'cloudflare-workers-ai-free' AND window_type = 'day' AND window_start = ?
+  \`).bind(delta, new Date().toISOString(), reservation.dayStart).run();
+}
+
 export function resolverModeloCloudflare(model) {
   const found = CLOUDFLARE_AI_MODELS[model] || MODELS_BY_ID.get(model);
   if (!found || found.freeTier !== true) {
@@ -41,6 +96,9 @@ export function normalizarRespostaCloudflare(data) {
     finishReason: choice?.finish_reason || data?.finish_reason || null,
     tokens: Number(usage.total_tokens || usage.totalTokens || (Number(usage.prompt_tokens || 0) + Number(usage.completion_tokens || 0))) || Math.max(1, Math.ceil(text.length / 4)),
     toolCalls: Array.isArray(message.tool_calls) ? message.tool_calls : [],
+    neurons: Number(usage.neurons || usage.total_neurons || 0),
+    promptTokens: Number(usage.prompt_tokens || 0),
+    completionTokens: Number(usage.completion_tokens || 0),
   };
 }
 
@@ -75,6 +133,7 @@ export async function callCloudflareWorkersAI({
   let useTools = Boolean(toolContext && selected.toolCalling && typeof executeTool === "function");
   let tools = useTools ? toolDefinitions : undefined;
   let totalTokens = 0;
+  let totalNeurons = 0;
   let lastFinishReason = null;
 
   try {
@@ -101,6 +160,11 @@ export async function callCloudflareWorkersAI({
       }
       const normalized = normalizarRespostaCloudflare(result);
       totalTokens += normalized.tokens;
+      const rates = NEURONS_PER_MILLION[selected.id];
+      const estimatedNeurons = normalized.promptTokens || normalized.completionTokens
+        ? ((normalized.promptTokens * rates.input) + (normalized.completionTokens * rates.output)) / 1_000_000
+        : (normalized.tokens * rates.output) / 1_000_000;
+      totalNeurons += normalized.neurons || estimatedNeurons;
       const choice = result?.choices?.[0] || result?.result?.choices?.[0] || {};
       lastFinishReason = normalized.finishReason || lastFinishReason;
 
@@ -111,6 +175,7 @@ export async function callCloudflareWorkersAI({
           model: selected.id,
           finishReason: lastFinishReason,
           tokens: totalTokens,
+          neurons: totalNeurons,
           toolCalls,
         };
       }
@@ -157,6 +222,7 @@ export async function callCloudflareWorkersAI({
     error.upstreamCode = cause?.code == null ? null : String(cause.code).slice(0, 120);
     error.provider = "Cloudflare Workers AI";
     error.model = selected.id;
+    error.actualNeurons = totalNeurons;
     throw error;
   }
 
