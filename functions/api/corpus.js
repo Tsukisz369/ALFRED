@@ -1,5 +1,5 @@
 import { json, getUser, rateLimit } from "../_auth.js";
-import corpusCatalog from "../../knowledge/corpus-catalog.json";
+import corpusCatalog from "../../knowledge/corpus-catalog.js";
 
 const STOP = new Set(["que","como","qual","quais","quem","para","por","com","uma","das","dos","de","da","do","em","no","na","e","ou","the","and","for","of","in"]);
 
