@@ -136,7 +136,8 @@ test("ferramentas de conta são limitadas a quatro ações e só expõem leitura
   );
 });
 
-\ntest("chat exibe e persiste o uso real das ferramentas do Gemini no resumo operacional", async () => {
+
+test("chat exibe e persiste o uso real das ferramentas do Gemini no resumo operacional", async () => {
   const page = await read("../public/index.html");
   assert.match(page, /const chamadasFerramentas = Array\.isArray\(dados\.toolCalls\)/);
   assert.match(page, /toolCalls: chamadasFerramentas/);
