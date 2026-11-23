@@ -18,6 +18,7 @@ test("linha do tempo registra chamadas, respostas, falhas e fallbacks reais", ()
   assert.match(backend, /Tentativa bem-sucedida/);
   assert.match(backend, /Tentativa malsucedida/);
   assert.match(backend, /Modelo indisponível/);
+  assert.match(backend, /erroHttp\.upstreamStatus = r\.status/);
   assert.match(backend, /Provedor alternativo/);
   assert.match(backend, /onStage/);
 });
