@@ -618,7 +618,7 @@ export function parsearArgumentosFerramenta(value) {
 }
 
 async function callOpenAICompatibleWithTools({
-  provider, model, messages, system, maxOutputTokens, toolContext, endpoint, headers = {}, rateLimits = null, maxRounds = 3, maxToolResultChars = 18000,
+  provider, model, messages, system, maxOutputTokens, toolContext, endpoint, headers = {}, rateLimits = null, maxRounds = MAX_TOOL_ROUNDS, maxToolResultChars = 18000,
 }) {
   const baseMessages = [];
   const context7Ativo = Boolean(String(toolContext?.env?.CONTEXT7_API_KEY || "").trim());
@@ -640,15 +640,13 @@ async function callOpenAICompatibleWithTools({
       headers: { "Content-Type": "application/json", ...headers },
       body: JSON.stringify({
         model, messages: history, max_tokens: maxOutputTokens, temperature: 0.2,
-        ...(toolsEnabled ? {
+        ...(toolsEnabled && round < maxRounds ? {
           tools: normalizarFerramentasOpenAI(ferramentasDisponiveis(toolContext?.env)),
-          tool_choice: toolContext?.forceContext7
-            ? (round === 0
-              ? { type: "function", function: { name: "context7_resolve_library" } }
-              : round === 1
-                ? { type: "function", function: { name: "context7_query_docs" } }
-                : "none")
-            : "auto",
+          tool_choice: toolContext?.forceContext7 && round === 0
+            ? { type: "function", function: { name: "context7_resolve_library" } }
+            : toolContext?.forceContext7 && round === 1
+              ? { type: "function", function: { name: "context7_query_docs" } }
+              : "auto",
           parallel_tool_calls: false,
         } : {}),
       }),
