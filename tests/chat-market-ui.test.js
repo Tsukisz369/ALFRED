@@ -71,7 +71,7 @@ test("tema usa tokens monocromáticos sem forçar dark no design system",async()
   const theme=await readFile(new URL("../public/theme.css",import.meta.url),"utf8");
   assert.match(html,/<html lang="pt-BR" data-tema="escuro">/);
   assert.match(html,/--bg-0: #000000/);
-  assert.match(html,/#app \\.btn-lixeira-chat\\{width:20px!important/);
+  assert.ok(html.includes("#app .btn-lixeira-chat{width:20px!important"));
   assert.ok(theme.includes("--bg-0:#000"));
   assert.ok(theme.includes("--bg-0:#fff"));
   assert.ok(theme.includes('html[data-tema="claro"]'));
