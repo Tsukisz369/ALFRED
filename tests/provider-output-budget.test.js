@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { limiteTokensDeSaida, formatarHistoricoAntigravity, extrairTextoAntigravity } from "../functions/api/chat.js";
+import { limiteTokensDeSaida, formatarHistoricoAntigravity, extrairTextoAntigravity, normalizarFerramentasOpenAI, parsearArgumentosFerramenta, GEMINI_ACCOUNT_TOOLS } from "../functions/api/chat.js";
 import { readFile } from "node:fs/promises";
 
 const chatSource = await readFile(new URL("../functions/api/chat.js", import.meta.url), "utf8");
@@ -91,4 +91,32 @@ test("frontend continua automaticamente quando o provedor atinge o limite de sa�
   assert.match(html, /Continue exatamente do ponto em que parou/);
   assert.match(html, /parte < 3 && respostaFoiCortada/);
   assert.match(html, /textoResposta \+=/);
+});
+
+
+test("Groq e OpenRouter recebem ferramentas no formato OpenAI com schemas normalizados", () => {
+  const tools = normalizarFerramentasOpenAI();
+  assert.equal(tools.length, GEMINI_ACCOUNT_TOOLS.length);
+  assert.equal(tools[0].type, "function");
+  assert.equal(tools[0].function.parameters.type, "object");
+  assert.equal(tools[1].function.parameters.properties.path.type, "string");
+  assert.deepEqual(tools.map(tool => tool.function.name), GEMINI_ACCOUNT_TOOLS.map(tool => tool.name));
+});
+
+test("argumentos de ferramentas aceitam apenas objetos JSON válidos", () => {
+  assert.deepEqual(parsearArgumentosFerramenta('{"path":"README.md"}'), { path: "README.md" });
+  assert.deepEqual(parsearArgumentosFerramenta({ id: "drive-id" }), { id: "drive-id" });
+  assert.throws(() => parsearArgumentosFerramenta('["nao","e","objeto"]'), /objeto/);
+  assert.throws(() => parsearArgumentosFerramenta("x".repeat(8001)), /inválidos/);
+});
+
+test("Groq e OpenRouter recebem contexto autenticado e executam retorno de ferramentas em loop limitado", () => {
+  assert.match(chatSource, /callGroq\(KEYS\.groq, model, messages, systemPromptEfetivo, groqReservation\?\.maxOutputTokens \|\| outputLimit, \{ request, env \}\)/);
+  assert.match(chatSource, /callOpenRouter\(KEYS\.openrouter, model, messages, systemPromptEfetivo, outputLimit, \{ request, env \}\)/);
+  assert.match(chatSource, /tool_choice: "auto"/);
+  assert.match(chatSource, /parallel_tool_calls: false/);
+  assert.match(chatSource, /message\.tool_calls/);
+  assert.match(chatSource, /executarFerramentaAlfred\(name, args, toolContext\)/);
+  assert.match(chatSource, /tool_call_id:/);
+  assert.match(chatSource, /toolCalls\.length >= 4/);
 });
