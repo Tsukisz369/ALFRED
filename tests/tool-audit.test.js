@@ -6,7 +6,9 @@ test("web search audit preserves result count, titles and failed engines", () =>
   const summary = resumirResultadoFerramenta("web_search", {
     results: [{ title: "UNEB abre edital", url: "https://example.org/edital" }],
     researchSources: [{ name: "Crossref", configured: true, ok: false }],
+  }, { query: "UNEB iniciativas acadêmicas" });
   });
+  assert.match(summary, /Consulta: UNEB iniciativas acadêmicas/);
   assert.match(summary, /1 resultado/);
   assert.match(summary, /UNEB abre edital/);
   assert.match(summary, /Crossref/);
