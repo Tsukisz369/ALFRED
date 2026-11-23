@@ -30,11 +30,11 @@ test("orçamento ampliado tem teto de dez mil tokens", () => {
 
 test("rota principal calcula o limite antes de despachar para qualquer provedor", () => {
   const declaration = chatSource.indexOf("const outputLimit = limiteTokensDeSaida(messages, provider);");
-  const dispatch = chatSource.indexOf("result = await callGemini(KEYS.gemini, model, messages, systemPromptEfetivo, outputLimit);");
+  const dispatch = chatSource.indexOf("result = await callGemini(KEYS.gemini, model, messages, systemPromptEfetivo, outputLimit, { request, env });");
   assert.notEqual(declaration, -1, "o limite é calculado dentro da rota");
   assert.ok(dispatch > declaration, "o limite é calculado antes da primeira chamada de API");
   for (const provider of ["callGemini", "callAntigravity", "callGroq", "callOpenRouter", "callMiniMax", "callCohere"]) {
-    assert.match(chatSource, new RegExp(provider + "\\([^;]*outputLimit\\)"));
+    assert.match(chatSource, new RegExp(provider + "\\([^;]*outputLimit"));
   }
 });
 
@@ -80,7 +80,7 @@ test("instruções de completude são aplicadas a listas numeradas extensas", ()
 
 
 test("backend expõe o motivo de encerramento para identificar saídas cortadas", () => {
-  assert.match(chatSource, /finishReason: data\.candidates\?\.\[0\]\?\.finishReason/);
+  assert.ok(chatSource.includes("finalFinishReason = candidate?.finishReason"));
   assert.match(chatSource, /finishReason: data\.choices\?\.\[0\]\?\.finish_reason/);
   assert.match(chatSource, /finishReason: result\.finishReason \|\| null/);
 });

@@ -1,4 +1,5 @@
 import { json, getUser, rateLimit } from "../_auth.js";
+import { executarFerramentaAlfred } from "./assistant-tools.js";
 /**
  * Alfred — Worker Backend (Cloudflare Pages Functions)
  * Arquivo: functions/api/chat.js
@@ -232,7 +233,7 @@ export async function onRequestPost(context) {
 
   try {
     if (provider === "gemini") {
-      result = await callGemini(KEYS.gemini, model, messages, systemPromptEfetivo, outputLimit);
+      result = await callGemini(KEYS.gemini, model, messages, systemPromptEfetivo, outputLimit, { request, env });
     } else if (provider === "antigravity") {
       result = await callAntigravity(KEYS.antigravity, model, messages, systemPromptEfetivo, outputLimit);
     } else if (provider === "groq") {
@@ -281,6 +282,7 @@ export async function onRequestPost(context) {
     model,
     rateLimits: result.rateLimits || null,
     finishReason: result.finishReason || null,
+    toolCalls: result.toolCalls || [],
   }), { headers });
 }
 
@@ -341,38 +343,80 @@ async function callAntigravity(key, model, messages, system, maxOutputTokens = 1
   return { text, tokens: Number(data.usage?.total_tokens || data.usage?.totalTokens || 0) || Math.ceil((input.length + text.length) / 4) };
 }
 
-async function callGemini(key, model, messages, system, maxOutputTokens = 1800) {
-  // Instruções de sistema nativas: não simular uma conversa usuário/modelo.
+export const GEMINI_ACCOUNT_TOOLS = Object.freeze([
+  { name: "github_list_files", description: "Lista arquivos de código e documentação do repositório GitHub conectado.", parameters: { type: "OBJECT", properties: {} } },
+  { name: "github_read_file", description: "Lê um arquivo de texto do repositório GitHub conectado. Use o caminho relativo exato retornado por github_list_files.", parameters: { type: "OBJECT", properties: { path: { type: "STRING", description: "Caminho relativo do arquivo." } }, required: ["path"] } },
+  { name: "drive_list_files", description: "Lista os arquivos da Biblioteca Alfred do Google Drive conectado.", parameters: { type: "OBJECT", properties: {} } },
+  { name: "drive_read_file", description: "Lê um arquivo textual da Biblioteca Alfred no Google Drive. Use o ID retornado por drive_list_files.", parameters: { type: "OBJECT", properties: { id: { type: "STRING", description: "ID do arquivo no Google Drive." } }, required: ["id"] } },
+]);
+
+async function callGemini(key, model, messages, system, maxOutputTokens = 1800, toolContext = null) {
   const history = messages.map(m => ({
     role: m.role === "assistant" ? "model" : "user",
     parts: [{ text: m.content }],
   }));
+  const url = "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent?key=" + encodeURIComponent(key);
+  const toolCalls = [];
+  let totalTokens = 0;
+  let finalFinishReason = null;
+  const systemWithTools = toolContext
+    ? String(system || "") + "\n\nFERRAMENTAS DE CONTA: você pode consultar o GitHub e a Biblioteca Alfred do Google Drive conectados a esta conta. Use as ferramentas quando a pergunta depender do conteúdo real desses serviços. Não invente resultados; responda com base no retorno das ferramentas."
+    : system;
 
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${key}`;
-  const r = await fetch(url, {
-    method: "POST",
-    signal: AbortSignal.timeout(45000),
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      contents: history,
-      systemInstruction: system ? { parts: [{ text: system }] } : undefined,
-      generationConfig: { maxOutputTokens, temperature: 0.2 },
-      safetySettings: [
-        { category: "HARM_CATEGORY_HARASSMENT",    threshold: "BLOCK_ONLY_HIGH" },
-        { category: "HARM_CATEGORY_HATE_SPEECH",   threshold: "BLOCK_ONLY_HIGH" },
-        { category: "HARM_CATEGORY_DANGEROUS_CONTENT", threshold: "BLOCK_ONLY_HIGH" },
-      ],
-    }),
-  });
-
-  const data = await r.json();
-  if (!r.ok) throw erroDoProvedor("Gemini", model, r.status, data);
-
-  return {
-    text: data.candidates?.[0]?.content?.parts?.map(part => part?.text || "").join("") || "(sem resposta)",
-    finishReason: data.candidates?.[0]?.finishReason || null,
-    tokens: data.usageMetadata?.totalTokenCount || 200,
-  };
+  for (let round = 0; round < (toolContext ? 3 : 1); round++) {
+    const r = await fetch(url, {
+      method: "POST",
+      signal: AbortSignal.timeout(45000),
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        contents: history,
+        systemInstruction: systemWithTools ? { parts: [{ text: systemWithTools }] } : undefined,
+        generationConfig: { maxOutputTokens, temperature: 0.2 },
+        ...(toolContext ? {
+          tools: [{ functionDeclarations: GEMINI_ACCOUNT_TOOLS.map(({ name, description, parameters }) => ({ name, description, parameters })) }],
+          toolConfig: { functionCallingConfig: { mode: "AUTO" } },
+        } : {}),
+        safetySettings: [
+          { category: "HARM_CATEGORY_HARASSMENT", threshold: "BLOCK_ONLY_HIGH" },
+          { category: "HARM_CATEGORY_HATE_SPEECH", threshold: "BLOCK_ONLY_HIGH" },
+          { category: "HARM_CATEGORY_DANGEROUS_CONTENT", threshold: "BLOCK_ONLY_HIGH" },
+        ],
+      }),
+    });
+    const data = await r.json();
+    if (!r.ok) throw erroDoProvedor("Gemini", model, r.status, data);
+    totalTokens += Number(data.usageMetadata?.totalTokenCount || 0);
+    const candidate = data.candidates?.[0];
+    const parts = candidate?.content?.parts || [];
+    const calls = parts.filter(part => part?.functionCall?.name);
+    finalFinishReason = candidate?.finishReason || finalFinishReason;
+    if (!calls.length) {
+      const text = parts.map(part => part?.text || "").filter(Boolean).join("");
+      return { text: text || "(sem resposta)", finishReason: finalFinishReason, tokens: totalTokens || 200, toolCalls };
+    }
+    if (!toolContext || round === 2 || toolCalls.length >= 4) {
+      return { text: "A consulta solicitou mais etapas de ferramentas do que o limite desta mensagem permite. Divida a solicitação em partes para continuar.", finishReason: finalFinishReason, tokens: totalTokens || 200, toolCalls };
+    }
+    history.push(candidate.content);
+    for (const part of calls) {
+      const call = part.functionCall;
+      let result;
+      if (toolCalls.length >= 4) {
+        result = { error: "Limite de quatro chamadas de ferramenta por mensagem atingido." };
+        toolCalls.push({ name: call.name, ok: false });
+      } else {
+        try {
+          result = await executarFerramentaAlfred(call.name, call.args || {}, toolContext);
+          toolCalls.push({ name: call.name, ok: true });
+        } catch (error) {
+          result = { error: String(error?.message || error).slice(0, 500) };
+          toolCalls.push({ name: call.name, ok: false });
+        }
+      }
+      history.push({ role: "user", parts: [{ functionResponse: { name: call.name, response: { result } } }] });
+    }
+  }
+  return { text: "(sem resposta)", finishReason: finalFinishReason, tokens: totalTokens || 200, toolCalls };
 }
 
 async function callGroq(key, model, messages, system, maxOutputTokens = 1800) {
