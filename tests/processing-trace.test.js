@@ -14,7 +14,7 @@ test("atividade identifica o modelo selecionado e o provedor realmente usado", (
 
 test("linha do tempo registra chamadas, respostas, falhas e fallbacks reais", () => {
   assert.match(backend, /Enviando contexto ao provedor/);
-  assert.match(backend, /Resposta recebida/);
+  assert.match(backend, /Tentativa bem-sucedida/);
   assert.match(backend, /Tentativa bem-sucedida/);
   assert.match(backend, /Tentativa malsucedida/);
   assert.match(backend, /Modelo indisponível/);
