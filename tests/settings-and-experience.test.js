@@ -4,17 +4,19 @@ import { readFile } from "node:fs/promises";
 
 const read = path => readFile(new URL(path, import.meta.url), "utf8");
 
-test("configurações têm navegação por páginas e subpáginas", async () => {
+test("configurações oferecem navegação direta sem perfil redundante", async () => {
   const home = await read("../public/configuracoes.html");
   for (const href of [
     "/configuracoes/geral.html",
-    "/configuracoes/perfil.html",
     "/configuracoes/fontes.html",
     "/configuracoes/verificacao.html",
     "/configuracoes/desenvolvedor.html",
     "/configuracoes/diagnostico.html",
     "/plugins.html",
+    "/termos",
   ]) assert.ok(home.includes(href), "link ausente: " + href);
+  assert.ok(!home.includes('href="/configuracoes/perfil.html"'));
+  assert.match(home, /Aparência e idioma/);
 });
 
 test("modo desenvolvedor usa controle compacto e persiste a preferência", async () => {
@@ -93,7 +95,7 @@ test("seletor de modelos mantém separação visual entre opções", async () =>
 
 test("ícones das configurações usam símbolos Lucide sem glifos improvisados", async () => {
   const page = await read("../public/configuracoes.html");
-  for (const icon of ["palette","user-round","brain","shield-check","puzzle","terminal","shield","folder","database","bug"]) {
+  for (const icon of ["palette","brain","shield-check","puzzle","terminal","folder","database","bug","file-text"]) {
     assert.ok(page.includes('data-lucide="' + icon + '"'), "ícone ausente: " + icon);
   }
   assert.match(page, /lucide@1\.77\.0/);
