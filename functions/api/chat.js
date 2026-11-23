@@ -502,13 +502,13 @@ async function callOpenAICompatible(provider, endpoint, key, model, messages, sy
 }
 
 async function callGroq(key, model, messages, system, maxOutputTokens = 1800, toolContext = null) {
-  const token = String(key || "").trim().replace(/^Bearer\\s+/i, "");
+  const token = String(key || "").trim().replace(/^Bearer\s+/i, "");
   if (!token) throw new Error("GROQ_API_KEY está vazia no ambiente do Cloudflare.");
   return callOpenAICompatible("Groq", "https://api.groq.com/openai/v1/chat/completions", token, model, messages, system, maxOutputTokens, toolContext);
 }
 
 async function callOpenRouter(key, model, messages, system, maxOutputTokens = 1500, toolContext = null) {
-  const token = String(key || "").trim().replace(/^Bearer\\s+/i, "");
+  const token = String(key || "").trim().replace(/^Bearer\s+/i, "");
   if (!token) throw new Error("OPENROUTER_API_KEY está vazia no ambiente do Cloudflare.");
   return callOpenAICompatible("OpenRouter", "https://openrouter.ai/api/v1/chat/completions", token, model, messages, system, maxOutputTokens, toolContext, {
     "HTTP-Referer": "https://www.kimpierre.com.br/alfred",
