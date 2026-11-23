@@ -3995,6 +3995,7 @@ async function prepararAuthExterna() {
     const {data,error}=await clienteAuthExterno.auth.getSession();
     if(error)throw error;
     if(data.session)await finalizarLoginExterno(data.session);
+    else if(quantidadeHabilitada)statusAuthExterno("Autenticação pronta. Escolha um provedor para entrar.");
   } catch(err) {
     bloquearAuthExterno("Falha na etapa de "+etapa+": "+err.message+". O login por e-mail continua disponível.",{etapa,mensagem:err.message});
   }
