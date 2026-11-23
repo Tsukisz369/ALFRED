@@ -5,11 +5,11 @@ export const CLOUDFLARE_AI_MODELS = Object.freeze({
     freeTier: true,
     toolCalling: true,
   },
-  "cloudflare-llama32-3b": {
-    id: "@cf/meta/llama-3.2-3b-instruct",
-    label: "Llama 3.2 3B",
+  "cloudflare-gemma4": {
+    id: "@cf/google/gemma-4-26b-a4b-it",
+    label: "Gemma 4 26B",
     freeTier: true,
-    toolCalling: false,
+    toolCalling: true,
   },
 });
 
@@ -81,7 +81,7 @@ export async function callCloudflareWorkersAI({
     for (let round = 0; round < (useTools ? 3 : 1); round++) {
       const input = {
         messages: history,
-        max_completion_tokens: Math.max(128, Math.min(Number(maxOutputTokens) || 1800, 6000)),
+        max_tokens: Math.max(128, Math.min(Number(maxOutputTokens) || 1800, 6000)),
         temperature: 0.2,
         user: String(userId || "alfred-user").slice(0, 64),
         ...(useTools ? { tools, tool_choice: "auto", parallel_tool_calls: false } : {}),
@@ -92,11 +92,9 @@ export async function callCloudflareWorkersAI({
       } catch (cause) {
         const status = Number(cause?.status || cause?.statusCode || 0);
         const capacityFailure = status === 503 || status === 529 || /capacity|overloaded|temporarily unavailable|model unavailable/i.test(String(cause?.message || ""));
-        if (selected.key !== "cloudflare-llama32-3b" && capacityFailure) {
-          selected = resolverModeloCloudflare("cloudflare-llama32-3b");
-          useTools = false;
-          tools = undefined;
-          result = await AI.run(selected.id, { ...input, tools: undefined, tool_choice: undefined, parallel_tool_calls: undefined });
+        if (selected.key !== "cloudflare-gemma4" && capacityFailure) {
+          selected = resolverModeloCloudflare("cloudflare-gemma4");
+          result = await AI.run(selected.id, input);
         } else {
           throw cause;
         }
