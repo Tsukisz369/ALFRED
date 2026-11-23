@@ -1033,6 +1033,7 @@ html,body,#app,.corpo-app,.area-chat,.mensagens,.barra-lateral,.barra-topo,
 
 </style>
   <link rel="stylesheet" href="/design-system.css?v=6">
+  <link rel="stylesheet" href="/theme.css?v=1">
 </head>
 <body>
 
@@ -1198,13 +1199,7 @@ html,body,#app,.corpo-app,.area-chat,.mensagens,.barra-lateral,.barra-topo,
           </div>
         </details>
       </div>
-      <div class="secao-lateral secao-provedores">
-        <div class="titulo-secao">Fontes de Inteligência</div>
-        <div class="lista-apis" id="lista-apis" aria-live="polite">
-          <span class="modelo-api">Carregando provedores…</span>
-        </div>
-      </div>
-      <div class="secao-lateral" style="flex:1;overflow:hidden;display:flex;flex-direction:column;border-bottom:none">
+            <div class="secao-lateral" style="flex:1;overflow:hidden;display:flex;flex-direction:column;border-bottom:none">
         <div class="cabecalho-historico">
           <div class="titulo-secao">Conversas</div>
           <button class="btn-lixeira-chat" id="btn-apagar-todas" title="Apagar todas as conversas deste usuário" aria-label="Apagar todas as conversas"><i data-lucide="trash-2" aria-hidden="true"></i></button>
@@ -1294,6 +1289,7 @@ html,body,#app,.corpo-app,.area-chat,.mensagens,.barra-lateral,.barra-topo,
 
 <script src="/composer.js"></script>
 <script src="/model-menu.js"></script>
+<script src="/theme.js"></script>
 <script src="/i18n.js"></script>
 <script src="https://unpkg.com/lucide@1.77.0/dist/umd/lucide.js"></script>
 <script>
@@ -2266,7 +2262,7 @@ async function enviarMensagem(texto) {
 
     if (!imagem && pref !== "auto" && infoModelo.indisponivel && modo !== "imagem") {
       const nomeProv = PROVIDERS[infoModelo.provider]?.nome || infoModelo.provider;
-      toast(`Aviso: ${nomeProv} está marcado como indisponível (${infoModelo.motivoIndisponibilidade}). Tentando envio manual…`, "info");
+      atualizarPensando(elPensando, "Modelo preferido indisponível", nomeProv + " · " + String(infoModelo.model || "modelo selecionado") + " está marcado como indisponível. Alfred seguirá com a tentativa manual.");
     }
 
     let resultadosBusca = [];
@@ -2435,10 +2431,10 @@ async function enviarMensagem(texto) {
   } catch (err) {
     console.error("Erro inesperado ao enviar mensagem:", err);
     const msgFalha = err?.message || "Erro inesperado no processamento da mensagem.";
-    toast(msgFalha, "erro");
+    console.error("Diagnóstico interno do Alfred:", msgFalha);
     adicionarMensagem({
       role: "assistant",
-      content: `Peço perdão, senhor — ocorreu uma falha inesperada ao processar sua solicitação.\n\n**Diagnóstico:** ${msgFalha}`,
+      content: "Peço perdão, senhor — não consegui concluir esta solicitação agora. Por favor, tente novamente em instantes.",
       timestamp: Date.now(),
     });
     return null;
@@ -2638,8 +2634,7 @@ async function chamarBackend(mensagens, infoModelo, contextoBusca, opcoes = {}) 
       if (provFallback) {
         const proximoModelo = resolverModelo(preferenciaParaProvider(provFallback));
         atualizarBarraStatus(proximoModelo);
-        toast(`Limite do ${PROVIDERS[provider]?.nome} atingido — trocando para ${PROVIDERS[provFallback]?.nome}`, "info");
-        onStage({ title:"Alternativa de provedor", detail:"O limite de " + (PROVIDERS[provider]?.nome || provider) + " foi atingido; próxima tentativa: " + (PROVIDERS[provFallback]?.nome || provFallback) + "." });
+        onStage({ title:"Alternativa de provedor", detail:"O limite de " + (PROVIDERS[provider]?.nome || provider) + " foi atingido. Próxima tentativa: " + (PROVIDERS[provFallback]?.nome || provFallback) + " · " + String(proximoModelo.model || "modelo padrão") + "." });
         return chamarBackend(mensagens, proximoModelo, contextoBusca, { permitirFallback, tentados, fallbackOrder, onStage });
       }
     }
@@ -2739,8 +2734,7 @@ async function chamarBackend(mensagens, infoModelo, contextoBusca, opcoes = {}) 
       if (proximo) {
         const modeloAlternativo = resolverModelo(preferenciaParaProvider(proximo));
         atualizarBarraStatus(modeloAlternativo);
-        toast("A primeira IA recusou uma pergunta jurídica geral. Consultando outro provedor…", "info");
-        onStage({ title:"Alternativa após recusa", detail:"O provedor " + (PROVIDERS[provider]?.nome || provider) + " recusou a solicitação; nova tentativa com " + (PROVIDERS[proximo]?.nome || proximo) + "." });
+        onStage({ title:"Modelo indisponível", detail:(PROVIDERS[provider]?.nome || provider) + " · " + String(model) + " recusou a solicitação. Próxima tentativa: " + (PROVIDERS[proximo]?.nome || proximo) + " · " + String(modeloAlternativo.model || "modelo padrão") + "." });
         return chamarBackend(mensagens, modeloAlternativo, contextoBusca, { permitirFallback, tentados, fallbackOrder, onStage });
       }
     }
@@ -2769,7 +2763,8 @@ async function chamarBackend(mensagens, infoModelo, contextoBusca, opcoes = {}) 
 
   } catch (err) {
     const diagnostico = diagnosticarFalha(err, provider);
-    onStage({ title:"Tentativa de provedor falhou", detail:(PROVIDERS[provider]?.nome || provider) + ": " + String(diagnostico).slice(0,240) });
+    const codigoTecnico = err?.upstreamStatus ? "HTTP " + err.upstreamStatus : (err?.name === "TimeoutError" ? "tempo esgotado" : "falha na solicitação");
+    onStage({ title:"Modelo indisponível", detail:(PROVIDERS[provider]?.nome || provider) + " · " + String(model) + " não respondeu (" + codigoTecnico + "). Alfred tentará uma alternativa quando disponível." });
     console.error(`Erro ${provider}:`, err);
 
     // Rate limits, modelos descontinuados e falhas internas de tool use podem afetar
@@ -2782,8 +2777,7 @@ async function chamarBackend(mensagens, infoModelo, contextoBusca, opcoes = {}) 
         const [presetAlternativo, modeloAlternativo] = alternativa;
         modelosGroqTentados.add(modeloAlternativo);
         atualizarStatusApi("groq", "verificando", `Modelo ${model} falhou; testando ${modeloAlternativo}.`);
-        toast(`Groq ${model} falhou — tentando ${modeloAlternativo}`, "info");
-        onStage({ title:"Alternativa de modelo", detail:"O modelo " + String(model) + " falhou; tentando " + String(modeloAlternativo) + " no provedor Groq." });
+        onStage({ title:"Modelo indisponível", detail:"Groq · " + String(model) + " não respondeu. Alfred está testando o modelo alternativo " + String(modeloAlternativo) + "." });
         return chamarBackend(mensagens, { provider: "groq", model: modeloAlternativo, preset: presetAlternativo }, contextoBusca, {
           permitirFallback, tentados, fallbackOrder, modelosGroqTentados, onStage
         });
@@ -2799,13 +2793,12 @@ async function chamarBackend(mensagens, infoModelo, contextoBusca, opcoes = {}) 
       if (provFallback) {
         const proximoModelo = resolverModelo(preferenciaParaProvider(provFallback));
         atualizarBarraStatus(proximoModelo);
-        toast(`${PROVIDERS[provider]?.nome || provider} falhou — tentando ${PROVIDERS[provFallback]?.nome}`, "info");
-        onStage({ title:"Fallback de provedor", detail:(PROVIDERS[provider]?.nome || provider) + " falhou: " + String(diagnostico).slice(0,220) + ". Próxima tentativa: " + (PROVIDERS[provFallback]?.nome || provFallback) + "." });
+        onStage({ title:"Provedor alternativo", detail:(PROVIDERS[provider]?.nome || provider) + " · " + String(model) + " não respondeu. Próxima tentativa: " + (PROVIDERS[provFallback]?.nome || provFallback) + " · " + String(proximoModelo.model || "modelo padrão") + "." });
         return chamarBackend(mensagens, proximoModelo, contextoBusca, { permitirFallback, tentados, fallbackOrder, onStage });
       }
     }
 
-    toast("Todos os provedores falharam. Ativando contingência local.", "info");
+    onStage({ title:"Resposta de contingência", detail:"Os provedores disponíveis não responderam. Alfred preparou uma resposta local limitada." });
     return await respostaDeContingencia(mensagens, contextoBusca);
   } finally {
     estado.requisicoesAtivas[provider] = Math.max(0, (estado.requisicoesAtivas[provider] || 1) - 1);

@@ -15,6 +15,7 @@ button.secondary{background:#292933}button.danger{background:#7f1d1d}.panel{marg
 @media(max-width:600px){main{margin:24px auto}.file{align-items:flex-start;flex-direction:column}.actions{width:100%}}
 </style>
   <link rel="stylesheet" href="/design-system.css?v=4">
+<link rel="stylesheet" href="/theme.css?v=1">
 </head>
 <body><main>
 <div class="top"><div><h1> Biblioteca pessoal</h1><div class="muted">Seus arquivos privados, separados dos demais usuários.</div></div><a href="/">← Voltar ao Alfred</a></div>
@@ -221,4 +222,4 @@ $("submitKnowledge").onclick=async()=>{
  }catch(e){$("knowledgeStatus").textContent=e.message}finally{$("submitKnowledge").disabled=false}
 };
 $("refresh").onclick=load;load();loadDrive();loadKnowledge();
-</script></body></html>
+</script><script src="/theme.js"></script><script src="/i18n.js"></script></body></html>
