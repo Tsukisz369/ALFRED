@@ -21,7 +21,7 @@ button.secondary{background:#292933}button.danger{background:#7f1d1d}.panel{marg
 <section class="panel">
 <h2 style="font-size:17px;margin-top:0">Adicionar arquivo</h2>
 <div class="uploadrow"><input id="file" type="file"><button id="upload">Enviar arquivo</button></div>
-<div id="status">A biblioteca usa armazenamento privado R2 quando o bucket estiver conectado. Limite atual por arquivo: 25 MB.</div>
+<div id="status">Verificando o armazenamento privado R2…</div>
 </section>
 <section class="panel">
 <div class="top"><div><h2 style="font-size:17px;margin:0"> Google Drive</h2><div class="muted">Armazenamento na sua própria conta Google.</div></div><button id="driveConnect" type="button">Verificar Google Drive…</button></div>
@@ -61,9 +61,13 @@ async function load(){
   const r=await fetch("/api/library",{credentials:"same-origin",cache:"no-store"});
   if(r.status===401){$("files").innerHTML='Você precisa <a href="/">entrar no Alfred</a> primeiro.';return}
   const d=await r.json();if(!r.ok)throw new Error(d.error||"Falha ao carregar");
-  if(!d.available)status("O catálogo está pronto, mas o armazenamento de arquivos ainda depende do bucket R2 e do binding FILES no Cloudflare.");
+  $("upload").disabled=!d.available;
+  $("file").disabled=!d.available;
+  status(d.available
+   ?"Armazenamento privado R2 disponível. Limite de 25 MB por arquivo."
+   :"O catálogo está disponível, mas o armazenamento próprio aguarda a ativação do R2 e o binding FILES no Cloudflare.");
   const items=d.files||[];
-  $("files").innerHTML=items.length?items.map(f=>'<div class="file"><div><strong>'+escapeHtml(f.name)+'</strong><span class="muted">'+formatSize(f.size)+' · '+new Date(f.created_at).toLocaleString("pt-BR")+'</span></div><div class="actions"><button class="secondary" onclick="downloadFile(\''+f.id+'\')">Baixar</button><button class="danger" onclick="deleteFile(\''+f.id+'\')">Apagar</button></div></div>').join(""):'Nenhum arquivo salvo ainda.';
+  $("files").innerHTML=items.length?items.map(f=>'<div class="file"><div><strong>'+escapeHtml(f.name)+'</strong><span class="muted">'+formatSize(f.size)+' · '+new Date(f.created_at).toLocaleString("pt-BR")+'</span></div><div class="actions"><button class="secondary" onclick="downloadFile(\\''+f.id+'\\')">Baixar</button><button class="secondary" onclick="useLibraryFile(\\''+f.id+'\\')">Usar no Alfred</button><button class="danger" onclick="deleteFile(\\''+f.id+'\\')">Apagar</button></div></div>').join(""):'Nenhum arquivo salvo ainda.';
  }catch(e){$("files").textContent=e.message}
 }
 function escapeHtml(v){return String(v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
@@ -74,6 +78,26 @@ $("upload").onclick=async()=>{
  $("upload").disabled=true;status("Enviando…");
  try{const r=await fetch("/api/library",{method:"POST",credentials:"same-origin",body:fd});const d=await r.json();if(!r.ok)throw new Error(d.error||"Falha no envio");status("Arquivo salvo na sua biblioteca.");$("file").value="";await load()}catch(e){status(e.message)}finally{$("upload").disabled=false}
 };
+function openLibraryContext(source,name,content,truncated){
+ try{
+  sessionStorage.setItem("alfred_biblioteca_context",JSON.stringify({
+   source:String(source||"biblioteca"),
+   name:String(name||"arquivo").slice(0,160),
+   content:String(content||"").slice(0,24000),
+   truncated:Boolean(truncated),
+   createdAt:Date.now()
+  }));
+  location.href="/";
+ }catch(e){status("Não foi possível preparar o arquivo para o chat: "+e.message)}
+}
+async function useLibraryFile(id){
+ status("Preparando arquivo para o Alfred…");
+ try{
+  const r=await fetch("/api/library/"+encodeURIComponent(id)+"?action=read",{credentials:"same-origin",cache:"no-store"});
+  const d=await r.json();if(!r.ok)throw new Error(d.error||"Não foi possível ler o arquivo.");
+  openLibraryContext("R2",d.file.name,d.file.content,d.file.truncated);
+ }catch(e){status(e.message)}
+}
 async function downloadFile(id){location.href="/api/library/"+encodeURIComponent(id)}
 async function deleteFile(id){if(!confirm("Apagar este arquivo definitivamente?"))return;try{const r=await fetch("/api/library?id="+encodeURIComponent(id),{method:"DELETE",credentials:"same-origin"});const d=await r.json();if(!r.ok)throw new Error(d.error||"Falha ao apagar");status("Arquivo apagado.");await load()}catch(e){status(e.message)}}
 async function loadDrive(){
@@ -91,12 +115,39 @@ async function loadDrive(){
   $("driveControls").style.display="block";await listDrive();
  }catch(e){$("driveStatus").textContent=e.message}
 }
-async function listDrive(){
- const box=$("driveFiles");box.textContent="Carregando arquivos do Drive…";
+let driveNextPageToken="";
+async function listDrive(append=false){
+ const box=$("driveFiles");
+ if(!append){driveNextPageToken="";box.textContent="Carregando arquivos do Drive…"}
  try{
-  const r=await fetch("/api/drive?action=list",{credentials:"same-origin",cache:"no-store"});const d=await r.json();if(!r.ok)throw new Error(d.error||"Falha ao listar");
-  box.innerHTML=(d.files||[]).length?d.files.map(f=>'<div class="file"><div><strong>'+escapeHtml(f.name)+'</strong><span class="muted">'+formatSize(Number(f.size||0))+'</span></div><div class="actions"><button class="secondary" onclick="downloadDrive(\''+f.id+'\')">Baixar</button><button class="danger" onclick="deleteDrive(\''+f.id+'\')">Apagar</button></div></div>').join(""):"Nenhum arquivo nesta pasta do Drive.";
- }catch(e){box.textContent=e.message}
+  const query=new URLSearchParams({action:"list"});
+  if(append&&driveNextPageToken)query.set("pageToken",driveNextPageToken);
+  const r=await fetch("/api/drive?"+query.toString(),{credentials:"same-origin",cache:"no-store"});
+  const d=await r.json();if(!r.ok)throw new Error(d.error||"Falha ao listar");
+  const files=d.files||[];
+  const html=files.map(f=>{
+   const mime=String(f.mimeType||"");
+   const readable=mime.startsWith("text/")||["application/json","application/xml","application/javascript","application/vnd.google-apps.document","application/vnd.google-apps.spreadsheet"].includes(mime);
+   return '<div class="file"><div><strong>'+escapeHtml(f.name)+'</strong><span class="muted">'+formatSize(Number(f.size||0))+'</span></div><div class="actions"><button class="secondary" onclick="downloadDrive(\\''+f.id+'\\')">Baixar</button><button class="secondary" '+(readable?'':'disabled title="Este formato não oferece leitura direta"')+' onclick="useDriveFile(\\''+f.id+'\\')">Usar no Alfred</button><button class="danger" onclick="deleteDrive(\\''+f.id+'\\')">Apagar</button></div></div>';
+  }).join("");
+  if(append){if(files.length)box.insertAdjacentHTML("beforeend",html)}
+  else box.innerHTML=html||"Nenhum arquivo nesta pasta do Drive.";
+  driveNextPageToken=d.nextPageToken||"";
+  const oldMore=$("driveMore");if(oldMore)oldMore.remove();
+  if(driveNextPageToken){
+   const more=document.createElement("button");
+   more.id="driveMore";more.className="secondary";more.textContent="Carregar mais arquivos";
+   more.style.marginTop="10px";more.onclick=()=>listDrive(true);box.appendChild(more);
+  }
+ }catch(e){if(!append)box.textContent=e.message;else $("driveStatus").textContent=e.message}
+}
+async function useDriveFile(id){
+ $("driveStatus").textContent="Preparando arquivo do Drive para o Alfred…";
+ try{
+  const r=await fetch("/api/drive?action=read&id="+encodeURIComponent(id),{credentials:"same-origin",cache:"no-store"});
+  const d=await r.json();if(!r.ok)throw new Error(d.error||"Não foi possível ler o arquivo.");
+  openLibraryContext("Google Drive",d.file.name,d.file.content,d.file.truncated);
+ }catch(e){$("driveStatus").textContent=e.message}
 }
 async function downloadDrive(id){location.href="/api/drive?action=download&id="+encodeURIComponent(id)}
 async function deleteDrive(id){if(!confirm("Apagar este arquivo do Google Drive?"))return;try{const r=await fetch("/api/drive?id="+encodeURIComponent(id),{method:"DELETE",credentials:"same-origin"});const d=await r.json();if(!r.ok)throw new Error(d.error||"Falha ao apagar");await listDrive()}catch(e){$("driveStatus").textContent=e.message}}
