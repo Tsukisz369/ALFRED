@@ -9,7 +9,7 @@ import {
 
 test("rota gratuita só aceita modelos explicitamente permitidos", () => {
   assert.equal(resolverModeloCloudflare("cloudflare-glm47").id, "@cf/zai-org/glm-4.7-flash");
-  assert.equal(resolverModeloCloudflare("@cf/meta/llama-3.2-3b-instruct").key, "cloudflare-llama32-3b");
+  assert.equal(resolverModeloCloudflare("@cf/google/gemma-4-26b-a4b-it").key, "cloudflare-gemma4");
   assert.throws(() => resolverModeloCloudflare("@cf/zai-org/glm-5.3"), /não autorizado/);
   assert.ok(Object.values(CLOUDFLARE_AI_MODELS).every(model => model.freeTier === true));
 });
@@ -49,7 +49,7 @@ test("executa Workers AI com binding, histórico, orçamento e identidade do usu
     { role: "system", content: "Você é Alfred." },
     { role: "user", content: "Olá" },
   ]);
-  assert.equal(received.input.max_completion_tokens, 900);
+  assert.equal(received.input.max_tokens, 900);
   assert.equal(received.input.user, "user-123");
   assert.equal(result.text, "Resposta do GLM");
   assert.equal(result.tokens, 42);
@@ -76,8 +76,8 @@ test("usa o modelo leve gratuito quando o modelo principal está sem capacidade"
     model: "cloudflare-glm47",
     messages: [{ role: "user", content: "Olá" }],
   });
-  assert.deepEqual(calls, ["@cf/zai-org/glm-4.7-flash", "@cf/meta/llama-3.2-3b-instruct"]);
-  assert.equal(result.model, "@cf/meta/llama-3.2-3b-instruct");
+  assert.deepEqual(calls, ["@cf/zai-org/glm-4.7-flash", "@cf/google/gemma-4-26b-a4b-it"]);
+  assert.equal(result.model, "@cf/google/gemma-4-26b-a4b-it");
   assert.equal(result.text, "Resposta alternativa");
 });
 
