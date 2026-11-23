@@ -25,12 +25,21 @@ async function translateBatch(items){
  const joined=items.map(x=>x.text).join("\n");
  try{
   const url="https://translate.googleapis.com/translate_a/single?client=gtx&sl=pt&tl="+encodeURIComponent(items[0].target)+"&dt=t&q="+encodeURIComponent(joined);
-  const response=await fetch(url,{mode:"cors",signal:AbortSignal.timeout(9000)});
-  if(!response.ok)throw new Error("translation unavailable");
-  const data=await response.json();
-  const result=(data[0]||[]).map(part=>part?.[0]||"").join("");
+  let result="";
+  try{
+   const response=await fetch(url,{mode:"cors",signal:AbortSignal.timeout(9000)});
+   if(!response.ok)throw new Error("Google Translate unavailable");
+   const data=await response.json();
+   result=(data[0]||[]).map(part=>part?.[0]||"").join("");
+  }catch{
+   const fallback="https://api.mymemory.translated.net/get?q="+encodeURIComponent(joined)+"&langpair=pt|"+encodeURIComponent(items[0].target);
+   const response=await fetch(fallback,{mode:"cors",signal:AbortSignal.timeout(9000)});
+   if(!response.ok)throw new Error("Free translation services unavailable");
+   const data=await response.json();
+   result=String(data.responseData?.translatedText||"");
+  }
   const pieces=result.split("\n");
-  items.forEach((item,i)=>{const value=(pieces[i]||"").trim();if(value){cache[item.key]=value;item.resolve(value)}else item.resolve(item.text)});
+  items.forEach((item,i)=>{const value=(pieces[i]||"").trim();if(value&&value!==item.text){cache[item.key]=value;item.resolve(value)}else item.resolve(item.text)});
  }catch{items.forEach(item=>item.resolve(item.text))}
 }
 async function drain(){
@@ -47,7 +56,7 @@ function applyText(node,value){
  const raw=originals.get(node);if(value!==raw)node.nodeValue=node.nodeValue.replace(node.nodeValue.trim(),value);
 }
 async function translate(root=document){
- activeLanguage=lang();document.documentElement.lang=activeLanguage;
+ activeLanguage=lang();document.documentElement.lang=activeLanguage;document.documentElement.dir=["ar","he","fa","ur"].includes(activeLanguage.split("-")[0])?"rtl":"ltr";
  if(activeLanguage==="pt-BR")return;
  const target=activeLanguage.split("-")[0],nodes=textNodes(root);
  await Promise.all(nodes.map(async node=>{const original=originals.get(node)||node.nodeValue.trim();if(!original)return;const value=await translatedValue(original,target);applyText(node,value)}));
