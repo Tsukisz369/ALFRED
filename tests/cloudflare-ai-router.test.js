@@ -178,3 +178,64 @@ test("GLM pode chamar ferramenta autorizada e receber retorno antes da síntese"
   assert.equal(result.text, "Encontrei os arquivos.");
   assert.deepEqual(result.toolCalls, [{ name: "github_list_files", ok: true }]);
 });
+
+
+test("normaliza formato nativo de tool_calls retornado pelo Workers AI", () => {
+  const result = normalizarRespostaCloudflare({
+    response: "",
+    tool_calls: [{ name: "github_list_files", arguments: { path: "/" } }],
+    usage: { prompt_tokens: 10, completion_tokens: 5, total_tokens: 15, neurons: 0.5 },
+  });
+  assert.equal(result.toolCalls[0].function.name, "github_list_files");
+  assert.deepEqual(result.toolCalls[0].function.arguments, { path: "/" });
+  assert.equal(result.tokens, 15);
+  assert.equal(result.neurons, 0.5);
+});
+
+test("usa Gemma quando GLM termina em raciocínio sem conteúdo final", async () => {
+  const calls = [];
+  const result = await callCloudflareWorkersAI({
+    AI: { run: async model => {
+      calls.push(model);
+      if (calls.length === 1) return {
+        choices: [{ message: { role: "assistant", content: null, reasoning_content: "raciocínio", tool_calls: [] }, finish_reason: "length" }],
+        usage: { prompt_tokens: 10, completion_tokens: 128, total_tokens: 138, neurons: 4 },
+      };
+      return {
+        choices: [{ message: { role: "assistant", content: "Resposta final" }, finish_reason: "stop" }],
+        usage: { prompt_tokens: 12, completion_tokens: 8, total_tokens: 20, neurons: 1 },
+      };
+    } },
+    model: "cloudflare-glm47",
+    messages: [{ role: "user", content: "Responda" }],
+  });
+  assert.deepEqual(calls, ["@cf/zai-org/glm-4.7-flash", "@cf/google/gemma-4-26b-a4b-it"]);
+  assert.equal(result.text, "Resposta final");
+  assert.equal(result.neurons, 5);
+  assert.equal(result.tokens, 158);
+});
+
+test("aceita chamadas nativas de ferramenta do Workers AI e mantém histórico válido", async () => {
+  const inputs = [];
+  const result = await callCloudflareWorkersAI({
+    AI: { run: async (model, input) => {
+      inputs.push(input);
+      if (inputs.length === 1) return {
+        response: "",
+        tool_calls: [{ name: "github_list_files", arguments: {} }],
+        usage: { prompt_tokens: 12, completion_tokens: 4, total_tokens: 16, neurons: 0.4 },
+      };
+      return { response: "Arquivos encontrados.", usage: { prompt_tokens: 20, completion_tokens: 6, total_tokens: 26, neurons: 0.6 } };
+    } },
+    model: "cloudflare-glm47",
+    messages: [{ role: "user", content: "Liste arquivos" }],
+    toolContext: { userId: "u1" },
+    tools: [{ type: "function", function: { name: "github_list_files", parameters: { type: "object", properties: {} } } }],
+    executeTool: async name => ({ name, files: ["README.md"] }),
+  });
+  assert.equal(inputs.length, 2);
+  assert.equal(inputs[1].messages.at(-2).role, "assistant");
+  assert.equal(inputs[1].messages.at(-1).role, "tool");
+  assert.match(inputs[1].messages.at(-1).content, /README.md/);
+  assert.equal(result.text, "Arquivos encontrados.");
+});
