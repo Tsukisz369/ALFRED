@@ -193,7 +193,7 @@ test("fallback automático não fica preso à Cloudflare e percorre outros prove
   assert.match(html, /title:"Tentativa malsucedida"/);
   assert.match(html, /title:"Tentativa bem-sucedida"/);
   assert.match(html, /title:"Tentativa não enviada"/);
-  assert.match(html, /if \(nome === "omniroute" && !omnirouteDisponivel\) continue;/);
+  assert.match(html, /else if \(nome === "omniroute" && !omnirouteDisponivel\) motivo = "OmniRoute não configurado\/indisponível";/);
   assert.doesNotMatch(html, /const somenteCloudflare =/);
   assert.match(html, /fallbackOrder: \[escolhido\.provider, "cloudflare", "omniroute", "gemini", "antigravity", "groq", "openrouter", "cohere", "minimax"\]/);
 });
