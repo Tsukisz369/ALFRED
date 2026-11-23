@@ -230,7 +230,7 @@ test("aceita chamadas nativas de ferramenta do Workers AI e mantém histórico v
       };
       return { response: "Arquivos encontrados.", usage: { prompt_tokens: 20, completion_tokens: 6, total_tokens: 26, neurons: 0.6 } };
     } },
-    model: "cloudflare-glm47",
+    model: "cloudflare-granite4",
     messages: [{ role: "user", content: "Liste arquivos" }],
     toolContext: { userId: "u1" },
     tools: [{ type: "function", function: { name: "github_list_files", parameters: { type: "object", properties: {} } } }],
@@ -279,4 +279,27 @@ test("reserva Neurons conforme o modelo e a cadeia gratuita de fallback", () => 
   assert.ok(glm > 0);
   assert.ok(gpt > glm);
   assert.ok(granite > 0);
+});
+
+
+test("GPT-OSS 20B usa a cadeia gratuita de fallback quando a geração vem vazia", async () => {
+  const calls = [];
+  const result = await callCloudflareWorkersAI({
+    AI: { run: async model => {
+      calls.push(model);
+      if (calls.length === 1) return {
+        choices: [{ message: { role: "assistant", content: null }, finish_reason: "length" }],
+        usage: { prompt_tokens: 10, completion_tokens: 128, total_tokens: 138, neurons: 3.6 },
+      };
+      return {
+        choices: [{ message: { role: "assistant", content: "Resposta do fallback" }, finish_reason: "stop" }],
+        usage: { prompt_tokens: 10, completion_tokens: 8, total_tokens: 18, neurons: 0.5 },
+      };
+    } },
+    model: "cloudflare-gptoss20b",
+    messages: [{ role: "user", content: "Explique" }],
+  });
+  assert.deepEqual(calls, ["@cf/openai/gpt-oss-20b", "@cf/google/gemma-4-26b-a4b-it"]);
+  assert.equal(result.text, "Resposta do fallback");
+  assert.equal(result.neurons, 4.1);
 });
