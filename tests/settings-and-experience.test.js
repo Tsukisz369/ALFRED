@@ -75,7 +75,7 @@ test("chamada usa cérebro e tenta síntese do servidor quando a voz nativa falh
   assert.match(page, /Ativa a permissão de áudio ainda dentro do gesto do usuário/);
   assert.match(page, /A voz nativa não concluiu; tentando voz do servidor/);
   assert.match(page, /o Safari não iniciou a reprodução/);
-  assert.match(page, /Math\\.min\\(240000/);
+  assert.ok(page.includes("Math.min(240000"));
   assert.match(page, /reproduzirAudioServidor\(textoFalado\)/);
 });
 
