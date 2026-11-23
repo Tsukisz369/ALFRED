@@ -14,7 +14,7 @@ export async function onRequestGet({ env }) {
       cohere: Boolean(env.COHERE_API_KEY), cloudflare: Boolean(env.AI && typeof env.AI.run === "function"),
       omniroute: Boolean(env.OMNIROUTE_API_KEY && env.OMNIROUTE_BASE_URL),
     },
-    context7Configured: true,
+    context7Configured: Boolean(env.CONTEXT7_API_KEY),
     context7ApiKeyConfigured: Boolean(env.CONTEXT7_API_KEY),
   });
 }
