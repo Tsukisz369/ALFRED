@@ -22,26 +22,18 @@ function translatedValue(text,target){
  return new Promise(resolve=>{pending.add({text,target,resolve,key});queueMicrotask(drain)});
 }
 async function translateBatch(items){
- const joined=items.map(x=>x.text).join("\n");
  try{
-  const url="https://translate.googleapis.com/translate_a/single?client=gtx&sl=pt&tl="+encodeURIComponent(items[0].target)+"&dt=t&q="+encodeURIComponent(joined);
-  let result="";
-  try{
-   const response=await fetch(url,{mode:"cors",signal:AbortSignal.timeout(9000)});
-   if(!response.ok)throw new Error("Google Translate unavailable");
-   const data=await response.json();
-   result=(data[0]||[]).map(part=>part?.[0]||"").join("");
-  }catch{
-   const fallback="https://api.mymemory.translated.net/get?q="+encodeURIComponent(joined)+"&langpair=pt|"+encodeURIComponent(items[0].target);
-   const response=await fetch(fallback,{mode:"cors",signal:AbortSignal.timeout(9000)});
-   if(!response.ok)throw new Error("Free translation services unavailable");
-   const data=await response.json();
-   result=String(data.responseData?.translatedText||"");
-  }
-  const pieces=result.split("\n");
-  items.forEach((item,i)=>{const value=(pieces[i]||"").trim();if(value&&value!==item.text){cache[item.key]=value;item.resolve(value)}else item.resolve(item.text)});
+  const response=await fetch("/api/translate",{
+   method:"POST",credentials:"same-origin",cache:"no-store",
+   headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({target:items[0].target,texts:items.map(item=>item.text)})
+  });
+  if(!response.ok)throw new Error("Translation service unavailable");
+  const data=await response.json(),translations=Array.isArray(data.translations)?data.translations:[];
+  items.forEach((item,i)=>{const value=String(translations[i]||"").trim();if(value&&value!==item.text){cache[item.key]=value;item.resolve(value)}else item.resolve(item.text)});
  }catch{items.forEach(item=>item.resolve(item.text))}
 }
+
 async function drain(){
  if(running||!pending.size)return;running=true;
  try{while(pending.size){const first=pending.values().next().value,group=[];let size=0;
