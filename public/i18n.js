@@ -142,6 +142,7 @@ async function applyAttributes(root,target,ticket){
 }
 async function translate(root=document){
  const state=syncLanguage(),target=state.language,ticket=state.revision;
+ lastProvider="cache";
  const nodes=textNodes(root);
  await Promise.all(nodes.map(node=>applyTextNode(node,target,ticket)));
  await applyAttributes(root,target,ticket);
