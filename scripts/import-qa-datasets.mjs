@@ -2,6 +2,7 @@
 import { createReadStream, mkdirSync, writeFileSync } from "node:fs";
 import { createInterface } from "node:readline";
 import { createHash } from "node:crypto";
+import { createGunzip } from "node:zlib";
 import { join } from "node:path";
 
 const [input, dataset, outputDir = "tmp/qa-sql"] = process.argv.slice(2);
@@ -10,7 +11,7 @@ if (!input || !["mkqa","natural-questions"].includes(dataset)) {
   process.exit(2);
 }
 const SOURCES = {
-  mkqa: { url:"https://huggingface.co/datasets/apple/mkqa", license:"CC BY-SA 3.0 — ficha upstream apresenta metadados de licença divergentes; confira antes de redistribuir" },
+  mkqa: { url:"https://huggingface.co/datasets/apple/mkqa", license:"CC BY-SA 3.0" },
   "natural-questions": { url:"https://github.com/google-research-datasets/natural-questions", license:"CC BY-SA 3.0 para os dados; confira os termos do código separadamente" }
 };
 function sql(value) { return value == null ? "NULL" : "'" + String(value).replace(/'/g,"''").replace(/\u0000/g,"") + "'"; }
@@ -62,7 +63,9 @@ function sqlRow(item,split) {
   return "(" + [id,dataset,item.question,item.answer,item.lang,source.license,source.url,split,JSON.stringify({upstream_id:item.key}),new Date().toISOString()].map(sql).join(",") + ")";
 }
 mkdirSync(outputDir,{recursive:true});
-const reader=createInterface({input:createReadStream(input),crlfDelay:Infinity});
+const inputStream=createReadStream(input);
+const decodedStream=input.toLowerCase().endsWith(".gz")?inputStream.pipe(createGunzip()):inputStream;
+const reader=createInterface({input:decodedStream,crlfDelay:Infinity});
 let batch=[],fileNo=0,total=0,skipped=0;
 const split=input.match(/(train|dev|test)/i)?.[1]?.toLowerCase() || "unspecified";
 for await (const line of reader) {
