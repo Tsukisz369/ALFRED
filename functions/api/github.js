@@ -99,7 +99,7 @@ export async function onRequestGet({request,env}) {
           additions:Number(file.additions||0),deletions:Number(file.deletions||0),
           changes:Number(file.changes||0),patch:String(file.patch||"").slice(0,2000),
         })),
-        truncated:list.length>40,
+        truncated:list.length>20,
       });
     }
     if(url.searchParams.get("tree")==="1"){
