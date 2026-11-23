@@ -207,7 +207,7 @@ test("pedidos explícitos Context7 exigem resolver e consultar a documentação 
   assert.match(chat, /\{ request, env, forceContext7 \}/);
   assert.match(chat, /round === 0 \? \{ allowedFunctionNames: \["context7_resolve_library"\] \}/);
   assert.match(chat, /round === 1 \? \{ allowedFunctionNames: \["context7_query_docs"\] \}/);
-  assert.match(chat, /tool_choice:\s*toolContext\?\.forceContext7/);
+  assert.match(chat, /tool_choice:\s*toolContext\?\.forceContext7 && round === 0/);
   assert.match(chat, /round === 0[\s\S]*context7_resolve_library[\s\S]*round === 1[\s\S]*context7_query_docs[\s\S]*: "auto"/);
   assert.match(chat, /const resolved = calls\.some\(call => call\.name === "context7_resolve_library" && call\.ok\)/);
   assert.match(chat, /const queried = calls\.some\(call => call\.name === "context7_query_docs" && call\.ok\)/);
