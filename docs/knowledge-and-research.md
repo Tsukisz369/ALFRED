@@ -42,6 +42,10 @@ O token fica armazenado como secret do GitHub e não deve ser colocado no códig
 
 #### Executar a importação
 
+Na publicação desta evolução, um workflow remoto adicional importará automaticamente os idiomas `es`, `fr`, `de` e `it` para o D1. Acompanhe **Actions → Expandir MKQA para espanhol, francês, alemão e italiano**. O processo usa o runner hospedado pelo GitHub e respeita o limite diário do D1 Free. Se precisar repetir, o workflow pode ser executado novamente; os IDs determinísticos evitam duplicatas.
+
+Para outras importações manuais:
+
 1. Abra a aba **Actions** do repositório.
 2. Selecione **Importar MKQA para Cloudflare D1**.
 3. Clique em **Run workflow**.
