@@ -2262,7 +2262,7 @@ async function enviarMensagem(texto) {
 
     if (!imagem && pref !== "auto" && infoModelo.indisponivel && modo !== "imagem") {
       const nomeProv = PROVIDERS[infoModelo.provider]?.nome || infoModelo.provider;
-      toast(`Aviso: ${nomeProv} está marcado como indisponível (${infoModelo.motivoIndisponibilidade}). Tentando envio manual…`, "info");
+      atualizarPensando(elPensando, "Modelo preferido indisponível", nomeProv + " · " + String(infoModelo.model || "modelo selecionado") + " está marcado como indisponível. Alfred seguirá com a tentativa manual.");
     }
 
     let resultadosBusca = [];
