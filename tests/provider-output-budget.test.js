@@ -130,7 +130,7 @@ test("Groq e OpenRouter recebem contexto autenticado e executam retorno de ferra
   assert.match(chatSource, /message\.tool_calls/);
   assert.match(chatSource, /executarFerramentaAlfred\(name, args, toolContext\)/);
   assert.match(chatSource, /tool_call_id:/);
-  assert.match(chatSource, /toolCalls\.length >= 4/);
+  assert.match(chatSource, /toolCalls\.length >= MAX_TOOL_CALLS_PER_TURN/);
 });
 
 
@@ -142,12 +142,12 @@ test("execução de ferramentas suporta pesquisas extensas sem interromper após
   assert.match(chatSource, /round < MAX_TOOL_ROUNDS/);
   assert.match(chatSource, /round < maxRounds/);
   assert.doesNotMatch(chatSource, /Limite de quatro chamadas de ferramenta/);
-  assert.doesNotMatch(chatSource, /round === 2 \|\| toolCalls\.length >= 4/);
+  assert.match(chatSource, /toolCalls\.length >= MAX_TOOL_CALLS_PER_TURN/);
 });
 
 test("Context7 obrigatório libera as demais ferramentas depois de resolver e consultar a documentação", () => {
-  assert.match(chatSource, /round === 0 \? \{ allowedFunctionNames: \["context7_resolve_library"\] \}/);
-  assert.match(chatSource, /round === 1 \? \{ allowedFunctionNames: \["context7_query_docs"\] \}/);
+  assert.match(chatSource, /round === 0 \\? \\{ type: "function", function: \\{ name: "context7_resolve_library" \\} \\}/);
+  assert.match(chatSource, /round === 1 \\? \\{ type: "function", function: \\{ name: "context7_query_docs" \\} \\}/);
   assert.match(chatSource, /toolContext\?\.forceContext7 && round < 2 \? "ANY" : "AUTO"/);
   assert.match(chatSource, /toolContext\?\.forceContext7 && round === 0/);
   assert.match(chatSource, /toolContext\?\.forceContext7 && round === 1/);
