@@ -367,7 +367,7 @@ export async function onRequestPost(context) {
       upstreamStatus: err.upstreamStatus || null,
       upstreamCode: err.upstreamCode || null,
       rateLimits: err.rateLimits || null,
-    }), { status: err.upstreamStatus === 429 ? 429 : 502, headers });
+    }), { status: err.upstreamStatus === 429 || err.upstreamStatus === 503 ? err.upstreamStatus : 502, headers });
   }
 
   if (groqReservation) {
