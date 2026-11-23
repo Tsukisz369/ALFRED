@@ -48,8 +48,9 @@ function translateOne(text,target){
  const chunks=[];
  let rest=text;
  while(rest.length>850){
-  const whitespace=rest.lastIndexOf(" ",850);
-  const cut=whitespace>550?whitespace+1:850;
+  const boundaries=[rest.lastIndexOf(" ",850),rest.lastIndexOf("\n",850),rest.lastIndexOf("\t",850),rest.lastIndexOf(". ",850)+1,rest.lastIndexOf("? ",850)+1,rest.lastIndexOf("! ",850)+1];
+  const boundary=Math.max(...boundaries);
+  const cut=boundary>550?boundary+1:850;
   chunks.push(rest.slice(0,cut));
   rest=rest.slice(cut);
  }
