@@ -60,7 +60,10 @@ test("idiomas incluem uma lista ampla e a tradução é processada pelo endpoint
   assert.match(i18n, /fetch\("\/api\/translate"/);
   assert.match(i18n, /\.balao-msg/);
   assert.match(api, /translate\.googleapis\.com/);
-  assert.match(api, /api\.mymemory\.translated\.net/);
+  assert.match(api, /traduzirLoteGoogle/);
+  assert.match(api, /sl=auto/);
+  assert.match(api, /failed/);
+  assert.match(i18n, /alfred-i18n-cache-v4/);
   assert.match(api, /rateLimit/);
 });
 
@@ -73,5 +76,30 @@ test("todas as páginas HTML públicas recebem o tema e a tradução globais", a
     assert.match(html, /href="\/theme\.css/ , file + " sem theme.css");
     assert.match(html, /src="\/theme\.js"/, file + " sem theme.js");
     assert.match(html, /src="\/i18n\.js"/, file + " sem i18n.js");
+  }
+});
+
+
+test("tema monocromático cobre branco integral e preto integral sem forçar dark", async () => {
+  const css = await read("../public/theme.css");
+  const design = await read("../public/design-system.css");
+  assert.match(css, /--bg-0:#fff/);
+  assert.match(css, /--bg-0:#000/);
+  assert.match(css, /html\\[data-tema\\]/);
+  assert.match(css, /menu-modelos-painel-portal/);
+  assert.match(css, /min-height:58px/);
+  assert.match(css, /gap:12px!important/);
+  assert.doesNotMatch(design, /color-scheme:dark!important/);
+  assert.doesNotMatch(design, /html,body\\{background-color:#000!important/);
+});
+
+test("todas as páginas carregam as versões atuais dos estilos e do tradutor", async () => {
+  const files = await readdir(new URL("../public/", import.meta.url), { recursive: true });
+  for (const file of files.filter(item => String(item).endsWith(".html"))) {
+    const html = await readFile(new URL("../public/" + file, import.meta.url), "utf8");
+    assert.match(html, /theme\\.css\\?v=2/, file + " sem tema v2");
+    assert.match(html, /theme\\.js\\?v=2/, file + " sem script de tema v2");
+    assert.match(html, /i18n\\.js\\?v=4/, file + " sem tradutor v4");
+    assert.match(html, /design-system\\.css\\?v=5/, file + " sem design system v5");
   }
 });
