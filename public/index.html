@@ -2508,19 +2508,36 @@ function diagnosticarFalha(err, provider) {
   return `${nomeProvider}: ${msg}`;
 }
 
-async function proximoProviderFallback(tentados, fallbackOrder = []) {
-  // Respeita a ordem calculada, mas nunca deixa um provedor isolado bloquear os demais.
-  // OmniRoute só entra na cadeia quando está configurado; os demais são validados pela API.
+async function proximoProviderFallback(tentados, fallbackOrder = [], onStage = () => {}) {
+  // Registra também os provedores ignorados, para que o histórico mostre se
+  // foram tentados, já tinham sido tentados ou não estavam aptos/configurados.
   const prioridade = [...new Set([...fallbackOrder, "cloudflare", "omniroute", "gemini", "antigravity", "groq", "openrouter", "cohere", "minimax"])];
+  const ignorados = [];
   for (const nome of prioridade) {
     const status = estado.statusApis[nome];
-    if (nome === "omniroute" && !omnirouteDisponivel) continue;
-    if (tentados.has(nome) || atingiuLimite(nome) || status === "nao_configurado" || status === "limitado") continue;
+    let motivo = "";
+    if (tentados.has(nome)) motivo = "já tentado nesta solicitação";
+    else if (nome === "omniroute" && !omnirouteDisponivel) motivo = "OmniRoute não configurado/indisponível";
+    else if (atingiuLimite(nome) || status === "limitado") motivo = "limite de uso atingido";
+    else if (status === "nao_configurado") motivo = "credenciais/configuração ausentes";
+    if (motivo) {
+      ignorados.push((PROVIDERS[nome]?.nome || nome) + ": " + motivo);
+      continue;
+    }
 
-    // O teste de entrada é apenas indicativo. Não bloqueie uma IA por timeout
-    // ou por ainda estar sendo testada: a chamada real confirma a disponibilidade.
+    onStage({
+      title: "Próximo provedor na fila",
+      detail: (PROVIDERS[nome]?.nome || nome) + " está elegível para tentativa; status anterior: " + String(status || "não verificado") + "."
+    });
+    // O teste de entrada é apenas indicativo. A chamada real confirma a disponibilidade.
     return nome;
   }
+  onStage({
+    title: "Auditoria de roteamento concluída",
+    detail: "Tentativas realizadas: " + [...tentados].map(n => PROVIDERS[n]?.nome || n).join(", ") +
+      ". Provedores não tentados: " + (ignorados.length ? ignorados.join("; ") : "nenhum identificado") +
+      ". Nenhuma outra alternativa elegível foi encontrada."
+  });
   return null;
 }
 
@@ -2672,7 +2689,7 @@ async function chamarBackend(mensagens, infoModelo, contextoBusca, opcoes = {}) 
   const { provider, model } = infoModelo;
   const permitirFallback = Boolean(opcoes.permitirFallback);
   const onStage = typeof opcoes.onStage === "function" ? opcoes.onStage : () => {};
-  onStage({ title:"Provedor selecionado para tentativa", detail:"Provedor: " + (PROVIDERS[provider]?.nome || provider) + "; modelo: " + String(model || "não informado") + "." });
+  onStage({ title:"Provedor selecionado", detail:"Provedor: " + (PROVIDERS[provider]?.nome || provider) + "; modelo: " + String(model || "não informado") + "; iniciando tentativa." });
   const tentados = opcoes.tentados instanceof Set ? opcoes.tentados : new Set();
   const modelosGroqTentados = opcoes.modelosGroqTentados instanceof Set ? opcoes.modelosGroqTentados : new Set();
   if (provider === "groq") modelosGroqTentados.add(model);
@@ -2680,9 +2697,10 @@ async function chamarBackend(mensagens, infoModelo, contextoBusca, opcoes = {}) 
   tentados.add(provider);
 
   if (atingiuLimite(provider)) {
+    onStage({ title:"Tentativa não enviada", detail:(PROVIDERS[provider]?.nome || provider) + " não recebeu a solicitação porque o limite diário estimado já foi atingido." });
     atualizarStatusApi(provider, "limitado", "Limite diário estimado atingido");
     if (permitirFallback) {
-      const provFallback = await proximoProviderFallback(tentados, fallbackOrder);
+      const provFallback = await proximoProviderFallback(tentados, fallbackOrder, onStage);
       if (provFallback) {
         const proximoModelo = resolverModelo(preferenciaParaProvider(provFallback));
         atualizarBarraStatus(proximoModelo);
@@ -2786,7 +2804,7 @@ async function chamarBackend(mensagens, infoModelo, contextoBusca, opcoes = {}) 
     const recusaGenerica = textoResposta.trim().length < 500
       && /^(?:desculpe[,!]?\s*)?(?:mas\s*)?(?:não posso|nao posso|não consigo|nao consigo|não estou autorizado|nao estou autorizado).{0,220}(?:ajudar|isso|com isso|nesse pedido|nessa solicitação|nessa solicitacao)/i.test(textoResposta.trim());
     if (pedidoJuridico && recusaGenerica && permitirFallback) {
-      const proximo = await proximoProviderFallback(tentados, fallbackOrder);
+      const proximo = await proximoProviderFallback(tentados, fallbackOrder, onStage);
       if (proximo) {
         const modeloAlternativo = resolverModelo(preferenciaParaProvider(proximo));
         atualizarBarraStatus(modeloAlternativo);
@@ -2807,7 +2825,7 @@ async function chamarBackend(mensagens, infoModelo, contextoBusca, opcoes = {}) 
     }
     const tokensRecebidos = dados.tokens ?? dados.usage?.total_tokens;
     registrarUso(provider, tokensRecebidos, textoEntrada, textoResposta);
-    onStage({ title:"Resposta recebida do provedor", detail:"" + (PROVIDERS[provider]?.nome || provider) + " retornou conteúdo; modelo: " + String(dados.model || model) + (tokensRecebidos ? "; tokens informados: " + String(tokensRecebidos) : "") + "." });
+    onStage({ title:"Tentativa bem-sucedida", detail:(PROVIDERS[provider]?.nome || provider) + " respondeu usando " + String(dados.model || model) + (tokensRecebidos ? "; tokens: " + String(tokensRecebidos) : "") + ". A cadeia de fallback foi encerrada com sucesso." });
     atualizarStatusApi(provider, atingiuLimite(provider) ? "limitado" : "ativo", "");
 
     return {
@@ -2821,7 +2839,7 @@ async function chamarBackend(mensagens, infoModelo, contextoBusca, opcoes = {}) 
     const diagnostico = diagnosticarFalha(err, provider);
     const codigoTecnico = err?.upstreamStatus ? "HTTP " + err.upstreamStatus : (err?.name === "TimeoutError" ? "tempo esgotado" : "falha na solicitação");
     const detalheTecnico = String(diagnostico || err?.message || "erro não identificado").slice(0, 500);
-    onStage({ title:"Modelo indisponível", detail:(PROVIDERS[provider]?.nome || provider) + " · " + String(model) + " falhou (" + codigoTecnico + "): " + detalheTecnico + ". Alfred tentará uma alternativa quando disponível." });
+    onStage({ title:"Tentativa malsucedida", detail:(PROVIDERS[provider]?.nome || provider) + " · modelo " + String(model) + " falhou (" + codigoTecnico + "): " + detalheTecnico + ". O Alfred registrou a falha e avaliará a próxima alternativa." });
     console.error(`Erro ${provider}:`, err);
     if (/CONTEXT7_API_KEY/.test(String(err?.message || ""))) {
       onStage({ title:"Context7 não configurado", detail:"A consulta foi interrompida porque CONTEXT7_API_KEY não está configurada. Nenhuma resposta documental será inventada." });
@@ -2850,7 +2868,7 @@ async function chamarBackend(mensagens, infoModelo, contextoBusca, opcoes = {}) 
     }
 
     if (permitirFallback) {
-      const provFallback = await proximoProviderFallback(tentados, fallbackOrder);
+      const provFallback = await proximoProviderFallback(tentados, fallbackOrder, onStage);
       if (provFallback) {
         const proximoModelo = resolverModelo(preferenciaParaProvider(provFallback));
         atualizarBarraStatus(proximoModelo);
