@@ -4,7 +4,9 @@ A base editorial fica em `functions/_knowledge-base.js` e é distribuída junto 
 
 ## Conteúdo
 
-Inclui 61 artigos editoriais sobre conversação e intenção, didática, escrita, empatia, criatividade, história e historiografia, filosofia, literatura, estatística, biologia, química, física, geografia, economia, idiomas, planejamento, alfabetização digital e midiática, saúde, relações humanas, matemática, programação, arquitetura web, segurança defensiva, direito, política, clima, design e ética.
+Inclui 81 artigos editoriais sobre conversação e intenção, didática, escrita, empatia, criatividade, história e historiografia, filosofia, literatura, estatística, biologia, química, física, geografia, economia, idiomas, planejamento, alfabetização digital e midiática, saúde, relações humanas, matemática, programação, arquitetura web, segurança defensiva, direito, política, clima, design e ética.
+
+Inclui módulos sobre finanças pessoais, matemática financeira, renda fixa, teoria de carteiras, avaliação de ativos e empresas, contabilidade, tesouraria, precificação, orçamento, governança, macroeconomia, escolas do pensamento econômico, historiografia, sociologia, filosofia e licenciamento de acervos. Os textos são material editorial original e não substituem dados atuais, assessoria autorizada ou profissionais habilitados.
 
 ## Como a recuperação funciona
 
