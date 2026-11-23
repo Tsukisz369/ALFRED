@@ -22,7 +22,7 @@ function excludedText(el){
  return !el||el.closest("script,style,textarea,input,code,pre,.balao-msg,.nome-msg,.item-historico,.nome-arquivo,.file-name,[contenteditable=true],[data-no-translate]");
 }
 function excludedAttribute(el){
- return !el||el.closest("script,style,textarea,input,[contenteditable=true],[data-no-translate],.item-historico,.nome-arquivo,.file-name");
+ return !el||el.closest("script,style,[contenteditable=true],[data-no-translate],.item-historico,.nome-arquivo,.file-name");
 }
 function textNodes(root){
  const nodes=[],walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
