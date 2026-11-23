@@ -67,8 +67,17 @@ mkdirSync(outputDir,{recursive:true});
 const inputStream=createReadStream(input);
 const decodedStream=input.toLowerCase().endsWith(".gz")?inputStream.pipe(createGunzip()):inputStream;
 const reader=createInterface({input:decodedStream,crlfDelay:Infinity});
-let batch=[],fileNo=0,total=0,skipped=0;
+let batch=[],batchBytes=0,fileNo=0,total=0,skipped=0;
+const MAX_SQL_BYTES=80000;
+const SQL_PREFIX="INSERT OR IGNORE INTO qa_examples (id,dataset,question,answer,language,license,source_url,split,metadata_json,created_at) VALUES\\n";
 const split=input.match(/(train|dev|test)/i)?.[1]?.toLowerCase() || "unspecified";
+function flushBatch() {
+  if (!batch.length) return;
+  const sqlText=SQL_PREFIX+batch.join(",\\n")+";\\n";
+  writeFileSync(join(outputDir,"part-"+String(++fileNo).padStart(5,"0")+".sql"),sqlText);
+  batch=[];
+  batchBytes=0;
+}
 for await (const line of reader) {
   if (!line.trim()) continue;
   let row; try { row=JSON.parse(line); } catch { skipped++; continue; }
