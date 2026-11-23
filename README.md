@@ -62,7 +62,7 @@ Os limites usam a tabela `rate_limits` do D1. São limites simples por janela, s
 3. Conceda somente **Metadata: Read-only** e **Contents: Read and write**. Não use um token clássico com acesso amplo.
 4. No Cloudflare Pages > Settings > Variables and Secrets, adicione `GITHUB_TOKEN_ENCRYPTION_KEY` como Secret com 64 caracteres hexadecimais aleatórios (32 bytes).
 5. Abra o Alfred > botão GitHub, informe owner/repository e token. O Alfred valida acesso e guarda o token criptografado no D1 da conta.
-6. Leia arquivos, solicite revisão de pull requests ou alterações. A ferramenta `github_review_pr` consulta metadados e diffs da PR em modo somente leitura; `github_security_scan` procura padrões de risco. Para escrever no repositório, confirme explicitamente em **Aplicar no GitHub**.
+6. Leia arquivos, solicite revisão de pull requests ou alterações. A ferramenta `github_review_pr` consulta metadados e diffs da PR em modo somente leitura; `github_security_scan` procura padrões de risco. Para tarefas de código, o Alfred aplica um fluxo nativo de inspeção, TDD, correção mínima e verificação. Para escrever no repositório, confirme explicitamente em **Aplicar no GitHub**.
 7. A conexão é individual por conta Alfred. O usuário pode desconectar para apagar o token criptografado armazenado.
 
 A integração limita o token a um repositório, mas a permissão Contents: Read and write permite modificar qualquer arquivo desse repositório. Revise a diff/commit no GitHub. Arquivos acima de 22 mil caracteres não são enviados ao modelo para substituição integral, e a edição pelo chat fica limitada a arquivos de até 300 KB no endpoint.
