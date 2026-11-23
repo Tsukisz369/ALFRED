@@ -2782,16 +2782,40 @@ function adicionarMensagem(msg) {
     let menuPortalAtivo = false;
     const posicionarMenuMensagem = () => {
       if (!menuPortalAtivo) return;
-      const rect = menuContexto.querySelector("summary").getBoundingClientRect();
-      const margem = 10, largura = Math.min(280, window.innerWidth - 20);
-      painelAcoes.style.position = "fixed"; painelAcoes.style.width = largura + "px";
-      painelAcoes.style.minWidth = "0"; painelAcoes.style.maxWidth = largura + "px";
-      painelAcoes.style.maxHeight = "65dvh"; painelAcoes.style.overflowY = "auto"; painelAcoes.style.zIndex = "10000";
-      const altura = Math.min(painelAcoes.scrollHeight, window.innerHeight * .65);
-      const top = rect.top > altura + 14 ? rect.top - altura - 8 : Math.min(window.innerHeight - altura - margem, rect.bottom + 8);
-      const left = Math.max(margem, Math.min(window.innerWidth - largura - margem, rect.right - largura));
-      painelAcoes.style.top = Math.max(margem, top) + "px"; painelAcoes.style.left = left + "px";
-      painelAcoes.style.right = "auto"; painelAcoes.style.bottom = "auto";
+      const ancora = menuContexto.querySelector("summary");
+      if (!ancora?.isConnected || !painelAcoes.isConnected) return;
+      const rect = ancora.getBoundingClientRect();
+      const viewport = window.visualViewport;
+      const margem = 12;
+      // Safari pode manter a viewport de layout maior que a área realmente visível
+      // quando a barra do navegador ou o teclado virtual estão abertos.
+      const area = viewport
+        ? { left: viewport.offsetLeft, top: viewport.offsetTop, width: viewport.width, height: viewport.height }
+        : { left: 0, top: 0, width: document.documentElement.clientWidth || window.innerWidth, height: document.documentElement.clientHeight || window.innerHeight };
+      const limite = 65;
+      const largura = Math.max(1, Math.min(280, area.width - margem * 2));
+      const maxAltura = Math.max(1, area.height * limite / 100);
+      painelAcoes.style.position = "fixed";
+      painelAcoes.style.boxSizing = "border-box";
+      painelAcoes.style.width = largura + "px";
+      painelAcoes.style.minWidth = "0";
+      painelAcoes.style.maxWidth = largura + "px";
+      painelAcoes.style.maxHeight = maxAltura + "px";
+      painelAcoes.style.overflowY = "auto";
+      painelAcoes.style.overscrollBehavior = "contain";
+      painelAcoes.style.zIndex = "10000";
+      // Mede depois de aplicar os limites para obter a altura efetivamente renderizada.
+      const altura = Math.min(painelAcoes.getBoundingClientRect().height || painelAcoes.scrollHeight, maxAltura);
+      const abaixo = area.top + area.height - rect.bottom - margem;
+      const acima = rect.top - area.top - margem;
+      const abrirAcima = abaixo < Math.min(altura, 220) && acima > abaixo;
+      const topDesejado = abrirAcima ? rect.top - altura - 8 : rect.bottom + 8;
+      const top = Math.max(area.top + margem, Math.min(area.top + area.height - altura - margem, topDesejado));
+      const left = Math.max(area.left + margem, Math.min(area.left + area.width - largura - margem, rect.right - largura));
+      painelAcoes.style.top = top + "px";
+      painelAcoes.style.left = left + "px";
+      painelAcoes.style.right = "auto";
+      painelAcoes.style.bottom = "auto";
     };
     menuContexto.addEventListener("toggle", () => {
       if (menuContexto.open) {
@@ -2799,10 +2823,20 @@ function adicionarMensagem(msg) {
         requestAnimationFrame(posicionarMenuMensagem);
         window.addEventListener("resize", posicionarMenuMensagem);
         window.addEventListener("scroll", posicionarMenuMensagem, true);
+        window.visualViewport?.addEventListener("resize", posicionarMenuMensagem);
+        window.visualViewport?.addEventListener("scroll", posicionarMenuMensagem);
+        if (typeof ResizeObserver !== "undefined") {
+          menuContexto._menuResizeObserver = new ResizeObserver(posicionarMenuMensagem);
+          menuContexto._menuResizeObserver.observe(painelAcoes);
+        }
       } else if (menuPortalAtivo) {
         menuPortalAtivo = false;
         window.removeEventListener("resize", posicionarMenuMensagem);
         window.removeEventListener("scroll", posicionarMenuMensagem, true);
+        window.visualViewport?.removeEventListener("resize", posicionarMenuMensagem);
+        window.visualViewport?.removeEventListener("scroll", posicionarMenuMensagem);
+        menuContexto._menuResizeObserver?.disconnect();
+        menuContexto._menuResizeObserver = null;
         ancoraMenu.parentNode?.insertBefore(painelAcoes, ancoraMenu.nextSibling);
         painelAcoes.removeAttribute("style");
       }
