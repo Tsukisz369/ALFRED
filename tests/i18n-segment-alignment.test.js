@@ -33,6 +33,7 @@ test("falha de um segmento não descarta traduções dos demais", async () => {
   const result = await traduzirLoteGoogle(inputs, "en", mockGoogle("", 1));
   assert.deepEqual(result.translations, ["EN:um", "falha", "EN:três"]);
   assert.equal(result.failed, 1);
+  assert.deepEqual(result.failedIndices, [1]);
 });
 
 test("números e códigos sem letras não geram chamadas externas", async () => {

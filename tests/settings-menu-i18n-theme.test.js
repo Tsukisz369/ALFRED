@@ -63,7 +63,7 @@ test("idiomas incluem uma lista ampla e a tradução é processada pelo endpoint
   assert.match(api, /traduzirLoteGoogle/);
   assert.match(api, /sl=auto/);
   assert.match(api, /failed/);
-  assert.match(i18n, /alfred-i18n-cache-v5/);
+  assert.match(i18n, /alfred-i18n-cache-v6/);
   assert.match(api, /rateLimit/);
 });
 
@@ -75,7 +75,7 @@ test("todas as páginas HTML públicas recebem as versões atuais dos recursos g
     const html = await readFile(new URL("../public/" + file, import.meta.url), "utf8");
     assert.ok(html.includes('href="/theme.css?v=4"'), file + " sem tema v2");
     assert.ok(html.includes('src="/theme.js?v=2"'), file + " sem script de tema v2");
-    assert.ok(html.includes('src="/i18n.js?v=5"'), file + " sem tradutor v4");
+    assert.ok(html.includes('src="/i18n.js?v=6"'), file + " sem tradutor v6");
     assert.ok(html.includes('href="/design-system.css?v=7"'), file + " sem design system v7");
   }
 });
@@ -102,7 +102,7 @@ test("todas as páginas carregam as versões atuais dos estilos e do tradutor", 
     const html = await readFile(new URL("../public/" + file, import.meta.url), "utf8");
     assert.ok(html.includes("theme.css?v=4"), file + " sem tema v2");
     assert.ok(html.includes("theme.js?v=2"), file + " sem script de tema v2");
-    assert.ok(html.includes("i18n.js?v=5"), file + " sem tradutor v4");
+    assert.ok(html.includes("i18n.js?v=6"), file + " sem tradutor v6");
     assert.ok(html.includes("design-system.css?v=7"), file + " sem design system v7");
   }
 });
