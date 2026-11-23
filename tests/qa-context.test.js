@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { normalizarTermosMKQA, recuperarContextoMKQA } from "../functions/_qa-context.js";
+import { normalizarTermosMKQA, rankearExemplosMKQA, recuperarContextoMKQA } from "../functions/_qa-context.js";
 
 test("normaliza português, remove acentos, stopwords e duplicatas", () => {
   assert.deepEqual(normalizarTermosMKQA("O que foi a Revolução Francesa?"), ["revolucao", "francesa"]);
@@ -41,6 +41,30 @@ test("usa busca ampliada OR quando a busca estrita não encontra registros", asy
   assert.match(sqlCalls[0], / AND /);
   assert.match(sqlCalls[1], / OR /);
   assert.match(context, /Chris Young/);
+});
+
+test("embeddings BGE-M3 reordenam candidatos por similaridade semântica", async () => {
+  const rows = [
+    { question: "Revolução Francesa", answer: "1789" },
+    { question: "França", answer: "Revolução" },
+  ];
+  const ai = { async run(model, input) {
+    assert.equal(model, "@cf/baai/bge-m3");
+    assert.equal(input.text.length, 3);
+    return { data: [[1, 0], [0, 1], [0.99, 0.1]] };
+  } };
+  const ranked = await rankearExemplosMKQA(rows, "Revolução Francesa", { ai, limit: 2 });
+  assert.equal(ranked.semanticUsed, true);
+  assert.equal(ranked.results[0].question, "França");
+  assert.ok(ranked.results[0].semanticScore > ranked.results[1].semanticScore);
+});
+
+test("usa ranking lexical quando embeddings estão indisponíveis", async () => {
+  const rows = [{ question: "Quem canta te amo como se não houvesse amanhã?", answer: "Chris Young" }];
+  const ai = { async run() { throw new Error("limite diário"); } };
+  const ranked = await rankearExemplosMKQA(rows, "Te amo como se não houvesse amanhã", { ai });
+  assert.equal(ranked.semanticUsed, false);
+  assert.equal(ranked.results[0].answer, "Chris Young");
 });
 
 test("não consulta a base em idioma não suportado ou sem termos úteis", async () => {
