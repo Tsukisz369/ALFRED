@@ -117,3 +117,21 @@ test("chat Gemini executa ferramentas nativas apenas em contexto autenticado", a
   assert.match(drive, /Arquivo não pertence à biblioteca Alfred desta conta/);
   assert.match(drive, /100000/);
 });
+
+test("ferramentas de conta são limitadas a quatro ações e só expõem leitura", async () => {
+  const chat = await read("../functions/api/chat.js");
+  const toolsModule = await import("../functions/api/assistant-tools.js");
+  const { GEMINI_ACCOUNT_TOOLS } = await import("../functions/api/chat.js");
+  assert.match(chat, /Limite de quatro chamadas de ferramenta por mensagem/);
+  assert.deepEqual(GEMINI_ACCOUNT_TOOLS.map(tool => tool.name), [
+    "github_list_files", "github_read_file", "drive_list_files", "drive_read_file"
+  ]);
+  await assert.rejects(
+    () => toolsModule.executarFerramentaAlfred("github_delete_repository", {}, { request: new Request("https://alfred.kimpierre.com.br"), env: {} }),
+    /não reconhecida ou não permitida/
+  );
+  await assert.rejects(
+    () => toolsModule.executarFerramentaAlfred("github_read_file", { path: "../secrets" }, { request: new Request("https://alfred.kimpierre.com.br"), env: {} }),
+    /não foi possível|caminho|não conectado/i
+  );
+});
