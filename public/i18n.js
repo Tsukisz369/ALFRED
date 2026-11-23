@@ -19,7 +19,7 @@ function textNodes(root){
 function translatedValue(text,target){
  const dict=dictionaries[target];if(dict&&dict[text])return Promise.resolve(dict[text]);
  const key=target+"|"+text;if(cache[key])return Promise.resolve(cache[key]);
- return new Promise(resolve=>pending.add({text,target,resolve,key}));
+ return new Promise(resolve=>{pending.add({text,target,resolve,key});queueMicrotask(drain)});
 }
 async function translateBatch(items){
  const joined=items.map(x=>x.text).join("\n");
