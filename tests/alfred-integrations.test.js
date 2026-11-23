@@ -197,7 +197,7 @@ test("pedidos explícitos Context7 exigem resolver e consultar a documentação 
   const chat = await readFile(new URL("../functions/api/chat.js", import.meta.url), "utf8");
   const cloudflare = await readFile(new URL("../functions/_cloudflare-ai.js", import.meta.url), "utf8");
   assert.match(html, /forceContext7: \/\\bcontext7\\b\/i\.test/);
-  assert.match(chat, /toolContext, forceContext7/);
+  assert.match(chat, /\{ request, env, forceContext7 \}/);
   assert.match(chat, /allowedFunctionNames: \[round === 0 \? "context7_resolve_library" : "context7_query_docs"\]/);
   assert.match(chat, /tool_choice:\s*toolContext\?\.forceContext7/);
   assert.match(chat, /const resolved = calls\.some\(call => call\.name === "context7_resolve_library" && call\.ok\)/);
