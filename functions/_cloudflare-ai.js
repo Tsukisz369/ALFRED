@@ -11,6 +11,24 @@ export const CLOUDFLARE_AI_MODELS = Object.freeze({
     freeTier: true,
     toolCalling: true,
   },
+  "cloudflare-gptoss20b": {
+    id: "@cf/openai/gpt-oss-20b",
+    label: "GPT-OSS 20B",
+    freeTier: true,
+    toolCalling: true,
+  },
+  "cloudflare-granite4": {
+    id: "@cf/ibm-granite/granite-4.0-h-micro",
+    label: "Granite 4.0 H-Micro",
+    freeTier: true,
+    toolCalling: true,
+  },
+  "cloudflare-phonellm": {
+    id: "@cf/daily-co/phonellm-mini-alpha-2",
+    label: "PhoneLLM Mini",
+    freeTier: true,
+    toolCalling: true,
+  },
 });
 
 const MODELS_BY_ID = new Map(Object.entries(CLOUDFLARE_AI_MODELS).map(([key, value]) => [value.id, { key, ...value }]));
@@ -19,14 +37,26 @@ export const CLOUDFLARE_AI_DAILY_BUDGET_NEURONS = 8000;
 const NEURONS_PER_MILLION = Object.freeze({
   "@cf/zai-org/glm-4.7-flash": { input: 5500, output: 36400 },
   "@cf/google/gemma-4-26b-a4b-it": { input: 9091, output: 27273 },
+  "@cf/openai/gpt-oss-20b": { input: 18182, output: 27273 },
+  "@cf/ibm-granite/granite-4.0-h-micro": { input: 1545, output: 10182 },
+  "@cf/daily-co/phonellm-mini-alpha-2": { input: 5455, output: 21818 },
+});
+
+const FALLBACK_KEYS = Object.freeze({
+  "cloudflare-glm47": ["cloudflare-gemma4", "cloudflare-granite4"],
+  "cloudflare-gemma4": ["cloudflare-granite4"],
+  "cloudflare-gptoss20b": ["cloudflare-gemma4", "cloudflare-granite4"],
+  "cloudflare-granite4": ["cloudflare-gemma4"],
+  "cloudflare-phonellm": ["cloudflare-granite4", "cloudflare-gemma4"],
 });
 
 export function estimarNeuronasCloudflare(model, messages, system = "", maxOutputTokens = 1800) {
   const selected = resolverModeloCloudflare(model);
-  // Reserva pelo pior custo dos modelos permitidos, inclusive se houver fallback para Gemma.
+  // Reserva pelo pior custo do modelo escolhido e de toda a sua cadeia de fallback.
+  const candidates = [selected, ...(FALLBACK_KEYS[selected.key] || []).map(resolverModeloCloudflare)];
   const rates = {
-    input: Math.max(...Object.values(NEURONS_PER_MILLION).map(rate => rate.input)),
-    output: Math.max(...Object.values(NEURONS_PER_MILLION).map(rate => rate.output)),
+    input: Math.max(...candidates.map(candidate => NEURONS_PER_MILLION[candidate.id].input)),
+    output: Math.max(...candidates.map(candidate => NEURONS_PER_MILLION[candidate.id].output)),
   };
   const chars = (Array.isArray(messages) ? messages : []).reduce((sum, message) => sum + String(message?.content || "").length, 0) + String(system || "").length;
   const inputTokens = Math.max(1, Math.ceil(chars / 2));
@@ -179,28 +209,32 @@ export async function callCloudflareWorkersAI({
           : (normalized.tokens * rates.output) / 1_000_000;
         totalNeurons += normalized.neurons || estimatedNeurons;
       };
-      let result;
-      try {
-        result = await AI.run(selected.id, input);
-      } catch (cause) {
+      const fallbackQueue = FALLBACK_KEYS[selected.key] || [];
+      let fallbackIndex = 0;
+      const isCapacityFailure = cause => {
         const status = Number(cause?.status || cause?.statusCode || 0);
         const code = String(cause?.code || cause?.error?.code || "");
-        const capacityFailure = status === 503 || status === 529 || code === "3040"
+        return status === 503 || status === 529 || code === "3040"
           || /capacity|overloaded|temporarily unavailable|model unavailable|out of capacity/i.test(String(cause?.message || ""));
-        if (selected.key !== "cloudflare-gemma4" && capacityFailure) {
-          selected = resolverModeloCloudflare("cloudflare-gemma4");
-          result = await AI.run(selected.id, input);
-        } else {
-          throw cause;
+      };
+      const runWithFallback = async () => {
+        while (true) {
+          try {
+            return await AI.run(selected.id, input);
+          } catch (cause) {
+            if (!isCapacityFailure(cause) || fallbackIndex >= fallbackQueue.length) throw cause;
+            selected = resolverModeloCloudflare(fallbackQueue[fallbackIndex++]);
+          }
         }
-      }
+      };
+      let result = await runWithFallback();
       let normalized = normalizarRespostaCloudflare(result);
       addUsage(normalized);
-      // GLM pode encerrar o limite de tokens ainda na etapa de raciocínio e
-      // devolver content vazio. Nesse caso, usa Gemma 4 antes de falhar a mensagem.
-      if (!normalized.text && !normalized.toolCalls.length && selected.key !== "cloudflare-gemma4") {
-        selected = resolverModeloCloudflare("cloudflare-gemma4");
-        result = await AI.run(selected.id, input);
+      // Alguns modelos de raciocínio podem esgotar a saída com pensamento interno.
+      // Avança pela cadeia gratuita configurada sem recorrer a provedores externos.
+      while (!normalized.text && !normalized.toolCalls.length && fallbackIndex < fallbackQueue.length) {
+        selected = resolverModeloCloudflare(fallbackQueue[fallbackIndex++]);
+        result = await runWithFallback();
         normalized = normalizarRespostaCloudflare(result);
         addUsage(normalized);
       }
