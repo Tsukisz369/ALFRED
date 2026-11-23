@@ -622,7 +622,7 @@ body::before {
 .logo-topo{font-size:16px;letter-spacing:.12em}
 .ponto-vivo{width:7px;height:7px;box-shadow:0 0 7px var(--verde)}
 .barra-topo{height:58px;background:rgba(23,23,28,.92);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
-.barra-lateral{width:272px;background:#151519}
+.barra-lateral{width:272px;background:var(--alfred-surface)}
 .secao-lateral{padding:15px 13px}
 .btn-novo-chat{background:var(--bg-2);border:1px solid var(--borda);box-shadow:none;color:var(--fg-0);font-weight:500}
 .btn-novo-chat:hover{background:var(--bg-3);box-shadow:none;transform:none}
@@ -789,14 +789,14 @@ body::before {
 @media(orientation:landscape) and (max-height:520px){.voice-orb{width:76px;height:76px}.voice-call-center{gap:7px}.voice-call{padding-top:8px;padding-bottom:8px}.voice-call-controls button{width:46px;height:46px}}
 
 
-/* Layout compacto. A paleta e o color-scheme são controlados pelo tema global /theme.css. */
-html,body,#app,.corpo-app,.area-chat,.barra-lateral{background-color:#000}
+/* O tema global define a paleta; a página principal mantém apenas o layout. */
+html,body,#app,.corpo-app,.area-chat,.barra-lateral{background-color:var(--alfred-bg)}
 #app button,#app .btn{font-size:12px;line-height:1.25;min-height:29px;padding:6px 9px;border-radius:9px}
 #app .btn-icone,#app .btn-enviar,#app .btn-voz,#app .composer-menu>summary,#app .menu-modelos>summary{
  width:30px;height:30px;min-width:30px;min-height:30px;padding:0;border-radius:10px;font-size:13px
 }
 #app .btn-novo-chat{min-height:32px;padding:7px 10px;font-size:12px;border-radius:10px;box-shadow:none}
-#app .btn-lixeira-chat{width:20px!important;height:20px!important;min-width:20px!important;min-height:20px!important;padding:0!important;border:0!important;border-radius:5px;background:transparent!important;box-shadow:none!important;color:#666!important;display:grid;place-items:center}
+#app .btn-lixeira-chat{width:20px!important;height:20px!important;min-width:20px!important;min-height:20px!important;padding:0!important;border:0!important;border-radius:5px;background:transparent!important;box-shadow:none!important;color:var(--alfred-muted)!important;display:grid;place-items:center}
 #app .btn-lixeira-chat i,#app .btn-lixeira-chat svg{width:13px;height:13px;stroke-width:1.7}
 #app .btn-lixeira-chat:hover{color:#ef4444!important;background:transparent!important}
 #app .secao-lateral{padding:11px 12px}
@@ -1278,7 +1278,7 @@ html,body,#app,.corpo-app,.area-chat,.mensagens,.barra-lateral,.barra-topo,
 <script src="/composer.js"></script>
 <script src="/model-menu.js"></script>
 <script src="/theme.js?v=2"></script>
-<script src="/i18n.js?v=5"></script>
+<script src="/i18n.js?v=6"></script>
 <script src="https://unpkg.com/lucide@1.77.0/dist/umd/lucide.js"></script>
 <script>
 /* ================================================================
@@ -3366,7 +3366,7 @@ function renderizarHistorico() {
   if (!el) return;
   el.innerHTML = estado.conversas.map(c =>
     `<div class="item-historico-linha">
-      <div class="item-historico ${c.id === estado.convAtualId ? "ativo" : ""}"
+      <div class="item-historico ${c.id === estado.convAtualId ? "ativo" : ""}" data-no-translate
         data-id="${escaparHtml(c.id)}" title="${escaparHtml(c.titulo)}">${escaparHtml(c.titulo)}</div>
       <button class="btn-lixeira-chat" data-apagar-id="${escaparHtml(c.id)}" title="Apagar esta conversa" aria-label="Apagar conversa"><i data-lucide="trash-2" aria-hidden="true"></i></button>
     </div>`

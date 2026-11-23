@@ -22,8 +22,10 @@ test("idioma selecionado alcança a interface e o backend de conversas", async (
 
 test("a tradução preserva conteúdo de conversas, código e nomes de arquivos", async () => {
   const i18n = await read("../public/i18n.js");
+  const home = await read("../public/index.html");
   assert.match(i18n, /\.balao-msg/);
-  assert.match(i18n, /\.item-historico/);
+  assert.doesNotMatch(i18n, /\.item-historico/);
+  assert.match(home, /class="item-historico[\s\S]{0,120}data-no-translate/);
   assert.match(i18n, /code,pre/);
   assert.match(i18n, /\.file-name/);
   assert.match(i18n, /originalsAttrs/);
@@ -31,6 +33,7 @@ test("a tradução preserva conteúdo de conversas, código e nomes de arquivos"
   assert.match(i18n, /function translateChunk/);
   assert.match(i18n, /text.length<=850/);
   assert.match(i18n, /serialized.length>600000/);
+  assert.match(i18n, /data-msg/);
 });
 
 test("todas as páginas HTML públicas carregam os scripts compartilhados", async () => {
