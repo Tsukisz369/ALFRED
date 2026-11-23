@@ -67,3 +67,12 @@ test("seletor de modelos mantém separação visual entre opções", async () =>
   assert.match(page, /min-height:44px;padding:10px 12px/);
   assert.match(page, /border:1px solid rgba\(167,139,250,.34\)/);
 });
+
+test("ícones das configurações usam símbolos Lucide sem glifos improvisados", async () => {
+  const page = await read("../public/configuracoes.html");
+  for (const icon of ["palette","user-round","brain","shield-check","puzzle","terminal","shield","folder","database","bug"]) {
+    assert.ok(page.includes('data-lucide="' + icon + '"'), "ícone ausente: " + icon);
+  }
+  assert.match(page, /lucide@1\.77\.0/);
+  assert.doesNotMatch(page, /<i>[◉◎✧✓⊞⌘◇▤⇩⚑]<\/i>/);
+});

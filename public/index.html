@@ -2222,7 +2222,8 @@ async function enviarMensagem(texto) {
         ? { provider:"cloudflare-ai", model:"FLUX.1 schnell", nivelComplexidade:"baixa", fallbackOrder:[] }
         : selecionarModelo(modo, pref, texto);
     atualizarBarraStatus(infoModelo);
-    atualizarPensando(elPensando, infoModelo.nivelComplexidade === "alta" ? "Analisando a complexidade da solicitação..." : infoModelo.nivelComplexidade === "media" ? "Escolhendo o modelo adequado..." : "Preparando uma resposta rápida...");
+    const etapaSelecao = infoModelo.nivelComplexidade === "alta" ? "Analisando a complexidade da solicitação..." : infoModelo.nivelComplexidade === "media" ? "Escolhendo o modelo adequado..." : "Preparando uma resposta rápida...";
+    atualizarPensando(elPensando, etapaSelecao, "Provedor selecionado: " + (PROVIDERS[infoModelo.provider]?.nome || infoModelo.provider) + "; modelo: " + String(infoModelo.model || "automático") + ".");
 
     if (!imagem && pref !== "auto" && infoModelo.indisponivel && modo !== "imagem") {
       const nomeProv = PROVIDERS[infoModelo.provider]?.nome || infoModelo.provider;
@@ -2322,6 +2323,7 @@ async function enviarMensagem(texto) {
         permitirFallback: true,
         tentados: new Set(),
         fallbackOrder: infoModelo.fallbackOrder,
+        onStage: etapa => atualizarPensando(elPensando, etapa.title, etapa.detail),
       });
       if (pesquisaObrigatoria && resultadosBusca.length) {
         const urlsPermitidas = new Set(resultadosBusca.map(r => r.url));
@@ -2341,20 +2343,27 @@ async function enviarMensagem(texto) {
     }
 
     const modeloFinal = resposta.model || infoModelo.model;
+    const provedorFinal = resposta.provider || infoModelo.provider || (resposta.fromAnswerCache ? "memória de respostas" : "não identificado");
+    const nomeProvedorFinal = PROVIDERS[provedorFinal]?.nome || provedorFinal;
+    const etapasPensamento = [...(elPensando?._thinkingTrace || [])];
+    if (resultadosBusca.length) etapasPensamento.push({ title:"Pesquisa concluída", detail:resultadosBusca.length + " resultado(s) retornado(s) pela pesquisa." });
+    etapasPensamento.push({ title:"Resposta recebida", detail:"Provedor efetivo: " + String(nomeProvedorFinal) + "; modelo: " + String(modeloFinal || "não informado") + "." });
+    etapasPensamento.push({ title:"Resposta entregue", detail:"A resposta foi renderizada na conversa." });
     const dadosMsg = {
       role: "assistant",
       content: resposta.text,
       model: modeloFinal,
+      provider: provedorFinal,
       sources: Array.isArray(resposta.sources) && resposta.sources.length ? resposta.sources : resultadosBusca,
       image: resposta.image || null,
       timestamp: Date.now(),
       thinkingDurationMs: Date.now() - (elPensando?._pensandoStartedAt || Date.now()),
-      thinkingTrace: [...(elPensando?._thinkingTrace || []), { title:"Resposta concluída", detail:"Modelo utilizado: " + String(modeloFinal || "não informado") + ". Resposta recebida e apresentada." }],
+      thinkingTrace: etapasPensamento,
       githubPatch: modo === "github" && estado.githubArquivo ? { path:estado.githubArquivo.path, sha:estado.githubArquivo.sha, request:texto, replaceMode:Boolean(estado.githubArquivo.replaceMode), originalContent:estado.githubArquivo.sourceContent, selectedContent:estado.githubArquivo.aiContent } : null,
     };
     // Persiste o resumo operacional junto da mensagem, sem incluir o patch GitHub transitório.
     estado.mensagens.push({
-      role:"assistant", content:resposta.text, model:modeloFinal,
+      role:"assistant", content:resposta.text, model:modeloFinal, provider:provedorFinal,
       sources:dadosMsg.sources, image:dadosMsg.image, timestamp:dadosMsg.timestamp,
       thinkingDurationMs:dadosMsg.thinkingDurationMs, thinkingTrace:dadosMsg.thinkingTrace
     });
@@ -2543,6 +2552,8 @@ async function obterContextoCodigoAlfred(pergunta) {
 async function chamarBackend(mensagens, infoModelo, contextoBusca, opcoes = {}) {
   const { provider, model } = infoModelo;
   const permitirFallback = Boolean(opcoes.permitirFallback);
+  const onStage = typeof opcoes.onStage === "function" ? opcoes.onStage : () => {};
+  onStage({ title:"Provedor selecionado para tentativa", detail:"Provedor: " + (PROVIDERS[provider]?.nome || provider) + "; modelo: " + String(model || "não informado") + "." });
   const tentados = opcoes.tentados instanceof Set ? opcoes.tentados : new Set();
   const modelosGroqTentados = opcoes.modelosGroqTentados instanceof Set ? opcoes.modelosGroqTentados : new Set();
   if (provider === "groq") modelosGroqTentados.add(model);
@@ -2557,7 +2568,8 @@ async function chamarBackend(mensagens, infoModelo, contextoBusca, opcoes = {}) 
         const proximoModelo = resolverModelo(preferenciaParaProvider(provFallback));
         atualizarBarraStatus(proximoModelo);
         toast(`Limite do ${PROVIDERS[provider]?.nome} atingido — trocando para ${PROVIDERS[provFallback]?.nome}`, "info");
-        return chamarBackend(mensagens, proximoModelo, contextoBusca, { permitirFallback, tentados, fallbackOrder });
+        onStage({ title:"Alternativa de provedor", detail:"O limite de " + (PROVIDERS[provider]?.nome || provider) + " foi atingido; próxima tentativa: " + (PROVIDERS[provFallback]?.nome || provFallback) + "." });
+        return chamarBackend(mensagens, proximoModelo, contextoBusca, { permitirFallback, tentados, fallbackOrder, onStage });
       }
     }
     return await respostaDeContingencia(mensagens, contextoBusca);
@@ -2584,6 +2596,7 @@ async function chamarBackend(mensagens, infoModelo, contextoBusca, opcoes = {}) 
   let falhouPorLimite = false;
 
   try {
+    onStage({ title:"Enviando contexto ao provedor", detail:"Solicitação enviada para " + (PROVIDERS[provider]?.nome || provider) + ", modelo " + String(model) + "." });
     const r = await fetch("/api/chat", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -2654,7 +2667,8 @@ async function chamarBackend(mensagens, infoModelo, contextoBusca, opcoes = {}) 
         const modeloAlternativo = resolverModelo(preferenciaParaProvider(proximo));
         atualizarBarraStatus(modeloAlternativo);
         toast("A primeira IA recusou uma pergunta jurídica geral. Consultando outro provedor…", "info");
-        return chamarBackend(mensagens, modeloAlternativo, contextoBusca, { permitirFallback, tentados, fallbackOrder });
+        onStage({ title:"Alternativa após recusa", detail:"O provedor " + (PROVIDERS[provider]?.nome || provider) + " recusou a solicitação; nova tentativa com " + (PROVIDERS[proximo]?.nome || proximo) + "." });
+        return chamarBackend(mensagens, modeloAlternativo, contextoBusca, { permitirFallback, tentados, fallbackOrder, onStage });
       }
     }
     if (pedidoJuridico && recusaGenerica) {
@@ -2670,15 +2684,18 @@ async function chamarBackend(mensagens, infoModelo, contextoBusca, opcoes = {}) 
     }
     const tokensRecebidos = dados.tokens ?? dados.usage?.total_tokens;
     registrarUso(provider, tokensRecebidos, textoEntrada, textoResposta);
+    onStage({ title:"Resposta recebida do provedor", detail:"" + (PROVIDERS[provider]?.nome || provider) + " retornou conteúdo; modelo: " + String(dados.model || model) + (tokensRecebidos ? "; tokens informados: " + String(tokensRecebidos) : "") + "." });
     atualizarStatusApi(provider, atingiuLimite(provider) ? "limitado" : "ativo", "");
 
     return {
       text: textoResposta,
+      provider: dados.provider || provider,
       model: dados.model || model,
     };
 
   } catch (err) {
     const diagnostico = diagnosticarFalha(err, provider);
+    onStage({ title:"Tentativa de provedor falhou", detail:(PROVIDERS[provider]?.nome || provider) + ": " + String(diagnostico).slice(0,240) });
     console.error(`Erro ${provider}:`, err);
 
     // Rate limits, modelos descontinuados e falhas internas de tool use podem afetar
@@ -2692,8 +2709,9 @@ async function chamarBackend(mensagens, infoModelo, contextoBusca, opcoes = {}) 
         modelosGroqTentados.add(modeloAlternativo);
         atualizarStatusApi("groq", "verificando", `Modelo ${model} falhou; testando ${modeloAlternativo}.`);
         toast(`Groq ${model} falhou — tentando ${modeloAlternativo}`, "info");
+        onStage({ title:"Alternativa de modelo", detail:"O modelo " + String(model) + " falhou; tentando " + String(modeloAlternativo) + " no provedor Groq." });
         return chamarBackend(mensagens, { provider: "groq", model: modeloAlternativo, preset: presetAlternativo }, contextoBusca, {
-          permitirFallback, tentados, fallbackOrder, modelosGroqTentados
+          permitirFallback, tentados, fallbackOrder, modelosGroqTentados, onStage
         });
       }
     }
@@ -2708,7 +2726,8 @@ async function chamarBackend(mensagens, infoModelo, contextoBusca, opcoes = {}) 
         const proximoModelo = resolverModelo(preferenciaParaProvider(provFallback));
         atualizarBarraStatus(proximoModelo);
         toast(`${PROVIDERS[provider]?.nome || provider} falhou — tentando ${PROVIDERS[provFallback]?.nome}`, "info");
-        return chamarBackend(mensagens, proximoModelo, contextoBusca, { permitirFallback, tentados, fallbackOrder });
+        onStage({ title:"Fallback de provedor", detail:(PROVIDERS[provider]?.nome || provider) + " falhou: " + String(diagnostico).slice(0,220) + ". Próxima tentativa: " + (PROVIDERS[provFallback]?.nome || provFallback) + "." });
+        return chamarBackend(mensagens, proximoModelo, contextoBusca, { permitirFallback, tentados, fallbackOrder, onStage });
       }
     }
 
@@ -3076,7 +3095,7 @@ function atualizarPensando(el, texto) {
   const atual = el?.querySelector(".pensando-texto");
   if (atual && texto) {
     el._thinkingTrace ||= [];
-    if (el._pensandoBase !== texto && el._thinkingTrace[el._thinkingTrace.length - 1]?.title !== texto) el._thinkingTrace.push({ title:texto, detail:"Etapa operacional registrada pelo Alfred." });
+    if (el._pensandoBase !== texto && el._thinkingTrace[el._thinkingTrace.length - 1]?.title !== texto) el._thinkingTrace.push({ title:String(texto).slice(0,180) });
     el._pensandoBase = texto;
     const segundos = Math.floor((Date.now() - (el._pensandoStartedAt || Date.now())) / 1000);
     atual.textContent = texto + " · " + segundos + "s";
