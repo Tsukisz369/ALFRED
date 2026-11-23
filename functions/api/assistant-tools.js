@@ -2,6 +2,40 @@ import { onRequestGet as githubGet } from "./github.js";
 import { onRequestGet as driveGet } from "./drive.js";
 
 const MAX_TOOL_OUTPUT = 24000;
+const CODE_EXTENSIONS = /\.(?:js|mjs|cjs|ts|tsx|jsx|py|php|rb|go|rs|java|cs|cpp|c|h|sql|html|vue|svelte)$/i;
+
+function redigirSegredos(line) {
+  return String(line)
+    .replace(/((?:api[_-]?key|client[_-]?secret|password|passwd|access[_-]?token|refresh[_-]?token)\s*[:=]\s*["'`])([^"'`]{6,})(["'`])/ig, "$1[REDACTED]$3")
+    .replace(/-----BEGIN [A-Z ]*PRIVATE KEY-----.*$/i, "-----BEGIN PRIVATE KEY----- [REDACTED]");
+}
+
+export function analisarRiscosCodigo(source, path = "") {
+  const rules = [
+    { id: "private-key", severity: "critical", pattern: /-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----/i, description: "Possível chave privada embutida no código." },
+    { id: "hardcoded-secret", severity: "high", pattern: /\b(?:api[_-]?key|client[_-]?secret|password|passwd|access[_-]?token|refresh[_-]?token)\b\s*[:=]\s*["'`][^"'`\r\n]{6,}["'`]/i, description: "Possível credencial fixa no código; confirme se não é valor de exemplo." },
+    { id: "dynamic-eval", severity: "high", pattern: /\beval\s*\(/i, description: "Uso de eval pode executar conteúdo controlado por entrada externa." },
+    { id: "dynamic-function", severity: "high", pattern: /\bnew\s+Function\s*\(/i, description: "Construtor Function executa código dinâmico." },
+    { id: "tls-verification-disabled", severity: "critical", pattern: /(?:rejectUnauthorized\s*:\s*false|NODE_TLS_REJECT_UNAUTHORIZED\s*=\s*["']?0)/i, description: "Verificação de certificado TLS pode estar desativada." },
+    { id: "html-injection-sink", severity: "medium", pattern: /\.innerHTML\s*=/i, description: "Atribuição a innerHTML requer sanitização rigorosa da origem dos dados." },
+    { id: "sql-concatenation", severity: "high", pattern: /\b(?:SELECT|INSERT\s+INTO|UPDATE|DELETE\s+FROM)\b.{0,180}\+/i, description: "Possível montagem de SQL por concatenação; prefira consultas parametrizadas." },
+    { id: "unsafe-python-eval", severity: "high", pattern: /\b(?:pickle\.loads|yaml\.load)\s*\(/i, description: "Desserialização ou carregamento YAML pode ser inseguro com dados não confiáveis." },
+  ];
+  const findings = [];
+  const lines = String(source || "").split(/\r?\n/);
+  for (let index = 0; index < lines.length; index++) {
+    const line = lines[index];
+    for (const rule of rules) {
+      if (!rule.pattern.test(line)) continue;
+      findings.push({
+        rule: rule.id, severity: rule.severity, path: String(path || ""),
+        line: index + 1, description: rule.description,
+        snippet: redigirSegredos(line.trim()).slice(0, 240),
+      });
+    }
+  }
+  return findings;
+}
 
 async function callAccountGet(handler, path, context) {
   const url = new URL(path, context.request.url);
@@ -29,6 +63,89 @@ export async function executarFerramentaAlfred(name, args = {}, context) {
     if (!data.file?.content) throw new Error(data.error || "Não foi possível ler o arquivo GitHub.");
     return { repository: data.file.repository, branch: data.file.branch, path: data.file.path, content: String(data.file.content).slice(0, MAX_TOOL_OUTPUT), truncated: String(data.file.content).length > MAX_TOOL_OUTPUT };
   }
+  if (name === "context7_resolve_library" || name === "context7_query_docs") {
+    const headers = { Accept: "application/json" };
+    if (context.env.CONTEXT7_API_KEY) headers.Authorization = "Bearer " + String(context.env.CONTEXT7_API_KEY).trim();
+    const timeout = { signal: AbortSignal.timeout(12000), headers };
+    if (name === "context7_resolve_library") {
+      const libraryName = String(args.libraryName || "").trim().slice(0, 120);
+      const query = String(args.query || "").trim().slice(0, 500);
+      if (!libraryName || !query) throw new Error("Informe libraryName e uma pergunta técnica para localizar a biblioteca.");
+      const url = new URL("https://context7.com/api/v2/libs/search");
+      url.search = new URLSearchParams({ libraryName, query });
+      const response = await fetch(url, timeout);
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.message || "Context7 respondeu HTTP " + response.status);
+      const results = Array.isArray(data.results) ? data.results : [];
+      return { libraries: results.slice(0, 6).map(item => ({
+        id: String(item.id || ""), title: String(item.title || ""),
+        description: String(item.description || "").slice(0, 600),
+        trustScore: item.trustScore ?? item.sourceReputation ?? null,
+        versions: Array.isArray(item.versions) ? item.versions.slice(0, 12) : [],
+      })) };
+    }
+    const libraryId = String(args.libraryId || "").trim().slice(0, 220);
+    const query = String(args.query || "").trim().slice(0, 700);
+    const language = String(args.language || "").trim().slice(0, 40);
+    if (!/^\/[A-Za-z0-9._@/-]+$/.test(libraryId) || libraryId.includes("..") || !query) {
+      throw new Error("Informe um libraryId Context7 válido e uma pergunta específica.");
+    }
+    const url = new URL("https://context7.com/api/v2/context");
+    url.search = new URLSearchParams({ libraryId, query, type: "json", ...(language ? { language } : {}) });
+    const response = await fetch(url, timeout);
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.message || "Context7 respondeu HTTP " + response.status);
+    const code = (Array.isArray(data.codeSnippets) ? data.codeSnippets : []).slice(0, 6).map(item => ({
+      title: String(item.codeTitle || ""),
+      libraryId: String(item.libraryId || libraryId),
+      code: (Array.isArray(item.codeList) ? item.codeList : []).map(entry => String(entry.code || "")).join("\n").slice(0, 3200),
+    }));
+    const info = (Array.isArray(data.infoSnippets) ? data.infoSnippets : []).slice(0, 8).map(item => ({
+      title: String(item.title || ""),
+      content: String(item.content || "").slice(0, 1400),
+    }));
+    return { libraryId, version: data.version || null, codeSnippets: code, infoSnippets: info };
+  }
+
+  if (name === "github_security_scan") {
+    const requestedPath = String(args.path || "").trim();
+    const maxFiles = Math.max(1, Math.min(10, Number(args.max_files) || 8));
+    let filePaths = [];
+    let repository = null;
+    let branch = null;
+    if (requestedPath) {
+      if (requestedPath.length > 400 || requestedPath.startsWith("/") || requestedPath.split("/").some(segment => !segment || segment === "." || segment === "..")) {
+        throw new Error("Informe um caminho relativo válido.");
+      }
+      const fileData = await callAccountGet(githubGet, "/api/github?path=" + encodeURIComponent(requestedPath), context);
+      if (!fileData.file?.content) throw new Error("Não foi possível ler o arquivo informado.");
+      repository = fileData.file.repository; branch = fileData.file.branch;
+      const findings = analisarRiscosCodigo(fileData.file.content, requestedPath);
+      return { repository, branch, scannedFiles: 1, findings, note: "Análise estática heurística; não executa código e não substitui revisão especializada." };
+    }
+    const tree = await callAccountGet(githubGet, "/api/github?tree=1", context);
+    if (!Array.isArray(tree.files)) throw new Error(tree.error || "GitHub não está conectado a esta conta.");
+    repository = tree.repository; branch = tree.branch;
+    filePaths = tree.files.filter(file => CODE_EXTENSIONS.test(file.path)
+      && !/(?:^|\/)(?:node_modules|vendor|dist|build|coverage|\.git)(?:\/|$)/i.test(file.path)
+      && !/(?:^|\/)\.env(?:\.|$)/i.test(file.path))
+      .slice(0, maxFiles).map(file => file.path);
+    if (!filePaths.length) return { repository, branch, scannedFiles: 0, findings: [], note: "Nenhum arquivo de código compatível foi encontrado." };
+    const params = new URLSearchParams({ files: "1" });
+    for (const path of filePaths) params.append("path", path);
+    const data = await callAccountGet(githubGet, "/api/github?" + params.toString(), context);
+    const files = Array.isArray(data.files) ? data.files : [];
+    const findings = files.flatMap(file => analisarRiscosCodigo(file.content || "", file.path));
+    const severityOrder = { critical: 0, high: 1, medium: 2, low: 3 };
+    findings.sort((a, b) => severityOrder[a.severity] - severityOrder[b.severity] || a.path.localeCompare(b.path) || a.line - b.line);
+    return {
+      repository, branch, scannedFiles: files.length,
+      findings: findings.slice(0, 50),
+      truncated: findings.length > 50 || filePaths.length < tree.files.filter(file => CODE_EXTENSIONS.test(file.path)).length,
+      note: "Análise estática heurística e somente de leitura. Ausência de alertas não comprova segurança; resultados precisam de revisão humana.",
+    };
+  }
+
   if (name === "drive_list_files") {
     const data = await callAccountGet(driveGet, "/api/drive?action=list", context);
     if (!Array.isArray(data.files)) throw new Error(data.error || "Google Drive não está conectado a esta conta.");
