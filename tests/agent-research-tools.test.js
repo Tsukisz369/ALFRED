@@ -7,7 +7,7 @@ const context = { request: new Request("https://alfred.kimpierre.com.br/api/chat
 test("rejeita pesquisa de dataset sem pergunta útil", async () => {
   await assert.rejects(
     () => executarFerramentaAlfred("qa_dataset_search", { query: "  " }, context),
-    /pelo menos três caracteres/
+    /pergunta para pesquisar/
   );
 });
 
