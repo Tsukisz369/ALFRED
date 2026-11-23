@@ -704,12 +704,13 @@ async function callOpenAICompatibleWithTools({
     for (const call of calls) {
       const name = String(call?.function?.name || "");
       let result;
+      let args = {};
       let ok = false;
       if (toolCalls.length >= MAX_TOOL_CALLS_PER_TURN) {
         result = { error: "Limite de chamadas de ferramentas desta rodada atingido; nenhuma nova consulta foi executada." };
       } else {
         try {
-          const args = parsearArgumentosFerramenta(call?.function?.arguments || "{}");
+          args = parsearArgumentosFerramenta(call?.function?.arguments || "{}");
           result = await executarFerramentaAlfred(name, args, toolContext);
           ok = true;
         } catch (error) {
