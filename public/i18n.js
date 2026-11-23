@@ -36,12 +36,25 @@ function valueWithWhitespace(original,value){
  const leading=(original.match(/^\s*/)||[""])[0],trailing=(original.match(/\s*$/)||[""])[0];
  return leading+value+trailing;
 }
-function translateOne(text,target){
+function translateChunk(text,target){
  const dict=dictionaries[target]||dictionaries[target.split("-")[0]];
  if(dict&&dict[text])return Promise.resolve(dict[text]);
  const key=target+"|"+text;
  if(Object.prototype.hasOwnProperty.call(cache,key))return Promise.resolve(cache[key]);
  return new Promise(resolve=>{pending.push({text,target,key,resolve});drainQueue()});
+}
+function translateOne(text,target){
+ if(text.length<=850)return translateChunk(text,target);
+ const chunks=[];
+ let rest=text;
+ while(rest.length>850){
+  const whitespace=rest.lastIndexOf(" ",850);
+  const cut=whitespace>550?whitespace+1:850;
+  chunks.push(rest.slice(0,cut));
+  rest=rest.slice(cut);
+ }
+ if(rest)chunks.push(rest);
+ return Promise.all(chunks.map(chunk=>translateChunk(chunk,target))).then(parts=>parts.join(""));
 }
 async function requestBatch(items){
  try{
@@ -82,7 +95,11 @@ async function drainQueue(){
   }
  }finally{
   draining=false;
-  try{localStorage.setItem(cacheKey,JSON.stringify(cache).slice(0,800000))}catch{}
+  try{
+   let serialized=JSON.stringify(cache),keys=Object.keys(cache);
+   while(serialized.length>600000&&keys.length){delete cache[keys.shift()];serialized=JSON.stringify(cache)}
+   localStorage.setItem(cacheKey,serialized);
+  }catch{}
  }
 }
 function elements(root,selector){
