@@ -24,7 +24,7 @@ export async function executarFerramentaAlfred(name, args = {}, context) {
   }
   if (name === "github_read_file") {
     const path = String(args.path || "").trim();
-    if (!path || path.length > 400) throw new Error("Informe um caminho de arquivo válido.");
+    if (!path || path.length > 400 || path.startsWith("/") || path.split("/").some(segment => !segment || segment === "." || segment === "..")) throw new Error("Informe um caminho relativo válido para o arquivo.");
     const data = await callAccountGet(githubGet, "/api/github?path=" + encodeURIComponent(path), context);
     if (!data.file?.content) throw new Error(data.error || "Não foi possível ler o arquivo GitHub.");
     return { repository: data.file.repository, branch: data.file.branch, path: data.file.path, content: String(data.file.content).slice(0, MAX_TOOL_OUTPUT), truncated: String(data.file.content).length > MAX_TOOL_OUTPUT };
