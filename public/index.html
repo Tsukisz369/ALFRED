@@ -4032,7 +4032,7 @@ document.querySelectorAll("[data-oauth]").forEach(btn=>btn.addEventListener("cli
   btn.disabled=true;
   statusAuthExterno("Conectando a "+btn.textContent.trim()+"…");
   try {
-    const {data,error}=await clienteAuthExterno.auth.signInWithOAuth({provider:btn.dataset.oauth,options:{redirectTo:window.location.origin}});
+    const {data,error}=await clienteAuthExterno.auth.signInWithOAuth({provider:btn.dataset.oauth,options:{redirectTo:"https://alfred.kimpierre.com.br"}});
     if(error)throw error;
     if(!data?.url) throw new Error("O Supabase não iniciou o redirecionamento. Confira se este provedor está habilitado e configurado no painel Supabase.");
   } catch(err){statusAuthExterno("Falha no login com "+btn.textContent.trim()+": "+err.message,"erro");toast("Falha no login: "+err.message,"erro");btn.disabled=false;}
