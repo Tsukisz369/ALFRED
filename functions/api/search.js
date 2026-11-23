@@ -10,34 +10,57 @@ function normalize(value) {
     .replace(/\s+/g, " ").trim();
 }
 
-export function rankResearchResult(query, item) {
-  const terms = normalize(query).split(" ").filter(term => term.length > 2 && !STOPWORDS.has(term)).slice(0, 12);
-  if (!terms.length) return { ...item, relevance: 0, matchedTerms: [] };
-  const title = normalize(item?.title);
-  const body = normalize(String(item?.snippet || ""));
-  const all = title + " " + body;
-  const matchedTerms = terms.filter(term => all.includes(term));
-  const titleMatches = terms.filter(term => title.includes(term)).length;
-  const coverage = matchedTerms.length / terms.length;
-  const relevance = (titleMatches * 3 + (matchedTerms.length - titleMatches)) / (terms.length * 3);
-  return { ...item, relevance: Number(relevance.toFixed(3)), coverage: Number(coverage.toFixed(3)), matchedTerms };
+function queryTerms(query) {
+  return normalize(query).split(" ").filter(term => term.length > 2 && !STOPWORDS.has(term)).slice(0, 12);
 }
 
-function mergeResults(primary, research, query) {
+export function rankResearchResult(query, item) {
+  const terms = queryTerms(query);
+  if (!terms.length) return { ...item, relevance: 0, coverage: 0, titleMatches: 0, matchedTerms: [] };
+  const title = normalize(item?.title);
+  const body = normalize(String(item?.snippet || ""));
+  const all = " " + title + " " + body + " ";
+  const matchedTerms = terms.filter(term => all.includes(" " + term + " "));
+  const titleMatches = terms.filter(term => (" " + title + " ").includes(" " + term + " ")).length;
+  const coverage = matchedTerms.length / terms.length;
+  const relevance = (titleMatches * 3 + (matchedTerms.length - titleMatches)) / (terms.length * 3);
+  return {
+    ...item,
+    relevance: Number(relevance.toFixed(3)),
+    coverage: Number(coverage.toFixed(3)),
+    titleMatches,
+    matchedTerms,
+  };
+}
+
+export function isRelevantResearchResult(query, item) {
+  const ranked = rankResearchResult(query, item);
+  const terms = queryTerms(query);
+  if (!terms.length) return false;
+
+  // Consultas sobre uma instituição precisam mencionar a própria instituição,
+  // não apenas palavras genéricas como "universidade", "pesquisa" ou "acadêmico".
+  const normalizedQuery = normalize(query);
+  const normalizedText = normalize(String(item?.title || "") + " " + String(item?.snippet || ""));
+  if (normalizedQuery.includes("uneb") || normalizedQuery.includes("universidade do estado da bahia")) {
+    if (!normalizedText.includes("uneb") && !normalizedText.includes("universidade do estado da bahia")) return false;
+  }
+
+  const minimumCoverage = terms.length === 1 ? 1 : 0.5;
+  return ranked.coverage >= minimumCoverage && ranked.titleMatches >= 1;
+}
+
+export function mergeResults(primary, research, query) {
   const merged = [], seen = new Set();
-  for (const item of primary || []) {
-    if (!item?.url || seen.has(item.url)) continue;
+  const candidates = [...(primary || []), ...(research || [])];
+  for (const item of candidates) {
+    if (!item?.url || seen.has(item.url) || !isRelevantResearchResult(query, item)) continue;
     seen.add(item.url);
-    merged.push(item);
+    merged.push(rankResearchResult(query, item));
   }
-  const rankedResearch = (research || []).map(item => rankResearchResult(query, item))
-    .filter(item => item.url && item.coverage >= (normalize(query).split(" ").filter(term => term.length > 2 && !STOPWORDS.has(term)).length === 1 ? 1 : 0.34));
-  for (const item of rankedResearch) {
-    if (seen.has(item.url)) continue;
-    seen.add(item.url);
-    merged.push(item);
-  }
-  return merged.sort((a, b) => (b.relevance || 0) - (a.relevance || 0) || (b.coverage || 0) - (a.coverage || 0)).slice(0, 15);
+  return merged
+    .sort((a, b) => b.relevance - a.relevance || b.coverage - a.coverage || a.title.localeCompare(b.title, "pt-BR"))
+    .slice(0, 15);
 }
 
 export async function onRequestGet({ request, env }) {
@@ -46,16 +69,16 @@ export async function onRequestGet({ request, env }) {
   const rate = await rateLimit(request, env, "search:" + user.id, 20, 60);
   if (!rate.ok) return json({ error: "Limite de 20 buscas por minuto atingido. Aguarde um pouco." }, 429);
   const query = new URL(request.url).searchParams.get("q") || "";
-  const researchPromise=searchResearchSources(query,env).catch(()=>({results:[],engines:[],attempted:0}));
+  const researchPromise = searchResearchSources(query, env).catch(() => ({ results: [], engines: [], attempted: 0 }));
   const result = await searchWeb(query);
-  const researchData=await researchPromise;
-  const results=mergeResults(result.results,researchData.results,query);
-  result.results=results;
-  result.researchSources=researchData.engines;
-  result.researchSourcesAttempted=researchData.attempted;
-  result.sufficientResults=results.length>0;
-  result.message=results.length?null:(result.message||"As fontes consultadas não retornaram resultados úteis.");
-  return json(result, 200, {"Cache-Control":"no-store"});
+  const researchData = await researchPromise;
+  const results = mergeResults(result.results, researchData.results, query);
+  result.results = results;
+  result.researchSources = researchData.engines;
+  result.researchSourcesAttempted = researchData.attempted;
+  result.sufficientResults = results.length > 0;
+  result.message = results.length ? null : "As fontes consultadas não retornaram resultados com correspondência temática suficiente.";
+  return json(result, 200, { "Cache-Control": "no-store" });
 }
 
 export async function onRequestOptions() { return new Response(null, { status: 204 }); }
