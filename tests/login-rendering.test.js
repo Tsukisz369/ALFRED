@@ -19,4 +19,5 @@ test("scripts inline não bloqueiam a inicialização do login e do OAuth", asyn
   assert.match(html, /data-oauth="google"/);
   assert.match(html, /prepararAuthExterna\(\);/);
   assert.match(html, /verificarSessao\(\);/);
+  assert.ok(html.includes('else if(quantidadeHabilitada)statusAuthExterno("Autenticação pronta. Escolha um provedor para entrar.");'));
 });
