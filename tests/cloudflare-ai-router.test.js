@@ -110,7 +110,7 @@ test("orçamento gratuito reserva no máximo 8.000 Neurons por dia no D1", async
   assert.ok(reservation.reserveNeurons > 0);
   assert.ok(reservation.reserveNeurons < 8000);
   assert.match(sql, /ON CONFLICT/);
-  assert.match(sql, /tokens \+ excluded\.tokens <= \\??/);
+  assert.match(sql, /tokens \+ excluded\.tokens <= \?/);
   assert.equal(values[3], 8000);
 });
 
@@ -121,7 +121,7 @@ test("bloqueia novas chamadas quando o orçamento gratuito diário está esgotad
   const result = await reservarCotaCloudflare(db, "cloudflare-gemma4", [{ role: "user", content: "Oi" }], "", 1800);
   assert.equal(result.ok, false);
   assert.equal(result.status, 429);
-  assert.match(result.error, /8\.000 de 10\\.000 Neurons/);
+  assert.match(result.error, /8\.000 de 10\.000 Neurons/);
 });
 
 test("falha fechada se D1 não puder controlar a franquia gratuita", async () => {
