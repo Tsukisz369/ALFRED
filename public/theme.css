@@ -10,3 +10,13 @@ html[data-tema="claro"] .resumo-pensamento,html[data-tema="claro"] .caixa-fontes
 html[data-tema="claro"] .etapa-pensamento strong{color:#3f3f46!important}
 html[data-tema="claro"] .etapa-pensamento small{color:#71717a!important}
 html[data-tema="claro"] .cartao-login,html[data-tema="claro"] .cartao-perfil,html[data-tema="claro"] .cartao-github{background:#fff!important;color:#18181b!important}
+
+/* Preferência clara: páginas de configurações e painéis auxiliares */
+html[data-tema="claro"] body{background:var(--alfred-bg,#f5f5f8)!important;color:var(--alfred-text,#18181b)!important}
+html[data-tema="claro"] .card,html[data-tema="claro"] .panel,html[data-tema="claro"] .item,html[data-tema="claro"] .provider,html[data-tema="claro"] .section-card{background:#fff!important;color:#18181b!important;border-color:var(--alfred-border)!important}
+html[data-tema="claro"] .item:hover,html[data-tema="claro"] .provider:hover{background:#f1eff7!important}
+html[data-tema="claro"] .item span,html[data-tema="claro"] .muted,html[data-tema="claro"] .card p,html[data-tema="claro"] .panel p,html[data-tema="claro"] .note,html[data-tema="claro"] label{color:#52525b!important}
+html[data-tema="claro"] .item-icon{background:#eee8fa!important;color:#6d28d9!important}
+html[data-tema="claro"] .back,html[data-tema="claro"] .action,html[data-tema="claro"] .link{color:#5b21b6!important;border-color:#d7c9ef!important}
+html[data-tema="claro"] input,html[data-tema="claro"] select,html[data-tema="claro"] textarea{background:#fff!important;color:#18181b!important;border-color:#d4d4dc!important}
+html[data-tema="claro"] .status{background:#f4f4f5!important;color:#52525b!important}
