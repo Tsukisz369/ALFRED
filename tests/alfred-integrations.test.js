@@ -180,3 +180,13 @@ test("pedidos explícitos de Context7 ignoram cache e exigem execução de ferra
   assert.ok(html.includes("exigeFerramenta ? Promise.resolve(null) : buscarRespostaMemoriaLocal(texto)"));
   assert.ok(html.includes("if (!exigeFerramenta && !respostaMemoria) respostaMemoria = memoriaLocal"));
 });
+
+
+test("fallback automático não fica preso à Cloudflare e percorre outros provedores", async () => {
+  const html = await readFile(new URL("../public/index.html", import.meta.url), "utf8");
+  assert.match(html, /fallbackOrder:\[\.\.\.new Set\(\["cloudflare", "omniroute", "gemini", "antigravity", "groq", "openrouter", "cohere", "minimax"\]\)\]/);
+  assert.match(html, /const prioridade = \[\.\.\.new Set\(\[\.\.\.fallbackOrder, "cloudflare", "omniroute", "gemini", "antigravity", "groq", "openrouter", "cohere", "minimax"\]\)\]/);
+  assert.match(html, /if \(nome === "omniroute" && !omnirouteDisponivel\) continue;/);
+  assert.doesNotMatch(html, /const somenteCloudflare =/);
+  assert.match(html, /fallbackOrder: \[escolhido\.provider, "cloudflare", "omniroute", "gemini", "antigravity", "groq", "openrouter", "cohere", "minimax"\]/);
+});
