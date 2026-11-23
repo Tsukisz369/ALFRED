@@ -12,7 +12,7 @@ test("idioma selecionado alcança a interface e o backend de conversas", async (
   assert.match(i18n, /characterData:true/);
   assert.match(i18n, /setLanguage/);
   assert.match(i18n, /target==="pt-BR"/);
-  assert.match(i18n, /data-i18n-status/);
+  assert.match(i18n, /i18nStatus/);
   assert.match(page, /AlfredI18n\?\.setLanguage/);
   assert.match(chat, /language: localStorage\.getItem\("alfred-language"\)/);
   assert.match(api, /IDIOMAS_RESPOSTA/);
