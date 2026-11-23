@@ -14,8 +14,8 @@ button.secondary{background:#292933}button.danger{background:#7f1d1d}.panel{marg
 #status{margin-top:12px;color:var(--muted);font-size:13px}.file{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:14px 0;border-bottom:1px solid var(--line)}.file:last-child{border-bottom:0}.file strong{display:block;overflow-wrap:anywhere}.actions{display:flex;gap:8px;flex-shrink:0}.actions button{padding:8px 10px;font-size:12px}
 @media(max-width:600px){main{margin:24px auto}.file{align-items:flex-start;flex-direction:column}.actions{width:100%}}
 </style>
-  <link rel="stylesheet" href="/design-system.css?v=4">
-<link rel="stylesheet" href="/theme.css?v=1">
+  <link rel="stylesheet" href="/design-system.css?v=5">
+<link rel="stylesheet" href="/theme.css?v=2">
 </head>
 <body><main>
 <div class="top"><div><h1> Biblioteca pessoal</h1><div class="muted">Seus arquivos privados, separados dos demais usuários.</div></div><a href="/">← Voltar ao Alfred</a></div>
@@ -222,5 +222,5 @@ $("submitKnowledge").onclick=async()=>{
  }catch(e){$("knowledgeStatus").textContent=e.message}finally{$("submitKnowledge").disabled=false}
 };
 $("refresh").onclick=load;load();loadDrive();loadKnowledge();
-</script><script src="/theme.js"></script><script src="/i18n.js"></script><script src="/navigation.js"></script>
+</script><script src="/theme.js?v=2"></script><script src="/i18n.js?v=4"></script><script src="/navigation.js"></script>
 </body></html>
