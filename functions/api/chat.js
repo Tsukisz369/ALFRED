@@ -460,7 +460,7 @@ export function parsearArgumentosFerramenta(value) {
 
 export const OPENAI_ACCOUNT_TOOLS = Object.freeze(normalizarFerramentasOpenAI());
 
-async function callOpenAICompatible(provider, endpoint, key, model, messages, system, maxOutputTokens, toolContext, extraHeaders = {}) {
+export async function callOpenAICompatible(provider, endpoint, key, model, messages, system, maxOutputTokens, toolContext, extraHeaders = {}) {
   const history = [];
   if (system) history.push({ role: "system", content: system });
   history.push(...messages);
@@ -495,8 +495,8 @@ async function callOpenAICompatible(provider, endpoint, key, model, messages, sy
     finalFinishReason = choice?.finish_reason || finalFinishReason;
     const calls = Array.isArray(message.tool_calls) ? message.tool_calls : [];
     if (!calls.length) {
-      const text = typeof assistant.content === "string" ? assistant.content
-        : Array.isArray(assistant.content) ? assistant.content.map(part => part?.text || "").join("") : "";
+      const text = typeof message.content === "string" ? message.content
+        : Array.isArray(message.content) ? message.content.map(part => part?.text || "").join("") : "";
       return {
         text: text || "(sem resposta)", finishReason: finalFinishReason,
         tokens: totalTokens || Math.ceil(history.reduce((sum, item) => sum + String(item.content || "").length, 0) / 4),
