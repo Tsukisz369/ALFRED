@@ -83,26 +83,47 @@ export function resolverModeloCloudflare(model) {
 }
 
 export function normalizarRespostaCloudflare(data) {
-  const choice = data?.choices?.[0] || data?.result?.choices?.[0] || null;
+  const payload = data?.result || data || {};
+  const choice = payload?.choices?.[0] || null;
   const message = choice?.message || {};
-  const text = typeof message.content === "string"
+  const rawText = typeof message.content === "string"
     ? message.content
     : Array.isArray(message.content)
       ? message.content.map(part => typeof part === "string" ? part : part?.text || "").join("")
-      : typeof data?.response === "string"
-        ? data.response
-        : typeof data?.result?.response === "string"
-          ? data.result.response
-          : "";
-  const usage = data?.usage || data?.result?.usage || {};
+      : typeof payload?.response === "string" ? payload.response : "";
+  const rawCalls = Array.isArray(message.tool_calls) ? message.tool_calls
+    : Array.isArray(payload.tool_calls) ? payload.tool_calls : [];
+  const toolCalls = rawCalls.map((call, index) => {
+    if (call?.function?.name) return {
+      id: String(call.id || `cloudflare-tool-${index + 1}`),
+      type: "function",
+      function: {
+        name: String(call.function.name),
+        arguments: call.function.arguments ?? "{}",
+      },
+    };
+    return {
+      id: String(call?.id || `cloudflare-tool-${index + 1}`),
+      type: "function",
+      function: {
+        name: String(call?.name || ""),
+        arguments: call?.arguments ?? "{}",
+      },
+    };
+  }).filter(call => call.function.name);
+  const usage = payload?.usage || {};
+  const promptTokens = Number(usage.prompt_tokens || 0);
+  const totalReported = Number(usage.total_tokens || usage.totalTokens || 0);
+  const completionTokens = Number(usage.completion_tokens || (totalReported > promptTokens ? totalReported - promptTokens : 0));
+  const text = rawText.trim();
   return {
-    text: text.trim(),
-    finishReason: choice?.finish_reason || data?.finish_reason || null,
-    tokens: Number(usage.total_tokens || usage.totalTokens || (Number(usage.prompt_tokens || 0) + Number(usage.completion_tokens || 0))) || Math.max(1, Math.ceil(text.length / 4)),
-    toolCalls: Array.isArray(message.tool_calls) ? message.tool_calls : [],
+    text,
+    finishReason: choice?.finish_reason || payload?.finish_reason || null,
+    tokens: totalReported || (promptTokens + completionTokens) || Math.max(1, Math.ceil(text.length / 4)),
+    toolCalls,
     neurons: Number(usage.neurons || usage.total_neurons || 0),
-    promptTokens: Number(usage.prompt_tokens || 0),
-    completionTokens: Number(usage.completion_tokens || 0),
+    promptTokens,
+    completionTokens,
   };
 }
 
@@ -146,15 +167,26 @@ export async function callCloudflareWorkersAI({
         messages: history,
         max_tokens: Math.max(128, Math.min(Number(maxOutputTokens) || 1800, 6000)),
         temperature: 0.2,
-        user: String(userId || "alfred-user").slice(0, 64),
-        ...(useTools ? { tools, tool_choice: "auto", parallel_tool_calls: false } : {}),
+        ...(useTools ? { tools } : {}),
+      };
+      const addUsage = normalized => {
+        totalTokens += normalized.tokens;
+        const rates = NEURONS_PER_MILLION[selected.id];
+        const promptTokens = normalized.promptTokens;
+        const completionTokens = normalized.completionTokens;
+        const estimatedNeurons = promptTokens || completionTokens
+          ? ((promptTokens * rates.input) + (completionTokens * rates.output)) / 1_000_000
+          : (normalized.tokens * rates.output) / 1_000_000;
+        totalNeurons += normalized.neurons || estimatedNeurons;
       };
       let result;
       try {
         result = await AI.run(selected.id, input);
       } catch (cause) {
         const status = Number(cause?.status || cause?.statusCode || 0);
-        const capacityFailure = status === 503 || status === 529 || /capacity|overloaded|temporarily unavailable|model unavailable/i.test(String(cause?.message || ""));
+        const code = String(cause?.code || cause?.error?.code || "");
+        const capacityFailure = status === 503 || status === 529 || code === "3040"
+          || /capacity|overloaded|temporarily unavailable|model unavailable|out of capacity/i.test(String(cause?.message || ""));
         if (selected.key !== "cloudflare-gemma4" && capacityFailure) {
           selected = resolverModeloCloudflare("cloudflare-gemma4");
           result = await AI.run(selected.id, input);
@@ -162,13 +194,16 @@ export async function callCloudflareWorkersAI({
           throw cause;
         }
       }
-      const normalized = normalizarRespostaCloudflare(result);
-      totalTokens += normalized.tokens;
-      const rates = NEURONS_PER_MILLION[selected.id];
-      const estimatedNeurons = normalized.promptTokens || normalized.completionTokens
-        ? ((normalized.promptTokens * rates.input) + (normalized.completionTokens * rates.output)) / 1_000_000
-        : (normalized.tokens * rates.output) / 1_000_000;
-      totalNeurons += normalized.neurons || estimatedNeurons;
+      let normalized = normalizarRespostaCloudflare(result);
+      addUsage(normalized);
+      // GLM pode encerrar o limite de tokens ainda na etapa de raciocínio e
+      // devolver content vazio. Nesse caso, usa Gemma 4 antes de falhar a mensagem.
+      if (!normalized.text && !normalized.toolCalls.length && selected.key !== "cloudflare-gemma4") {
+        selected = resolverModeloCloudflare("cloudflare-gemma4");
+        result = await AI.run(selected.id, input);
+        normalized = normalizarRespostaCloudflare(result);
+        addUsage(normalized);
+      }
       const choice = result?.choices?.[0] || result?.result?.choices?.[0] || {};
       lastFinishReason = normalized.finishReason || lastFinishReason;
 
@@ -195,13 +230,17 @@ export async function callCloudflareWorkersAI({
         };
       }
 
-      history.push(choice.message);
+      history.push(choice.message || {
+        role: "assistant",
+        content: normalized.text || null,
+        tool_calls: normalized.toolCalls,
+      });
       for (const call of normalized.toolCalls.slice(0, 4 - toolCalls.length)) {
-        const name = String(call?.function?.name || "");
+        const name = String(call?.function?.name || call?.name || "");
         let resultData;
         let ok = false;
         try {
-          const rawArgs = call?.function?.arguments || "{}";
+          const rawArgs = call?.function?.arguments ?? call?.arguments ?? "{}";
           const args = rawArgs && typeof rawArgs === "object" && !Array.isArray(rawArgs) ? rawArgs : JSON.parse(String(rawArgs));
           if (!args || typeof args !== "object" || Array.isArray(args)) throw new Error("Argumentos da ferramenta devem ser um objeto.");
           resultData = await executeTool(name, args, toolContext);
