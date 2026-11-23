@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { limiteTokensDeSaida, formatarHistoricoAntigravity, extrairTextoAntigravity, normalizarFerramentasOpenAI, parsearArgumentosFerramenta, GEMINI_ACCOUNT_TOOLS } from "../functions/api/chat.js";
+import { limiteTokensDeSaida, formatarHistoricoAntigravity, extrairTextoAntigravity, normalizarFerramentasOpenAI, parsearArgumentosFerramenta, GEMINI_ACCOUNT_TOOLS, MAX_TOOL_ROUNDS, MAX_TOOL_CALLS_PER_TURN } from "../functions/api/chat.js";
 import { readFile } from "node:fs/promises";
 
 const chatSource = await readFile(new URL("../functions/api/chat.js", import.meta.url), "utf8");
@@ -94,7 +94,7 @@ test("Groq e OpenRouter executam ferramentas com contexto autenticado e limites"
   assert.match(chatSource, /message\.tool_calls/);
   assert.match(chatSource, /executarFerramentaAlfred\(name, args, toolContext\)/);
   assert.match(chatSource, /tool_call_id:/);
-  assert.match(chatSource, /toolCalls\.length >= 4/);
+  assert.match(chatSource, /toolCalls\.length >= MAX_TOOL_CALLS_PER_TURN/);
 });
 
 test("frontend continua automaticamente quando o provedor atinge o limite de saída", async () => {
@@ -130,5 +130,27 @@ test("Groq e OpenRouter recebem contexto autenticado e executam retorno de ferra
   assert.match(chatSource, /message\.tool_calls/);
   assert.match(chatSource, /executarFerramentaAlfred\(name, args, toolContext\)/);
   assert.match(chatSource, /tool_call_id:/);
-  assert.match(chatSource, /toolCalls\.length >= 4/);
+  assert.match(chatSource, /toolCalls\.length >= MAX_TOOL_CALLS_PER_TURN/);
+});
+
+
+test("execução de ferramentas suporta pesquisas extensas sem interromper após quatro chamadas", () => {
+  assert.equal(MAX_TOOL_ROUNDS, 8);
+  assert.equal(MAX_TOOL_CALLS_PER_TURN, 12);
+  assert.match(chatSource, /round <= \(toolContext \? MAX_TOOL_ROUNDS : 0\)/);
+  assert.match(chatSource, /round <= \(toolsEnabled \? maxRounds : 0\)/);
+  assert.match(chatSource, /round < MAX_TOOL_ROUNDS/);
+  assert.match(chatSource, /round < maxRounds/);
+  assert.doesNotMatch(chatSource, /Limite de quatro chamadas de ferramenta/);
+  assert.match(chatSource, /toolCalls\.length >= MAX_TOOL_CALLS_PER_TURN/);
+});
+
+test("Context7 obrigatório libera as demais ferramentas depois de resolver e consultar a documentação", () => {
+  assert.ok(chatSource.includes('toolContext?.forceContext7 && round === 0'));
+  assert.ok(chatSource.includes('toolContext?.forceContext7 && round === 1'));
+  assert.ok(chatSource.includes('toolContext?.forceContext7 && round < 2 ? "ANY" : "AUTO"'));
+  assert.ok(chatSource.includes('toolContext?.forceContext7 && round === 0'));
+  assert.ok(chatSource.includes('toolContext?.forceContext7 && round === 1'));
+  assert.ok(chatSource.includes(': "auto"'));
+  assert.doesNotMatch(chatSource, /round === 1[\\s\\S]{0,180}: "none"/);
 });

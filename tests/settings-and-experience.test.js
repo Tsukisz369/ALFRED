@@ -108,7 +108,7 @@ test("chat Gemini executa ferramentas nativas apenas em contexto autenticado", a
   const tools = await read("../functions/api/assistant-tools.js");
   const drive = await read("../functions/api/drive.js");
   assert.match(chat, /GEMINI_ACCOUNT_TOOLS/);
-  assert.match(chat, /functionCallingConfig: \{[\s\S]*mode: toolContext\?\.forceContext7 \? "ANY" : "AUTO"/);
+  assert.match(chat, /functionCallingConfig: \{[\s\S]*mode: toolContext\?\.forceContext7 && round < 2 \? "ANY" : "AUTO"/);
   assert.match(chat, /executarFerramentaAlfred\(call\.name/);
   assert.match(chat, /toolCalls: result\.toolCalls/);
   assert.match(tools, /github_list_files/);
@@ -125,7 +125,7 @@ test("ferramentas de conta permanecem somente de leitura e incluem Context7 e sc
   const chat = await read("../functions/api/chat.js");
   const toolsModule = await import("../functions/api/assistant-tools.js");
   const { GEMINI_ACCOUNT_TOOLS } = await import("../functions/api/chat.js");
-  assert.match(chat, /Limite de quatro chamadas de ferramenta por mensagem/);
+  assert.match(chat, /MAX_TOOL_CALLS_PER_TURN = 12/);
   assert.match(chat, /FLUXO DE DESENVOLVIMENTO ALFRED \(TDD\)/);
   assert.deepEqual(GEMINI_ACCOUNT_TOOLS.map(tool => tool.name), [
     "github_list_files", "github_read_file", "github_review_pr", "drive_list_files", "drive_read_file",
