@@ -135,7 +135,7 @@ export async function onRequestPost({request,env}){
   const tokens=await getTokens(env.DB,user,env);
   if(!tokens)return json({error:"Google Drive ainda não conectado. Conecte sua conta novamente."},409);
 
-  const mime=String(file.type||"application/octet-stream").replace(/[\\r\\n]/g,"").slice(0,120);
+  const mime=String(file.type||"application/octet-stream").replace(/[\r\n]/g,"").slice(0,120);
   const metadata={name:String(file.name||"arquivo").slice(0,180),parents:[tokens.folderId]};
   const initiated=await google(
    "https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&fields=id,name,mimeType,size,modifiedTime",
