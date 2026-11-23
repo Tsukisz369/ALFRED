@@ -1,3 +1,5 @@
+import { resumirResultadoFerramenta } from "./_tool-audit.js";
+
 export const CLOUDFLARE_AI_MODELS = Object.freeze({
   "cloudflare-glm47": {
     id: "@cf/zai-org/glm-4.7-flash",
@@ -305,7 +307,7 @@ export async function callCloudflareWorkersAI({
         } catch (error) {
           resultData = { error: String(error?.message || error).slice(0, 500) };
         }
-        toolCalls.push({ name: name || "ferramenta_desconhecida", ok });
+        toolCalls.push({ name: name || "ferramenta_desconhecida", ok, summary: resumirResultadoFerramenta(name, resultData) });
         let content = JSON.stringify(resultData);
         if (content.length > 12000) content = JSON.stringify({ truncated: true, excerpt: content.slice(0, 11500) });
         history.push({
