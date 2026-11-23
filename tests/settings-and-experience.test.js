@@ -120,14 +120,17 @@ test("chat Gemini executa ferramentas nativas apenas em contexto autenticado", a
   assert.match(drive, /100000/);
 });
 
-test("ferramentas de conta são limitadas a quatro ações e só expõem leitura", async () => {
+test("ferramentas de conta permanecem somente de leitura e incluem Context7 e scanner", async () => {
   const chat = await read("../functions/api/chat.js");
   const toolsModule = await import("../functions/api/assistant-tools.js");
   const { GEMINI_ACCOUNT_TOOLS } = await import("../functions/api/chat.js");
   assert.match(chat, /Limite de quatro chamadas de ferramenta por mensagem/);
   assert.deepEqual(GEMINI_ACCOUNT_TOOLS.map(tool => tool.name), [
-    "github_list_files", "github_read_file", "drive_list_files", "drive_read_file"
+    "github_list_files", "github_read_file", "drive_list_files", "drive_read_file",
+    "context7_resolve_library", "context7_query_docs", "github_security_scan"
   ]);
+  assert.match(GEMINI_ACCOUNT_TOOLS.find(tool => tool.name === "github_security_scan").description, /Somente leitura/);
+  assert.match(GEMINI_ACCOUNT_TOOLS.find(tool => tool.name === "context7_query_docs").description, /documentação/);
   await assert.rejects(
     () => toolsModule.executarFerramentaAlfred("github_delete_repository", {}, { request: new Request("https://alfred.kimpierre.com.br"), env: {} }),
     /não reconhecida ou não permitida/
@@ -145,6 +148,8 @@ test("chat exibe e persiste o uso real das ferramentas do Gemini no resumo opera
   assert.match(page, /toolCalls: chamadasFerramentas/);
   assert.match(page, /github_read_file: "Ler arquivo do GitHub"/);
   assert.match(page, /drive_read_file: "Ler arquivo do Google Drive"/);
+  assert.match(page, /context7_query_docs: "Consultar documentação no Context7"/);
+  assert.match(page, /github_security_scan: "Auditar código do GitHub"/);
   assert.match(page, /title: ferramenta\.ok \? "Ferramenta consultada" : "Falha na ferramenta"/);
   assert.match(page, /toolCalls:dadosMsg\.toolCalls/);
   assert.match(page, /provider === "gemini" \? 90000/);
