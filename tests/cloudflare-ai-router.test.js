@@ -329,6 +329,9 @@ test("Workers AI permite fluxo longo de ferramentas, Context7 obrigatório e sí
     "web_search",
     "qa_dataset_search",
     "library_catalog_search",
+    "github_list_files",
+    "drive_list_files",
+    "github_security_scan",
   ];
   const result = await callCloudflareWorkersAI({
     AI: { run: async (model, input) => {
@@ -354,12 +357,13 @@ test("Workers AI permite fluxo longo de ferramentas, Context7 obrigatório e sí
   });
   assert.equal(CLOUDFLARE_MAX_TOOL_ROUNDS, 8);
   assert.equal(CLOUDFLARE_MAX_TOOL_CALLS_PER_TURN, 12);
-  assert.equal(inputs.length, 6);
+  assert.equal(inputs.length, 9);
   assert.deepEqual(executed, names);
   assert.deepEqual(result.toolCalls, names.map(name => ({ name, ok: true })));
   assert.equal(result.text, "Relatório integrado concluído.");
   assert.deepEqual(inputs[0].tool_choice, { type: "function", function: { name: "context7_resolve_library" } });
   assert.deepEqual(inputs[1].tool_choice, { type: "function", function: { name: "context7_query_docs" } });
   assert.equal(inputs[2].tool_choice, undefined);
-  assert.equal(inputs[5].tools, undefined);
+  assert.ok(inputs[5].tools);
+  assert.equal(inputs[8].tools, undefined);
 });
