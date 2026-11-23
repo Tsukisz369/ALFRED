@@ -2804,7 +2804,7 @@ async function chamarBackend(mensagens, infoModelo, contextoBusca, opcoes = {}) 
       method: "POST",
       headers: { "Content-Type": "application/json" },
       credentials: "same-origin",
-      signal: AbortSignal.timeout(provider === "gemini" ? 90000 : provider === "cloudflare" ? 90000 : provider === "antigravity" ? 25000 : 60000),
+      signal: AbortSignal.timeout(provider === "gemini" ? 90000 : provider === "cloudflare" ? 90000 : provider === "antigravity" ? 40000 : 60000),
       body: JSON.stringify({
         messages: mensagens, provider, model, systemPrompt: sistema,
         language: localStorage.getItem("alfred-language") || "pt-BR",
