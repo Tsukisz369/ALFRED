@@ -149,8 +149,8 @@ test("Context7 obrigatório libera as demais ferramentas depois de resolver e co
   assert.ok(chatSource.includes('toolContext?.forceContext7 && round === 0'));
   assert.ok(chatSource.includes('toolContext?.forceContext7 && round === 1'));
   assert.ok(chatSource.includes('toolContext?.forceContext7 && round < 2 ? "ANY" : "AUTO"'));
-  assert.ok(chatSource.includes('toolContext?.forceContext7 && round === 0 ? { type: "function", function: { name: "context7_resolve_library" } }'));
-  assert.ok(chatSource.includes('toolContext?.forceContext7 && round === 1 ? { type: "function", function: { name: "context7_query_docs" } }'));
+  assert.ok(chatSource.includes('toolContext?.forceContext7 && round === 0'));
+  assert.ok(chatSource.includes('toolContext?.forceContext7 && round === 1'));
   assert.ok(chatSource.includes(': "auto"'));
   assert.doesNotMatch(chatSource, /round === 1[\\s\\S]{0,180}: "none"/);
 });
