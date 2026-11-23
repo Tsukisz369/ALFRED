@@ -350,7 +350,7 @@ export async function onRequestPost(context) {
     text:     result.text,
     tokens:   result.tokens,
     provider,
-    model,
+    model: result.model || model,
     rateLimits: result.rateLimits || null,
     finishReason: result.finishReason || null,
     toolCalls: result.toolCalls || [],
