@@ -52,12 +52,8 @@ const FALLBACK_KEYS = Object.freeze({
 
 export function estimarNeuronasCloudflare(model, messages, system = "", maxOutputTokens = 1800) {
   const selected = resolverModeloCloudflare(model);
-  // Reserva pelo pior custo do modelo escolhido e de toda a sua cadeia de fallback.
-  const candidates = [selected, ...(FALLBACK_KEYS[selected.key] || []).map(resolverModeloCloudflare)];
-  const rates = {
-    input: Math.max(...candidates.map(candidate => NEURONS_PER_MILLION[candidate.id].input)),
-    output: Math.max(...candidates.map(candidate => NEURONS_PER_MILLION[candidate.id].output)),
-  };
+  // Cada inferência (inclusive fallback e etapa de ferramenta) recebe sua própria reserva D1.
+  const rates = NEURONS_PER_MILLION[selected.id];
   const chars = (Array.isArray(messages) ? messages : []).reduce((sum, message) => sum + String(message?.content || "").length, 0) + String(system || "").length;
   const inputTokens = Math.max(1, Math.ceil(chars / 2));
   const outputTokens = Math.max(128, Math.min(Number(maxOutputTokens) || 1800, 6000));
@@ -167,6 +163,7 @@ export async function callCloudflareWorkersAI({
   toolContext = null,
   executeTool,
   tools: toolDefinitions = [],
+  reserveAdditional,
 }) {
   if (!AI || typeof AI.run !== "function") {
     const error = new Error("Workers AI não está vinculado ao ambiente Cloudflare deste deployment.");
@@ -190,6 +187,7 @@ export async function callCloudflareWorkersAI({
   let totalTokens = 0;
   let totalNeurons = 0;
   let lastFinishReason = null;
+  let inferenceCount = 0;
 
   try {
     for (let round = 0; round < (useTools ? 3 : 1); round++) {
@@ -220,6 +218,14 @@ export async function callCloudflareWorkersAI({
       const runWithFallback = async () => {
         while (true) {
           try {
+            if (inferenceCount > 0 && typeof reserveAdditional === "function") {
+              await reserveAdditional({
+                model: selected.id,
+                messages: history,
+                maxOutputTokens,
+              });
+            }
+            inferenceCount += 1;
             return await AI.run(selected.id, input);
           } catch (cause) {
             if (!isCapacityFailure(cause) || fallbackIndex >= fallbackQueue.length) throw cause;
