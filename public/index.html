@@ -2668,7 +2668,7 @@ async function chamarBackend(mensagens, infoModelo, contextoBusca, opcoes = {}) 
       headers: { "Content-Type": "application/json" },
       credentials: "same-origin",
       signal: AbortSignal.timeout(provider === "gemini" ? 90000 : provider === "antigravity" ? 18000 : 22000),
-      body: JSON.stringify({ messages: mensagens, provider, model, systemPrompt: sistema }),
+      body: JSON.stringify({ messages: mensagens, provider, model, systemPrompt: sistema, language: localStorage.getItem("alfred-language") || "pt-BR" }),
     });
 
     if (!r.ok) {
@@ -2715,7 +2715,7 @@ async function chamarBackend(mensagens, infoModelo, contextoBusca, opcoes = {}) 
         headers: { "Content-Type": "application/json" },
         credentials: "same-origin",
         signal: AbortSignal.timeout(provider === "antigravity" ? 60000 : 60000),
-        body: JSON.stringify({ messages: historicoContinuacao, provider, model, systemPrompt: sistema })
+        body: JSON.stringify({ messages: historicoContinuacao, provider, model, systemPrompt: sistema, language: localStorage.getItem("alfred-language") || "pt-BR" })
       });
       if (!continuacao.ok) break;
       const proximoDados = await continuacao.json();
@@ -4408,5 +4408,6 @@ const observadorIcones = new MutationObserver(registros => {
 });
 if (document.body) observadorIcones.observe(document.body,{childList:true,subtree:true});
 </script>
+<script src="/navigation.js"></script>
 </body>
 </html>

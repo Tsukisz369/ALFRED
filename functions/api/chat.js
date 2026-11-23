@@ -9,6 +9,46 @@ import { executarFerramentaAlfred } from "./assistant-tools.js";
  * roteamento automático por task type, controle de limites via KV.
  */
 
+const IDIOMAS_RESPOSTA = Object.freeze({
+  "pt-BR": "Português brasileiro",
+  "en": "English",
+  "es": "español",
+  "fr": "français",
+  "de": "Deutsch",
+  "it": "italiano",
+  "ja": "日本語",
+  "ko": "한국어",
+  "zh-CN": "简体中文",
+  "zh-TW": "繁體中文",
+  "ar": "العربية",
+  "hi": "हिन्दी",
+  "bn": "বাংলা",
+  "ru": "русский",
+  "uk": "українська",
+  "nl": "Nederlands",
+  "pl": "polski",
+  "tr": "Türkçe",
+  "sv": "svenska",
+  "no": "norsk",
+  "da": "dansk",
+  "fi": "suomi",
+  "el": "Ελληνικά",
+  "he": "עברית",
+  "th": "ไทย",
+  "vi": "Tiếng Việt",
+  "id": "Bahasa Indonesia",
+  "ms": "Bahasa Melayu",
+  "fil": "Filipino",
+  "sw": "Kiswahili",
+  "ro": "română",
+  "cs": "čeština",
+  "hu": "magyar",
+  "bg": "български",
+  "ca": "català",
+  "fa": "فارسی",
+  "ur": "اردو"
+});
+
 export function erroDoProvedor(provider, model, status, data) {
   const detail = data?.error?.message || data?.message || data?.error?.status_msg ||
     data?.base_resp?.status_msg || data?.error || "O provedor recusou a solicitação sem informar detalhes.";
@@ -169,7 +209,7 @@ export async function onRequestPost(context) {
     return new Response(JSON.stringify({ error: "Body inválido" }), { status: 400, headers });
   }
 
-  const { messages, provider, model, systemPrompt } = body;
+  const { messages, provider, model, systemPrompt, language } = body;
 
   if (!messages || !provider || !model) {
     return new Response(JSON.stringify({ error: "Parâmetros ausentes" }), { status: 400, headers });
@@ -197,12 +237,15 @@ export async function onRequestPost(context) {
   const promptCompletude = maiorNumeroDePergunta >= 8
     ? `\n\nREQUISITO DE COMPLETUDE: a mensagem contém um questionário ou lista numerada de ${maiorNumeroDePergunta} itens. Responda a TODOS os itens, na ordem original, sem pular nenhum. Seja objetivo em cada resposta para caber no limite disponível. Antes de concluir, confira que o último número respondido é ${maiorNumeroDePergunta}. Se não for possível concluir tudo, informe explicitamente até qual item conseguiu responder e por quê; nunca encerre como se a tarefa estivesse completa.`
     : "";
-  const systemPromptEfetivo = String(systemPrompt || "") + promptCompletude;
+  const idiomaSolicitado = Object.prototype.hasOwnProperty.call(IDIOMAS_RESPOSTA, language) ? language : "pt-BR";
+  const nomeIdioma = IDIOMAS_RESPOSTA[idiomaSolicitado];
+  const promptIdioma = "\n\nPREFERÊNCIA DE IDIOMA: responda por padrão em " + nomeIdioma + ". Mantenha esse idioma em toda a resposta, inclusive em listas, títulos, explicações e continuações. Só use outro idioma quando a pessoa pedir explicitamente. Preserve nomes próprios, trechos citados, código e termos técnicos quando a tradução prejudicar a precisão.";
+  const systemPromptEfetivo = String(systemPrompt || "") + promptCompletude + promptIdioma;
   let groqReservation = null;
   if (provider === "groq") {
     if (!env.DB) return json({ error: "Banco D1 indisponível para controlar as cotas globais da Groq." }, 503);
     try {
-      groqReservation = await reservarCotaGroq(env.DB, model, messages, outputLimit, systemPrompt, Date.now(), true);
+      groqReservation = await reservarCotaGroq(env.DB, model, messages, outputLimit, String(systemPrompt || "") + promptCompletude + promptIdioma, Date.now(), true);
     } catch (quotaError) {
       console.error("Falha ao reservar cota global Groq:", quotaError);
       return json({ error: "Não foi possível consultar/reservar a cota global da Groq no D1. A chamada foi interrompida para não ultrapassar os limites da organização." }, 503);

@@ -45,4 +45,5 @@ async function testProvider(id){
 }
 $("test-all").addEventListener("click",async()=>{await Promise.allSettled(Object.keys(PROVIDERS).filter(id=>state.configured[id]).map(testProvider));const failed=Object.values(state.status).filter(s=>s==="Falhou").length;$("summary").textContent=failed?failed+" provedor(es) não responderam. Consulte o status individual.":"Verificação concluída."});
 $("refresh").addEventListener("click",loadConfig);loadConfig();
-</script></body></html>
+</script><script src="/navigation.js"></script>
+</body></html>

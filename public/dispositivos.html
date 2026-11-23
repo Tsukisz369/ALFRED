@@ -67,4 +67,5 @@ $("haPlayPause").onclick=async()=>{try{await haCall("media_player.media_play_pau
 $("haStop").onclick=async()=>{try{await haCall("media_player.media_stop")}catch(e){$("haStatus").textContent=e.message}};
 $("haSetVolume").onclick=async()=>{try{await haCall("media_player.volume_set",{volume_level:Number($("haVolume").value)})}catch(e){$("haStatus").textContent=e.message}};
 $("clear").onclick=()=>$("output").textContent="Os dados dos sensores aparecerão aqui.";
-</script><script src="/theme.js"></script><script src="/i18n.js"></script></body></html>
+</script><script src="/theme.js"></script><script src="/i18n.js"></script><script src="/navigation.js"></script>
+</body></html>
