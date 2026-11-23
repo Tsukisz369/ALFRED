@@ -2,7 +2,7 @@
  * Recupera exemplos da MKQA para contextualizar o chat.
  * O corpus é público e compartilhado; dados privados de usuários nunca são consultados.
  */
-const STOPWORDS = new Set(["que","foi","para","com","uma","uns","umas","dos","das","por","como","qual","quais","quando","onde","quem","the","and","was","what","how","does","did"]);
+const STOPWORDS = new Set(["que","foi","para","com","uma","uns","umas","dos","das","por","nao","como","qual","quais","quando","onde","quem","the","and","was","what","how","does","did"]);
 
 export function normalizarTermosMKQA(value) {
   return [...new Set(String(value || "").toLocaleLowerCase("pt-BR").normalize("NFD")
@@ -10,13 +10,75 @@ export function normalizarTermosMKQA(value) {
     .split(/\s+/).filter(term => term.length > 2 && !STOPWORDS.has(term)))].slice(0, 6);
 }
 
+function normalizarTexto(value) {
+  return String(value || "").toLocaleLowerCase("pt-BR").normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9 ]/g, " ")
+    .replace(/\s+/g, " ").trim();
+}
+
+function similaridadeCosseno(a, b) {
+  if (!Array.isArray(a) || !Array.isArray(b) || a.length !== b.length || !a.length) return 0;
+  let dot = 0, normA = 0, normB = 0;
+  for (let i = 0; i < a.length; i++) {
+    const x = Number(a[i]), y = Number(b[i]);
+    if (!Number.isFinite(x) || !Number.isFinite(y)) return 0;
+    dot += x * y; normA += x * x; normB += y * y;
+  }
+  return normA && normB ? dot / Math.sqrt(normA * normB) : 0;
+}
+
+/**
+ * Busca híbrida: a consulta lexical reduz o universo e embeddings multilíngues
+ * BGE-M3 ordenam semanticamente os candidatos. Sem AI/quota, mantém fallback lexical.
+ */
+export async function rankearExemplosMKQA(rows, query, { ai = null, limit = 5 } = {}) {
+  const terms = normalizarTermosMKQA(query);
+  if (!terms.length || !Array.isArray(rows) || !rows.length) {
+    return { results: [], semanticUsed: false };
+  }
+  const lexical = rows.map(row => {
+    const text = normalizarTexto(String(row.question || "") + " " + String(row.answer || ""));
+    const matched = terms.filter(term => text.includes(term)).length;
+    return { ...row, lexicalScore: matched / terms.length, score: matched / terms.length };
+  }).filter(row => row.lexicalScore >= 0.2)
+    .sort((a, b) => b.lexicalScore - a.lexicalScore).slice(0, 24);
+  if (!lexical.length) return { results: [], semanticUsed: false };
+
+  let semanticUsed = false;
+  if (ai && typeof ai.run === "function") {
+    try {
+      const texts = [String(query).slice(0, 1200), ...lexical.map(row =>
+        ("Pergunta: " + String(row.question || "") + "\nResposta: " + String(row.answer || "")).slice(0, 1800)
+      )];
+      const embedded = await ai.run("@cf/baai/bge-m3", { text: texts });
+      const vectors = embedded?.data;
+      if (Array.isArray(vectors) && vectors.length === texts.length &&
+          Array.isArray(vectors[0]) && vectors[0].length > 0) {
+        for (let i = 0; i < lexical.length; i++) {
+          const similarity = similaridadeCosseno(vectors[0], vectors[i + 1]);
+          lexical[i].semanticScore = Math.max(0, Math.min(1, similarity));
+          lexical[i].score = 0.35 * lexical[i].lexicalScore + 0.65 * lexical[i].semanticScore;
+        }
+        lexical.sort((a, b) => b.score - a.score);
+        semanticUsed = true;
+      }
+    } catch (error) {
+      console.warn("Embeddings MKQA indisponíveis; usando ranking lexical:", error?.message || error);
+    }
+  }
+
+  const results = lexical.filter(row => semanticUsed
+    ? (row.semanticScore >= 0.38 || row.lexicalScore >= 0.67)
+    : row.lexicalScore >= 0.34
+  ).slice(0, Math.max(1, Math.min(8, Number(limit) || 5)));
+  return { results, semanticUsed };
+}
+
 export async function recuperarContextoMKQA(db, query, { language = "pt", limit = 3 } = {}) {
   const terms = normalizarTermosMKQA(query);
   if (!db || terms.length < 1 || language !== "pt") return "";
   const select = "SELECT question,answer,source_url,license FROM qa_examples WHERE dataset=? AND language=? AND ";
   const binds = terms.flatMap(term => ["%" + term + "%", "%" + term + "%"]);
-  // Primeiro tenta correspondência de todos os conceitos. Só amplia para OR
-  // quando a busca estrita não encontra nada, reduzindo falsos positivos.
   const strict = terms.map(() => "(question LIKE ? OR answer LIKE ?)").join(" AND ");
   let result = await db.prepare(select + "(" + strict + ") LIMIT 120")
     .bind("mkqa", language, ...binds).all();
@@ -25,15 +87,9 @@ export async function recuperarContextoMKQA(db, query, { language = "pt", limit 
     result = await db.prepare(select + "(" + broad + ") LIMIT 120")
       .bind("mkqa", language, ...binds).all();
   }
-  const scored = (result.results || []).map(row => {
-    const text = (String(row.question || "") + " " + String(row.answer || ""))
-      .toLocaleLowerCase("pt-BR").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-    const matched = terms.filter(term => text.includes(term)).length;
-    return { ...row, score: matched / terms.length };
-  }).filter(row => row.score >= 0.34).sort((a,b) => b.score-a.score)
-    .slice(0, Math.max(1, Math.min(3, limit)));
-  if (!scored.length) return "";
-  const excerpts = scored.map((row, index) =>
+  const ranked = await rankearExemplosMKQA(result.results || [], query, { limit });
+  if (!ranked.results.length) return "";
+  const excerpts = ranked.results.map((row, index) =>
     (index + 1) + ". Pergunta relacionada: " + String(row.question || "").slice(0, 500) +
     "\nResposta registrada: " + String(row.answer || "").slice(0, 1200) +
     "\nFonte: " + String(row.source_url || "MKQA") + " | Licença: " + String(row.license || "não informada")

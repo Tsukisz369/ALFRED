@@ -45,7 +45,7 @@ O token fica armazenado como secret do GitHub e não deve ser colocado no códig
 1. Abra a aba **Actions** do repositório.
 2. Selecione **Importar MKQA para Cloudflare D1**.
 3. Clique em **Run workflow**.
-4. Escolha `pt` para importar português (recomendado) ou `en` para inglês.
+4. Escolha um idioma por execução: `pt` (português), `en` (inglês), `es` (espanhol), `fr` (francês), `de` (alemão) ou `it` (italiano). Para ampliar a cobertura, repita a execução para os idiomas desejados; o importador usa IDs determinísticos e não duplica registros.
 5. Acompanhe os passos e o resultado na própria execução do GitHub Actions.
 
 O runner hospedado pelo GitHub baixa o arquivo original, executa `scripts/import-qa-datasets.mjs`, gera os lotes temporários e os envia diretamente ao banco remoto `alfred-db` por Wrangler. O runner é descartado ao fim do trabalho; nada é armazenado no computador do usuário.
@@ -68,11 +68,16 @@ Natural Questions não deve ser importado pelo procedimento MKQA. Sua ingestão 
 
 A consulta autenticada é `GET /api/qa?q=pergunta&lang=pt`. Idioma padrão: português. A resposta inclui licença e URL de origem para atribuição.
 
+## Busca semântica e limites gratuitos
+
+- O modelo `@cf/baai/bge-m3` é multilíngue e executa na infraestrutura Workers AI; o código limita as chamadas de embeddings a 250 por dia para preservar a franquia. Se a cota for atingida ou o modelo falhar, a busca lexical continua disponível.
+- A busca usa até 24 candidatos recuperados lexicalmente para o reranking semântico. Isso mantém a operação leve e sem Vectorize, mas ainda não é recuperação vetorial global sobre cada registro.
+
 ## Limitações importantes
 
 - MKQA e Natural Questions são benchmarks de QA, não uma enciclopédia completa nem uma fonte universal da verdade.
 - O importador do Natural Questions extrai respostas curtas/longas dos índices de tokens quando presentes. Registros sem resposta extraível são ignorados.
-- O índice atual é lexical por termos, não embeddings vetoriais. É adequado para protótipo e busca textual; RAG semântico de escala exige embeddings e um índice vetorial.
+- A busca QA usa estratégia híbrida: recuperação lexical com fallback OR, normalização de acentos e reordenação semântica por embeddings multilíngues BGE-M3 (Workers AI). O embedding é gerado para a pergunta e para um conjunto pequeno de candidatos; não há índice vetorial persistente nem dependência do Vectorize. Se Workers AI atingir a franquia diária, o Alfred retorna ao ranking lexical. A busca melhora paráfrases entre os candidatos encontrados, mas não substitui um índice vetorial para recuperar documentos sem qualquer termo em comum.
 - Não publique dumps integrais nem remova atribuições. Respeite a licença CC BY-SA, preserve atribuição e compartilhe adaptações sob os termos aplicáveis.
 - A ingestão não treina os pesos do modelo: ela disponibiliza exemplos recuperáveis para consulta e avaliação.
 
