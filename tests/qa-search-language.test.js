@@ -16,7 +16,7 @@ test("busca MKQA e Natural Questions em todos os idiomas por padrão", () => {
 
 test("permite restringir explicitamente idioma e dataset", () => {
   const plan = buildQaSearchPlan("French Revolution", { language: "en", dataset: "natural-questions", limit: 4 });
-  assert.match(plan.where, /^language=\\? AND dataset=\\?/);
+  assert.ok(plan.where.startsWith("language=? AND dataset=?"));
   assert.deepEqual(plan.binds, ["en", "natural-questions", "%french%", "%french%", "%revolution%", "%revolution%"]);
   assert.equal(plan.limit, 4);
 });
