@@ -65,7 +65,7 @@ test("não tenta modelo pago nem quando binding está disponível", async () => 
   assert.equal(calls, 0);
 });
 
-test("usa o modelo leve gratuito quando o modelo principal está sem capacidade", async () => {
+test("usa Gemma 4 gratuito quando o GLM principal está sem capacidade", async () => {
   const calls = [];
   const result = await callCloudflareWorkersAI({
     AI: { run: async (model) => {
