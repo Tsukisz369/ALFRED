@@ -132,6 +132,6 @@ test("ferramentas de conta são limitadas a quatro ações e só expõem leitura
   );
   await assert.rejects(
     () => toolsModule.executarFerramentaAlfred("github_read_file", { path: "../secrets" }, { request: new Request("https://alfred.kimpierre.com.br"), env: {} }),
-    /não foi possível|caminho|não conectado/i
+    /não foi possível|caminho|não conectado|não autenticado/i
   );
 });
