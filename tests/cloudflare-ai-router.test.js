@@ -8,6 +8,7 @@ import {
   reconciliarCotaCloudflare,
   resolverModeloCloudflare,
   normalizarRespostaCloudflare,
+  normalizarMensagemCloudflare,
   callCloudflareWorkersAI,
   CLOUDFLARE_MAX_TOOL_ROUNDS,
   CLOUDFLARE_MAX_TOOL_CALLS_PER_TURN,
@@ -367,4 +368,50 @@ test("Workers AI permite fluxo longo de ferramentas, Context7 obrigatório e sí
   assert.equal(inputs[2].tool_choice, undefined);
   assert.ok(inputs[5].tools);
   assert.equal(inputs[8].tools, undefined);
+});
+
+
+test("normaliza mensagens multimodais do histórico antes do próximo round de ferramentas", async () => {
+  const inputs = [];
+  const result = await callCloudflareWorkersAI({
+    AI: { run: async (model, input) => {
+      inputs.push(input);
+      if (inputs.length === 1) return {
+        choices: [{ message: {
+          role: "assistant",
+          content: [{ type: "text", text: "Vou consultar a ferramenta." }],
+          tool_calls: [{ id: "call-array", type: "function", function: { name: "web_search", arguments: "{\\"query\\":\\"teste\\"}" } }],
+        }, finish_reason: "tool_calls" }],
+      };
+      return { choices: [{ message: { content: "Pesquisa concluída." }, finish_reason: "stop" }] };
+    } },
+    model: "cloudflare-gptoss20b",
+    messages: [{ role: "user", content: "Pesquise." }],
+    toolContext: { userId: "u1" },
+    tools: [{ type: "function", function: { name: "web_search" } }],
+    executeTool: async () => ({ results: [{ title: "Fonte", url: "https://example.org" }] }),
+  });
+  const secondRound = inputs[1].messages;
+  const assistantToolCall = secondRound.find(message => message.role === "assistant" && Array.isArray(message.tool_calls));
+  assert.equal(assistantToolCall.content, "Vou consultar a ferramenta.");
+  assert.equal(secondRound.at(-1).role, "tool");
+  assert.equal(typeof secondRound.at(-1).content, "string");
+  assert.equal(result.text, "Pesquisa concluída.");
+});
+
+test("normalizador Cloudflare preserva metadados de tool call e converte content estruturado", () => {
+  assert.deepEqual(normalizarMensagemCloudflare({
+    role: "assistant",
+    content: [{ type: "text", text: "trecho" }],
+    tool_calls: [{ id: "c1" }],
+  }), {
+    role: "assistant",
+    content: "trecho",
+    tool_calls: [{ id: "c1" }],
+  });
+  assert.deepEqual(normalizarMensagemCloudflare({
+    role: "tool", tool_call_id: "c1", name: "web_search", content: [{ text: "resultado" }],
+  }), {
+    role: "tool", content: "resultado", tool_call_id: "c1", name: "web_search",
+  });
 });
