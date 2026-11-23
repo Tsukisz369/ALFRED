@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { normalizarBaseOmniRoute } from "../functions/_chat-omniroute.js";
-import { analisarRiscosCodigo } from "../functions/api/assistant-tools.js";
+import { analisarRiscosCodigo, executarFerramentaAlfred } from "../functions/api/assistant-tools.js";
 import { normalizarModelosOmniRoute } from "../functions/api/models/omniroute.js";
 
 test("OmniRoute normaliza domínio HTTPS para /v1", () => {
@@ -63,4 +63,17 @@ test("scanner detecta sinks e execução dinâmica", () => {
 
 test("scanner não sinaliza arquivo vazio", () => {
   assert.deepEqual(analisarRiscosCodigo("", "empty.js"), []);
+});
+
+
+test("Context7 exige chave de API antes de tentar acesso externo", async () => {
+  await assert.rejects(
+    () => executarFerramentaAlfred("context7_resolve_library", {
+      libraryName: "React", query: "Como usar hooks"
+    }, {
+      request: new Request("https://alfred.kimpierre.com.br"),
+      env: {},
+    }),
+    /CONTEXT7_API_KEY/
+  );
 });
