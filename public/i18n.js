@@ -1,7 +1,7 @@
 (function(){
 "use strict";
 const languages=["pt-BR","en","es","fr","de","it","ja","ko","zh-CN","zh-TW","ar","hi","bn","ru","uk","nl","pl","tr","sv","no","da","fi","el","he","th","vi","id","ms","fil","sw","ro","cs","hu","bg","ca","fa","ur"];
-const cacheKey="alfred-i18n-cache-v3";
+const cacheKey="alfred-i18n-cache-v4";
 let cache={};try{cache=JSON.parse(localStorage.getItem(cacheKey)||"{}")}catch{}
 const originalsText=new WeakMap(),renderedText=new WeakMap(),originalsAttrs=new WeakMap(),renderedAttrs=new WeakMap();
 const pending=[];
@@ -65,12 +65,13 @@ async function requestBatch(items){
   });
   if(!response.ok)throw new Error("Translation service returned HTTP "+response.status);
   const data=await response.json(),values=Array.isArray(data.translations)?data.translations:[];
-  if(values.length!==items.length||values.some(value=>!String(value||"").trim()))throw new Error("Translation segments do not match source strings");
-  lastProvider=String(data.provider||"public translation service");
+  if(values.length!==items.length)throw new Error("Translation response size does not match the source batch");
+  const failed=Number(data.failed||0);
+  lastProvider=failed>0?"partial":String(data.provider||"google-translate");
   items.forEach((item,index)=>{
-   const value=String(values[index]).trim();
-   if(value&&value!==item.text)cache[item.key]=value;
-   item.resolve(value||item.text);
+   const value=String(values[index]??item.text).trim()||item.text;
+   if(value!==item.text)cache[item.key]=value;
+   item.resolve(value);
   });
  }catch(error){
   lastProvider="unavailable";
@@ -147,7 +148,7 @@ async function translate(root=document){
  await Promise.all(nodes.map(node=>applyTextNode(node,target,ticket)));
  await applyAttributes(root,target,ticket);
  if(ticket===revision){
-  document.documentElement.dataset.i18nStatus=target==="pt-BR"?"original":lastProvider==="unavailable"?"fallback":"translated";
+  document.documentElement.dataset.i18nStatus=target==="pt-BR"?"original":lastProvider==="unavailable"?"fallback":lastProvider==="partial"?"partial":"translated";
   document.documentElement.dataset.i18nProvider=target==="pt-BR"?"none":lastProvider;
  }
  return {language:target,provider:lastProvider};
