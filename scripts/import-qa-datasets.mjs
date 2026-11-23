@@ -5,9 +5,9 @@ import { createHash } from "node:crypto";
 import { createGunzip } from "node:zlib";
 import { join } from "node:path";
 
-const [input, dataset, outputDir = "tmp/qa-sql"] = process.argv.slice(2);
-if (!input || !["mkqa","natural-questions"].includes(dataset)) {
-  console.error("Uso: node scripts/import-qa-datasets.mjs <arquivo.jsonl> <mkqa|natural-questions> [pasta-saida]");
+const [input, dataset, outputDir = "tmp/qa-sql", languageFilter = "all"] = process.argv.slice(2);
+if (!input || !["mkqa","natural-questions"].includes(dataset) || !/^(?:all|[a-z]{2,3}(?:-[a-z0-9]{2,8})?)$/i.test(languageFilter)) {
+  console.error("Uso: node scripts/import-qa-datasets.mjs <arquivo.jsonl> <mkqa|natural-questions> [pasta-saida] [idioma|all]");
   process.exit(2);
 }
 const SOURCES = {
@@ -25,17 +25,18 @@ function answerText(value) {
   }
   return "";
 }
-function mkqa(row) {
+function mkqa(row, language = "all") {
   const output = [];
   const queries = row.queries && typeof row.queries === "object" ? row.queries : {en:row.query};
-  for (const [lang,question] of Object.entries(queries)) {
+  for (const [lang,question] of Object.entries(queries).filter(([lang]) => language === "all" || lang.toLowerCase() === language.toLowerCase())) {
     const answers = row.answers?.[lang] ?? row.answers?.en ?? [];
     const answer = answerText(answers);
     if (question && answer) output.push({key:String(row.example_id || row.id || question) + "|" + lang,question,answer,lang});
   }
   return output;
 }
-function natural(row) {
+function natural(row, language = "all") {
+  if (language !== "all" && language.toLowerCase() !== "en") return [];
   const question = String(row.question_text || row.question || "").trim();
   if (!question) return [];
   const tokens = Array.isArray(row.document_tokens) ? row.document_tokens : [];
@@ -71,7 +72,7 @@ const split=input.match(/(train|dev|test)/i)?.[1]?.toLowerCase() || "unspecified
 for await (const line of reader) {
   if (!line.trim()) continue;
   let row; try { row=JSON.parse(line); } catch { skipped++; continue; }
-  const normalized=dataset==="mkqa"?mkqa(row):natural(row);
+  const normalized=dataset==="mkqa"?mkqa(row,languageFilter):natural(row,languageFilter);
   for (const item of normalized) {
     if (item.question.length<3 || item.answer.length<1 || item.answer.length>12000) { skipped++; continue; }
     batch.push(sqlRow(item,split)); total++;
@@ -86,4 +87,4 @@ if (batch.length) {
   const sqlText="INSERT OR IGNORE INTO qa_examples (id,dataset,question,answer,language,license,source_url,split,metadata_json,created_at) VALUES\n"+batch.join(",\n")+";\n";
   writeFileSync(join(outputDir,"part-"+String(++fileNo).padStart(5,"0")+".sql"),sqlText);
 }
-console.log(JSON.stringify({dataset,input,outputDir,rows:total,skipped,files:fileNo,split,source:SOURCES[dataset]},null,2));
+console.log(JSON.stringify({dataset,input,outputDir,language:languageFilter,rows:total,skipped,files:fileNo,split,source:SOURCES[dataset]},null,2));
