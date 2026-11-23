@@ -3686,24 +3686,41 @@ async function reproduzirRespostaChamada(texto) {
   if(!chamadaAtiva)return;
   definirEstadoChamada("speaking","Alfred está falando","Você pode interromper ou encerrar a chamada.");
   const textoFalado=String(texto).replace(/https?:\/\/\S+/g," link ").replace(/[#*_>]/g," ").replace(/\s+/g," ").trim();
-  // No iPhone, a voz nativa costuma ser mais confiável do que iniciar um áudio remoto
-  // depois de vários segundos de captura/transcrição.
+  // Safari/iOS pode aceitar speak() sem disparar onstart/onend. O watchdog garante
+  // que a chamada não fique presa no estado "falando" indefinidamente.
   if("speechSynthesis" in window && typeof SpeechSynthesisUtterance!=="undefined"){
     try{
-      window.speechSynthesis.cancel();
+      const sintese=window.speechSynthesis;
+      sintese.cancel();
       const utterance=new SpeechSynthesisUtterance(textoFalado.slice(0,4500));
       utterance.lang="pt-BR";utterance.rate=1;utterance.pitch=1;
-      const voices=window.speechSynthesis.getVoices();
+      const voices=sintese.getVoices();
       const pt=voices.find(v=>/^pt(-|_)/i.test(v.lang));
       if(pt)utterance.voice=pt;
-      let audioNativoConcluido=false;
-      utterance.onend=()=>{audioNativoConcluido=true;if(chamadaAtiva){processandoChamada=false;retomarEscutaChamada();}};
-      utterance.onerror=async evento=>{
-        if(!chamadaAtiva||audioNativoConcluido)return;
-        console.warn("A voz nativa falhou; tentando voz do servidor:",evento?.error||"erro");
+      let concluido=false,fallbackIniciado=false,watchdog=null;
+      const limparWatchdog=()=>{if(watchdog){clearTimeout(watchdog);watchdog=null;}};
+      const fallback=async motivo=>{
+        if(!chamadaAtiva||concluido||fallbackIniciado)return;
+        fallbackIniciado=true;limparWatchdog();sintese.cancel();
+        console.warn("A voz nativa não concluiu; tentando voz do servidor:",motivo||"timeout");
         await reproduzirAudioServidor(textoFalado);
       };
-      window.speechSynthesis.speak(utterance);
+      utterance.onstart=()=>{
+        if(fallbackIniciado||concluido)return;
+        limparWatchdog();
+        const palavras=Math.max(1,textoFalado.split(/\s+/).length);
+        const prazo=Math.min(240000,Math.max(12000,Math.ceil(palavras/2.4*1000)+12000));
+        watchdog=setTimeout(()=>fallback("a síntese não enviou onend dentro do prazo"),prazo);
+      };
+      utterance.onend=()=>{
+        if(fallbackIniciado||concluido)return;
+        concluido=true;limparWatchdog();
+        if(chamadaAtiva){processandoChamada=false;retomarEscutaChamada();}
+      };
+      utterance.onerror=evento=>fallback(evento?.error||"erro de síntese");
+      // Se onstart não chegar, troca para o TTS do servidor em vez de deixar a ligação muda.
+      watchdog=setTimeout(()=>fallback("o Safari não iniciou a reprodução"),7000);
+      sintese.speak(utterance);
       return;
     }catch(error){console.warn("Voz nativa indisponível:",error?.message||error);}
   }
