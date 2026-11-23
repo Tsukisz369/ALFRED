@@ -47,7 +47,7 @@ test("aparência oferece escuro, claro e preferência do sistema", async () => {
   assert.match(html, /alfred-theme/);
   const theme = await read("../public/theme.js");
   assert.match(theme, /prefers-color-scheme: light/);
-  assert.match(theme, /dataset\\.tema/);
+  assert.ok(theme.includes("dataset.tema"));
 });
 
 test("idiomas incluem uma lista ampla e a tradução é processada pelo endpoint do Alfred", async () => {
