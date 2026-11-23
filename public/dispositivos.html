@@ -10,7 +10,25 @@
 <section class="panel"><h2>Bluetooth Low Energy</h2><p class="muted">Informe os UUIDs do serviço e da característica de leitura fornecidos pelo fabricante. O navegador pedirá que você escolha o dispositivo. Nenhuma escrita será enviada.</p><label>UUID do serviço</label><input id="service" placeholder="Ex.: 0000180f-0000-1000-8000-00805f9b34fb"><label>UUID da característica de leitura</label><input id="characteristic" placeholder="Ex.: 00002a19-0000-1000-8000-00805f9b34fb"><button id="bleConnect">Escolher dispositivo BLE</button><span id="bleStatus" class="muted" style="margin-left:10px">Não conectado.</span></section>
 <section class="panel"><h2>Google Cast · Chromecast e TVs compatíveis</h2><p class="muted">Conecte um receiver Cast e controle reprodução de mídia. O navegador precisa oferecer suporte ao Google Cast; esta integração não liga/desliga a TV nem troca entradas HDMI.</p><div class="row"><button id="castConnect">Conectar Chromecast / TV</button><span id="castStatus" class="muted">Aguardando disponibilidade do Google Cast…</span></div><label>URL HTTPS de vídeo/áudio acessível pelo Chromecast</label><input id="castMediaUrl" type="url" placeholder="https://exemplo.com/video.mp4"><label>Tipo de mídia</label><input id="castMime" value="video/mp4" placeholder="video/mp4 ou audio/mpeg"><div class="row"><button id="castLoad">Transmitir mídia</button><button id="castToggle">Reproduzir / pausar</button><button id="castStop">Parar</button><button id="castVolumeDown">Volume −</button><button id="castVolumeUp">Volume +</button></div><p class="muted">No iPhone/iPad, use o app Google Home ou um app nativo compatível: o Web Sender não é suportado de forma equivalente no Safari para iOS.</p></section>
 <section class="panel"><h2>Dados recebidos</h2><pre id="output">Os dados dos sensores aparecerão aqui.</pre><button id="clear">Limpar dados</button></section>
-</main><script>
+</main>
+<script>
+window.__onGCastApiAvailable=function(available,error){
+  const status=document.getElementById("castStatus");
+  if(!available){if(status)status.textContent="Google Cast indisponível neste navegador. "+(error||"");return;}
+  try{
+    const context=cast.framework.CastContext.getInstance();
+    context.setOptions({receiverApplicationId:chrome.cast.media.DEFAULT_MEDIA_RECEIVER_APP_ID,autoJoinPolicy:chrome.cast.AutoJoinPolicy.ORIGIN_SCOPED});
+    window.alfredCastContext=context;
+    if(status)status.textContent="Google Cast pronto. Escolha um receiver.";
+    context.addEventListener(cast.framework.CastContextEventType.SESSION_STATE_CHANGED,()=>{
+      const session=context.getCurrentSession();
+      if(status)status.textContent=session?"Conectado a "+(session.getCastDevice()?.friendlyName||"receiver Cast"):"Nenhum receiver conectado.";
+    });
+  }catch(e){if(status)status.textContent="Não foi possível inicializar o Google Cast: "+e.message;}
+};
+</script>
+<script src="https://www.gstatic.com/cv/js/sender/v1/cast_sender.js?loadCastFramework=1"></script>
+<script>
 const $=id=>document.getElementById(id);let port=null,reader=null;
 function append(value){const box=$("output");box.textContent=(box.textContent==="Os dados dos sensores aparecerão aqui."?"":box.textContent+"\n")+new Date().toLocaleTimeString("pt-BR")+"  "+value;box.scrollTop=box.scrollHeight}
 
@@ -27,10 +45,11 @@ $("castLoad").onclick=async()=>{try{
   $("castStatus").textContent="Mídia enviada ao receiver.";
 }catch(e){$("castStatus").textContent=e.message}};
 $("castToggle").onclick=()=>{try{const session=castSession();if(!session)throw new Error("Nenhum receiver conectado.");const player=new cast.framework.RemotePlayer();const controller=new cast.framework.RemotePlayerController(player);controller.playOrPause()}catch(e){$("castStatus").textContent=e.message}};
-$("castStop").onclick=()=>{try{const session=castSession();if(!session)throw new Error("Nenhum receiver conectado.");session.endSession(true);$("castStatus").textContent="Sessão encerrada."}catch(e){$("castStatus").textContent=e.message}};
+$("castStop").onclick=()=>{try{if(!castSession())throw new Error("Nenhum receiver conectado.");const p=new cast.framework.RemotePlayer(),c=new cast.framework.RemotePlayerController(p);c.stop();$("castStatus").textContent="Reprodução interrompida."}catch(e){$("castStatus").textContent=e.message}};
 $("castVolumeDown").onclick=()=>{try{const p=new cast.framework.RemotePlayer(),c=new cast.framework.RemotePlayerController(p);c.setVolumeLevel(Math.max(0,p.volumeLevel-0.1))}catch(e){$("castStatus").textContent=e.message}};
 $("castVolumeUp").onclick=()=>{try{const p=new cast.framework.RemotePlayer(),c=new cast.framework.RemotePlayerController(p);c.setVolumeLevel(Math.min(1,p.volumeLevel+0.1))}catch(e){$("castStatus").textContent=e.message}};
-\n$("serialConnect").onclick=async()=>{try{if(!navigator.serial)throw new Error("Web Serial não é suportado neste navegador. Use Chrome ou Edge em HTTPS.");port=await navigator.serial.requestPort();await port.open({baudRate:9600});$("serialStatus").textContent="Porta aberta. Recebendo dados…";const decoder=new TextDecoderStream();const closed=port.readable.pipeTo(decoder.writable);reader=decoder.readable.getReader();while(true){const {value,done}=await reader.read();if(done)break;if(value)append(value.trim())}await closed}catch(e){$("serialStatus").textContent=e.message}};
+
+$("serialConnect").onclick=async()=>{try{if(!navigator.serial)throw new Error("Web Serial não é suportado neste navegador. Use Chrome ou Edge em HTTPS.");port=await navigator.serial.requestPort();await port.open({baudRate:9600});$("serialStatus").textContent="Porta aberta. Recebendo dados…";const decoder=new TextDecoderStream();const closed=port.readable.pipeTo(decoder.writable);reader=decoder.readable.getReader();while(true){const {value,done}=await reader.read();if(done)break;if(value)append(value.trim())}await closed}catch(e){$("serialStatus").textContent=e.message}};
 $("serialStop").onclick=async()=>{try{if(reader){await reader.cancel();reader.releaseLock();reader=null}if(port){await port.close();port=null}$("serialStatus").textContent="Desconectado."}catch(e){$("serialStatus").textContent=e.message}};
 $("bleConnect").onclick=async()=>{try{if(!navigator.bluetooth)throw new Error("Web Bluetooth não é suportado neste navegador.");const service=$("service").value.trim(),characteristic=$("characteristic").value.trim();if(!service||!characteristic)throw new Error("Informe os dois UUIDs.");const device=await navigator.bluetooth.requestDevice({acceptAllDevices:true,optionalServices:[service]});const server=await device.gatt.connect();const svc=await server.getPrimaryService(service);const ch=await svc.getCharacteristic(characteristic);const value=await ch.readValue();append("BLE "+(device.name||"dispositivo")+": "+[...new Uint8Array(value.buffer)].map(x=>x.toString(16).padStart(2,"0")).join(" "));$("bleStatus").textContent="Leitura concluída: "+(device.name||"dispositivo")}catch(e){$("bleStatus").textContent=e.message}};
 $("clear").onclick=()=>$("output").textContent="Os dados dos sensores aparecerão aqui.";
