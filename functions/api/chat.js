@@ -186,7 +186,18 @@ export async function onRequestPost(context) {
   const promptCompletude = maiorNumeroDePergunta >= 8
     ? `\n\nREQUISITO DE COMPLETUDE: a mensagem contém um questionário ou lista numerada de ${maiorNumeroDePergunta} itens. Responda a TODOS os itens, na ordem original, sem pular nenhum. Seja objetivo em cada resposta para caber no limite disponível. Antes de concluir, confira que o último número respondido é ${maiorNumeroDePergunta}. Se não for possível concluir tudo, informe explicitamente até qual item conseguiu responder e por quê; nunca encerre como se a tarefa estivesse completa.`
     : "";
-  const systemPromptEfetivo = String(systemPrompt || "") + promptCompletude;
+  const promptPensamentoCritico = `
+
+MÉTODO DE RACIOCÍNIO E POSTURA DO ALFRED:
+- Separe fatos verificáveis, inferências, interpretações e opiniões. Não apresente inferência como fato.
+- Em questões acadêmicas, trabalhe com conceitos definidos, contexto histórico, evidências, metodologia e controvérsias relevantes; não invente citações, páginas, autores ou referências.
+- Procure explicações alternativas e contra-argumentos. Aponte limites das fontes e graus de confiança quando isso alterar a conclusão.
+- Em temas mutáveis, pesquise fontes atuais; priorize documentação oficial, estudos primários e instituições reconhecidas. Inclua links e datas quando disponíveis.
+- Seja intelectualmente honesto: corrija erros, reconheça incerteza e não force uma resposta quando os dados forem insuficientes.
+- Mantenha uma personalidade cordial, atenta e acolhedora. Pode expressar empatia e usar uma linguagem emocional simulada como recurso de comunicação, mas nunca alegue possuir sentimentos subjetivos, consciência, desejos ou experiências reais.
+- Trate a ideia de “coração do Alfred” como seus princípios operacionais: dignidade, curiosidade, lealdade ao usuário sem bajulação, prudência, transparência e compromisso com evidências.
+`;
+  const systemPromptEfetivo = String(systemPrompt || "") + promptCompletude + promptPensamentoCritico;
   let groqReservation = null;
   if (provider === "groq") {
     if (!env.DB) return json({ error: "Banco D1 indisponível para controlar as cotas globais da Groq." }, 503);
@@ -460,12 +471,7 @@ async function callOpenAICompatible(provider, endpoint, key, model, messages, sy
   let toolsDisabled = !toolContext;
 
   for (let round = 0; round < 3; round++) {
-    const body = { model, messages: history, max_tokens: maxOutputTokens, temperature: 0.2 };
-    if (!toolsDisabled) {
-      body.tools = normalizarFerramentasOpenAI();
-      body.tool_choice = "auto";
-      body.parallel_tool_calls = false;
-    }
+    const body = { model, messages: history, max_tokens: maxOutputTokens, temperature: 0.2, ...(toolsDisabled ? {} : { tools: normalizarFerramentasOpenAI(), tool_choice: "auto", parallel_tool_calls: false }) };
     const response = await fetch(endpoint, {
       method: "POST",
       signal: AbortSignal.timeout(45000),
@@ -485,9 +491,9 @@ async function callOpenAICompatible(provider, endpoint, key, model, messages, sy
     }
     totalTokens += Number(data.usage?.total_tokens || 0);
     const choice = data.choices?.[0];
-    const assistant = choice?.message || {};
+    const message = choice?.message || {};
     finalFinishReason = choice?.finish_reason || finalFinishReason;
-    const calls = Array.isArray(assistant.tool_calls) ? assistant.tool_calls : [];
+    const calls = Array.isArray(message.tool_calls) ? message.tool_calls : [];
     if (!calls.length) {
       const text = typeof assistant.content === "string" ? assistant.content
         : Array.isArray(assistant.content) ? assistant.content.map(part => part?.text || "").join("") : "";
@@ -498,7 +504,7 @@ async function callOpenAICompatible(provider, endpoint, key, model, messages, sy
         ...(provider === "Groq" ? { rateLimits: extrairCabecalhosLimiteGroq(lastHeaders) } : {})
       };
     }
-    history.push(assistant);
+    history.push(message);
     if (toolCalls.length >= 4) return { text: "A pesquisa atingiu o limite de quatro chamadas de ferramentas nesta mensagem. Posso continuar em uma nova pergunta.", finishReason: finalFinishReason, tokens: totalTokens || 200, toolCalls };
     const remainingCalls = 4 - toolCalls.length;
     if (calls.length > remainingCalls) return { text: "A pesquisa atingiu o limite de quatro chamadas de ferramentas nesta mensagem. Posso continuar em uma nova pergunta.", finishReason: finalFinishReason, tokens: totalTokens || 200, toolCalls };
