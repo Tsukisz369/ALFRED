@@ -16,7 +16,19 @@ function configuration(env){
 }
 function ready(env){return configuration(env).configured;}
 async function getTokens(db,user,env){await ensure(db);const row=await db.prepare("SELECT * FROM drive_connections WHERE user_id=?").bind(user.id).first();if(!row)return null;let tokens=await unseal(row,env);if(Date.now()<Date.parse(row.expires_at)-60000)return {...tokens,folderId:row.folder_id};if(!tokens.refresh_token)throw new Error("A conexão expirou. Conecte novamente o Google Drive.");const form=new URLSearchParams({client_id:env.GOOGLE_CLIENT_ID,client_secret:env.GOOGLE_CLIENT_SECRET,refresh_token:tokens.refresh_token,grant_type:"refresh_token"});const r=await fetch("https://oauth2.googleapis.com/token",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:form});const fresh=await r.json();if(!r.ok)throw new Error(fresh.error_description||fresh.error||"Falha ao renovar o acesso Google.");tokens={...tokens,...fresh,refresh_token:tokens.refresh_token};const sealed=await seal(tokens,env);const expiry=new Date(Date.now()+(Number(tokens.expires_in)||3600)*1000).toISOString();await db.prepare("UPDATE drive_connections SET encrypted_tokens=?,iv=?,expires_at=?,updated_at=? WHERE user_id=?").bind(sealed.cipher,sealed.iv,expiry,new Date().toISOString(),user.id).run();return {...tokens,folderId:row.folder_id};}
-async function google(url,token,options={}){const r=await fetch(url,{...options,headers:{Authorization:"Bearer "+token,...(options.headers||{})},signal:AbortSignal.timeout(20000)});if(!r.ok){let d={};try{d=await r.json()}catch{}throw new Error(d.error?.message||"Google Drive respondeu HTTP "+r.status);}return r;}
+async function google(url,token,options={}) {
+ const { timeoutMs=20000, ...fetchOptions } = options;
+ const r=await fetch(url,{
+  ...fetchOptions,
+  headers:{Authorization:"Bearer "+token,...(fetchOptions.headers||{})},
+  signal:AbortSignal.timeout(timeoutMs)
+ });
+ if(!r.ok){
+  let d={};try{d=await r.json()}catch{}
+  throw new Error(d.error?.message||"Google Drive respondeu HTTP "+r.status);
+ }
+ return r;
+ }
 export async function onRequestGet({request,env}){
  const user=await getUser(request,env);if(!user)return json({error:"Não autenticado."},401);
  const readRate=await rateLimit(request,env,`drive-read:${user.id}`,60,60);if(!readRate.ok)return json({error:"Limite de consultas ao Google Drive atingido. Aguarde um minuto."},429);
@@ -34,9 +46,24 @@ export async function onRequestGet({request,env}){
  try{
   const tokens=await getTokens(env.DB,user,env);
   if(action==="list"){
-   const q=encodeURIComponent("'" + tokens.folderId + "' in parents and trashed=false");
-   const r=await google("https://www.googleapis.com/drive/v3/files?q="+q+"&pageSize=100&fields=files(id,name,mimeType,size,modifiedTime)",tokens.access_token);
-   return json({files:(await r.json()).files||[]});
+   const files=[];
+   let pageToken=url.searchParams.get("pageToken")||"";
+   let pages=0;
+   do{
+    const params=new URLSearchParams({
+     q:"'"+tokens.folderId+"' in parents and trashed=false",
+     pageSize:"100",
+     orderBy:"modifiedTime desc",
+     fields:"nextPageToken,files(id,name,mimeType,size,modifiedTime)"
+    });
+    if(pageToken)params.set("pageToken",pageToken);
+    const response=await google("https://www.googleapis.com/drive/v3/files?"+params.toString(),tokens.access_token);
+    const page=await response.json();
+    files.push(...(page.files||[]));
+    pageToken=page.nextPageToken||"";
+    pages++;
+   }while(pageToken&&pages<5);
+   return json({files,nextPageToken:pageToken||null});
   }
   if(action==="read"){
    const id=String(url.searchParams.get("id")||"");if(!id||id.length>200)return json({error:"ID inválido."},400);
@@ -59,12 +86,36 @@ export async function onRequestGet({request,env}){
    return json({file:{id:meta.id,name:meta.name,mimeType:meta.mimeType,content:content.slice(0,24000),truncated:content.length>24000}});
   }
   if(action==="download"){
-   const id=url.searchParams.get("id");if(!id)return json({error:"ID ausente."},400);
-   const metaResponse=await google("https://www.googleapis.com/drive/v3/files/"+encodeURIComponent(id)+"?fields=id,parents",tokens.access_token);
+   const id=String(url.searchParams.get("id")||"");
+   if(!id||id.length>200)return json({error:"ID inválido."},400);
+   const metaResponse=await google("https://www.googleapis.com/drive/v3/files/"+encodeURIComponent(id)+"?fields=id,name,parents,mimeType,size",tokens.access_token);
    const meta=await metaResponse.json();
    if(!(meta.parents||[]).includes(tokens.folderId))return json({error:"Arquivo não pertence à biblioteca Alfred desta conta."},403);
-   const r=await google("https://www.googleapis.com/drive/v3/files/"+encodeURIComponent(id)+"?alt=media",tokens.access_token);
-   return new Response(r.body,{headers:{"Content-Type":r.headers.get("Content-Type")||"application/octet-stream","Cache-Control":"private, no-store"}});
+
+   const nativeDoc=meta.mimeType==="application/vnd.google-apps.document";
+   const nativeSheet=meta.mimeType==="application/vnd.google-apps.spreadsheet";
+   let downloadUrl="https://www.googleapis.com/drive/v3/files/"+encodeURIComponent(id)+"?alt=media";
+   let contentType=meta.mimeType||"application/octet-stream";
+   let filename=String(meta.name||"arquivo");
+   if(nativeDoc){
+    contentType="application/pdf";
+    filename=/\.pdf$/i.test(filename)?filename:filename+".pdf";
+    downloadUrl="https://www.googleapis.com/drive/v3/files/"+encodeURIComponent(id)+"/export?mimeType=application/pdf";
+   }else if(nativeSheet){
+    contentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+    filename=/\.xlsx$/i.test(filename)?filename:filename+".xlsx";
+    downloadUrl="https://www.googleapis.com/drive/v3/files/"+encodeURIComponent(id)+"/export?mimeType="+encodeURIComponent(contentType);
+   }
+   const fileResponse=await google(downloadUrl,tokens.access_token,{timeoutMs:60000});
+   const headers=new Headers({
+    "Content-Type":contentType,
+    "Content-Disposition":"attachment; filename*=UTF-8''"+encodeURIComponent(filename),
+    "Cache-Control":"private, no-store",
+    "X-Content-Type-Options":"nosniff"
+   });
+   const size=fileResponse.headers.get("Content-Length");
+   if(size)headers.set("Content-Length",size);
+   return new Response(fileResponse.body,{headers});
   }
   return json({error:"Ação desconhecida."},400);
  }catch(error){return json({error:error.message},502);}
@@ -73,23 +124,49 @@ export async function onRequestPost({request,env}){
  if(!sameOrigin(request))return json({error:"Origem não permitida."},403);
  const user=await getUser(request,env);if(!user)return json({error:"Não autenticado."},401);
  const config=configuration(env);if(!config.configured)return json({error:config.message,missing:config.missing,invalid:config.invalid},503);
- const rate=await rateLimit(request,env,`drive:${user.id}`,30,3600);if(!rate.ok)return json({error:"Limite de operações Drive atingido."},429);
- const form=await request.formData(),file=form.get("file");if(!(file instanceof File)||!file.size||file.size>20*1024*1024)return json({error:"Envie um arquivo de até 20 MB."},400);
+ const rate=await rateLimit(request,env,"drive:"+user.id,30,3600);if(!rate.ok)return json({error:"Limite de operações Drive atingido."},429);
+
+ let form;
+ try{form=await request.formData()}catch{return json({error:"Não foi possível ler o arquivo enviado."},400)}
+ const file=form.get("file");
+ if(!(file instanceof File)||!file.size||file.size>20*1024*1024)return json({error:"Envie um arquivo válido de até 20 MB."},400);
+
  try{
-  const tokens=await getTokens(env.DB,user,env),boundary="alfred_"+crypto.randomUUID().replace(/-/g,"");
-  const metadata={name:String(file.name).slice(0,180),parents:[tokens.folderId]};
-  const bytes=await file.arrayBuffer();
-  const prefix="--"+boundary+"\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n"+JSON.stringify(metadata)+"\r\n--"+boundary+"\r\nContent-Type: "+(file.type||"application/octet-stream")+"\r\n\r\n";
-  const suffix="\r\n--"+boundary+"--";
-  const body=new Blob([prefix,bytes,suffix]);
-  const r=await google("https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,name,mimeType,size,modifiedTime",tokens.access_token,{method:"POST",headers:{"Content-Type":"multipart/related; boundary="+boundary},body});
-  return json({ok:true,file:await r.json()},201);
- }catch(error){return json({error:error.message},502);}
+  const tokens=await getTokens(env.DB,user,env);
+  if(!tokens)return json({error:"Google Drive ainda não conectado. Conecte sua conta novamente."},409);
+
+  const mime=String(file.type||"application/octet-stream").replace(/[\r\n]/g,"").slice(0,120);
+  const metadata={name:String(file.name||"arquivo").slice(0,180),parents:[tokens.folderId]};
+  const initiated=await google(
+   "https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&fields=id,name,mimeType,size,modifiedTime",
+   tokens.access_token,
+   {
+    method:"POST",
+    headers:{
+     "Content-Type":"application/json; charset=UTF-8",
+     "X-Upload-Content-Type":mime,
+     "X-Upload-Content-Length":String(file.size)
+    },
+    body:JSON.stringify(metadata)
+   }
+  );
+  const uploadUrl=initiated.headers.get("Location");
+  if(!uploadUrl)throw new Error("O Google Drive não retornou o endereço da transferência.");
+  const uploaded=await google(uploadUrl,tokens.access_token,{
+   method:"PUT",
+   headers:{"Content-Type":mime},
+   body:file,
+   timeoutMs:120000
+  });
+  return json({ok:true,file:await uploaded.json()},201);
+ }catch(error){return json({error:error.message},502)}
 }
 export async function onRequestDelete({request,env}){
  if(!sameOrigin(request))return json({error:"Origem não permitida."},403);
  const user=await getUser(request,env);if(!user)return json({error:"Não autenticado."},401);
- const id=new URL(request.url).searchParams.get("id");
+ const url=new URL(request.url),id=url.searchParams.get("id");
+ const rate=await rateLimit(request,env,"drive-delete:"+user.id,30,3600);
+ if(!rate.ok)return json({error:"Limite de operações Drive atingido."},429);
  try{
   if(!id){
    await ensure(env.DB);
@@ -97,11 +174,12 @@ export async function onRequestDelete({request,env}){
    return json({ok:true,disconnected:true});
   }
   const tokens=await getTokens(env.DB,user,env);
+  if(!tokens)return json({error:"Google Drive ainda não conectado."},409);
   const metaResponse=await google("https://www.googleapis.com/drive/v3/files/"+encodeURIComponent(id)+"?fields=id,parents",tokens.access_token);
   const meta=await metaResponse.json();
   if(!(meta.parents||[]).includes(tokens.folderId))return json({error:"Arquivo não pertence à biblioteca Alfred desta conta."},403);
   await google("https://www.googleapis.com/drive/v3/files/"+encodeURIComponent(id),tokens.access_token,{method:"DELETE"});
   return json({ok:true});
- }catch(error){return json({error:error.message},502);}
+ }catch(error){return json({error:error.message},502)}
 }
 export async function onRequestOptions(){return new Response(null,{status:204});}
