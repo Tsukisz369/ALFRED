@@ -30,7 +30,7 @@ test("orçamento ampliado tem teto de dez mil tokens", () => {
 
 test("rota principal calcula o limite antes de despachar para qualquer provedor", () => {
   const declaration = chatSource.indexOf("const outputLimit = limiteTokensDeSaida(messages, provider);");
-  const dispatch = chatSource.indexOf("result = await callGemini(KEYS.gemini, model, messages, systemPromptEfetivo, outputLimit, { request, env });");
+  const dispatch = chatSource.indexOf("result = await callGemini(KEYS.gemini, model, messages, systemPromptEfetivo, outputLimit, { request, env, forceContext7 });");
   assert.notEqual(declaration, -1, "o limite é calculado dentro da rota");
   assert.ok(dispatch > declaration, "o limite é calculado antes da primeira chamada de API");
   for (const provider of ["callGemini", "callAntigravity", "callGroq", "callOpenRouter", "callMiniMax", "callCohere"]) {
@@ -87,8 +87,8 @@ test("backend expõe o motivo de encerramento para identificar saídas cortadas"
 
 
 test("Groq e OpenRouter executam ferramentas com contexto autenticado e limites", () => {
-  assert.match(chatSource, /groqReservation\?\.toolCalling \? \{ request, env \} : null/);
-  assert.match(chatSource, /callOpenRouter\(KEYS\.openrouter, model, messages, systemPromptEfetivo, outputLimit, \{ request, env \}\)/);
+  assert.match(chatSource, /groqReservation\?\.toolCalling \? \{ request, env, forceContext7 \} : null/);
+  assert.match(chatSource, /callOpenRouter\(KEYS\.openrouter, model, messages, systemPromptEfetivo, outputLimit, \{ request, env, forceContext7 \}\)/g);
   assert.match(chatSource, /tool_choice: "auto"/);
   assert.match(chatSource, /parallel_tool_calls: false/);
   assert.match(chatSource, /message\.tool_calls/);
@@ -123,7 +123,7 @@ test("argumentos de ferramentas aceitam apenas objetos JSON válidos", () => {
 });
 
 test("Groq e OpenRouter recebem contexto autenticado e executam retorno de ferramentas em loop limitado", () => {
-  assert.match(chatSource, /callGroq\(KEYS\.groq, model, messages, systemPromptEfetivo, groqReservation\?\.maxOutputTokens \|\| outputLimit, \{ request, env \}\)/);
+  assert.match(chatSource, /callGroq\(KEYS\.groq, model, messages, systemPromptEfetivo, groqReservation\?\.maxOutputTokens \|\| outputLimit, \{ request, env, forceContext7 \}\)/);
   assert.match(chatSource, /callOpenRouter\(KEYS\.openrouter, model, messages, systemPromptEfetivo, outputLimit, \{ request, env \}\)/);
   assert.match(chatSource, /tool_choice: "auto"/);
   assert.match(chatSource, /parallel_tool_calls: false/);
