@@ -1,5 +1,5 @@
 import { callCloudflareWorkersAI, resolverModeloCloudflare, reservarCotaCloudflare, reconciliarCotaCloudflare } from "../_cloudflare-ai.js";
-import { normalizarBaseOmniRoute } from "../_chat-omniroute.js";
+import { normalizarBaseOmniRoute, normalizarChaveOmniRoute } from "../_chat-omniroute.js";
 import { json, getUser, rateLimit } from "../_auth.js";
 import { executarFerramentaAlfred } from "./assistant-tools.js";
 /**
