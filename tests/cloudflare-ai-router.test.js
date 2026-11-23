@@ -272,10 +272,10 @@ test("fallback gratuito avança de GLM para Gemma e Granite quando não há cont
 });
 
 test("reserva Neurons conforme o modelo e a cadeia gratuita de fallback", () => {
-  const short = [{ role: "user", content: "Olá" }];
-  const glm = estimarNeuronasCloudflare("cloudflare-glm47", short, "", 1800);
-  const gpt = estimarNeuronasCloudflare("cloudflare-gptoss20b", short, "", 1800);
-  const granite = estimarNeuronasCloudflare("cloudflare-granite4", short, "", 1800);
+  const long = [{ role: "user", content: "a".repeat(10000) }];
+  const glm = estimarNeuronasCloudflare("cloudflare-glm47", long, "", 1800);
+  const gpt = estimarNeuronasCloudflare("cloudflare-gptoss20b", long, "", 1800);
+  const granite = estimarNeuronasCloudflare("cloudflare-granite4", long, "", 1800);
   assert.ok(glm > 0);
   assert.ok(gpt > glm);
   assert.ok(granite > 0);
