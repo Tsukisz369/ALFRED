@@ -32,6 +32,12 @@ test("página de plugins consulta estado real de GitHub e Google Drive por usuá
   assert.match(page, /Conectado/);
   assert.match(page, /Não conectado/);
   assert.match(page, /loadConnections\(\)/);
+  assert.match(page, /github-tool-load/);
+  assert.match(page, /fetch\("\/api\/github\?tree=1"/);
+  assert.match(page, /fetch\("\/api\/github\?path="/);
+  assert.match(page, /drive-tool-load/);
+  assert.match(page, /fetch\("\/api\/drive\?action=list"/);
+  assert.match(page, /action=download&id=/);
 });
 
 test("catálogo de plugins identifica referências reais sem fingir instalação", async () => {
