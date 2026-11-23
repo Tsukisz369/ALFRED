@@ -2734,8 +2734,7 @@ async function chamarBackend(mensagens, infoModelo, contextoBusca, opcoes = {}) 
       if (proximo) {
         const modeloAlternativo = resolverModelo(preferenciaParaProvider(proximo));
         atualizarBarraStatus(modeloAlternativo);
-        toast("A primeira IA recusou uma pergunta jurídica geral. Consultando outro provedor…", "info");
-        onStage({ title:"Alternativa após recusa", detail:"O provedor " + (PROVIDERS[provider]?.nome || provider) + " recusou a solicitação; nova tentativa com " + (PROVIDERS[proximo]?.nome || proximo) + "." });
+        onStage({ title:"Modelo indisponível", detail:(PROVIDERS[provider]?.nome || provider) + " · " + String(model) + " recusou a solicitação. Próxima tentativa: " + (PROVIDERS[proximo]?.nome || proximo) + " · " + String(modeloAlternativo.model || "modelo padrão") + "." });
         return chamarBackend(mensagens, modeloAlternativo, contextoBusca, { permitirFallback, tentados, fallbackOrder, onStage });
       }
     }
