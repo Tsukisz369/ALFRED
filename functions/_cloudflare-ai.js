@@ -198,7 +198,12 @@ export async function callCloudflareWorkersAI({
         messages: history,
         max_tokens: Math.max(128, Math.min(Number(maxOutputTokens) || 1800, 6000)),
         temperature: 0.2,
-        ...(useTools ? { tools } : {}),
+        ...(useTools ? {
+          tools,
+          ...(toolContext?.forceContext7 ? {
+            tool_choice: { type: "function", function: { name: round === 0 ? "context7_resolve_library" : "context7_query_docs" } },
+          } : {}),
+        } : {}),
       };
       const addUsage = normalized => {
         totalTokens += normalized.tokens;

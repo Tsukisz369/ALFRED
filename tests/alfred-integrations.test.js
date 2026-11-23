@@ -190,3 +190,23 @@ test("fallback automático não fica preso à Cloudflare e percorre outros prove
   assert.doesNotMatch(html, /const somenteCloudflare =/);
   assert.match(html, /fallbackOrder: \[escolhido\.provider, "cloudflare", "omniroute", "gemini", "antigravity", "groq", "openrouter", "cohere", "minimax"\]/);
 });
+
+
+test("pedidos explícitos Context7 exigem resolver e consultar a documentação antes de responder", async () => {
+  const html = await readFile(new URL("../public/index.html", import.meta.url), "utf8");
+  const chat = await readFile(new URL("../functions/api/chat.js", import.meta.url), "utf8");
+  const cloudflare = await readFile(new URL("../functions/_cloudflare-ai.js", import.meta.url), "utf8");
+  assert.match(html, /forceContext7: \/\\bcontext7\\b\/i\.test/);
+  assert.match(chat, /\{ request, env, forceContext7 \}/);
+  assert.match(chat, /allowedFunctionNames: \[round === 0 \? "context7_resolve_library" : "context7_query_docs"\]/);
+  assert.match(chat, /tool_choice:\s*toolContext\?\.forceContext7/);
+  assert.match(chat, /const resolved = calls\.some\(call => call\.name === "context7_resolve_library" && call\.ok\)/);
+  assert.match(chat, /const queried = calls\.some\(call => call\.name === "context7_query_docs" && call\.ok\)/);
+  assert.match(cloudflare, /tool_choice: \{ type: "function", function: \{ name: round === 0 \? "context7_resolve_library" : "context7_query_docs" \} \}/);
+});
+
+test("erros dos provedores são exibidos com diagnóstico técnico no histórico", async () => {
+  const html = await readFile(new URL("../public/index.html", import.meta.url), "utf8");
+  assert.match(html, /const detalheTecnico = String\(diagnostico \|\| err\?\.message/);
+  assert.match(html, /falhou \(" \+ codigoTecnico \+ "\): " \+ detalheTecnico/);
+});

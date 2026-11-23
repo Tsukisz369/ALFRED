@@ -107,7 +107,7 @@ test("chat Gemini executa ferramentas nativas apenas em contexto autenticado", a
   const tools = await read("../functions/api/assistant-tools.js");
   const drive = await read("../functions/api/drive.js");
   assert.match(chat, /GEMINI_ACCOUNT_TOOLS/);
-  assert.match(chat, /functionCallingConfig: \{ mode: "AUTO" \}/);
+  assert.match(chat, /functionCallingConfig: \{[\s\S]*mode: toolContext\?\.forceContext7 \? "ANY" : "AUTO"/);
   assert.match(chat, /executarFerramentaAlfred\(call\.name/);
   assert.match(chat, /toolCalls: result\.toolCalls/);
   assert.match(tools, /github_list_files/);

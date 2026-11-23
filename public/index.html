@@ -2720,7 +2720,11 @@ async function chamarBackend(mensagens, infoModelo, contextoBusca, opcoes = {}) 
       headers: { "Content-Type": "application/json" },
       credentials: "same-origin",
       signal: AbortSignal.timeout(provider === "gemini" ? 90000 : provider === "cloudflare" ? 90000 : provider === "antigravity" ? 18000 : 22000),
-      body: JSON.stringify({ messages: mensagens, provider, model, systemPrompt: sistema, language: localStorage.getItem("alfred-language") || "pt-BR" }),
+      body: JSON.stringify({
+        messages: mensagens, provider, model, systemPrompt: sistema,
+        language: localStorage.getItem("alfred-language") || "pt-BR",
+        forceContext7: /\bcontext7\b/i.test([...mensagens].reverse().find(m => m.role === "user")?.content || ""),
+      }),
     });
 
     if (!r.ok) {
@@ -2816,8 +2820,13 @@ async function chamarBackend(mensagens, infoModelo, contextoBusca, opcoes = {}) 
   } catch (err) {
     const diagnostico = diagnosticarFalha(err, provider);
     const codigoTecnico = err?.upstreamStatus ? "HTTP " + err.upstreamStatus : (err?.name === "TimeoutError" ? "tempo esgotado" : "falha na solicitação");
-    onStage({ title:"Modelo indisponível", detail:(PROVIDERS[provider]?.nome || provider) + " · " + String(model) + " não respondeu (" + codigoTecnico + "). Alfred tentará uma alternativa quando disponível." });
+    const detalheTecnico = String(diagnostico || err?.message || "erro não identificado").slice(0, 500);
+    onStage({ title:"Modelo indisponível", detail:(PROVIDERS[provider]?.nome || provider) + " · " + String(model) + " falhou (" + codigoTecnico + "): " + detalheTecnico + ". Alfred tentará uma alternativa quando disponível." });
     console.error(`Erro ${provider}:`, err);
+    if (/CONTEXT7_API_KEY/.test(String(err?.message || ""))) {
+      onStage({ title:"Context7 não configurado", detail:"A consulta foi interrompida porque CONTEXT7_API_KEY não está configurada. Nenhuma resposta documental será inventada." });
+      return { text:"Não foi possível consultar a documentação: a chave CONTEXT7_API_KEY não está configurada no backend do Alfred.", provider, model, toolCalls:[] };
+    }
 
     // Rate limits, modelos descontinuados e falhas internas de tool use podem afetar
     // apenas um modelo Groq. Testa até três IDs distintos antes de abandonar o provedor.
