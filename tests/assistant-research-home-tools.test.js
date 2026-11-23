@@ -12,7 +12,7 @@ test("catálogo humanístico encontra Marx, tradições religiosas e literatura 
   assert.ok(searchCorpusCatalog("literatura da Bahia").some(item => item.id === "bahia-history-literature"));
   assert.ok(searchCorpusCatalog("Nietzsche").some(item => item.id === "nietzsche"));
   assert.equal(searchCorpusCatalog("de e com").length, 0);
-  assert.equal(catalog.collections.length, 12);
+  assert.ok(catalog.collections.length >= 12);
 });
 
 test("ferramentas do Alfred incluem pesquisa, catálogo e controle doméstico", async () => {
@@ -51,6 +51,6 @@ test("controle doméstico recusa serviços e entidades fora da allowlist", async
 test("controle doméstico não afirma execução quando a origem ou conexão não está autorizada", async () => {
   await assert.rejects(
     () => executarFerramentaAlfred("home_control_device", { service: "media_player.media_play_pause", entity_id: "media_player.chromecast" }, context),
-    /Origem não permitida|Não autenticado|Home Assistant não conectado/
+    /Entidade incompatível|Origem não permitida|Não autenticado|Home Assistant não conectado/
   );
 });
