@@ -13,11 +13,18 @@ export function normalizarTermosMKQA(value) {
 export async function recuperarContextoMKQA(db, query, { language = "pt", limit = 3 } = {}) {
   const terms = normalizarTermosMKQA(query);
   if (!db || terms.length < 1 || language !== "pt") return "";
-  const clauses = terms.map(() => "(question LIKE ? OR answer LIKE ?)").join(" OR ");
-  const binds = ["mkqa", language, ...terms.flatMap(term => ["%" + term + "%", "%" + term + "%"])];
-  const result = await db.prepare(
-    "SELECT question,answer,source_url,license FROM qa_examples WHERE dataset=? AND language=? AND (" + clauses + ") LIMIT 120"
-  ).bind(...binds).all();
+  const select = "SELECT question,answer,source_url,license FROM qa_examples WHERE dataset=? AND language=? AND ";
+  const binds = terms.flatMap(term => ["%" + term + "%", "%" + term + "%"]);
+  // Primeiro tenta correspondência de todos os conceitos. Só amplia para OR
+  // quando a busca estrita não encontra nada, reduzindo falsos positivos.
+  const strict = terms.map(() => "(question LIKE ? OR answer LIKE ?)").join(" AND ");
+  let result = await db.prepare(select + "(" + strict + ") LIMIT 120")
+    .bind("mkqa", language, ...binds).all();
+  if (!(result.results || []).length && terms.length > 1) {
+    const broad = terms.map(() => "(question LIKE ? OR answer LIKE ?)").join(" OR ");
+    result = await db.prepare(select + "(" + broad + ") LIMIT 120")
+      .bind("mkqa", language, ...binds).all();
+  }
   const scored = (result.results || []).map(row => {
     const text = (String(row.question || "") + " " + String(row.answer || ""))
       .toLocaleLowerCase("pt-BR").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
