@@ -2003,12 +2003,9 @@ function planoModelosAutomatico(texto, modo) {
   const groqTertiary = groqKeys[2] || groqSecondary;
   const groqQuaternary = groqKeys[3] || groqTertiary;
   const trabalhoAgente = /\b(código|codigo|programação|programacao|programar|depurar|debug|repositório|repositorio|arquitetura de software|implemente|implementar|construa|construir|teste o projeto|corrija o projeto)\b/i.test(texto);
-  // O modo automático permanece 100% dentro da cota gratuita da Cloudflare.
-  // Os provedores externos continuam disponíveis para seleção manual, sem serem
-  // acionados silenciosamente quando a cota Workers AI se esgota.
-  // Modelos escolhidos a partir de testes reais no Workers AI:
-  // Granite: resposta rápida e tool calling confirmado com baixo consumo.
-  // GLM: opção intermediária; GPT-OSS 20B: maior capacidade para tarefas complexas.
+  // Cloudflare é a primeira tentativa gratuita, não um bloqueio aos demais provedores.
+  // Se Workers AI falhar ou atingir a cota, o Alfred continua pela cadeia de provedores
+  // configurados, incluindo OmniRoute, Gemini, Antigravity, Groq e demais alternativas.
   const planos = {
     baixa: [["cloudflare", "cloudflare-granite4"], ["cloudflare", "cloudflare-gemma4"]],
     media: [["cloudflare", "cloudflare-glm47"], ["cloudflare", "cloudflare-granite4"], ["cloudflare", "cloudflare-gemma4"]],
@@ -2028,7 +2025,7 @@ function selecionarModelo(modo, preferencia, texto = "") {
     return {
       ...escolhido,
       indisponivel,
-      fallbackOrder: escolhido.provider === "cloudflare" ? ["cloudflare"] : [escolhido.provider, "gemini", "antigravity", "groq", "openrouter", "cohere", "minimax"],
+      fallbackOrder: [escolhido.provider, "cloudflare", "omniroute", "gemini", "antigravity", "groq", "openrouter", "cohere", "minimax"],
       motivoIndisponibilidade: indisponivel
         ? (estado.erroApis[escolhido.provider] || (statusAtual === "limitado" || atingiuLimite(escolhido.provider) ? "limite diário atingido" : "provedor marcado com erro"))
         : "",
@@ -2037,7 +2034,7 @@ function selecionarModelo(modo, preferencia, texto = "") {
   if (modo === "imagem") return { provider: "hf", model: "image", especial: "imagem" };
   const plano = planoModelosAutomatico(texto, modo);
   const escolhido = plano.escolhido;
-  return {...escolhido, nivelComplexidade:plano.nivel, fallbackOrder:plano.candidatos.map(x=>x.provider).filter((p,i,a)=>a.indexOf(p)===i)};
+  return {...escolhido, nivelComplexidade:plano.nivel, fallbackOrder:[...new Set(["cloudflare", "omniroute", "gemini", "antigravity", "groq", "openrouter", "cohere", "minimax"])]};
 }
 
 function resolverModelo(pref) {
@@ -2512,11 +2509,12 @@ function diagnosticarFalha(err, provider) {
 }
 
 async function proximoProviderFallback(tentados, fallbackOrder = []) {
-  // Respeita a ordem calculada para a pergunta; se ela acabar, tenta os demais gratuitos.
-  const somenteCloudflare = fallbackOrder.length > 0 && fallbackOrder.every(provider => provider === "cloudflare");
-  const prioridade = somenteCloudflare ? ["cloudflare"] : [...new Set([...fallbackOrder, "gemini", "antigravity", "groq", "openrouter", "cohere", "minimax"])];
+  // Respeita a ordem calculada, mas nunca deixa um provedor isolado bloquear os demais.
+  // OmniRoute só entra na cadeia quando está configurado; os demais são validados pela API.
+  const prioridade = [...new Set([...fallbackOrder, "cloudflare", "omniroute", "gemini", "antigravity", "groq", "openrouter", "cohere", "minimax"])];
   for (const nome of prioridade) {
     const status = estado.statusApis[nome];
+    if (nome === "omniroute" && !omnirouteDisponivel) continue;
     if (tentados.has(nome) || atingiuLimite(nome) || status === "nao_configurado" || status === "limitado") continue;
 
     // O teste de entrada é apenas indicativo. Não bloqueie uma IA por timeout
