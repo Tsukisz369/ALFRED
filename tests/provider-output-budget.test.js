@@ -80,7 +80,7 @@ test("instruções de completude são aplicadas a listas numeradas extensas", ()
 
 
 test("backend expõe o motivo de encerramento para identificar saídas cortadas", () => {
-  assert.ok(chatSource.includes("finishReason: candidate?.finishReason"));
+  assert.ok(chatSource.includes("finalFinishReason = candidate?.finishReason"));
   assert.match(chatSource, /finishReason: data\.choices\?\.\[0\]\?\.finish_reason/);
   assert.match(chatSource, /finishReason: result\.finishReason \|\| null/);
 });
