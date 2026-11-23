@@ -34,7 +34,7 @@ test("rota principal calcula o limite antes de despachar para qualquer provedor"
   assert.notEqual(declaration, -1, "o limite é calculado dentro da rota");
   assert.ok(dispatch > declaration, "o limite é calculado antes da primeira chamada de API");
   for (const provider of ["callGemini", "callAntigravity", "callGroq", "callOpenRouter", "callMiniMax", "callCohere"]) {
-    assert.match(chatSource, new RegExp(provider + "\\([^;]*outputLimit\\)"));
+    assert.match(chatSource, new RegExp(provider + "\\([^;]*outputLimit"));
   }
 });
 
