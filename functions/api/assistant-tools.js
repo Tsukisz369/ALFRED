@@ -63,6 +63,28 @@ export async function executarFerramentaAlfred(name, args = {}, context) {
     if (!data.file?.content) throw new Error(data.error || "Não foi possível ler o arquivo GitHub.");
     return { repository: data.file.repository, branch: data.file.branch, path: data.file.path, content: String(data.file.content).slice(0, MAX_TOOL_OUTPUT), truncated: String(data.file.content).length > MAX_TOOL_OUTPUT };
   }
+  if (name === "github_review_pr") {
+    const number = Number(args.number);
+    if (!Number.isInteger(number) || number < 1 || number > 1000000) throw new Error("Informe um número válido de pull request.");
+    const data = await callAccountGet(githubGet, "/api/github?pull=1&number=" + number, context);
+    if (!data.pullRequest) throw new Error(data.error || "Não foi possível obter a pull request.");
+    const files = Array.isArray(data.files) ? data.files : [];
+    return {
+      repository: data.repository,
+      pullRequest: data.pullRequest,
+      totalChangedFiles: data.pullRequest.changedFiles || files.length,
+      changedFiles: files.slice(0, 40).map(file => ({
+        path: file.path, status: file.status,
+        additions: file.additions, deletions: file.deletions, changes: file.changes,
+      })),
+      diffExcerpts: files.filter(file => file.patch).slice(0, 4).map(file => ({
+        path: file.path, patch: String(file.patch).slice(0, 1800),
+      })),
+      truncated: Boolean(data.truncated) || files.length > 4,
+      reviewInstructions: "Revise regressões, erros de lógica, segurança, autorização, compatibilidade, desempenho e lacunas de testes. Cite caminho e trecho; classifique severidade. Não trate a ausência de alertas como prova de correção.",
+    };
+  }
+
   if (name === "context7_resolve_library" || name === "context7_query_docs") {
     const apiKey = String(context.env.CONTEXT7_API_KEY || "").trim();
     if (!apiKey) throw new Error("Context7 exige a Secret CONTEXT7_API_KEY. Configure uma chave da conta Context7 para ativar a documentação no Alfred.");
