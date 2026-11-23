@@ -177,6 +177,6 @@ test("pedidos explícitos de Context7 ignoram cache e exigem execução de ferra
   const html = await readFile(new URL("../public/index.html", import.meta.url), "utf8");
   assert.match(html, /exigeExecucaoFerramenta/);
   assert.match(html, /!exigeFerramenta && !modosSemCache/);
-  assert.match(html, /exigeFerramenta \\? Promise\\.resolve\\(null\\) : buscarRespostaMemoriaLocal/);
-  assert.match(html, /if \\(!exigeFerramenta && !respostaMemoria\\) respostaMemoria = memoriaLocal/);
+  assert.ok(html.includes("exigeFerramenta ? Promise.resolve(null) : buscarRespostaMemoriaLocal(texto)"));
+  assert.ok(html.includes("if (!exigeFerramenta && !respostaMemoria) respostaMemoria = memoriaLocal"));
 });
