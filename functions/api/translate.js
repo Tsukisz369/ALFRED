@@ -27,21 +27,24 @@ export async function traduzirLoteGoogle(texts, target, fetchImpl = fetch) {
         translations[index] = original;
         continue;
       }
-      try {
-        const url = "https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=" +
-          encodeURIComponent(target) + "&dt=t&q=" + encodeURIComponent(original);
-        const response = await fetchImpl(url, { signal: AbortSignal.timeout(9000) });
-        if (!response.ok) throw new Error("Google Translate HTTP " + response.status);
-        const value = googleText(await response.json());
-        if (!value) throw new Error("Google Translate returned an empty segment");
-        translations[index] = value;
-      } catch {
-        translations[index] = original;
-        failed++;
+      let translated = "";
+      for (let attempt = 0; attempt < 3 && !translated; attempt++) {
+        try {
+          const url = "https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=" +
+            encodeURIComponent(target) + "&dt=t&q=" + encodeURIComponent(original);
+          const response = await fetchImpl(url, { signal: AbortSignal.timeout(9000) });
+          if (!response.ok) throw new Error("Google Translate HTTP " + response.status);
+          translated = googleText(await response.json());
+          if (!translated) throw new Error("Google Translate returned an empty segment");
+        } catch {
+          if (attempt < 2) await new Promise(resolve => setTimeout(resolve, 250 * (attempt + 1)));
+        }
       }
+      if (translated) translations[index] = translated;
+      else { translations[index] = original; failed++; }
     }
   };
-  await Promise.all(Array.from({ length: Math.min(6, texts.length) }, () => worker()));
+  await Promise.all(Array.from({ length: Math.min(3, texts.length) }, () => worker()));
   return { translations, failed };
 }
 
