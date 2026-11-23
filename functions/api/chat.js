@@ -675,7 +675,7 @@ async function callGroq(key, model, messages, system, maxOutputTokens = 1800, to
 }
 
 async function callOpenRouter(key, model, messages, system, maxOutputTokens = 1500, toolContext = null) {
-  const token = String(key || "").trim().replace(/^Bearer\s+/i, "");
+  const token = normalizarChaveOmniRoute(key);
   if (!token) throw new Error("OPENROUTER_API_KEY está vazia no ambiente do Cloudflare.");
   return callOpenAICompatibleWithTools({
     provider: "OpenRouter", model, messages, system, maxOutputTokens, toolContext,
