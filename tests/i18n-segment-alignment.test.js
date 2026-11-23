@@ -41,7 +41,7 @@ test("números e códigos sem letras não geram chamadas externas", async () => 
     calls++;
     return new Response(JSON.stringify([[[ "translated" ]]]), { status: 200 });
   });
-  assert.deepEqual(result.translations, ["2026", "01/02/2026", "GPT-5"]);
+  assert.deepEqual(result.translations, ["2026", "01/02/2026", "3.14"]);
   assert.equal(result.failed, 0);
   assert.equal(calls, 0);
 });
