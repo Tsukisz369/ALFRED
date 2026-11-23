@@ -573,8 +573,9 @@ async function callOpenAICompatibleWithTools({
   provider, model, messages, system, maxOutputTokens, toolContext, endpoint, headers = {}, rateLimits = null, maxRounds = 3, maxToolResultChars = 18000,
 }) {
   const baseMessages = [];
+  const context7Ativo = Boolean(String(toolContext?.env?.CONTEXT7_API_KEY || "").trim());
   const systemWithTools = toolContext
-    ? String(system || "") + "\n\nFERRAMENTAS DE CONTA: você pode consultar o GitHub e a Biblioteca Alfred do Google Drive desta conta, pesquisar documentação técnica atualizada no Context7 e executar uma verificação estática somente de leitura no repositório conectado. Use as ferramentas quando forem pertinentes; nunca invente resultados. A verificação de código é heurística e não substitui auditoria completa."
+    ? String(system || "") + "\n\nFERRAMENTAS DE CONTA: você pode consultar o GitHub e a Biblioteca Alfred do Google Drive desta conta e executar uma verificação estática somente de leitura no repositório conectado." + (context7Ativo ? " Também pode pesquisar documentação técnica atualizada no Context7." : "") + " Use as ferramentas quando forem pertinentes; nunca invente resultados. A verificação de código é heurística e não substitui auditoria completa."
     : system;
   if (systemWithTools) baseMessages.push({ role: "system", content: systemWithTools });
   baseMessages.push(...messages);
@@ -591,7 +592,7 @@ async function callOpenAICompatibleWithTools({
       headers: { "Content-Type": "application/json", ...headers },
       body: JSON.stringify({
         model, messages: history, max_tokens: maxOutputTokens, temperature: 0.2,
-        ...(toolsEnabled ? { tools: normalizarFerramentasOpenAI(), tool_choice: "auto", parallel_tool_calls: false } : {}),
+        ...(toolsEnabled ? { tools: normalizarFerramentasOpenAI(ferramentasDisponiveis(toolContext?.env)), tool_choice: "auto", parallel_tool_calls: false } : {}),
       }),
     });
     lastRateLimits = rateLimits ? rateLimits(response.headers) : null;
