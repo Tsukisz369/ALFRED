@@ -45,7 +45,10 @@ test("pesquisa federada agrega fontes acadêmicas, enciclopédicas, código e da
     assert.equal(result.engines.find(item=>item.name==="Saber Aberto · UNEB").ok,true);
     assert.equal(result.engines.find(item=>item.name==="Repositório Institucional UFBA").ok,true);
     assert.equal(result.engines.find(item=>item.name==="Teses e Dissertações USP").ok,true);
+    assert.ok(result.results.some(item=>item.source==="Biblioteca Digital de Teses e Dissertações · IBICT"));
+    assert.ok(result.results.some(item=>item.source==="SciELO"));
+    assert.ok(result.results.some(item=>item.source==="Directory of Open Access Journals"));
     assert.equal(result.engines.find(item=>item.name==="Brave Search").configured,false);
-    assert.equal(urls.length,9);
+    assert.equal(urls.length,12);
   } finally { globalThis.fetch=original; }
 });
