@@ -1301,6 +1301,7 @@ let carregamentoSdkAuth = null;
 let tokenLoginExternoConcluido = null;
 
 // ── Configuração de modelos e providers ──────────────────────
+let omnirouteDisponivel = false;
 const PROVIDERS = {
   cloudflare: {
     nome: "Cloudflare Workers AI · Gratuito",
@@ -1690,7 +1691,11 @@ function iniciarApp(usuario, usuarioId = "") {
     for (const [nome, ok] of Object.entries(cfg.configuredProviders || {})) {
       if (!ok) atualizarStatusApi(nome, "nao_configurado", "");
     }
-    if (cfg.configuredProviders?.omniroute) carregarModelosOmniRoute();
+    omnirouteDisponivel = Boolean(cfg.configuredProviders?.omniroute);
+    const modeloAtual = String(estado.modeloSelecionado || document.getElementById("select-modelo")?.value || "");
+    if (!omnirouteDisponivel && modeloAtual.startsWith("omniroute-")) atualizarSeletorModelo("auto");
+    renderizarOpcoesModelos();
+    if (omnirouteDisponivel) carregarModelosOmniRoute();
   }).catch(err => console.warn("Configuração dos provedores indisponível:", err));
 }
 
@@ -1780,6 +1785,7 @@ function renderizarOpcoesModelos() {
   const opcoes = [{ value: "auto", label: "Automático", detail: "O Alfred escolhe o melhor modelo disponível." }];
   const grupos = [];
   for (const [provider, config] of Object.entries(PROVIDERS)) {
+    if (provider === "omniroute" && !omnirouteDisponivel) continue;
     const modelos = Object.entries(config.modelos || {}).map(([key, model]) => {
       const quota = provider === "groq" ? config.limitesModelos?.[model] : null;
       const detalhe = quota?.rpm
