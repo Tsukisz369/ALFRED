@@ -2431,10 +2431,10 @@ async function enviarMensagem(texto) {
   } catch (err) {
     console.error("Erro inesperado ao enviar mensagem:", err);
     const msgFalha = err?.message || "Erro inesperado no processamento da mensagem.";
-    toast(msgFalha, "erro");
+    console.error("Diagnóstico interno do Alfred:", msgFalha);
     adicionarMensagem({
       role: "assistant",
-      content: `Peço perdão, senhor — ocorreu uma falha inesperada ao processar sua solicitação.\n\n**Diagnóstico:** ${msgFalha}`,
+      content: "Peço perdão, senhor — não consegui concluir esta solicitação agora. Por favor, tente novamente em instantes.",
       timestamp: Date.now(),
     });
     return null;
