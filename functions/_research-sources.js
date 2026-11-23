@@ -111,25 +111,29 @@ export async function searchResearchSources(query, env = {}) {
   const cleanQuery = clean(query, 400);
   if (termsOf(cleanQuery).length === 0) return { results:[], engines:[], attempted:0 };
   const tasks = [
-    ["Wikipedia",()=>wikipedia(cleanQuery)],
-    ["Crossref",()=>crossref(cleanQuery)],
-    ["OpenAlex",()=>openAlex(cleanQuery)],
-    ["arXiv",()=>arxiv(cleanQuery)],
-    ["GitHub",()=>github(cleanQuery)],
-    ["Hugging Face",()=>huggingFace(cleanQuery)],
-    ["Google Programmable Search",()=>googleCse(cleanQuery,env)],
-    ["Brave Search",()=>brave(cleanQuery,env)],
-    ["Tavily",()=>tavily(cleanQuery,env)],
+    ["Wikipedia",true,()=>wikipedia(cleanQuery)],
+    ["Crossref",true,()=>crossref(cleanQuery)],
+    ["OpenAlex",true,()=>openAlex(cleanQuery)],
+    ["arXiv",true,()=>arxiv(cleanQuery)],
+    ["GitHub",true,()=>github(cleanQuery)],
+    ["Hugging Face",true,()=>huggingFace(cleanQuery)],
+    ["Google Programmable Search",Boolean(env.GOOGLE_SEARCH_API_KEY&&env.GOOGLE_SEARCH_ENGINE_ID),()=>googleCse(cleanQuery,env)],
+    ["Brave Search",Boolean(env.BRAVE_SEARCH_API_KEY),()=>brave(cleanQuery,env)],
+    ["Tavily",Boolean(env.TAVILY_API_KEY),()=>tavily(cleanQuery,env)],
   ];
-  const settled = await Promise.allSettled(tasks.map(([,run])=>run()));
+  const enabled=tasks.filter(task=>task[1]);
+  const settled = await Promise.allSettled(enabled.map(([, ,run])=>run()));
   const results=[], seen=new Set(), engines=[];
-  settled.forEach((item,index)=>{
-    if(item.status!=="fulfilled"){engines.push({name:tasks[index][0],ok:false});return;}
-    engines.push({name:tasks[index][0],ok:true,count:item.value.length});
+  let cursor=0;
+  for(const [name,configured] of tasks){
+    if(!configured){engines.push({name,ok:false,configured:false,count:0});continue;}
+    const item=settled[cursor++];
+    if(item.status!=="fulfilled"){engines.push({name,ok:false,configured:true,count:0});continue;}
+    engines.push({name,ok:true,configured:true,count:item.value.length});
     for(const entry of item.value){
       if(!entry || seen.has(entry.url))continue;
       seen.add(entry.url);results.push(entry);
     }
-  });
+  }
   return {results:results.slice(0,18),engines,attempted:tasks.length};
 }
