@@ -961,6 +961,23 @@ html,body,#app,.corpo-app,.area-chat,.mensagens,.barra-lateral,.barra-topo,
 }
 
 
+.atividade-raciocinio{margin-top:8px;border:1px solid var(--borda);border-radius:10px;background:var(--bg-2);max-width:100%;overflow:hidden}
+.atividade-resumo{padding:9px 11px;cursor:pointer;color:var(--fg-2);font-size:12px;font-weight:600;list-style:none}
+.atividade-resumo::-webkit-details-marker{display:none}
+.atividade-resumo:after{content:"›";float:right;color:var(--roxo-lt);font-size:17px;line-height:12px;transform:rotate(90deg)}
+.atividade-raciocinio[open] .atividade-resumo:after{transform:rotate(-90deg)}
+.atividade-intro{padding:0 11px 8px;color:var(--fg-3);font-size:10px}
+.atividade-etapas{padding:0 8px 8px;display:grid;gap:5px}
+.atividade-etapa{border:1px solid var(--borda);border-radius:8px;background:var(--bg-1);min-width:0}
+.atividade-etapa summary{display:flex;align-items:center;gap:7px;padding:8px;cursor:pointer;list-style:none;font-size:11px}
+.atividade-etapa summary::-webkit-details-marker{display:none}
+.atividade-etapa time{margin-left:auto;color:var(--fg-3);font:10px var(--fonte-mono)}
+.atividade-titulo{min-width:0;overflow-wrap:anywhere}
+.atividade-ponto{width:7px;height:7px;border-radius:50%;background:var(--roxo-lt);flex:none}
+.atividade-ponto.ok{background:var(--verde)}.atividade-ponto.erro{background:var(--erro)}
+.atividade-detalhe{white-space:pre-wrap;overflow-wrap:anywhere;max-height:260px;overflow:auto;margin:0;padding:9px;border-top:1px solid var(--borda);color:var(--fg-2);font:10px/1.5 var(--fonte-mono)}
+.menu-modelos-painel-portal button{width:calc(100% - 8px)!important;margin:4px!important;min-height:40px!important;border-radius:12px!important;padding:8px 10px!important}
+.menu-modelos-painel-portal{gap:2px!important;padding:8px!important}
 /* Painel de modelos fora do fluxo do compositor: sempre contido na viewport móvel. */
 .menu-modelos-painel-portal button{
  width:100%!important;min-height:42px!important;height:auto!important;
@@ -2302,6 +2319,7 @@ async function enviarMensagem(texto) {
         ? { provider:"cloudflare-ai", model:"FLUX.1 schnell", nivelComplexidade:"baixa", fallbackOrder:[] }
         : selecionarModelo(modo, pref, texto);
     atualizarBarraStatus(infoModelo);
+    registrarEtapaAtividade("Roteamento inicial", `Preferência: ${pref}. Provedor selecionado: ${infoModelo.provider}. Modelo: ${infoModelo.model}. Complexidade: ${infoModelo.nivelComplexidade}.`, "ok");
     const etapaSelecao = infoModelo.nivelComplexidade === "alta" ? "Analisando a complexidade da solicitação..." : infoModelo.nivelComplexidade === "media" ? "Escolhendo o modelo adequado..." : "Preparando uma resposta rápida...";
     atualizarPensando(elPensando, etapaSelecao, "Provedor selecionado: " + (PROVIDERS[infoModelo.provider]?.nome || infoModelo.provider) + "; modelo: " + String(infoModelo.model || "automático") + ".");
 
@@ -2337,6 +2355,7 @@ async function enviarMensagem(texto) {
         pesquisaObrigatoria ? buscarNaWeb(texto) : Promise.resolve([])
       ];
       const [resultadoMemoriaExplicita, memoriaLocal, contextoPessoal, contextoConhecimento, contextoDatasets, buscaParalela] = await Promise.all(tarefas);
+      registrarEtapaAtividade("Contexto e fontes", `Memória explícita: ${resultadoMemoriaExplicita === true ? "salva" : resultadoMemoriaExplicita === false ? "falhou" : "sem operação"}. Memória local: ${memoriaLocal ? "resultado encontrado" : "sem resultado"}. Contexto pessoal: ${contextoPessoal ? "adicionado" : "não adicionado"}. Base local: ${contextoConhecimento ? "adicionada" : "não adicionada"}. Datasets: ${contextoDatasets ? "consultados" : "não consultados"}. Resultados web: ${(buscaParalela || []).length}.`, "ok");
       if (resultadoMemoriaExplicita === true) contextoBusca += (contextoBusca ? "\n\n" : "") + "CONFIRMAÇÃO OPERACIONAL: a informação solicitada pelo usuário foi salva na memória pessoal desta conta.";
       if (resultadoMemoriaExplicita === false) contextoBusca += (contextoBusca ? "\n\n" : "") + "CONFIRMAÇÃO OPERACIONAL: o pedido de memória não foi salvo. Não afirme que a informação foi guardada; informe a falha de maneira breve.";
       if (!exigeFerramenta && !respostaMemoria) respostaMemoria = memoriaLocal;
@@ -2406,7 +2425,13 @@ async function enviarMensagem(texto) {
         permitirFallback: true,
         tentados: new Set(),
         fallbackOrder: infoModelo.fallbackOrder,
-        onStage: etapa => atualizarPensando(elPensando, etapa.title, etapa.detail),
+        onStage: etapa => {
+          atualizarPensando(elPensando, etapa.title, etapa.detail);
+          const titulo = String(etapa?.title || "Etapa do provedor");
+          const detalhe = String(etapa?.detail || "");
+          const tipo = /falha|erro|malsucedida|não enviada/i.test(titulo) ? "erro" : /bem-sucedida|concluída/i.test(titulo) ? "ok" : "info";
+          registrarEtapaAtividade(titulo, detalhe, tipo);
+        },
       });
       if (pesquisaObrigatoria && resultadosBusca.length) {
         const urlsPermitidas = new Set(resultadosBusca.map(r => r.url));
@@ -2426,6 +2451,7 @@ async function enviarMensagem(texto) {
     }
 
     const modeloFinal = resposta.model || infoModelo.model;
+    registrarEtapaAtividade("Resposta preparada", `Provedor: ${resposta.provider || infoModelo.provider}. Modelo: ${modeloFinal}. Caracteres: ${String(resposta.text || "").length}. Ferramentas registradas: ${Array.isArray(resposta.toolCalls) ? resposta.toolCalls.length : 0}.`, "ok");
     const provedorFinal = resposta.provider || infoModelo.provider || (resposta.fromAnswerCache ? "memória de respostas" : "não identificado");
     const nomeProvedorFinal = PROVIDERS[provedorFinal]?.nome || provedorFinal;
     const etapasPensamento = [...(elPensando?._thinkingTrace || [])];
@@ -2484,6 +2510,7 @@ async function enviarMensagem(texto) {
       .catch(error => console.warn("Falha ao registrar interação:", error?.message || error));
     return dadosMsg;
   } catch (err) {
+    registrarEtapaAtividade("Falha no processamento", String(err?.message || err || "Erro inesperado"), "erro");
     console.error("Erro inesperado ao enviar mensagem:", err);
     const msgFalha = err?.message || "Erro inesperado no processamento da mensagem.";
     console.error("Diagnóstico interno do Alfred:", msgFalha);
@@ -2494,8 +2521,8 @@ async function enviarMensagem(texto) {
     });
     return null;
   } finally {
-    if (elPensando?._pensandoTimer) clearInterval(elPensando._pensandoTimer);
-    if (elPensando && elPensando.parentNode) elPensando.remove();
+    if (elPensando?._pensandoTimer) registrarDuracaoAtividade(elPensando);
+    if (elPensando) elPensando.classList.add("atividade-concluida");
     estado.pensando = false;
     if (btnEnviar) btnEnviar.disabled = false;
   }
@@ -3220,6 +3247,31 @@ function baixarArquivoResposta(conteudo, formato) {
   document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+function registrarEtapaAtividade(titulo, detalhe = "", tipo = "info") {
+  const painel = document.querySelector(".atividade-raciocinio[data-ativa='true']");
+  if (!painel) return;
+  const lista = painel.querySelector(".atividade-etapas");
+  if (!lista) return;
+  const item = document.createElement("details");
+  item.className = "atividade-etapa";
+  const resumo = document.createElement("summary");
+  const ponto = document.createElement("span"); ponto.className = "atividade-ponto " + tipo;
+  const nome = document.createElement("span"); nome.className = "atividade-titulo"; nome.textContent = titulo;
+  const hora = document.createElement("time"); hora.textContent = new Date().toLocaleTimeString("pt-BR", {hour:"2-digit",minute:"2-digit",second:"2-digit"});
+  resumo.append(ponto,nome,hora);
+  const corpo = document.createElement("pre"); corpo.className = "atividade-detalhe"; corpo.textContent = detalhe || "Etapa registrada; sem detalhes adicionais retornados.";
+  item.append(resumo,corpo); lista.append(item);
+  painel.dataset.count = String(Number(painel.dataset.count || 0) + 1);
+}
+function registrarDuracaoAtividade(el) {
+  if (!el) return;
+  const segundos = ((Date.now() - (el._pensandoStartedAt || Date.now())) / 1000).toFixed(1).replace(".", ",");
+  const texto = el.querySelector(".pensando-texto");
+  if (texto) texto.textContent = "Pensou por " + segundos + " segundos";
+  const painel = el.querySelector(".atividade-raciocinio");
+  if (painel) { painel.dataset.ativa = "false"; painel.querySelector(".atividade-resumo").textContent = "Pensou por " + segundos + " segundos · " + (painel.dataset.count || "0") + " etapas"; }
+  clearInterval(el._pensandoTimer);
+}
 function adicionarPensando() {
   const c = document.getElementById("mensagens");
   const el = document.createElement("div");
@@ -3228,19 +3280,23 @@ function adicionarPensando() {
     <div class="avatar-msg"><i data-lucide="brain" class="icone-marca" aria-hidden="true"></i></div>
     <div class="conteudo-msg">
       <div class="nome-msg">Alfred</div>
-      <div class="pensando"><span></span><span></span><span></span><span class="pensando-texto">Analisando...</span></div>
+      <div class="pensando"><span></span><span></span><span></span><span class="pensando-texto">Pensando...</span></div>
+      <details class="atividade-raciocinio" data-ativa="true" data-count="0">
+        <summary class="atividade-resumo">Acompanhar atividade</summary>
+        <div class="atividade-intro">Registro técnico das etapas executadas. Não exibe pensamentos privados do modelo.</div>
+        <div class="atividade-etapas"></div>
+      </details>
     </div>`;
   c.appendChild(el);
   c.scrollTop = c.scrollHeight;
   el._pensandoStartedAt = Date.now();
-  el._pensandoBase = "Aguardando resposta do modelo";
+  el._pensandoBase = "Pensando";
   el._thinkingTrace = [{ title:"Solicitação recebida", detail:"Alfred iniciou o processamento da mensagem." }];
   el._pensandoTimer = setInterval(() => {
     const atual = el.querySelector(".pensando-texto");
-    if (!atual) return;
-    const segundos = Math.floor((Date.now() - el._pensandoStartedAt) / 1000);
-    atual.textContent = el._pensandoBase + " · " + segundos + "s";
+    if (atual) atual.textContent = el._pensandoBase + " · " + Math.floor((Date.now()-el._pensandoStartedAt)/1000) + "s";
   }, 1000);
+  registrarEtapaAtividade("Solicitação recebida", "A mensagem foi recebida pelo Alfred e o fluxo de atendimento foi iniciado.", "ok");
   return el;
 }
 

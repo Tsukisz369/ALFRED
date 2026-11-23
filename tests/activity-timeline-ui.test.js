@@ -1,0 +1,20 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const html = await readFile(new URL("../public/index.html", import.meta.url), "utf8");
+
+test("chat apresenta linha do tempo operacional sem expor pensamentos privados", () => {
+  assert.match(html, /class="atividade-raciocinio"/);
+  assert.match(html, /Registro técnico das etapas executadas/);
+  assert.match(html, /Não exibe pensamentos privados do modelo/);
+  assert.match(html, /function registrarEtapaAtividade/);
+  assert.match(html, /onStage: etapa =>/);
+  assert.match(html, /registrarDuracaoAtividade\(elPensando\)/);
+});
+
+test("linha do tempo registra seleção, contexto, resposta e falhas", () => {
+  for (const title of ["Roteamento inicial", "Contexto e fontes", "Resposta preparada", "Falha no processamento"]) {
+    assert.ok(html.includes(title), "etapa ausente: " + title);
+  }
+});
