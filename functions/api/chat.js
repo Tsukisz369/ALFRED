@@ -1,3 +1,4 @@
+import { callCloudflareWorkersAI } from "../_cloudflare-ai.js";
 import { json, getUser, rateLimit } from "../_auth.js";
 import { executarFerramentaAlfred } from "./assistant-tools.js";
 /**
@@ -223,10 +224,12 @@ export async function onRequestPost(context) {
     openrouter: env.OPENROUTER_API_KEY,
     minimax: env.MINIMAX_API_KEY,
     cohere: env.COHERE_API_KEY,
+    cloudflare: env.AI,
   };
 
   if (!Object.prototype.hasOwnProperty.call(KEYS, provider)) return json({ error: "Provedor desconhecido." }, 400);
-  if (!KEYS[provider]) return json({ error: `A chave do provedor ${provider} não foi configurada no Cloudflare.` }, 503);
+  if (provider === "cloudflare" && (!env.AI || typeof env.AI.run !== "function")) return json({ error: "Workers AI não está vinculado ao ambiente Cloudflare deste deployment." }, 503);
+  if (provider !== "cloudflare" && !KEYS[provider]) return json({ error: `A chave do provedor ${provider} não foi configurada no Cloudflare.` }, 503);
   if (!Array.isArray(messages) || messages.length > 100 || messages.some(m => !m || !["user", "assistant"].includes(m.role) || typeof m.content !== "string" || m.content.length > 30000)) return json({ error: "Histórico de mensagens inválido." }, 400);
 
   // Calcula o orçamento antes de chamar qualquer provedor. Sem esta variável,
@@ -300,6 +303,18 @@ export async function onRequestPost(context) {
       result = await callMiniMax(KEYS.minimax, model, messages, systemPromptEfetivo, outputLimit);
     } else if (provider === "cohere") {
       result = await callCohere(KEYS.cohere, model, messages, systemPromptEfetivo, outputLimit);
+    } else if (provider === "cloudflare") {
+      result = await callCloudflareWorkersAI({
+        AI: env.AI,
+        model,
+        messages,
+        system: systemPromptEfetivo,
+        maxOutputTokens: outputLimit,
+        userId: user.id,
+        toolContext: { request, env, user },
+        executeTool: executarFerramentaAlfred,
+        tools: normalizarFerramentasOpenAI(),
+      });
     } else {
       return new Response(JSON.stringify({ error: "Provedor desconhecido" }), { status: 400, headers });
     }
