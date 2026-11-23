@@ -57,6 +57,6 @@ test("fallback usa modelo conversacional e respostas locais comuns sem alegar fe
 });
 
 test("PWA renova o cache para atualizar o novo ícone",()=>{
-  assert.match(sw,/alfred-shell-v6/);
+  assert.match(sw,/alfred-shell-v7/);
   assert.match(sw,/\/icons\/alfred\.svg/);
 });

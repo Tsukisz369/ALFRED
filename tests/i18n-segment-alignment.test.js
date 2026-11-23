@@ -45,3 +45,28 @@ test("números e códigos sem letras não geram chamadas externas", async () => 
   assert.equal(result.failed, 0);
   assert.equal(calls, 0);
 });
+
+
+test("uma falha temporária do Google Translate é repetida sem perder o segmento", async () => {
+  let calls = 0;
+  const result = await traduzirLoteGoogle(["olá"], "en", async input => {
+    calls++;
+    if (calls === 1) return new Response(null, { status: 503 });
+    const source = new URL(String(input)).searchParams.get("q");
+    return new Response(JSON.stringify([[[ "EN:" + source, source, null ]]]), { status: 200 });
+  });
+  assert.deepEqual(result.translations, ["EN:olá"]);
+  assert.equal(result.failed, 0);
+  assert.equal(calls, 2);
+});
+
+test("erros HTTP permanentes não geram tentativas repetidas", async () => {
+  let calls = 0;
+  const result = await traduzirLoteGoogle(["texto"], "en", async () => {
+    calls++;
+    return new Response(null, { status: 400 });
+  });
+  assert.deepEqual(result.translations, ["texto"]);
+  assert.equal(result.failed, 1);
+  assert.equal(calls, 1);
+});

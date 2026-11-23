@@ -50,6 +50,6 @@ test("drawer mobile não aplica desfoque sobre o conteúdo e renova cache PWA", 
   assert.match(html, /\.barra-lateral,\.barra-lateral\.aberta-mobile\{[^}]*backdrop-filter:none!important/s);
   assert.match(html, /\.sidebar-backdrop\{backdrop-filter:none!important/s);
   assert.match(html, /width:min\(88vw,340px\)!important/);
-  assert.match(sw, /alfred-shell-v6/);
+  assert.match(sw, /alfred-shell-v7/);
   assert.match(sw, /design-system\.css\?v=7/);
 });

@@ -13,6 +13,35 @@ function validTexts(texts) {
     texts.reduce((sum, text) => sum + text.length, 0) <= 3500;
 }
 
+async function googleTranslateWithRetry(url, fetchImpl) {
+  let lastError;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const response = await fetchImpl(url, { signal: AbortSignal.timeout(7000) });
+      if (!response.ok) {
+        const error = new Error("Google Translate HTTP " + response.status);
+        error.status = response.status;
+        throw error;
+      }
+      const value = googleText(await response.json());
+      if (!value) {
+        const error = new Error("Google Translate returned an empty segment");
+        error.retryable = true;
+        throw error;
+      }
+      return value;
+    } catch (error) {
+      lastError = error;
+      const status = Number(error?.status);
+      const retryable = error?.retryable === true || !Number.isFinite(status) ||
+        status === 408 || status === 425 || status === 429 || status >= 500;
+      if (!retryable || attempt === 1) break;
+      await new Promise(resolve => setTimeout(resolve, 180 * (attempt + 1)));
+    }
+  }
+  throw lastError || new Error("Google Translate failed");
+}
+
 export async function traduzirLoteGoogle(texts, target, fetchImpl = fetch) {
   const translations = Array(texts.length);
   let next = 0;
@@ -22,32 +51,23 @@ export async function traduzirLoteGoogle(texts, target, fetchImpl = fetch) {
       const index = next++;
       if (index >= texts.length) return;
       const original = texts[index];
-      // Números, códigos e conteúdo sem letras não precisam sair do servidor.
       if (!/[\p{L}]/u.test(original)) {
         translations[index] = original;
         continue;
       }
-      let translated = "";
-      for (let attempt = 0; attempt < 3 && !translated; attempt++) {
-        try {
-          const url = "https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=" +
-            encodeURIComponent(target) + "&dt=t&q=" + encodeURIComponent(original);
-          const response = await fetchImpl(url, { signal: AbortSignal.timeout(9000) });
-          if (!response.ok) throw new Error("Google Translate HTTP " + response.status);
-          translated = googleText(await response.json());
-          if (!translated) throw new Error("Google Translate returned an empty segment");
-        } catch {
-          if (attempt < 2) await new Promise(resolve => setTimeout(resolve, 250 * (attempt + 1)));
-        }
+      try {
+        const url = "https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=" +
+          encodeURIComponent(target) + "&dt=t&q=" + encodeURIComponent(original);
+        translations[index] = await googleTranslateWithRetry(url, fetchImpl);
+      } catch {
+        translations[index] = original;
+        failed++;
       }
-      if (translated) translations[index] = translated;
-      else { translations[index] = original; failed++; }
     }
   };
-  await Promise.all(Array.from({ length: Math.min(3, texts.length) }, () => worker()));
+  await Promise.all(Array.from({ length: Math.min(6, texts.length) }, () => worker()));
   return { translations, failed };
 }
-
 export async function onRequestPost({ request, env }) {
   if (!sameOrigin(request)) return json({ error: "Origem não permitida." }, 403);
   const limit = await rateLimit(request, env, "translate", 80, 60);
