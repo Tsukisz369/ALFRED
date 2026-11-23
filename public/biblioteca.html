@@ -67,7 +67,7 @@ async function load(){
    ?"Armazenamento privado R2 disponível. Limite de 25 MB por arquivo."
    :"O catálogo está disponível, mas o armazenamento próprio aguarda a ativação do R2 e o binding FILES no Cloudflare.");
   const items=d.files||[];
-  $("files").innerHTML=items.length?items.map(f=>'<div class="file"><div><strong>'+escapeHtml(f.name)+'</strong><span class="muted">'+formatSize(f.size)+' · '+new Date(f.created_at).toLocaleString("pt-BR")+'</span></div><div class="actions"><button class="secondary" onclick="downloadFile(\\''+f.id+'\\')">Baixar</button><button class="secondary" onclick="useLibraryFile(\\''+f.id+'\\')">Usar no Alfred</button><button class="danger" onclick="deleteFile(\\''+f.id+'\\')">Apagar</button></div></div>').join(""):'Nenhum arquivo salvo ainda.';
+  $("files").innerHTML=items.length?items.map(f=>'<div class="file"><div><strong>'+escapeHtml(f.name)+'</strong><span class="muted">'+formatSize(f.size)+' · '+new Date(f.created_at).toLocaleString("pt-BR")+'</span></div><div class="actions"><button class="secondary" onclick="downloadFile(\''+f.id+'\')">Baixar</button><button class="secondary" onclick="useLibraryFile(\''+f.id+'\')">Usar no Alfred</button><button class="danger" onclick="deleteFile(\''+f.id+'\')">Apagar</button></div></div>').join(""):'Nenhum arquivo salvo ainda.';
  }catch(e){$("files").textContent=e.message}
 }
 function escapeHtml(v){return String(v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
@@ -128,7 +128,7 @@ async function listDrive(append=false){
   const html=files.map(f=>{
    const mime=String(f.mimeType||"");
    const readable=mime.startsWith("text/")||["application/json","application/xml","application/javascript","application/vnd.google-apps.document","application/vnd.google-apps.spreadsheet"].includes(mime);
-   return '<div class="file"><div><strong>'+escapeHtml(f.name)+'</strong><span class="muted">'+formatSize(Number(f.size||0))+'</span></div><div class="actions"><button class="secondary" onclick="downloadDrive(\\''+f.id+'\\')">Baixar</button><button class="secondary" '+(readable?'':'disabled title="Este formato não oferece leitura direta"')+' onclick="useDriveFile(\\''+f.id+'\\')">Usar no Alfred</button><button class="danger" onclick="deleteDrive(\\''+f.id+'\\')">Apagar</button></div></div>';
+   return '<div class="file"><div><strong>'+escapeHtml(f.name)+'</strong><span class="muted">'+formatSize(Number(f.size||0))+'</span></div><div class="actions"><button class="secondary" onclick="downloadDrive(\''+f.id+'\')">Baixar</button><button class="secondary" '+(readable?'':'disabled title="Este formato não oferece leitura direta"')+' onclick="useDriveFile(\''+f.id+'\')">Usar no Alfred</button><button class="danger" onclick="deleteDrive(\''+f.id+'\')">Apagar</button></div></div>';
   }).join("");
   if(append){if(files.length)box.insertAdjacentHTML("beforeend",html)}
   else box.innerHTML=html||"Nenhum arquivo nesta pasta do Drive.";
