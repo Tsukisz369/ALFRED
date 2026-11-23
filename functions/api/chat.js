@@ -2,6 +2,7 @@ import { callCloudflareWorkersAI, resolverModeloCloudflare, reservarCotaCloudfla
 import { normalizarBaseOmniRoute, normalizarChaveOmniRoute } from "../_chat-omniroute.js";
 import { json, getUser, rateLimit } from "../_auth.js";
 import { executarFerramentaAlfred } from "./assistant-tools.js";
+import { resumirResultadoFerramenta } from "../_tool-audit.js";
 /**
  * Alfred — Worker Backend (Cloudflare Pages Functions)
  * Arquivo: functions/api/chat.js
@@ -569,14 +570,14 @@ async function callGemini(key, model, messages, system, maxOutputTokens = 1800, 
       let result;
       if (toolCalls.length >= MAX_TOOL_CALLS_PER_TURN) {
         result = { error: "Limite de chamadas de ferramentas desta rodada atingido; nenhuma nova consulta foi executada." };
-        toolCalls.push({ name: call.name, ok: false });
+        toolCalls.push({ name: call.name, ok: false, summary: resumirResultadoFerramenta(call.name, result) });
       } else {
         try {
           result = await executarFerramentaAlfred(call.name, call.args || {}, toolContext);
-          toolCalls.push({ name: call.name, ok: true });
+          toolCalls.push({ name: call.name, ok: true, summary: resumirResultadoFerramenta(call.name, result) });
         } catch (error) {
           result = { error: String(error?.message || error).slice(0, 500) };
-          toolCalls.push({ name: call.name, ok: false });
+          toolCalls.push({ name: call.name, ok: false, summary: resumirResultadoFerramenta(call.name, result) });
         }
       }
       history.push({ role: "user", parts: [{ functionResponse: { name: call.name, response: { result } } }] });
@@ -715,7 +716,7 @@ async function callOpenAICompatibleWithTools({
           result = { error: String(error?.message || error).slice(0, 500) };
         }
       }
-      toolCalls.push({ name: name || "ferramenta_desconhecida", ok });
+      toolCalls.push({ name: name || "ferramenta_desconhecida", ok, summary: resumirResultadoFerramenta(name, result) });
       let serialized = JSON.stringify(result);
       if (serialized.length > maxToolResultChars) {
         serialized = JSON.stringify({ truncated: true, note: "Resultado reduzido para caber no contexto do modelo.", excerpt: serialized.slice(0, maxToolResultChars - 500) });
