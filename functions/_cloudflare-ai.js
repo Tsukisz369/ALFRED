@@ -294,20 +294,21 @@ export async function callCloudflareWorkersAI({
       for (const call of normalized.toolCalls) {
         const name = String(call?.function?.name || call?.name || "");
         let resultData;
+        let args = {};
         let ok = false;
         try {
           if (toolCalls.length >= CLOUDFLARE_MAX_TOOL_CALLS_PER_TURN) {
             throw new Error("Limite de chamadas de ferramentas desta mensagem atingido; nenhuma nova consulta foi executada.");
           }
           const rawArgs = call?.function?.arguments ?? call?.arguments ?? "{}";
-          const args = rawArgs && typeof rawArgs === "object" && !Array.isArray(rawArgs) ? rawArgs : JSON.parse(String(rawArgs));
+          args = rawArgs && typeof rawArgs === "object" && !Array.isArray(rawArgs) ? rawArgs : JSON.parse(String(rawArgs));
           if (!args || typeof args !== "object" || Array.isArray(args)) throw new Error("Argumentos da ferramenta devem ser um objeto.");
           resultData = await executeTool(name, args, toolContext);
           ok = true;
         } catch (error) {
           resultData = { error: String(error?.message || error).slice(0, 500) };
         }
-        toolCalls.push({ name: name || "ferramenta_desconhecida", ok, summary: resumirResultadoFerramenta(name, resultData) });
+        toolCalls.push({ name: name || "ferramenta_desconhecida", ok, summary: resumirResultadoFerramenta(name, resultData, args) });
         let content = JSON.stringify(resultData);
         if (content.length > 12000) content = JSON.stringify({ truncated: true, excerpt: content.slice(0, 11500) });
         history.push({
