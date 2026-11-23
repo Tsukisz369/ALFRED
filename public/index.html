@@ -2346,6 +2346,20 @@ async function enviarMensagem(texto) {
     const provedorFinal = resposta.provider || infoModelo.provider || (resposta.fromAnswerCache ? "memória de respostas" : "não identificado");
     const nomeProvedorFinal = PROVIDERS[provedorFinal]?.nome || provedorFinal;
     const etapasPensamento = [...(elPensando?._thinkingTrace || [])];
+    const ferramentasExecutadas = Array.isArray(resposta.toolCalls) ? resposta.toolCalls : [];
+    const rotulosFerramentas = {
+      github_list_files: "Listar arquivos do GitHub",
+      github_read_file: "Ler arquivo do GitHub",
+      drive_list_files: "Listar arquivos do Google Drive",
+      drive_read_file: "Ler arquivo do Google Drive",
+    };
+    for (const ferramenta of ferramentasExecutadas) {
+      const rotulo = rotulosFerramentas[ferramenta.name] || "Ferramenta da conta";
+      etapasPensamento.push({
+        title: ferramenta.ok ? "Ferramenta consultada" : "Falha na ferramenta",
+        detail: rotulo + (ferramenta.ok ? " — consulta concluída." : " — a consulta não foi concluída."),
+      });
+    }
     if (resultadosBusca.length) etapasPensamento.push({ title:"Pesquisa concluída", detail:resultadosBusca.length + " resultado(s) retornado(s) pela pesquisa." });
     etapasPensamento.push({ title:"Resposta recebida", detail:"Provedor efetivo: " + String(nomeProvedorFinal) + "; modelo: " + String(modeloFinal || "não informado") + "." });
     etapasPensamento.push({ title:"Resposta entregue", detail:"A resposta foi renderizada na conversa." });
@@ -2359,13 +2373,14 @@ async function enviarMensagem(texto) {
       timestamp: Date.now(),
       thinkingDurationMs: Date.now() - (elPensando?._pensandoStartedAt || Date.now()),
       thinkingTrace: etapasPensamento,
+      toolCalls: ferramentasExecutadas,
       githubPatch: modo === "github" && estado.githubArquivo ? { path:estado.githubArquivo.path, sha:estado.githubArquivo.sha, request:texto, replaceMode:Boolean(estado.githubArquivo.replaceMode), originalContent:estado.githubArquivo.sourceContent, selectedContent:estado.githubArquivo.aiContent } : null,
     };
     // Persiste o resumo operacional junto da mensagem, sem incluir o patch GitHub transitório.
     estado.mensagens.push({
       role:"assistant", content:resposta.text, model:modeloFinal, provider:provedorFinal,
       sources:dadosMsg.sources, image:dadosMsg.image, timestamp:dadosMsg.timestamp,
-      thinkingDurationMs:dadosMsg.thinkingDurationMs, thinkingTrace:dadosMsg.thinkingTrace
+      thinkingDurationMs:dadosMsg.thinkingDurationMs, thinkingTrace:dadosMsg.thinkingTrace, toolCalls:dadosMsg.toolCalls
     });
     adicionarMensagem({ ...dadosMsg, _index: estado.mensagens.length - 1 });
     // A resposta já está visível; gravações independentes seguem em segundo plano.
@@ -2601,7 +2616,7 @@ async function chamarBackend(mensagens, infoModelo, contextoBusca, opcoes = {}) 
       method: "POST",
       headers: { "Content-Type": "application/json" },
       credentials: "same-origin",
-      signal: AbortSignal.timeout(provider === "antigravity" ? 18000 : 22000),
+      signal: AbortSignal.timeout(provider === "gemini" ? 90000 : provider === "antigravity" ? 18000 : 22000),
       body: JSON.stringify({ messages: mensagens, provider, model, systemPrompt: sistema }),
     });
 
@@ -2624,6 +2639,7 @@ async function chamarBackend(mensagens, infoModelo, contextoBusca, opcoes = {}) 
     }
 
     let textoResposta = String(dados.text || dados.reply || dados.content || "(sem resposta)");
+    const chamadasFerramentas = Array.isArray(dados.toolCalls) ? dados.toolCalls.slice(0, 4) : [];
     // Se o provedor encerrou por limite de saída, continue a resposta em novas
     // chamadas ao mesmo modelo, preservando o trecho já produzido.
     const respostaFoiCortada = (motivo, texto = "") => {
@@ -2652,6 +2668,7 @@ async function chamarBackend(mensagens, infoModelo, contextoBusca, opcoes = {}) 
       });
       if (!continuacao.ok) break;
       const proximoDados = await continuacao.json();
+      if (Array.isArray(proximoDados.toolCalls)) chamadasFerramentas.push(...proximoDados.toolCalls.slice(0, Math.max(0, 4 - chamadasFerramentas.length)));
       const proximoTexto = String(proximoDados.text || "").trim();
       if (!proximoTexto || proximoTexto === "(sem resposta)") break;
       textoResposta += "\\n\\n" + proximoTexto;
@@ -2691,6 +2708,7 @@ async function chamarBackend(mensagens, infoModelo, contextoBusca, opcoes = {}) 
       text: textoResposta,
       provider: dados.provider || provider,
       model: dados.model || model,
+      toolCalls: chamadasFerramentas,
     };
 
   } catch (err) {
