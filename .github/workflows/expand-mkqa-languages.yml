@@ -1,0 +1,83 @@
+name: Expandir MKQA para espanhol, francês, alemão e italiano
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - .github/workflows/expand-mkqa-languages.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mkqa-d1-import
+  cancel-in-progress: false
+
+jobs:
+  import:
+    name: Importar idiomas adicionais do MKQA
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+    steps:
+      - name: Baixar o código do Alfred
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js no runner temporário
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Verificar credenciais Cloudflare
+        shell: bash
+        run: |
+          test -n "$CLOUDFLARE_ACCOUNT_ID" || { echo "::error::CLOUDFLARE_ACCOUNT_ID não configurada."; exit 1; }
+          test -n "$CLOUDFLARE_API_TOKEN" || { echo "::error::CLOUDFLARE_API_TOKEN não configurado."; exit 1; }
+
+      - name: Baixar MKQA no runner do GitHub
+        run: |
+          curl --fail --location --retry 3 \
+            https://github.com/apple/ml-mkqa/raw/main/dataset/mkqa.jsonl.gz \
+            --output "$RUNNER_TEMP/mkqa.jsonl.gz"
+
+      - name: Aplicar migrações D1 remotas
+        run: npx --yes wrangler@4 d1 migrations apply alfred-db --remote
+
+      - name: Importar espanhol, francês, alemão e italiano
+        shell: bash
+        run: |
+          set -euo pipefail
+          for language in es fr de it; do
+            output="$RUNNER_TEMP/qa-sql-$language"
+            mkdir -p "$output"
+            echo "::group::Preparando MKQA ($language)"
+            node scripts/import-qa-datasets.mjs \
+              "$RUNNER_TEMP/mkqa.jsonl.gz" \
+              mkqa "$output" "$language"
+            echo "::endgroup::"
+            shopt -s nullglob
+            files=("$output"/part-*.sql)
+            if [ "${#files[@]}" -eq 0 ]; then
+              echo "::error::Nenhum lote SQL foi gerado para $language."
+              exit 1
+            fi
+            for file in "${files[@]}"; do
+              echo "Importando $language: $(basename "$file")"
+              npx --yes wrangler@4 d1 execute alfred-db --remote --file="$file"
+            done
+          done
+
+      - name: Conferir os idiomas importados
+        run: |
+          npx --yes wrangler@4 d1 execute alfred-db --remote \
+            --command="SELECT language, COUNT(*) AS total FROM qa_examples WHERE dataset = 'mkqa' AND language IN ('pt','en','es','fr','de','it') GROUP BY language ORDER BY language;"
+
+      - name: Confirmar processamento exclusivamente remoto
+        if: always()
+        run: |
+          echo "Os dados foram processados em runner temporário do GitHub Actions."
+          echo "Nenhum download, instalação ou execução ocorreu no computador do usuário."
