@@ -456,6 +456,10 @@ body::before {
 .menu-contexto-msg .painel-menu { top:auto; bottom:calc(100% + 7px); }
 .menu-contexto-msg .painel-menu button { font-size:12px; }
 .menu-contexto-msg .painel-menu button.selecionado { color:var(--roxo-lt); background:var(--roxo-glow); }
+.menu-contexto-msg-portal{display:flex!important;flex-direction:column!important;gap:3px!important;padding:7px!important;background:var(--bg-1)!important;border:1px solid var(--borda-hover)!important;border-radius:12px!important;box-shadow:0 14px 38px rgba(0,0,0,.42)!important;box-sizing:border-box!important;overscroll-behavior:contain;isolation:isolate}
+.menu-contexto-msg-portal button{display:flex!important;align-items:center!important;gap:9px!important;width:100%!important;min-height:40px;padding:9px 10px!important;border:0!important;border-radius:8px!important;background:transparent!important;color:var(--fg-1)!important;text-align:left!important;font:12px var(--fonte-corpo)!important;white-space:normal!important}
+.menu-contexto-msg-portal button:hover,.menu-contexto-msg-portal button:focus-visible{background:var(--bg-3)!important;outline:none}
+
 
 .btn-baixar-resposta { border:0; background:transparent; color:var(--fg-3); cursor:pointer; font-size:10px; font-family:var(--fonte-mono); padding:2px 5px; }
 .btn-baixar-resposta:hover { color:var(--roxo-lt); }
@@ -2348,7 +2352,12 @@ async function enviarMensagem(texto) {
       thinkingTrace: [...(elPensando?._thinkingTrace || []), { title:"Resposta concluída", detail:"Modelo utilizado: " + String(modeloFinal || "não informado") + ". Resposta recebida e apresentada." }],
       githubPatch: modo === "github" && estado.githubArquivo ? { path:estado.githubArquivo.path, sha:estado.githubArquivo.sha, request:texto, replaceMode:Boolean(estado.githubArquivo.replaceMode), originalContent:estado.githubArquivo.sourceContent, selectedContent:estado.githubArquivo.aiContent } : null,
     };
-    estado.mensagens.push({ role:"assistant", content:resposta.text });
+    // Persiste o resumo operacional junto da mensagem, sem incluir o patch GitHub transitório.
+    estado.mensagens.push({
+      role:"assistant", content:resposta.text, model:modeloFinal,
+      sources:dadosMsg.sources, image:dadosMsg.image, timestamp:dadosMsg.timestamp,
+      thinkingDurationMs:dadosMsg.thinkingDurationMs, thinkingTrace:dadosMsg.thinkingTrace
+    });
     adicionarMensagem({ ...dadosMsg, _index: estado.mensagens.length - 1 });
     // A resposta já está visível; gravações independentes seguem em segundo plano.
     agendarSalvamentoConversa(texto);
@@ -2780,30 +2789,74 @@ function adicionarMensagem(msg) {
     const ancoraMenu = document.createComment("menu-contexto-msg");
     menuContexto.insertBefore(ancoraMenu, painelAcoes);
     let menuPortalAtivo = false;
-    const posicionarMenuMensagem = () => {
-      if (!menuPortalAtivo) return;
-      const rect = menuContexto.querySelector("summary").getBoundingClientRect();
-      const margem = 10, largura = Math.min(280, window.innerWidth - 20);
-      painelAcoes.style.position = "fixed"; painelAcoes.style.width = largura + "px";
-      painelAcoes.style.minWidth = "0"; painelAcoes.style.maxWidth = largura + "px";
-      painelAcoes.style.maxHeight = "65dvh"; painelAcoes.style.overflowY = "auto"; painelAcoes.style.zIndex = "10000";
-      const altura = Math.min(painelAcoes.scrollHeight, window.innerHeight * .65);
-      const top = rect.top > altura + 14 ? rect.top - altura - 8 : Math.min(window.innerHeight - altura - margem, rect.bottom + 8);
-      const left = Math.max(margem, Math.min(window.innerWidth - largura - margem, rect.right - largura));
-      painelAcoes.style.top = Math.max(margem, top) + "px"; painelAcoes.style.left = left + "px";
-      painelAcoes.style.right = "auto"; painelAcoes.style.bottom = "auto";
+    const viewportMenu = () => {
+      const vv = window.visualViewport;
+      return vv ? { left:vv.offsetLeft, top:vv.offsetTop, width:vv.width, height:vv.height } :
+        { left:0, top:0, width:document.documentElement.clientWidth || window.innerWidth, height:document.documentElement.clientHeight || window.innerHeight };
     };
+    const posicionarMenuMensagem = () => {
+      if (!menuPortalAtivo || !menuContexto.isConnected) return;
+      const vv = viewportMenu();
+      const rect = menuContexto.querySelector("summary").getBoundingClientRect();
+      const margem = 10;
+      const largura = Math.max(180, Math.min(280, vv.width - margem * 2));
+      painelAcoes.style.position = "fixed";
+      painelAcoes.style.display = "flex";
+      painelAcoes.style.flexDirection = "column";
+      painelAcoes.style.width = largura + "px";
+      painelAcoes.style.minWidth = "0";
+      painelAcoes.style.maxWidth = largura + "px";
+      painelAcoes.style.maxHeight = Math.max(120, vv.height * .65) + "px";
+      painelAcoes.style.overflowY = "auto";
+      painelAcoes.style.zIndex = "10000";
+      painelAcoes.style.boxSizing = "border-box";
+      const altura = Math.min(painelAcoes.scrollHeight, vv.height * .65);
+      const espacoAcima = rect.top - vv.top;
+      const espacoAbaixo = vv.top + vv.height - rect.bottom;
+      const abrirAcima = espacoAbaixo < Math.min(altura + 12, vv.height * .65) && espacoAcima > espacoAbaixo;
+      const topDesejado = abrirAcima ? rect.top - altura - 8 : rect.bottom + 8;
+      const top = Math.max(vv.top + margem, Math.min(vv.top + vv.height - altura - margem, topDesejado));
+      const leftDesejado = rect.right - largura;
+      const left = Math.max(vv.left + margem, Math.min(vv.left + vv.width - largura - margem, leftDesejado));
+      painelAcoes.style.top = top + "px";
+      painelAcoes.style.left = left + "px";
+      painelAcoes.style.right = "auto";
+      painelAcoes.style.bottom = "auto";
+    };
+    const fecharMenuPorCliqueExterno = evento => {
+      if (menuPortalAtivo && !painelAcoes.contains(evento.target) && !menuContexto.contains(evento.target)) menuContexto.open = false;
+    };
+    const fecharMenuPorEsc = evento => { if (evento.key === "Escape" && menuPortalAtivo) menuContexto.open = false; };
+    const viewport = window.visualViewport;
+    const observarMenu = typeof ResizeObserver !== "undefined" ? new ResizeObserver(posicionarMenuMensagem) : null;
     menuContexto.addEventListener("toggle", () => {
       if (menuContexto.open) {
-        document.body.appendChild(painelAcoes); menuPortalAtivo = true;
+        painelAcoes.classList.add("menu-contexto-msg-portal");
+        document.body.appendChild(painelAcoes);
+        menuPortalAtivo = true;
+        if (observarMenu) observarMenu.observe(painelAcoes);
         requestAnimationFrame(posicionarMenuMensagem);
         window.addEventListener("resize", posicionarMenuMensagem);
         window.addEventListener("scroll", posicionarMenuMensagem, true);
+        if (viewport) {
+          viewport.addEventListener("resize", posicionarMenuMensagem);
+          viewport.addEventListener("scroll", posicionarMenuMensagem);
+        }
+        document.addEventListener("pointerdown", fecharMenuPorCliqueExterno, true);
+        document.addEventListener("keydown", fecharMenuPorEsc);
       } else if (menuPortalAtivo) {
         menuPortalAtivo = false;
+        if (observarMenu) observarMenu.disconnect();
         window.removeEventListener("resize", posicionarMenuMensagem);
         window.removeEventListener("scroll", posicionarMenuMensagem, true);
-        ancoraMenu.parentNode?.insertBefore(painelAcoes, ancoraMenu.nextSibling);
+        if (viewport) {
+          viewport.removeEventListener("resize", posicionarMenuMensagem);
+          viewport.removeEventListener("scroll", posicionarMenuMensagem);
+        }
+        document.removeEventListener("pointerdown", fecharMenuPorCliqueExterno, true);
+        document.removeEventListener("keydown", fecharMenuPorEsc);
+        if (ancoraMenu.parentNode) ancoraMenu.parentNode.insertBefore(painelAcoes, ancoraMenu.nextSibling);
+        painelAcoes.classList.remove("menu-contexto-msg-portal");
         painelAcoes.removeAttribute("style");
       }
     });
