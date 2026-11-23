@@ -1,3 +1,4 @@
+import { callCloudflareWorkersAI, resolverModeloCloudflare, reservarCotaCloudflare, reconciliarCotaCloudflare } from "../_cloudflare-ai.js";
 import { json, getUser, rateLimit } from "../_auth.js";
 import { executarFerramentaAlfred } from "./assistant-tools.js";
 /**
@@ -223,10 +224,16 @@ export async function onRequestPost(context) {
     openrouter: env.OPENROUTER_API_KEY,
     minimax: env.MINIMAX_API_KEY,
     cohere: env.COHERE_API_KEY,
+    cloudflare: env.AI,
   };
 
   if (!Object.prototype.hasOwnProperty.call(KEYS, provider)) return json({ error: "Provedor desconhecido." }, 400);
-  if (!KEYS[provider]) return json({ error: `A chave do provedor ${provider} não foi configurada no Cloudflare.` }, 503);
+  if (provider === "cloudflare" && (!env.AI || typeof env.AI.run !== "function")) return json({ error: "Workers AI não está vinculado ao ambiente Cloudflare deste deployment." }, 503);
+  if (provider === "cloudflare") {
+    try { resolverModeloCloudflare(model); }
+    catch (error) { return json({ error: error.message }, 400); }
+  }
+  if (provider !== "cloudflare" && !KEYS[provider]) return json({ error: `A chave do provedor ${provider} não foi configurada no Cloudflare.` }, 503);
   if (!Array.isArray(messages) || messages.length > 100 || messages.some(m => !m || !["user", "assistant"].includes(m.role) || typeof m.content !== "string" || m.content.length > 30000)) return json({ error: "Histórico de mensagens inválido." }, 400);
 
   // Calcula o orçamento antes de chamar qualquer provedor. Sem esta variável,
@@ -242,6 +249,17 @@ export async function onRequestPost(context) {
   const promptIdioma = "\n\nPREFERÊNCIA DE IDIOMA: responda por padrão em " + nomeIdioma + ". Mantenha esse idioma em toda a resposta, inclusive em listas, títulos, explicações e continuações. Só use outro idioma quando a pessoa pedir explicitamente. Preserve nomes próprios, trechos citados, código e termos técnicos quando a tradução prejudicar a precisão.";
   const systemPromptEfetivo = String(systemPrompt || "") + promptCompletude + promptIdioma;
   let groqReservation = null;
+  let cloudflareReservation = null;
+  if (provider === "cloudflare") {
+    if (!env.DB) return json({ error: "D1 indisponível para controlar a franquia gratuita de Workers AI. A chamada foi interrompida para evitar consumo sem orçamento." }, 503);
+    try {
+      cloudflareReservation = await reservarCotaCloudflare(env.DB, model, messages, systemPromptEfetivo, outputLimit);
+    } catch (quotaError) {
+      console.error("Falha ao reservar orçamento gratuito Cloudflare AI:", quotaError);
+      return json({ error: quotaError.message || "Não foi possível reservar a franquia gratuita do Cloudflare Workers AI." }, 503);
+    }
+    if (!cloudflareReservation.ok) return json({ error: cloudflareReservation.error, provider, model, quota: { dailyBudgetNeurons: 8000 } }, cloudflareReservation.status);
+  }
   if (provider === "groq") {
     if (!env.DB) return json({ error: "Banco D1 indisponível para controlar as cotas globais da Groq." }, 503);
     try {
@@ -275,7 +293,7 @@ export async function onRequestPost(context) {
     cohere:     100_000, // limite local estimado de tokens; a cota de chamadas é controlada pelo trial da Cohere
   };
 
-  if (provider !== "groq" && currentUsage >= (DAILY_LIMITS[provider] || 100_000)) {
+  if (provider !== "groq" && provider !== "cloudflare" && currentUsage >= (DAILY_LIMITS[provider] || 100_000)) {
     return new Response(JSON.stringify({
       error: "limite_diario",
       message: `Limite diário do ${provider} atingido. Tente outro provedor.`,
@@ -300,12 +318,27 @@ export async function onRequestPost(context) {
       result = await callMiniMax(KEYS.minimax, model, messages, systemPromptEfetivo, outputLimit);
     } else if (provider === "cohere") {
       result = await callCohere(KEYS.cohere, model, messages, systemPromptEfetivo, outputLimit);
+    } else if (provider === "cloudflare") {
+      result = await callCloudflareWorkersAI({
+        AI: env.AI,
+        model,
+        messages,
+        system: systemPromptEfetivo,
+        maxOutputTokens: outputLimit,
+        userId: user.id,
+        toolContext: { request, env, user },
+        executeTool: executarFerramentaAlfred,
+        tools: normalizarFerramentasOpenAI(),
+      });
     } else {
       return new Response(JSON.stringify({ error: "Provedor desconhecido" }), { status: 400, headers });
     }
   } catch (err) {
     if (groqReservation) {
       try { await reconciliarCotaGroq(env.DB, groqReservation, 0); } catch (quotaError) { console.error("Falha ao reconciliar reserva Groq:", quotaError); }
+    }
+    if (cloudflareReservation) {
+      try { await reconciliarCotaCloudflare(env.DB, cloudflareReservation, err.actualNeurons || 0); } catch (quotaError) { console.error("Falha ao reconciliar reserva Cloudflare AI:", quotaError); }
     }
     return new Response(JSON.stringify({
       error: err.message,
@@ -321,9 +354,13 @@ export async function onRequestPost(context) {
     try { await reconciliarCotaGroq(env.DB, groqReservation, result.tokens); }
     catch (quotaError) { console.error("Falha ao reconciliar consumo Groq:", quotaError); }
   }
+  if (cloudflareReservation) {
+    try { await reconciliarCotaCloudflare(env.DB, cloudflareReservation, result.neurons || 0); }
+    catch (quotaError) { console.error("Falha ao reconciliar consumo Cloudflare AI:", quotaError); }
+  }
 
   // Salva uso estimado no KV
-  if (provider !== "groq" && env.ALFRED_KV && result.tokens) {
+  if (provider !== "groq" && provider !== "cloudflare" && env.ALFRED_KV && result.tokens) {
     try {
       await env.ALFRED_KV.put(usageKey, String(currentUsage + result.tokens), {
         expirationTtl: 60 * 60 * 25, // expira em 25h
@@ -334,8 +371,9 @@ export async function onRequestPost(context) {
   return new Response(JSON.stringify({
     text:     result.text,
     tokens:   result.tokens,
+    neurons: provider === "cloudflare" ? Math.ceil(Number(result.neurons || 0)) : undefined,
     provider,
-    model,
+    model: result.model || model,
     rateLimits: result.rateLimits || null,
     finishReason: result.finishReason || null,
     toolCalls: result.toolCalls || [],
