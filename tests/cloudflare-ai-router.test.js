@@ -380,7 +380,7 @@ test("normaliza mensagens multimodais do histórico antes do próximo round de f
         choices: [{ message: {
           role: "assistant",
           content: [{ type: "text", text: "Vou consultar a ferramenta." }],
-          tool_calls: [{ id: "call-array", type: "function", function: { name: "web_search", arguments: "{\\"query\\":\\"teste\\"}" } }],
+          tool_calls: [{ id: "call-array", type: "function", function: { name: "web_search", arguments: JSON.stringify({ query: "teste" }) } }],
         }, finish_reason: "tool_calls" }],
       };
       return { choices: [{ message: { content: "Pesquisa concluída." }, finish_reason: "stop" }] };
