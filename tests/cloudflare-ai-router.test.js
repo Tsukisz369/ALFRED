@@ -55,7 +55,7 @@ test("executa Workers AI com binding, histórico, orçamento e identidade do usu
     { role: "user", content: "Olá" },
   ]);
   assert.equal(received.input.max_tokens, 900);
-  assert.equal(received.input.user, "user-123");
+  assert.equal(Object.hasOwn(received.input, "user"), false);
   assert.equal(result.text, "Resposta do GLM");
   assert.equal(result.tokens, 42);
 });
