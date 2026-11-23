@@ -38,7 +38,7 @@ export async function reservarCotaCloudflare(db, model, messages, system = "", m
   const dayStart = Math.floor(now / 86400000) * 86400;
   const nowIso = new Date(now).toISOString();
   try {
-    const row = await db.prepare(\`
+    const row = await db.prepare(`
       INSERT INTO alfred_groq_usage_windows
         (model_id, window_type, window_start, requests, tokens, updated_at)
       VALUES ('cloudflare-workers-ai-free', 'day', ?, 1, ?, ?)
@@ -48,7 +48,7 @@ export async function reservarCotaCloudflare(db, model, messages, system = "", m
         updated_at = excluded.updated_at
       WHERE alfred_groq_usage_windows.tokens + excluded.tokens <= ?
       RETURNING requests, tokens
-    \`).bind(dayStart, reserveNeurons, nowIso, CLOUDFLARE_AI_DAILY_BUDGET_NEURONS).first();
+    `).bind(dayStart, reserveNeurons, nowIso, CLOUDFLARE_AI_DAILY_BUDGET_NEURONS).first();
     if (!row) return { ok: false, status: 429, error: "O orçamento diário gratuito do Alfred para Cloudflare Workers AI foi atingido (8.000 de 10.000 Neurons reservados). Aguarde a renovação diária; nenhum provedor pago será acionado." };
     return { ok: true, model: selected.id, dayStart, reserveNeurons, budgetNeurons: CLOUDFLARE_AI_DAILY_BUDGET_NEURONS };
   } catch (error) {
@@ -63,11 +63,11 @@ export async function reconciliarCotaCloudflare(db, reservation, actualNeurons =
   const actual = Math.max(0, Math.ceil(Number(actualNeurons) || 0));
   const delta = actual - reservation.reserveNeurons;
   if (!delta) return;
-  await db.prepare(\`
+  await db.prepare(`
     UPDATE alfred_groq_usage_windows
     SET tokens = MAX(0, tokens + ?), updated_at = ?
     WHERE model_id = 'cloudflare-workers-ai-free' AND window_type = 'day' AND window_start = ?
-  \`).bind(delta, new Date().toISOString(), reservation.dayStart).run();
+  `).bind(delta, new Date().toISOString(), reservation.dayStart).run();
 }
 
 export function resolverModeloCloudflare(model) {
@@ -186,6 +186,7 @@ export async function callCloudflareWorkersAI({
           model: selected.id,
           finishReason: lastFinishReason,
           tokens: totalTokens,
+          neurons: totalNeurons,
           toolCalls,
         };
       }
