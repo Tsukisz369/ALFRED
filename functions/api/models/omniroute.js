@@ -1,5 +1,5 @@
 import { json, getUser, rateLimit } from "../../_auth.js";
-import { normalizarBaseOmniRoute } from "../../_chat-omniroute.js";
+import { normalizarBaseOmniRoute, normalizarChaveOmniRoute } from "../../_chat-omniroute.js";
 
 const NON_CHAT_MODEL = /(?:embedding|image|audio|transcri(?:ption|ber)|text-to-speech|tts|rerank|moderation|video)/i;
 const AUTO_MODELS = ["auto", "auto/coding", "auto/fast", "auto/cheap", "auto/offline", "auto/smart"];
