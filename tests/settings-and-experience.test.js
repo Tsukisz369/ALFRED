@@ -15,7 +15,7 @@ test("configurações oferecem navegação direta sem perfil redundante", async 
     "/plugins.html",
     "/termos",
   ]) assert.ok(home.includes(href), "link ausente: " + href);
-  assert.doesNotMatch(home, /href="\\/configuracoes\\/perfil\\.html"/);
+  assert.ok(!home.includes('href="/configuracoes/perfil.html"'));
   assert.match(home, /Aparência e idioma/);
 });
 
