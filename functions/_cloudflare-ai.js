@@ -1,5 +1,3 @@
-import { normalizarFerramentasOpenAI, parsearArgumentosFerramenta } from "./api/chat.js";
-
 export const CLOUDFLARE_AI_MODELS = Object.freeze({
   "cloudflare-glm47": {
     id: "@cf/zai-org/glm-4.7-flash",
@@ -55,6 +53,7 @@ export async function callCloudflareWorkersAI({
   userId,
   toolContext = null,
   executeTool,
+  tools: toolDefinitions = [],
 }) {
   if (!AI || typeof AI.run !== "function") {
     const error = new Error("Workers AI não está vinculado ao ambiente Cloudflare deste deployment.");
@@ -74,7 +73,7 @@ export async function callCloudflareWorkersAI({
 
   const toolCalls = [];
   const useTools = Boolean(toolContext && selected.toolCalling && typeof executeTool === "function");
-  const tools = useTools ? normalizarFerramentasOpenAI() : undefined;
+  const tools = useTools ? toolDefinitions : undefined;
   let totalTokens = 0;
   let lastFinishReason = null;
 
@@ -117,7 +116,9 @@ export async function callCloudflareWorkersAI({
         let resultData;
         let ok = false;
         try {
-          const args = parsearArgumentosFerramenta(call?.function?.arguments || "{}");
+          const rawArgs = call?.function?.arguments || "{}";
+          const args = rawArgs && typeof rawArgs === "object" && !Array.isArray(rawArgs) ? rawArgs : JSON.parse(String(rawArgs));
+          if (!args || typeof args !== "object" || Array.isArray(args)) throw new Error("Argumentos da ferramenta devem ser um objeto.");
           resultData = await executeTool(name, args, toolContext);
           ok = true;
         } catch (error) {
