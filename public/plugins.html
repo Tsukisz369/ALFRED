@@ -41,7 +41,7 @@ async function loadConnections(){
   connectionBox.replaceChildren();
   if(gh.status==="fulfilled"&&gh.value.ok&&gh.value.data.connected){
    const d=gh.value.data;
-   connectionBox.append(connectionCard("GitHub","Conectado",d.repository+" · branch "+d.branch,"Abrir ferramentas GitHub","/?open=github","online"));
+   connectionBox.append(connectionCard("GitHub","Conectado",d.repository+" · branch "+d.branch,"Abrir ferramentas GitHub","/","online"));
   }else{
    const d=gh.status==="fulfilled"?gh.value.data:{};
    const state=gh.status!=="fulfilled"||d.error==="Não autenticado."?"Entre no Alfred":d.configured===false?"Configuração necessária":"Não conectado";
