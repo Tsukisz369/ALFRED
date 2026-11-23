@@ -35,3 +35,27 @@ A futura integração deverá:
 ## Estado desta etapa
 
 A documentação e os limites técnicos estão definidos. A conexão real com sua casa ainda depende de um Chromecast/TV compatível, navegador suportado e/ou bridge doméstico configurado. Nenhum dispositivo foi descoberto ou controlado nesta alteração.
+
+## Bridge Home Assistant disponível no Alfred
+
+A página de dispositivos também oferece uma integração por conta com Home Assistant:
+- O usuário informa URL HTTPS e token de longa duração.
+- O servidor só aceita hosts listados em `ALFRED_HOME_ALLOWED_HOSTS` (nomes DNS separados por vírgula).
+- O token é cifrado com AES-GCM e `HOME_INTEGRATION_ENCRYPTION_KEY` antes de ser armazenado no D1; não é enviado de volta ao navegador.
+- Cada integração é associada ao ID da conta Alfred.
+- A lista de entidades é filtrada para `media_player`, `remote`, `light` e `switch`.
+- Serviços permitidos são allowlisted. Desligar TV, luz ou switch exige confirmação explícita.
+
+### Configuração necessária no Cloudflare
+
+1. Crie um acesso HTTPS remoto ao Home Assistant, preferencialmente por Cloudflare Tunnel com autenticação apropriada. O Worker Cloudflare não alcança diretamente um endereço privado da sua rede doméstica.
+2. Em Home Assistant, crie um Long-Lived Access Token no perfil da conta que será usada pela integração.
+3. Em Cloudflare Pages > Settings > Variables and Secrets, configure:
+   - `ALFRED_HOME_ALLOWED_HOSTS`: apenas o hostname HTTPS do túnel, sem protocolo, por exemplo `casa.seudominio.com`.
+   - `HOME_INTEGRATION_ENCRYPTION_KEY`: 64 caracteres hexadecimais (32 bytes). Gere localmente com `openssl rand -hex 32` e cadastre como secret.
+4. Faça novo deploy do Alfred.
+5. Em Dispositivos, informe a URL HTTPS autorizada e o token. Depois selecione a TV/Chromecast e use os controles disponíveis.
+
+Não coloque token em issues, commits, prints, logs ou prompts. Se a chave de cifragem for perdida, tokens armazenados deixam de poder ser descriptografados e será necessário reconectar as contas.
+
+A integração foi implementada no código, mas depende dessas variáveis, de uma instância Home Assistant acessível por HTTPS e de entidades configuradas. Não foi possível validar um dispositivo real sem a instância e o token do usuário.
