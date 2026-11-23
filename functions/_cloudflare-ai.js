@@ -160,6 +160,25 @@ export function normalizarRespostaCloudflare(data) {
   };
 }
 
+export function normalizarMensagemCloudflare(message) {
+  const role = ["system", "user", "assistant", "tool"].includes(message?.role) ? message.role : "user";
+  const raw = message?.content;
+  const content = typeof raw === "string"
+    ? raw
+    : Array.isArray(raw)
+      ? raw.map(part => typeof part === "string" ? part : typeof part?.text === "string" ? part.text : "").filter(Boolean).join("\n")
+      : raw == null && role === "assistant" && Array.isArray(message?.tool_calls)
+        ? null
+        : raw == null ? "" : JSON.stringify(raw);
+  const normalized = { role, content };
+  if (role === "assistant" && Array.isArray(message?.tool_calls)) normalized.tool_calls = message.tool_calls;
+  if (role === "tool") {
+    if (message?.tool_call_id != null) normalized.tool_call_id = String(message.tool_call_id).slice(0, 200);
+    if (message?.name != null) normalized.name = String(message.name).slice(0, 128);
+  }
+  return normalized;
+}
+
 export async function callCloudflareWorkersAI({
   AI,
   model,
@@ -199,7 +218,7 @@ export async function callCloudflareWorkersAI({
   try {
     for (let round = 0; round <= (useTools ? CLOUDFLARE_MAX_TOOL_ROUNDS : 0); round++) {
       const input = {
-        messages: history,
+        messages: history.map(normalizarMensagemCloudflare),
         max_tokens: Math.max(128, Math.min(Number(maxOutputTokens) || 1800, 6000)),
         temperature: 0.2,
         ...(useTools && round < CLOUDFLARE_MAX_TOOL_ROUNDS ? {
