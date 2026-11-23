@@ -2,14 +2,47 @@ import { json, sameOrigin, rateLimit } from "../_auth.js";
 
 const LANGUAGES = new Set(["en","es","fr","de","it","ja","ko","zh-CN","zh-TW","ar","hi","bn","ru","uk","nl","pl","tr","sv","no","da","fi","el","he","th","vi","id","ms","fil","sw","ro","cs","hu","bg","ca","fa","ur"]);
 
-function googleSegments(data) {
-  return (Array.isArray(data?.[0]) ? data[0] : []).map(part => String(part?.[0] || "")).join("").split("\n");
+function googleText(data) {
+  const parts = Array.isArray(data?.[0]) ? data[0] : [];
+  return parts.map(part => String(part?.[0] || "")).join("").trim();
 }
 
 function validTexts(texts) {
   return Array.isArray(texts) && texts.length >= 1 && texts.length <= 24 &&
     texts.every(text => typeof text === "string" && text.trim() && text.length <= 900) &&
     texts.reduce((sum, text) => sum + text.length, 0) <= 3500;
+}
+
+export async function traduzirLoteGoogle(texts, target, fetchImpl = fetch) {
+  const translations = Array(texts.length);
+  let next = 0;
+  let failed = 0;
+  const worker = async () => {
+    while (true) {
+      const index = next++;
+      if (index >= texts.length) return;
+      const original = texts[index];
+      // Números, códigos e conteúdo sem letras não precisam sair do servidor.
+      if (!/[\p{L}]/u.test(original)) {
+        translations[index] = original;
+        continue;
+      }
+      try {
+        const url = "https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=" +
+          encodeURIComponent(target) + "&dt=t&q=" + encodeURIComponent(original);
+        const response = await fetchImpl(url, { signal: AbortSignal.timeout(9000) });
+        if (!response.ok) throw new Error("Google Translate HTTP " + response.status);
+        const value = googleText(await response.json());
+        if (!value) throw new Error("Google Translate returned an empty segment");
+        translations[index] = value;
+      } catch {
+        translations[index] = original;
+        failed++;
+      }
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(6, texts.length) }, () => worker()));
+  return { translations, failed };
 }
 
 export async function onRequestPost({ request, env }) {
@@ -25,35 +58,15 @@ export async function onRequestPost({ request, env }) {
     return json({ error: "Textos ou idioma fora dos limites permitidos." }, 400);
   }
 
-  const joined = texts.join("\n");
-  try {
-    const url = "https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=" +
-      encodeURIComponent(target) + "&dt=t&q=" + encodeURIComponent(joined);
-    const response = await fetch(url, { signal: AbortSignal.timeout(10000) });
-    if (!response.ok) throw new Error("Google Translate HTTP " + response.status);
-    const data = await response.json();
-    const translations = googleSegments(data);
-    if (translations.length !== texts.length || translations.some(value => !value.trim())) {
-      throw new Error("O tradutor não preservou os segmentos.");
-    }
-    return json({ translations, provider: "google-translate" });
-  } catch (googleError) {
-    try {
-      const translations = await Promise.all(texts.map(async text => {
-        const url = "https://api.mymemory.translated.net/get?q=" + encodeURIComponent(text) +
-          "&langpair=pt|" + encodeURIComponent(target);
-        const response = await fetch(url, { signal: AbortSignal.timeout(8000) });
-        if (!response.ok) throw new Error("MyMemory HTTP " + response.status);
-        const data = await response.json();
-        const value = String(data?.responseData?.translatedText || "").trim();
-        if (!value) throw new Error("Tradução vazia.");
-        return value;
-      }));
-      return json({ translations, provider: "mymemory" });
-    } catch {
-      return json({ error: "Os serviços públicos de tradução estão temporariamente indisponíveis." }, 503);
-    }
+  const result = await traduzirLoteGoogle(texts, target);
+  if (result.failed === texts.length) {
+    return json({ error: "O serviço público de tradução está temporariamente indisponível.", translations: result.translations, failed: result.failed, provider: "google-translate" }, 503);
   }
+  return json({
+    translations: result.translations,
+    failed: result.failed,
+    provider: "google-translate",
+  });
 }
 
 export async function onRequestOptions() {
