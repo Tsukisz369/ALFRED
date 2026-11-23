@@ -478,7 +478,9 @@ async function callOpenAICompatible(provider, endpoint, key, model, messages, sy
       };
     }
     history.push(assistant);
-    for (const call of calls.slice(0, 4 - toolCalls.length)) {
+    const remainingCalls = 4 - toolCalls.length;
+    if (calls.length > remainingCalls) return { text: "A pesquisa atingiu o limite de quatro chamadas de ferramentas nesta mensagem. Posso continuar em uma nova pergunta.", finishReason: finalFinishReason, tokens: totalTokens || 200, toolCalls };
+    for (const call of calls) {
       let args = {};
       try { args = JSON.parse(call.function?.arguments || "{}"); } catch {}
       let result;
@@ -494,9 +496,6 @@ async function callOpenAICompatible(provider, endpoint, key, model, messages, sy
         name: call.function?.name,
         content: JSON.stringify(result).slice(0, 24000)
       });
-    }
-    if (calls.length > 4 - (toolCalls.length - calls.slice(0, 4 - toolCalls.length).length) || toolCalls.length >= 4) {
-      return { text: "A pesquisa atingiu o limite de quatro chamadas de ferramentas nesta mensagem. Posso continuar em uma nova pergunta.", finishReason: finalFinishReason, tokens: totalTokens || 200, toolCalls };
     }
   }
   return { text: "A consulta exigiu mais etapas do que o limite desta mensagem permite. Divida a solicitação em partes para continuar.", finishReason: finalFinishReason, tokens: totalTokens || 200, toolCalls };
