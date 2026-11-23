@@ -37,7 +37,7 @@ test("falha de um segmento não descarta traduções dos demais", async () => {
 
 test("números e códigos sem letras não geram chamadas externas", async () => {
   let calls = 0;
-  const result = await traduzirLoteGoogle(["2026", "01/02/2026", "GPT-5"], "en", async () => {
+  const result = await traduzirLoteGoogle(["2026", "01/02/2026", "3.14"], "en", async () => {
     calls++;
     return new Response(JSON.stringify([[[ "translated" ]]]), { status: 200 });
   });
