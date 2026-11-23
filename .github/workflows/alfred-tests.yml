@@ -13,5 +13,21 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Run tests
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Check JavaScript modules
+        run: |
+          find functions code-sandbox automation-worker -name '*.js' -print0 | while IFS= read -r -d '' file; do
+            node --check "$file"
+          done
+      - name: Run Node.js test suite
         run: npm test
+      - name: Check JavaScript module files
+        run: find functions -name '*.mjs' -print0 | while IFS= read -r -d '' file; do node --check "$file"; done
+      - name: Check Python files
+        run: python -m py_compile local-agent/alfred_agent.py tools/check_inline_scripts.py tools/test_evolution_sql.py
+      - name: Check inline scripts on every page
+        run: python tools/check_inline_scripts.py
+      - name: Test D1 evolution migrations and user isolation
+        run: python tools/test_evolution_sql.py
