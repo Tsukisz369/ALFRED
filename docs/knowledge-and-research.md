@@ -73,3 +73,12 @@ A consulta autenticada é `GET /api/qa?q=pergunta&lang=pt`. Idioma padrão: port
 - O índice atual é lexical por termos, não embeddings vetoriais. É adequado para protótipo e busca textual; RAG semântico de escala exige embeddings e um índice vetorial.
 - Não publique dumps integrais nem remova atribuições. Respeite a licença CC BY-SA, preserve atribuição e compartilhe adaptações sob os termos aplicáveis.
 - A ingestão não treina os pesos do modelo: ela disponibiliza exemplos recuperáveis para consulta e avaliação.
+
+
+## Fontes de finanças e gestão
+
+O catálogo corpus-catalog.json acrescenta fontes de educação financeira, séries macroeconômicas brasileiras, dados internacionais, metadados acadêmicos e livros didáticos abertos. O Alfred deve obter conteúdo por APIs oficiais e conjuntos com licença clara; para obras protegidas ou licenças NC/ND incompatíveis com o uso pretendido, manter metadados e links, não uma cópia integral.
+
+Para decisões financeiras atuais, priorize as fontes oficiais que detêm a série: BCB para séries monetárias e financeiras; IBGE para estatísticas oficiais; CVM para dados do mercado de capitais; IPEA para séries e pesquisas; World Bank, IMF e OECD para comparações internacionais. FRED pode agregar séries de terceiros, portanto a licença e as condições devem ser verificadas por série.
+
+O acervo aberto não substitui a fonte primária nem garante que a obra possa ser incorporada ao repositório. Atribuição, edição, idioma, jurisdição, licença, data e proveniência devem acompanhar cada item.
