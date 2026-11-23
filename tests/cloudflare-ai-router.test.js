@@ -14,6 +14,9 @@ import {
 test("rota gratuita só aceita modelos explicitamente permitidos", () => {
   assert.equal(resolverModeloCloudflare("cloudflare-glm47").id, "@cf/zai-org/glm-4.7-flash");
   assert.equal(resolverModeloCloudflare("@cf/google/gemma-4-26b-a4b-it").key, "cloudflare-gemma4");
+  assert.equal(resolverModeloCloudflare("cloudflare-gptoss20b").id, "@cf/openai/gpt-oss-20b");
+  assert.equal(resolverModeloCloudflare("cloudflare-granite4").id, "@cf/ibm-granite/granite-4.0-h-micro");
+  assert.equal(resolverModeloCloudflare("cloudflare-phonellm").id, "@cf/daily-co/phonellm-mini-alpha-2");
   assert.throws(() => resolverModeloCloudflare("@cf/zai-org/glm-5.3"), /não autorizado/);
   assert.ok(Object.values(CLOUDFLARE_AI_MODELS).every(model => model.freeTier === true));
 });
@@ -238,4 +241,42 @@ test("aceita chamadas nativas de ferramenta do Workers AI e mantém histórico v
   assert.equal(inputs[1].messages.at(-1).role, "tool");
   assert.match(inputs[1].messages.at(-1).content, /README.md/);
   assert.equal(result.text, "Arquivos encontrados.");
+});
+
+
+test("fallback gratuito avança de GLM para Gemma e Granite quando não há conteúdo", async () => {
+  const calls = [];
+  const result = await callCloudflareWorkersAI({
+    AI: { run: async model => {
+      calls.push(model);
+      if (calls.length <= 2) return {
+        choices: [{ message: { content: null, reasoning_content: "thinking" }, finish_reason: "length" }],
+        usage: { prompt_tokens: 20, completion_tokens: 128, total_tokens: 148, neurons: 2 },
+      };
+      return {
+        choices: [{ message: { content: "Resposta do Granite" }, finish_reason: "stop" }],
+        usage: { prompt_tokens: 25, completion_tokens: 12, total_tokens: 37, neurons: 0.2 },
+      };
+    } },
+    model: "cloudflare-glm47",
+    messages: [{ role: "user", content: "Responda" }],
+  });
+  assert.deepEqual(calls, [
+    "@cf/zai-org/glm-4.7-flash",
+    "@cf/google/gemma-4-26b-a4b-it",
+    "@cf/ibm-granite/granite-4.0-h-micro",
+  ]);
+  assert.equal(result.model, "@cf/ibm-granite/granite-4.0-h-micro");
+  assert.equal(result.text, "Resposta do Granite");
+  assert.equal(result.neurons, 4.2);
+});
+
+test("reserva Neurons conforme o modelo e a cadeia gratuita de fallback", () => {
+  const short = [{ role: "user", content: "Olá" }];
+  const glm = estimarNeuronasCloudflare("cloudflare-glm47", short, "", 1800);
+  const gpt = estimarNeuronasCloudflare("cloudflare-gptoss20b", short, "", 1800);
+  const granite = estimarNeuronasCloudflare("cloudflare-granite4", short, "", 1800);
+  assert.ok(glm > 0);
+  assert.ok(gpt > glm);
+  assert.ok(granite > 0);
 });
