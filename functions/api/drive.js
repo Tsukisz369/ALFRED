@@ -37,6 +37,27 @@ export async function onRequestGet({request,env}){
    const r=await google("https://www.googleapis.com/drive/v3/files?q="+q+"&pageSize=100&fields=files(id,name,mimeType,size,modifiedTime)",tokens.access_token);
    return json({files:(await r.json()).files||[]});
   }
+  if(action==="read"){
+   const id=String(url.searchParams.get("id")||"");if(!id||id.length>200)return json({error:"ID inválido."},400);
+   const metaResponse=await google("https://www.googleapis.com/drive/v3/files/"+encodeURIComponent(id)+"?fields=id,name,parents,mimeType,size",tokens.access_token);
+   const meta=await metaResponse.json();
+   if(!(meta.parents||[]).includes(tokens.folderId))return json({error:"Arquivo não pertence à biblioteca Alfred desta conta."},403);
+   const googleDoc=meta.mimeType==="application/vnd.google-apps.document";
+   const googleSheet=meta.mimeType==="application/vnd.google-apps.spreadsheet";
+   const googleSlide=meta.mimeType==="application/vnd.google-apps.presentation";
+   if(!googleDoc&&!googleSheet&&!googleSlide&&!(String(meta.mimeType||"").startsWith("text/")||["application/json","application/xml","application/javascript"].includes(meta.mimeType)))return json({error:"Este arquivo não é texto simples nem um documento Google compatível."},415);
+   if(!googleDoc&&!googleSheet&&!googleSlide&&Number(meta.size||0)>100000)return json({error:"Arquivo acima do limite de 100 KB para leitura pela IA."},413);
+   const exportType=googleSheet?"text/csv":"text/plain";
+   const contentUrl=googleDoc||googleSheet||googleSlide
+    ?"https://www.googleapis.com/drive/v3/files/"+encodeURIComponent(id)+"/export?mimeType="+encodeURIComponent(exportType)
+    :"https://www.googleapis.com/drive/v3/files/"+encodeURIComponent(id)+"?alt=media";
+   const contentResponse=await google(contentUrl,tokens.access_token);
+   const bytes=await contentResponse.arrayBuffer();
+   if(bytes.byteLength>100000)return json({error:"Conteúdo acima do limite de 100 KB para leitura pela IA."},413);
+   const content=new TextDecoder("utf-8",{fatal:false}).decode(bytes);
+   if(content.slice(0,2000).includes(String.fromCharCode(0)))return json({error:"O arquivo parece conter dados binários."},415);
+   return json({file:{id:meta.id,name:meta.name,mimeType:meta.mimeType,content:content.slice(0,24000),truncated:content.length>24000}});
+  }
   if(action==="download"){
    const id=url.searchParams.get("id");if(!id)return json({error:"ID ausente."},400);
    const metaResponse=await google("https://www.googleapis.com/drive/v3/files/"+encodeURIComponent(id)+"?fields=id,parents",tokens.access_token);
