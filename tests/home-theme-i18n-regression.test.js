@@ -26,12 +26,12 @@ test("os rótulos centrais da página inicial e das configurações têm traduç
   }
   assert.match(i18n, /const inFlight=new Map\(\)/);
   assert.match(i18n, /if\(inFlight\.has\(key\)\)/);
-  assert.match(i18n, /alfred-i18n-cache-v5/);
+  assert.match(i18n, /alfred-i18n-cache-v6/);
 });
 
 test("o cache do aplicativo acompanha as versões atuais de tema e tradução", async () => {
   const sw = await read("../public/service-worker.js");
-  assert.match(sw, /alfred-shell-v7/);
+  assert.match(sw, /alfred-shell-v8/);
   assert.match(sw, /\/theme\.css\?v=4/);
-  assert.match(sw, /\/i18n\.js\?v=5/);
+  assert.match(sw, /\/i18n\.js\?v=6/);
 });

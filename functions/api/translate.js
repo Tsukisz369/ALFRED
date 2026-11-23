@@ -44,6 +44,7 @@ async function googleTranslateWithRetry(url, fetchImpl) {
 
 export async function traduzirLoteGoogle(texts, target, fetchImpl = fetch) {
   const translations = Array(texts.length);
+  const failedIndices = [];
   let next = 0;
   let failed = 0;
   const worker = async () => {
@@ -62,11 +63,12 @@ export async function traduzirLoteGoogle(texts, target, fetchImpl = fetch) {
       } catch {
         translations[index] = original;
         failed++;
+        failedIndices.push(index);
       }
     }
   };
   await Promise.all(Array.from({ length: Math.min(6, texts.length) }, () => worker()));
-  return { translations, failed };
+  return { translations, failed, failedIndices: failedIndices.sort((a, b) => a - b) };
 }
 export async function onRequestPost({ request, env }) {
   if (!sameOrigin(request)) return json({ error: "Origem não permitida." }, 403);
@@ -83,11 +85,12 @@ export async function onRequestPost({ request, env }) {
 
   const result = await traduzirLoteGoogle(texts, target);
   if (result.failed === texts.length) {
-    return json({ error: "O serviço público de tradução está temporariamente indisponível.", translations: result.translations, failed: result.failed, provider: "google-translate" }, 503);
+    return json({ error: "O serviço público de tradução está temporariamente indisponível.", translations: result.translations, failed: result.failed, failedIndices: result.failedIndices, provider: "google-translate" }, 503);
   }
   return json({
     translations: result.translations,
     failed: result.failed,
+    failedIndices: result.failedIndices,
     provider: "google-translate",
   });
 }
