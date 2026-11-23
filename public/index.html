@@ -2757,9 +2757,7 @@ async function chamarBackend(mensagens, infoModelo, contextoBusca, opcoes = {}) 
   onStage({ title:"Provedor selecionado", detail:"Provedor: " + (PROVIDERS[provider]?.nome || provider) + "; modelo: " + String(model || "não informado") + "; iniciando tentativa." });
   const tentados = opcoes.tentados instanceof Set ? opcoes.tentados : new Set();
   const modelosGroqTentados = opcoes.modelosGroqTentados instanceof Set ? opcoes.modelosGroqTentados : new Set();
-  if (provider === "groq") modelosGroqTentados.add(model);
   const fallbackOrder = Array.isArray(opcoes.fallbackOrder) ? opcoes.fallbackOrder : infoModelo.fallbackOrder || [];
-  tentados.add(provider);
 
   if (atingiuLimite(provider)) {
     onStage({ title:"Tentativa não enviada", detail:(PROVIDERS[provider]?.nome || provider) + " não recebeu a solicitação porque o limite diário estimado já foi atingido." });
@@ -2775,6 +2773,10 @@ async function chamarBackend(mensagens, infoModelo, contextoBusca, opcoes = {}) 
     }
     return await respostaDeContingencia(mensagens, contextoBusca);
   }
+
+  // Só marque como tentativa depois da pré-validação: seleção não significa envio.
+  tentados.add(provider);
+  if (provider === "groq") modelosGroqTentados.add(model);
 
   const p = estado.perfil || {};
   const personalizacao = p.onboarding_completed ? `\n\nPERFIL INDIVIDUAL DO USUÁRIO (use com discrição e somente quando relevante):\nNome preferido: ${p.display_name || estado.usuario || "não informado"}\nForma de tratamento escolhida: ${p.treatment || "Você"}; trate o usuário por essa forma, sem alternar espontaneamente para outra\nIdentidade de gênero (autodeclarada): ${p.gender_identity || "não informada"}\nOcupação: ${p.occupation || "não informada"}\nFormação: ${p.education || "não informada"}\nInteresses: ${p.interests || "não informados"}\nObjetivos: ${p.goals || "não informados"}\nOutras preferências: ${p.about || "não informadas"}\nNão deduza informações ausentes nem mencione dados pessoais sem pertinência.` : "";
