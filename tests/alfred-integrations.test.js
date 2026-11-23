@@ -186,7 +186,14 @@ test("fallback automático não fica preso à Cloudflare e percorre outros prove
   const html = await readFile(new URL("../public/index.html", import.meta.url), "utf8");
   assert.match(html, /fallbackOrder:\[\.\.\.new Set\(\["cloudflare", "omniroute", "gemini", "antigravity", "groq", "openrouter", "cohere", "minimax"\]\)\]/);
   assert.match(html, /const prioridade = \[\.\.\.new Set\(\[\.\.\.fallbackOrder, "cloudflare", "omniroute", "gemini", "antigravity", "groq", "openrouter", "cohere", "minimax"\]\)\]/);
-  assert.match(html, /if \(nome === "omniroute" && !omnirouteDisponivel\) continue;/);
+  assert.match(html, /async function proximoProviderFallback\(tentados, fallbackOrder = \[\], onStage = \(\) => \{\}\)/);
+  assert.match(html, /title: "Auditoria de roteamento concluída"/);
+  assert.match(html, /credenciais\/configuração ausentes/);
+  assert.match(html, /OmniRoute não configurado\/indisponível/);
+  assert.match(html, /title:"Tentativa malsucedida"/);
+  assert.match(html, /title:"Tentativa bem-sucedida"/);
+  assert.match(html, /title:"Tentativa não enviada"/);
+  assert.match(html, /else if \(nome === "omniroute" && !omnirouteDisponivel\) motivo = "OmniRoute não configurado\/indisponível";/);
   assert.doesNotMatch(html, /const somenteCloudflare =/);
   assert.match(html, /fallbackOrder: \[escolhido\.provider, "cloudflare", "omniroute", "gemini", "antigravity", "groq", "openrouter", "cohere", "minimax"\]/);
 });
@@ -200,6 +207,7 @@ test("pedidos explícitos Context7 exigem resolver e consultar a documentação 
   assert.match(chat, /\{ request, env, forceContext7 \}/);
   assert.match(chat, /allowedFunctionNames: \[round === 0 \? "context7_resolve_library" : "context7_query_docs"\]/);
   assert.match(chat, /tool_choice:\s*toolContext\?\.forceContext7/);
+  assert.match(chat, /round === 0[\s\S]*context7_resolve_library[\s\S]*round === 1[\s\S]*context7_query_docs[\s\S]*: "none"/);
   assert.match(chat, /const resolved = calls\.some\(call => call\.name === "context7_resolve_library" && call\.ok\)/);
   assert.match(chat, /const queried = calls\.some\(call => call\.name === "context7_query_docs" && call\.ok\)/);
   assert.match(cloudflare, /tool_choice: \{ type: "function", function: \{ name: round === 0 \? "context7_resolve_library" : "context7_query_docs" \} \}/);

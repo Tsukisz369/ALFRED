@@ -634,7 +634,11 @@ async function callOpenAICompatibleWithTools({
         ...(toolsEnabled ? {
           tools: normalizarFerramentasOpenAI(ferramentasDisponiveis(toolContext?.env)),
           tool_choice: toolContext?.forceContext7
-            ? { type: "function", function: { name: round === 0 ? "context7_resolve_library" : "context7_query_docs" } }
+            ? (round === 0
+              ? { type: "function", function: { name: "context7_resolve_library" } }
+              : round === 1
+                ? { type: "function", function: { name: "context7_query_docs" } }
+                : "none")
             : "auto",
           parallel_tool_calls: false,
         } : {}),
