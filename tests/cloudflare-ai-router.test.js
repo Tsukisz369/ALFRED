@@ -2,6 +2,10 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   CLOUDFLARE_AI_MODELS,
+  CLOUDFLARE_AI_DAILY_BUDGET_NEURONS,
+  estimarNeuronasCloudflare,
+  reservarCotaCloudflare,
+  reconciliarCotaCloudflare,
   resolverModeloCloudflare,
   normalizarRespostaCloudflare,
   callCloudflareWorkersAI,
@@ -17,11 +21,12 @@ test("rota gratuita só aceita modelos explicitamente permitidos", () => {
 test("normaliza resposta OpenAI compatível do Workers AI", () => {
   const result = normalizarRespostaCloudflare({
     choices: [{ message: { content: "  Olá, Kim.  " }, finish_reason: "stop" }],
-    usage: { prompt_tokens: 10, completion_tokens: 5, total_tokens: 15 },
+    usage: { prompt_tokens: 10, completion_tokens: 5, total_tokens: 15, neurons: 2.5 },
   });
   assert.equal(result.text, "Olá, Kim.");
   assert.equal(result.finishReason, "stop");
   assert.equal(result.tokens, 15);
+  assert.equal(result.neurons, 2.5);
   assert.deepEqual(result.toolCalls, []);
 });
 
@@ -85,6 +90,59 @@ test("retorna erro explícito quando o binding não está configurado", async ()
   await assert.rejects(() => callCloudflareWorkersAI({
     AI: null, model: "@cf/zai-org/glm-4.7-flash", messages: [],
   }), error => error.upstreamStatus === 503 && /não está vinculado/.test(error.message));
+});
+
+
+test("orçamento gratuito reserva no máximo 8.000 Neurons por dia no D1", async () => {
+  let sql = "";
+  let values = [];
+  const db = {
+    prepare(statement) {
+      sql = statement;
+      return { bind(...args) { values = args; return { first: async () => ({ requests: 1, tokens: args[1] }) }; } };
+    },
+  };
+  const reservation = await reservarCotaCloudflare(
+    db, "cloudflare-glm47", [{ role: "user", content: "Olá" }], "Você é Alfred.", 1800, Date.UTC(2026, 10, 23)
+  );
+  assert.equal(reservation.ok, true);
+  assert.equal(reservation.budgetNeurons, CLOUDFLARE_AI_DAILY_BUDGET_NEURONS);
+  assert.ok(reservation.reserveNeurons > 0);
+  assert.ok(reservation.reserveNeurons < 8000);
+  assert.match(sql, /ON CONFLICT/);
+  assert.match(sql, /tokens \+ excluded\\.tokens <= \\?/);
+  assert.equal(values[3], 8000);
+});
+
+test("bloqueia novas chamadas quando o orçamento gratuito diário está esgotado", async () => {
+  const db = {
+    prepare() { return { bind() { return { first: async () => null }; } }; },
+  };
+  const result = await reservarCotaCloudflare(db, "cloudflare-gemma4", [{ role: "user", content: "Oi" }], "", 1800);
+  assert.equal(result.ok, false);
+  assert.equal(result.status, 429);
+  assert.match(result.error, /8\\.000 de 10\\.000 Neurons/);
+});
+
+test("falha fechada se D1 não puder controlar a franquia gratuita", async () => {
+  const result = await reservarCotaCloudflare(null, "cloudflare-glm47", [], "");
+  assert.equal(result.ok, false);
+  assert.equal(result.status, 503);
+});
+
+test("reconcilia o consumo real de Neurons após a inferência", async () => {
+  let sql = "";
+  let values = [];
+  const db = {
+    prepare(statement) {
+      sql = statement;
+      return { bind(...args) { values = args; return { run: async () => ({ success: true }) }; } };
+    },
+  };
+  await reconciliarCotaCloudflare(db, { ok: true, reserveNeurons: 50, dayStart: 12345 }, 37.2);
+  assert.match(sql, /UPDATE alfred_groq_usage_windows/);
+  assert.equal(values[0], -12);
+  assert.equal(values[2], 12345);
 });
 
 test("GLM pode chamar ferramenta autorizada e receber retorno antes da síntese", async () => {
