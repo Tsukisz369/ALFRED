@@ -293,7 +293,9 @@ test("reserva Neurons conforme o modelo e a cadeia gratuita de fallback", () => 
 
 test("GPT-OSS 20B usa a cadeia gratuita de fallback quando a geração vem vazia", async () => {
   const calls = [];
+  const reservedModels = [];
   const result = await callCloudflareWorkersAI({
+    reserveAdditional: async ({ model }) => reservedModels.push(model),
     AI: { run: async model => {
       calls.push(model);
       if (calls.length === 1) return {
@@ -311,4 +313,5 @@ test("GPT-OSS 20B usa a cadeia gratuita de fallback quando a geração vem vazia
   assert.deepEqual(calls, ["@cf/openai/gpt-oss-20b", "@cf/google/gemma-4-26b-a4b-it"]);
   assert.equal(result.text, "Resposta do fallback");
   assert.equal(result.neurons, 4.1);
+  assert.deepEqual(reservedModels, ["@cf/google/gemma-4-26b-a4b-it"]);
 });
