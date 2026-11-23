@@ -34,13 +34,18 @@ async function decryptToken(row,env) {
   const plain=await crypto.subtle.decrypt({name:"AES-GCM",iv:unbase64(row.iv)},key,unbase64(row.token_ciphertext));
   return new TextDecoder().decode(plain);
 }
-function allowedBaseUrl(value,env) {
+export function allowedBaseUrl(value,env) {
   let url;
   try{url=new URL(value)}catch{return null}
   const allowed=String(env.ALFRED_HOME_ALLOWED_HOSTS||"").split(",").map(x=>x.trim().toLowerCase()).filter(Boolean);
   if(url.protocol!=="https:"||url.username||url.password||url.port&&url.port!=="443"||url.pathname!=="/"||url.search||url.hash)return null;
   if(!allowed.includes(url.hostname.toLowerCase()))return null;
   return url.origin;
+}
+export function isAllowedEntityService(service,entityId) {
+  return ALLOWED_SERVICES.has(service)
+    && /^(media_player|remote|light|switch)\\.[a-z0-9_]+$/.test(entityId||"")
+    && entityId.split(".")[0]===service.split(".")[0];
 }
 async function loadIntegration(userId,env) {
   await ensure(env.DB);
