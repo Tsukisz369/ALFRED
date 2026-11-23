@@ -27,6 +27,7 @@ test("a tradução preserva conteúdo de conversas, código e nomes de arquivos"
   assert.match(i18n, /code,pre/);
   assert.match(i18n, /\.file-name/);
   assert.match(i18n, /originalsAttrs/);
+  assert.doesNotMatch(i18n, /function excludedAttribute\(el\)\s*\{[^}]*textarea,input/);
 });
 
 test("todas as páginas HTML públicas carregam os scripts compartilhados", async () => {
