@@ -1306,7 +1306,7 @@ const PROVIDERS = {
     nome: "Cloudflare Workers AI · Gratuito",
     modelos: {
       "cloudflare-glm47": "@cf/zai-org/glm-4.7-flash",
-      "cloudflare-llama32-3b": "@cf/meta/llama-3.2-3b-instruct",
+      "cloudflare-gemma4": "@cf/google/gemma-4-26b-a4b-it",
     },
   },
   gemini: {
@@ -1721,7 +1721,7 @@ function rotuloModelo(provider, key, model) {
     "groq-gemma": "Groq · GPT-OSS 20B", "groq-allam": "Groq · Allam 2 7B", "groq-mistral": "Groq · GPT-OSS 120B", "groq-llama": "Groq · Qwen 3.8 27B", "groq-safeguard": "Groq · GPT-OSS Safeguard 20B",
     "openrouter-free": "OpenRouter · seleção gratuita",
     "cohere-r7b": "Cohere Command R7B", "minimax": "MiniMax Text-01",
-    "cloudflare-glm47": "Cloudflare · GLM-4.7 Flash", "cloudflare-llama32-3b": "Cloudflare · Llama 3.2 3B"
+    "cloudflare-glm47": "Cloudflare · GLM-4.7 Flash", "cloudflare-gemma4": "Cloudflare · Gemma 4 26B"
   };
   return conhecidos[key] || (provider === "groq" ? `Groq · ${model}` : `${PROVIDERS[provider]?.nome || provider} · ${model}`);
 }
@@ -3441,7 +3441,7 @@ function atualizarSeletorModelo(valor) {
   select.value=valor;
   estado.modeloSelecionado=valor;
   const opcao=select.options[select.selectedIndex];
-  const labels={"auto":"Auto","cloudflare-glm47":"Cloudflare GLM","cloudflare-llama32-3b":"Cloudflare Llama","gemini-flash":"Gemini","gemini-lite":"Lite","gemini-lite-35":"Lite 3.5","antigravity-hydrogen":"Antigravity","antigravity-carbon":"Antigravity Carbon","antigravity-argon":"Antigravity Argon","antigravity-neon":"Antigravity Neon","groq-llama":"Qwen","groq-gemma":"GPT-OSS 20B","groq-mistral":"GPT-OSS 120B","openrouter-free":"OpenRouter","cohere-r7b":"Cohere","minimax":"MiniMax"};
+  const labels={"auto":"Auto","cloudflare-glm47":"Cloudflare GLM","cloudflare-gemma4":"Cloudflare Gemma 4","gemini-flash":"Gemini","gemini-lite":"Lite","gemini-lite-35":"Lite 3.5","antigravity-hydrogen":"Antigravity","antigravity-carbon":"Antigravity Carbon","antigravity-argon":"Antigravity Argon","antigravity-neon":"Antigravity Neon","groq-llama":"Qwen","groq-gemma":"GPT-OSS 20B","groq-mistral":"GPT-OSS 120B","openrouter-free":"OpenRouter","cohere-r7b":"Cohere","minimax":"MiniMax"};
   const labelsCloudflare={"cloudflare-glm47":"Cloudflare GLM-4.7","cloudflare-llama32-3b":"Cloudflare Llama 3.2"};
   const label=labels[valor]||labelsCloudflare[valor]||(opcao?.textContent||"Modelo").replace(/\s*\(.+\)$/,"");
   const trigger=document.getElementById("modelo-atual");
