@@ -1,3 +1,5 @@
+import { parseDuckDuckGoResults } from "./_web-search.js";
+
 const USER_AGENT = "AlfredResearch/1.0 (+https://alfred.kimpierre.com.br)";
 const STOP = new Set(["que","como","qual","quais","quem","quando","onde","para","por","com","uma","uns","das","dos","de","da","do","em","no","na","nos","nas","e","ou","a","o","as","os","um","ser","foi","sao","sobre"]);
 
@@ -30,6 +32,22 @@ function result(title, snippet, url, source, kind) {
     if (!["https:", "http:"].includes(parsed.protocol)) return null;
     return { title: clean(title, 240), snippet: clean(snippet, 900), url: parsed.href, source, kind };
   } catch { return null; }
+}
+
+async function institutionalRepositorySearch(query, domain, label) {
+  const url = new URL("https://html.duckduckgo.com/html/");
+  url.search = new URLSearchParams({ q: "site:" + domain + " " + query, kl: "br-pt" });
+  const response = await fetch(url, {
+    headers: { "User-Agent": "Mozilla/5.0 (compatible; AlfredAssistant/1.0)", Accept: "text/html" },
+    signal: AbortSignal.timeout(6500),
+  });
+  if (!response.ok) throw new Error("HTTP " + response.status);
+  const parsed = parseDuckDuckGoResults(await response.text(), query, 4);
+  return parsed.map(item => ({
+    ...result(item.title, item.snippet, item.url, label, "scholarly"),
+    relevance: item.relevance,
+    coverage: item.coverage,
+  })).filter(Boolean);
 }
 
 async function wikipedia(query) {
@@ -117,6 +135,9 @@ export async function searchResearchSources(query, env = {}) {
     ["arXiv",true,()=>arxiv(cleanQuery)],
     ["GitHub",true,()=>github(cleanQuery)],
     ["Hugging Face",true,()=>huggingFace(cleanQuery)],
+    ["Saber Aberto · UNEB",true,()=>institutionalRepositorySearch(cleanQuery,"saberaberto.uneb.br","Saber Aberto · UNEB")],
+    ["Repositório Institucional UFBA",true,()=>institutionalRepositorySearch(cleanQuery,"repositorio.ufba.br","Repositório Institucional UFBA")],
+    ["Teses e Dissertações USP",true,()=>institutionalRepositorySearch(cleanQuery,"teses.usp.br","Biblioteca Digital de Teses e Dissertações · USP")],
     ["Google Programmable Search",Boolean(env.GOOGLE_SEARCH_API_KEY&&env.GOOGLE_SEARCH_ENGINE_ID),()=>googleCse(cleanQuery,env)],
     ["Brave Search",Boolean(env.BRAVE_SEARCH_API_KEY),()=>brave(cleanQuery,env)],
     ["Tavily",Boolean(env.TAVILY_API_KEY),()=>tavily(cleanQuery,env)],
