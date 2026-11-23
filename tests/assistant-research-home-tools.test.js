@@ -54,3 +54,11 @@ test("controle doméstico não afirma execução quando a origem ou conexão nã
     /Entidade incompatível|Origem não permitida|Não autenticado|Home Assistant não conectado/
   );
 });
+
+
+test("prefetch de QA extrai o tópico explícito e pesquisa em todos os idiomas", async () => {
+  const html = await (await import("node:fs/promises")).readFile(new URL("../public/index.html", import.meta.url), "utf8");
+  assert.match(html, /Natural Questions\\|dataset de perguntas/);
+  assert.match(html, /const trecho = texto\.match/);
+  assert.match(html, /lang=auto&dataset=all&limit=3/);
+});
