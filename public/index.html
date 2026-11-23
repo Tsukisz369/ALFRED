@@ -2820,7 +2820,11 @@ async function chamarBackend(mensagens, infoModelo, contextoBusca, opcoes = {}) 
       } else {
         atualizarStatusApi(provider, "erro", detalheErro);
       }
-      throw new Error(detalheErro);
+      const erroHttp = new Error(detalheErro);
+      erroHttp.upstreamStatus = r.status;
+      erroHttp.provider = provider;
+      erroHttp.model = model;
+      throw erroHttp;
     }
 
     let dados = {};
