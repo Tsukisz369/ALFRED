@@ -1687,6 +1687,7 @@ function iniciarApp(usuario, usuarioId = "") {
     for (const [nome, ok] of Object.entries(cfg.configuredProviders || {})) {
       if (!ok) atualizarStatusApi(nome, "nao_configurado", "");
     }
+    if (cfg.configuredProviders?.omniroute) carregarModelosOmniRoute();
   }).catch(err => console.warn("Configuração dos provedores indisponível:", err));
 }
 
@@ -1720,6 +1721,33 @@ async function carregarModelosGroq() {
     console.info(`Catálogo Groq atualizado: ${modelos.length} modelos de chat ativos.`);
   } catch (error) {
     console.warn("Não foi possível atualizar o catálogo Groq; mantendo os modelos já conhecidos:", error?.message || error);
+  }
+}
+
+// Descobre também os modelos e combos nomeados disponíveis no gateway OmniRoute.
+async function carregarModelosOmniRoute() {
+  try {
+    const response = await fetch("/api/models/omniroute", { credentials: "same-origin", cache: "no-store", signal: AbortSignal.timeout(14000) });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || `Catálogo OmniRoute indisponível (HTTP ${response.status})`);
+    const modelos = Array.isArray(data.models) ? data.models : [];
+    const catalogo = { ...PROVIDERS.omniroute.modelos };
+    const ids = new Set(Object.values(catalogo));
+    for (let i = 0; i < modelos.length; i++) {
+      const id = String(modelos[i]?.id || "").trim();
+      if (!id || ids.has(id)) continue;
+      const slug = id.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 48) || "custom";
+      let key = `omniroute-dynamic-${slug}`;
+      let suffix = 2;
+      while (catalogo[key] && catalogo[key] !== id) key = `omniroute-dynamic-${slug}-${suffix++}`;
+      catalogo[key] = id;
+      ids.add(id);
+    }
+    PROVIDERS.omniroute.modelos = catalogo;
+    renderizarOpcoesModelos();
+    console.info(`Catálogo OmniRoute atualizado: ${modelos.length} modelos e combos.`);
+  } catch (error) {
+    console.warn("Não foi possível atualizar o catálogo OmniRoute; mantendo os aliases automáticos:", error?.message || error);
   }
 }
 
