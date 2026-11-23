@@ -50,6 +50,8 @@ test("Codex diferencia editor GitHub de terminal Linux real", async () => {
   const page = await read("../public/configuracoes/desenvolvedor.html");
   assert.match(page, /ainda não é um terminal Linux interativo/);
   assert.match(page, /Cloudflare Sandbox/);
+  assert.match(page, /exige o plano Workers Paid/);
+  assert.match(page, /dash\.cloudflare\.com\/\?to=\/\:account\/workers\/plans/);
   const codex = await read("../public/codex.html");
   assert.match(codex, /Espaço de programação/);
   assert.match(codex, /Revisar e aplicar commit/);
