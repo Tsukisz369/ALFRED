@@ -24,4 +24,5 @@ async function loadFiles(){const box=$("files");try{const r=await request("/api/
 $("github").onclick=async()=>{if(!confirm("Desconectar o GitHub do Alfred?"))return;try{await request("/api/github",{method:"DELETE"});message("Vínculo GitHub removido do Alfred. Revogue o token também nas configurações do GitHub se desejar invalidá-lo.");}catch(e){message(e.message,"error")}};
 $("drive").onclick=async()=>{if(!confirm("Desconectar o Google Drive do Alfred?"))return;try{await request("/api/drive",{method:"DELETE"});message("Vínculo Google Drive removido do Alfred. A revogação na Conta Google é separada.");}catch(e){message(e.message,"error")}};
 $("delete-account").onclick=async()=>{if($("confirm").value!=="EXCLUIR MINHA CONTA"){message("Digite exatamente EXCLUIR MINHA CONTA.","error");return}if(!confirm("ÚLTIMA CONFIRMAÇÃO: excluir permanentemente sua conta e os dados vinculados?"))return;try{await request("/api/account",{method:"DELETE",body:JSON.stringify({confirmation:$("confirm").value})});message("Conta excluída. Redirecionando…");setTimeout(()=>location.href="/",1000)}catch(e){message(e.message,"error")}};
-</script><script src="/theme.js"></script><script src="/i18n.js"></script></body></html>
+</script><script src="/theme.js"></script><script src="/i18n.js"></script><script src="/navigation.js"></script>
+</body></html>
