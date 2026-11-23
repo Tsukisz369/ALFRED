@@ -94,7 +94,7 @@ export async function onRequestGet({request,env}) {
           additions:Number(pull.additions||0),deletions:Number(pull.deletions||0),
           changedFiles:Number(pull.changed_files||list.length),
         },
-        files:list.slice(0,40).map(file=>({
+        files:list.slice(0,20).map(file=>({
           path:String(file.filename||"").slice(0,400),status:String(file.status||""),
           additions:Number(file.additions||0),deletions:Number(file.deletions||0),
           changes:Number(file.changes||0),patch:String(file.patch||"").slice(0,5000),
