@@ -6,7 +6,7 @@ import { createGunzip } from "node:zlib";
 import { join } from "node:path";
 
 const [input, dataset, outputDir = "tmp/qa-sql", languageFilter = "all"] = process.argv.slice(2);
-if (!input || !["mkqa","natural-questions"].includes(dataset)) {
+if (!input || !["mkqa","natural-questions"].includes(dataset) || !/^(?:all|[a-z]{2,3}(?:-[a-z0-9]{2,8})?)$/i.test(languageFilter)) {
   console.error("Uso: node scripts/import-qa-datasets.mjs <arquivo.jsonl> <mkqa|natural-questions> [pasta-saida] [idioma|all]");
   process.exit(2);
 }
