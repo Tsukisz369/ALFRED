@@ -49,7 +49,7 @@ test("chamada usa cérebro e tenta síntese do servidor quando a voz nativa falh
   const page = await read("../public/index.html");
   assert.match(page, /id="voice-orb"><i data-lucide="brain"/);
   assert.match(page, /Ativa a permissão de áudio ainda dentro do gesto do usuário/);
-  assert.match(page, /A voz nativa falhou; tentando voz do servidor/);
+  assert.match(page, /A voz nativa não concluiu; tentando voz do servidor/);
   assert.match(page, /reproduzirAudioServidor\(textoFalado\)/);
 });
 
