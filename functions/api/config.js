@@ -12,6 +12,9 @@ export async function onRequestGet({ env }) {
       gemini: Boolean(env.GEMINI_API_KEY), antigravity: Boolean(env.GEMINI_API_KEY), groq: Boolean(env.GROQ_API_KEY),
       openrouter: Boolean(env.OPENROUTER_API_KEY), minimax: Boolean(env.MINIMAX_API_KEY),
       cohere: Boolean(env.COHERE_API_KEY), cloudflare: Boolean(env.AI && typeof env.AI.run === "function"),
+      omniroute: Boolean(env.OMNIROUTE_API_KEY && env.OMNIROUTE_BASE_URL),
     },
+    context7Configured: Boolean(env.CONTEXT7_API_KEY),
+    context7ApiKeyConfigured: Boolean(env.CONTEXT7_API_KEY),
   });
 }

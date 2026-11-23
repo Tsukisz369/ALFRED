@@ -24,6 +24,11 @@ test("pesquisa federada agrega fontes acadêmicas, enciclopédicas, código e da
     if(url.includes("export.arxiv.org"))return new Response("<feed><entry><title>Preprint sobre IA</title><summary>Resumo do estudo</summary><id>https://arxiv.org/abs/1234.5678</id></entry></feed>",{status:200});
     if(url.includes("api.github.com"))return new Response(JSON.stringify({items:[{full_name:"org/projeto",description:"Código aberto",html_url:"https://github.com/org/projeto",stargazers_count:10}]}),{status:200});
     if(url.includes("huggingface.co/api/datasets"))return new Response(JSON.stringify([{id:"org/dataset",downloads:50}]),{status:200});
+    if(url.includes("html.duckduckgo.com")) {
+      const domain = new URL(url).searchParams.get("q").match(/site:([^ ]+)/)?.[1];
+      const title = "História e inteligência artificial em pesquisa universitária";
+      return new Response('<a class="result__a" href="https://'+domain+'/items/registro-1">'+title+'</a><div class="result__snippet">Estudo acadêmico sobre inteligência artificial e história.</div>',{status:200});
+    }
     throw new Error("URL inesperada: "+url);
   };
   try {
@@ -34,7 +39,16 @@ test("pesquisa federada agrega fontes acadêmicas, enciclopédicas, código e da
     assert.ok(result.results.some(item=>item.source==="arXiv"));
     assert.ok(result.results.some(item=>item.source==="GitHub"));
     assert.ok(result.results.some(item=>item.source==="Hugging Face"));
+    assert.ok(result.results.some(item=>item.source==="Saber Aberto · UNEB"));
+    assert.ok(result.results.some(item=>item.source==="Repositório Institucional UFBA"));
+    assert.ok(result.results.some(item=>item.source==="Biblioteca Digital de Teses e Dissertações · USP"));
+    assert.equal(result.engines.find(item=>item.name==="Saber Aberto · UNEB").ok,true);
+    assert.equal(result.engines.find(item=>item.name==="Repositório Institucional UFBA").ok,true);
+    assert.equal(result.engines.find(item=>item.name==="Teses e Dissertações USP").ok,true);
+    assert.ok(result.results.some(item=>item.source==="Biblioteca Digital de Teses e Dissertações · IBICT"));
+    assert.ok(result.results.some(item=>item.source==="SciELO"));
+    assert.ok(result.results.some(item=>item.source==="Directory of Open Access Journals"));
     assert.equal(result.engines.find(item=>item.name==="Brave Search").configured,false);
-    assert.equal(urls.length,6);
+    assert.equal(urls.length,12);
   } finally { globalThis.fetch=original; }
 });

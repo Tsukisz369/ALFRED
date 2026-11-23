@@ -1307,7 +1307,22 @@ const PROVIDERS = {
     modelos: {
       "cloudflare-glm47": "@cf/zai-org/glm-4.7-flash",
       "cloudflare-gemma4": "@cf/google/gemma-4-26b-a4b-it",
+      "cloudflare-gptoss20b": "@cf/openai/gpt-oss-20b",
+      "cloudflare-granite4": "@cf/ibm-granite/granite-4.0-h-micro",
+      "cloudflare-phonellm": "@cf/daily-co/phonellm-mini-alpha-2",
     },
+  },
+  omniroute: {
+    nome: "OmniRoute",
+    modelos: {
+      "omniroute-auto": "auto",
+      "omniroute-coding": "auto/coding",
+      "omniroute-fast": "auto/fast",
+      "omniroute-cheap": "auto/cheap",
+      "omniroute-offline": "auto/offline",
+      "omniroute-smart": "auto/smart",
+    },
+    sem_limite_local: true,
   },
   gemini: {
     nome: "Gemini",
@@ -1499,7 +1514,7 @@ function registrarUso(provider, tokens, textoEntrada = "", textoSaida = "") {
 }
 function atingiuLimite(provider) {
   // A Groq é limitada globalmente por modelo no D1; o contador local por usuário não é autoridade.
-  if (provider === "groq") return false;
+  if (provider === "groq" || PROVIDERS[provider]?.sem_limite_local) return false;
   const u = estado.uso[provider];
   if (!u) return false;
   const lim = PROVIDERS[provider]?.limite_diario_tokens || 100_000;
@@ -1675,6 +1690,7 @@ function iniciarApp(usuario, usuarioId = "") {
     for (const [nome, ok] of Object.entries(cfg.configuredProviders || {})) {
       if (!ok) atualizarStatusApi(nome, "nao_configurado", "");
     }
+    if (cfg.configuredProviders?.omniroute) carregarModelosOmniRoute();
   }).catch(err => console.warn("Configuração dos provedores indisponível:", err));
 }
 
@@ -1711,6 +1727,33 @@ async function carregarModelosGroq() {
   }
 }
 
+// Descobre também os modelos e combos nomeados disponíveis no gateway OmniRoute.
+async function carregarModelosOmniRoute() {
+  try {
+    const response = await fetch("/api/models/omniroute", { credentials: "same-origin", cache: "no-store", signal: AbortSignal.timeout(14000) });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || `Catálogo OmniRoute indisponível (HTTP ${response.status})`);
+    const modelos = Array.isArray(data.models) ? data.models : [];
+    const catalogo = { ...PROVIDERS.omniroute.modelos };
+    const ids = new Set(Object.values(catalogo));
+    for (let i = 0; i < modelos.length; i++) {
+      const id = String(modelos[i]?.id || "").trim();
+      if (!id || ids.has(id)) continue;
+      const slug = id.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 48) || "custom";
+      let key = `omniroute-dynamic-${slug}`;
+      let suffix = 2;
+      while (catalogo[key] && catalogo[key] !== id) key = `omniroute-dynamic-${slug}-${suffix++}`;
+      catalogo[key] = id;
+      ids.add(id);
+    }
+    PROVIDERS.omniroute.modelos = catalogo;
+    renderizarOpcoesModelos();
+    console.info(`Catálogo OmniRoute atualizado: ${modelos.length} modelos e combos.`);
+  } catch (error) {
+    console.warn("Não foi possível atualizar o catálogo OmniRoute; mantendo os aliases automáticos:", error?.message || error);
+  }
+}
+
 function rotuloModelo(provider, key, model) {
   const conhecidos = {
     "gemini-lite-35": "Gemini 3.5 Flash Lite", "gemini-lite": "Gemini 3.1 Flash Lite", "gemini-flash": "Gemini 3.8 Flash",
@@ -1721,7 +1764,10 @@ function rotuloModelo(provider, key, model) {
     "groq-gemma": "Groq · GPT-OSS 20B", "groq-allam": "Groq · Allam 2 7B", "groq-mistral": "Groq · GPT-OSS 120B", "groq-llama": "Groq · Qwen 3.8 27B", "groq-safeguard": "Groq · GPT-OSS Safeguard 20B",
     "openrouter-free": "OpenRouter · seleção gratuita",
     "cohere-r7b": "Cohere Command R7B", "minimax": "MiniMax Text-01",
-    "cloudflare-glm47": "Cloudflare · GLM-4.7 Flash", "cloudflare-gemma4": "Cloudflare · Gemma 4 26B"
+    "cloudflare-glm47": "Cloudflare · GLM-4.7 Flash", "cloudflare-gemma4": "Cloudflare · Gemma 4 26B", "cloudflare-gptoss20b": "Cloudflare · GPT-OSS 20B", "cloudflare-granite4": "Cloudflare · Granite 4.0 H-Micro", "cloudflare-phonellm": "Cloudflare · PhoneLLM Mini",
+    "omniroute-auto": "OmniRoute · automático", "omniroute-coding": "OmniRoute · programação",
+    "omniroute-fast": "OmniRoute · rápido", "omniroute-cheap": "OmniRoute · econômico",
+    "omniroute-offline": "OmniRoute · maior disponibilidade", "omniroute-smart": "OmniRoute · qualidade"
   };
   return conhecidos[key] || (provider === "groq" ? `Groq · ${model}` : `${PROVIDERS[provider]?.nome || provider} · ${model}`);
 }
@@ -1829,7 +1875,7 @@ async function verificarApi(nome) {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       credentials: "same-origin",
-      signal: AbortSignal.timeout(nome === "antigravity" ? 60000 : nome === "cloudflare" ? 45000 : nome === "cohere" ? 20000 : 12000),
+      signal: AbortSignal.timeout(nome === "antigravity" || nome === "omniroute" ? 60000 : nome === "cloudflare" ? 45000 : nome === "cohere" ? 20000 : 12000),
       body: JSON.stringify(payloadTeste),
     });
 
@@ -1954,10 +2000,13 @@ function planoModelosAutomatico(texto, modo) {
   // O modo automático permanece 100% dentro da cota gratuita da Cloudflare.
   // Os provedores externos continuam disponíveis para seleção manual, sem serem
   // acionados silenciosamente quando a cota Workers AI se esgota.
+  // Modelos escolhidos a partir de testes reais no Workers AI:
+  // Granite: resposta rápida e tool calling confirmado com baixo consumo.
+  // GLM: opção intermediária; GPT-OSS 20B: maior capacidade para tarefas complexas.
   const planos = {
-    baixa: [["cloudflare", "cloudflare-glm47"], ["cloudflare", "cloudflare-llama32-3b"]],
-    media: [["cloudflare", "cloudflare-glm47"], ["cloudflare", "cloudflare-llama32-3b"]],
-    alta: [["cloudflare", "cloudflare-glm47"], ["cloudflare", "cloudflare-llama32-3b"]],
+    baixa: [["cloudflare", "cloudflare-granite4"], ["cloudflare", "cloudflare-gemma4"]],
+    media: [["cloudflare", "cloudflare-glm47"], ["cloudflare", "cloudflare-granite4"], ["cloudflare", "cloudflare-gemma4"]],
+    alta: [["cloudflare", "cloudflare-gptoss20b"], ["cloudflare", "cloudflare-glm47"], ["cloudflare", "cloudflare-gemma4"], ["cloudflare", "cloudflare-granite4"]],
   };
   const candidatos = planos[nivel].map(([provider, preset]) => ({...resolverModelo(preset), provider, preset}));
   const elegivel = candidatos.find(x => estado.statusApis[x.provider] !== "nao_configurado"
@@ -2376,6 +2425,9 @@ async function enviarMensagem(texto) {
       github_read_file: "Ler arquivo do GitHub",
       drive_list_files: "Listar arquivos do Google Drive",
       drive_read_file: "Ler arquivo do Google Drive",
+      context7_resolve_library: "Localizar biblioteca no Context7",
+      context7_query_docs: "Consultar documentação no Context7",
+      github_security_scan: "Auditar código do GitHub",
     };
     for (const ferramenta of ferramentasExecutadas) {
       const rotulo = rotulosFerramentas[ferramenta.name] || "Ferramenta da conta";
@@ -3442,7 +3494,7 @@ function atualizarSeletorModelo(valor) {
   estado.modeloSelecionado=valor;
   const opcao=select.options[select.selectedIndex];
   const labels={"auto":"Auto","cloudflare-glm47":"Cloudflare GLM","cloudflare-gemma4":"Cloudflare Gemma 4","gemini-flash":"Gemini","gemini-lite":"Lite","gemini-lite-35":"Lite 3.5","antigravity-hydrogen":"Antigravity","antigravity-carbon":"Antigravity Carbon","antigravity-argon":"Antigravity Argon","antigravity-neon":"Antigravity Neon","groq-llama":"Qwen","groq-gemma":"GPT-OSS 20B","groq-mistral":"GPT-OSS 120B","openrouter-free":"OpenRouter","cohere-r7b":"Cohere","minimax":"MiniMax"};
-  const labelsCloudflare={"cloudflare-glm47":"Cloudflare GLM-4.7","cloudflare-llama32-3b":"Cloudflare Llama 3.2"};
+  const labelsCloudflare={"cloudflare-glm47":"Cloudflare GLM-4.7","cloudflare-gemma4":"Cloudflare Gemma 4 26B","cloudflare-gptoss20b":"Cloudflare GPT-OSS 20B","cloudflare-granite4":"Cloudflare Granite 4.0","cloudflare-phonellm":"Cloudflare PhoneLLM Mini"};
   const label=labels[valor]||labelsCloudflare[valor]||(opcao?.textContent||"Modelo").replace(/\s*\(.+\)$/,"");
   const trigger=document.getElementById("modelo-atual");
   if(trigger)trigger.innerHTML=label+' <i data-lucide="chevron-down" aria-hidden="true"></i>';

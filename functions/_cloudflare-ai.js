@@ -11,6 +11,24 @@ export const CLOUDFLARE_AI_MODELS = Object.freeze({
     freeTier: true,
     toolCalling: true,
   },
+  "cloudflare-gptoss20b": {
+    id: "@cf/openai/gpt-oss-20b",
+    label: "GPT-OSS 20B",
+    freeTier: true,
+    toolCalling: true,
+  },
+  "cloudflare-granite4": {
+    id: "@cf/ibm-granite/granite-4.0-h-micro",
+    label: "Granite 4.0 H-Micro",
+    freeTier: true,
+    toolCalling: true,
+  },
+  "cloudflare-phonellm": {
+    id: "@cf/daily-co/phonellm-mini-alpha-2",
+    label: "PhoneLLM Mini",
+    freeTier: true,
+    toolCalling: true,
+  },
 });
 
 const MODELS_BY_ID = new Map(Object.entries(CLOUDFLARE_AI_MODELS).map(([key, value]) => [value.id, { key, ...value }]));
@@ -19,17 +37,25 @@ export const CLOUDFLARE_AI_DAILY_BUDGET_NEURONS = 8000;
 const NEURONS_PER_MILLION = Object.freeze({
   "@cf/zai-org/glm-4.7-flash": { input: 5500, output: 36400 },
   "@cf/google/gemma-4-26b-a4b-it": { input: 9091, output: 27273 },
+  "@cf/openai/gpt-oss-20b": { input: 18182, output: 27273 },
+  "@cf/ibm-granite/granite-4.0-h-micro": { input: 1545, output: 10182 },
+  "@cf/daily-co/phonellm-mini-alpha-2": { input: 5455, output: 21818 },
+});
+
+const FALLBACK_KEYS = Object.freeze({
+  "cloudflare-glm47": ["cloudflare-gemma4", "cloudflare-granite4"],
+  "cloudflare-gemma4": ["cloudflare-granite4"],
+  "cloudflare-gptoss20b": ["cloudflare-gemma4", "cloudflare-granite4"],
+  "cloudflare-granite4": ["cloudflare-gemma4"],
+  "cloudflare-phonellm": ["cloudflare-granite4", "cloudflare-gemma4"],
 });
 
 export function estimarNeuronasCloudflare(model, messages, system = "", maxOutputTokens = 1800) {
   const selected = resolverModeloCloudflare(model);
-  // Reserva pelo pior custo dos modelos permitidos, inclusive se houver fallback para Gemma.
-  const rates = {
-    input: Math.max(...Object.values(NEURONS_PER_MILLION).map(rate => rate.input)),
-    output: Math.max(...Object.values(NEURONS_PER_MILLION).map(rate => rate.output)),
-  };
+  // Cada inferência (inclusive fallback e etapa de ferramenta) recebe sua própria reserva D1.
+  const rates = NEURONS_PER_MILLION[selected.id];
   const chars = (Array.isArray(messages) ? messages : []).reduce((sum, message) => sum + String(message?.content || "").length, 0) + String(system || "").length;
-  const inputTokens = Math.max(1, Math.ceil(chars / 4));
+  const inputTokens = Math.max(1, Math.ceil(chars / 2));
   const outputTokens = Math.max(128, Math.min(Number(maxOutputTokens) || 1800, 6000));
   // Reserva conservadora: 35% de margem para tokenizer, raciocínio interno e variações do modelo.
   return Math.max(1, Math.ceil(((inputTokens * rates.input) + (outputTokens * rates.output)) / 1_000_000 * 1.35));
@@ -75,34 +101,58 @@ export async function reconciliarCotaCloudflare(db, reservation, actualNeurons =
 }
 
 export function resolverModeloCloudflare(model) {
-  const found = CLOUDFLARE_AI_MODELS[model] || MODELS_BY_ID.get(model);
-  if (!found || found.freeTier !== true) {
+  const alias = typeof model === "string" ? model : "";
+  const found = CLOUDFLARE_AI_MODELS[alias]
+    ? { key: alias, ...CLOUDFLARE_AI_MODELS[alias] }
+    : MODELS_BY_ID.get(model);
+  if (!found || found.freeTier !== true || !found.key) {
     throw new Error("Modelo Workers AI não autorizado na rota gratuita do Alfred.");
   }
   return found;
 }
 
 export function normalizarRespostaCloudflare(data) {
-  const choice = data?.choices?.[0] || data?.result?.choices?.[0] || null;
+  const payload = data?.result || data || {};
+  const choice = payload?.choices?.[0] || null;
   const message = choice?.message || {};
-  const text = typeof message.content === "string"
+  const rawText = typeof message.content === "string"
     ? message.content
     : Array.isArray(message.content)
       ? message.content.map(part => typeof part === "string" ? part : part?.text || "").join("")
-      : typeof data?.response === "string"
-        ? data.response
-        : typeof data?.result?.response === "string"
-          ? data.result.response
-          : "";
-  const usage = data?.usage || data?.result?.usage || {};
+      : typeof payload?.response === "string" ? payload.response : "";
+  const rawCalls = Array.isArray(message.tool_calls) ? message.tool_calls
+    : Array.isArray(payload.tool_calls) ? payload.tool_calls : [];
+  const toolCalls = rawCalls.map((call, index) => {
+    if (call?.function?.name) return {
+      id: String(call.id || `cloudflare-tool-${index + 1}`),
+      type: "function",
+      function: {
+        name: String(call.function.name),
+        arguments: call.function.arguments ?? "{}",
+      },
+    };
+    return {
+      id: String(call?.id || `cloudflare-tool-${index + 1}`),
+      type: "function",
+      function: {
+        name: String(call?.name || ""),
+        arguments: call?.arguments ?? "{}",
+      },
+    };
+  }).filter(call => call.function.name);
+  const usage = payload?.usage || {};
+  const promptTokens = Number(usage.prompt_tokens || 0);
+  const totalReported = Number(usage.total_tokens || usage.totalTokens || 0);
+  const completionTokens = Number(usage.completion_tokens || (totalReported > promptTokens ? totalReported - promptTokens : 0));
+  const text = rawText.trim();
   return {
-    text: text.trim(),
-    finishReason: choice?.finish_reason || data?.finish_reason || null,
-    tokens: Number(usage.total_tokens || usage.totalTokens || (Number(usage.prompt_tokens || 0) + Number(usage.completion_tokens || 0))) || Math.max(1, Math.ceil(text.length / 4)),
-    toolCalls: Array.isArray(message.tool_calls) ? message.tool_calls : [],
+    text,
+    finishReason: choice?.finish_reason || payload?.finish_reason || null,
+    tokens: totalReported || (promptTokens + completionTokens) || Math.max(1, Math.ceil(text.length / 4)),
+    toolCalls,
     neurons: Number(usage.neurons || usage.total_neurons || 0),
-    promptTokens: Number(usage.prompt_tokens || 0),
-    completionTokens: Number(usage.completion_tokens || 0),
+    promptTokens,
+    completionTokens,
   };
 }
 
@@ -116,6 +166,7 @@ export async function callCloudflareWorkersAI({
   toolContext = null,
   executeTool,
   tools: toolDefinitions = [],
+  reserveAdditional,
 }) {
   if (!AI || typeof AI.run !== "function") {
     const error = new Error("Workers AI não está vinculado ao ambiente Cloudflare deste deployment.");
@@ -139,6 +190,7 @@ export async function callCloudflareWorkersAI({
   let totalTokens = 0;
   let totalNeurons = 0;
   let lastFinishReason = null;
+  let inferenceCount = 0;
 
   try {
     for (let round = 0; round < (useTools ? 3 : 1); round++) {
@@ -146,29 +198,55 @@ export async function callCloudflareWorkersAI({
         messages: history,
         max_tokens: Math.max(128, Math.min(Number(maxOutputTokens) || 1800, 6000)),
         temperature: 0.2,
-        user: String(userId || "alfred-user").slice(0, 64),
-        ...(useTools ? { tools, tool_choice: "auto", parallel_tool_calls: false } : {}),
+        ...(useTools ? { tools } : {}),
       };
-      let result;
-      try {
-        result = await AI.run(selected.id, input);
-      } catch (cause) {
+      const addUsage = normalized => {
+        totalTokens += normalized.tokens;
+        const rates = NEURONS_PER_MILLION[selected.id];
+        const promptTokens = normalized.promptTokens;
+        const completionTokens = normalized.completionTokens;
+        const estimatedNeurons = promptTokens || completionTokens
+          ? ((promptTokens * rates.input) + (completionTokens * rates.output)) / 1_000_000
+          : (normalized.tokens * rates.output) / 1_000_000;
+        totalNeurons += normalized.neurons || estimatedNeurons;
+      };
+      const fallbackQueue = FALLBACK_KEYS[selected.key] || [];
+      let fallbackIndex = 0;
+      const isCapacityFailure = cause => {
         const status = Number(cause?.status || cause?.statusCode || 0);
-        const capacityFailure = status === 503 || status === 529 || /capacity|overloaded|temporarily unavailable|model unavailable/i.test(String(cause?.message || ""));
-        if (selected.key !== "cloudflare-gemma4" && capacityFailure) {
-          selected = resolverModeloCloudflare("cloudflare-gemma4");
-          result = await AI.run(selected.id, input);
-        } else {
-          throw cause;
+        const code = String(cause?.code || cause?.error?.code || "");
+        return status === 503 || status === 529 || code === "3040"
+          || /capacity|overloaded|temporarily unavailable|model unavailable|out of capacity/i.test(String(cause?.message || ""));
+      };
+      const runWithFallback = async () => {
+        while (true) {
+          try {
+            if (inferenceCount > 0 && typeof reserveAdditional === "function") {
+              await reserveAdditional({
+                model: selected.id,
+                messages: history,
+                maxOutputTokens,
+              });
+            }
+            inferenceCount += 1;
+            return await AI.run(selected.id, input);
+          } catch (cause) {
+            if (!isCapacityFailure(cause) || fallbackIndex >= fallbackQueue.length) throw cause;
+            selected = resolverModeloCloudflare(fallbackQueue[fallbackIndex++]);
+          }
         }
+      };
+      let result = await runWithFallback();
+      let normalized = normalizarRespostaCloudflare(result);
+      addUsage(normalized);
+      // Alguns modelos de raciocínio podem esgotar a saída com pensamento interno.
+      // Avança pela cadeia gratuita configurada sem recorrer a provedores externos.
+      while (!normalized.text && !normalized.toolCalls.length && fallbackIndex < fallbackQueue.length) {
+        selected = resolverModeloCloudflare(fallbackQueue[fallbackIndex++]);
+        result = await runWithFallback();
+        normalized = normalizarRespostaCloudflare(result);
+        addUsage(normalized);
       }
-      const normalized = normalizarRespostaCloudflare(result);
-      totalTokens += normalized.tokens;
-      const rates = NEURONS_PER_MILLION[selected.id];
-      const estimatedNeurons = normalized.promptTokens || normalized.completionTokens
-        ? ((normalized.promptTokens * rates.input) + (normalized.completionTokens * rates.output)) / 1_000_000
-        : (normalized.tokens * rates.output) / 1_000_000;
-      totalNeurons += normalized.neurons || estimatedNeurons;
       const choice = result?.choices?.[0] || result?.result?.choices?.[0] || {};
       lastFinishReason = normalized.finishReason || lastFinishReason;
 
@@ -195,13 +273,17 @@ export async function callCloudflareWorkersAI({
         };
       }
 
-      history.push(choice.message);
+      history.push(choice.message || {
+        role: "assistant",
+        content: normalized.text || null,
+        tool_calls: normalized.toolCalls,
+      });
       for (const call of normalized.toolCalls.slice(0, 4 - toolCalls.length)) {
-        const name = String(call?.function?.name || "");
+        const name = String(call?.function?.name || call?.name || "");
         let resultData;
         let ok = false;
         try {
-          const rawArgs = call?.function?.arguments || "{}";
+          const rawArgs = call?.function?.arguments ?? call?.arguments ?? "{}";
           const args = rawArgs && typeof rawArgs === "object" && !Array.isArray(rawArgs) ? rawArgs : JSON.parse(String(rawArgs));
           if (!args || typeof args !== "object" || Array.isArray(args)) throw new Error("Argumentos da ferramenta devem ser um objeto.");
           resultData = await executeTool(name, args, toolContext);

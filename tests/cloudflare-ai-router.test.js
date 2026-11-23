@@ -13,7 +13,11 @@ import {
 
 test("rota gratuita só aceita modelos explicitamente permitidos", () => {
   assert.equal(resolverModeloCloudflare("cloudflare-glm47").id, "@cf/zai-org/glm-4.7-flash");
+  assert.equal(resolverModeloCloudflare("cloudflare-glm47").key, "cloudflare-glm47");
   assert.equal(resolverModeloCloudflare("@cf/google/gemma-4-26b-a4b-it").key, "cloudflare-gemma4");
+  assert.equal(resolverModeloCloudflare("cloudflare-gptoss20b").id, "@cf/openai/gpt-oss-20b");
+  assert.equal(resolverModeloCloudflare("cloudflare-granite4").id, "@cf/ibm-granite/granite-4.0-h-micro");
+  assert.equal(resolverModeloCloudflare("cloudflare-phonellm").id, "@cf/daily-co/phonellm-mini-alpha-2");
   assert.throws(() => resolverModeloCloudflare("@cf/zai-org/glm-5.3"), /não autorizado/);
   assert.ok(Object.values(CLOUDFLARE_AI_MODELS).every(model => model.freeTier === true));
 });
@@ -55,7 +59,7 @@ test("executa Workers AI com binding, histórico, orçamento e identidade do usu
     { role: "user", content: "Olá" },
   ]);
   assert.equal(received.input.max_tokens, 900);
-  assert.equal(received.input.user, "user-123");
+  assert.equal(Object.hasOwn(received.input, "user"), false);
   assert.equal(result.text, "Resposta do GLM");
   assert.equal(result.tokens, 42);
 });
@@ -147,7 +151,9 @@ test("reconcilia o consumo real de Neurons após a inferência", async () => {
 
 test("GLM pode chamar ferramenta autorizada e receber retorno antes da síntese", async () => {
   const inputs = [];
+  const reservedModels = [];
   const result = await callCloudflareWorkersAI({
+    reserveAdditional: async ({ model }) => reservedModels.push(model),
     AI: { run: async (model, input) => {
       inputs.push(input);
       if (inputs.length === 1) return {
@@ -177,4 +183,136 @@ test("GLM pode chamar ferramenta autorizada e receber retorno antes da síntese"
   assert.match(inputs[1].messages.at(-1).content, /README.md/);
   assert.equal(result.text, "Encontrei os arquivos.");
   assert.deepEqual(result.toolCalls, [{ name: "github_list_files", ok: true }]);
+  assert.deepEqual(reservedModels, ["@cf/zai-org/glm-4.7-flash"]);
+});
+
+
+test("normaliza formato nativo de tool_calls retornado pelo Workers AI", () => {
+  const result = normalizarRespostaCloudflare({
+    response: "",
+    tool_calls: [{ name: "github_list_files", arguments: { path: "/" } }],
+    usage: { prompt_tokens: 10, completion_tokens: 5, total_tokens: 15, neurons: 0.5 },
+  });
+  assert.equal(result.toolCalls[0].function.name, "github_list_files");
+  assert.deepEqual(result.toolCalls[0].function.arguments, { path: "/" });
+  assert.equal(result.tokens, 15);
+  assert.equal(result.neurons, 0.5);
+});
+
+test("usa Gemma quando GLM termina em raciocínio sem conteúdo final", async () => {
+  const calls = [];
+  const result = await callCloudflareWorkersAI({
+    AI: { run: async model => {
+      calls.push(model);
+      if (calls.length === 1) return {
+        choices: [{ message: { role: "assistant", content: null, reasoning_content: "raciocínio", tool_calls: [] }, finish_reason: "length" }],
+        usage: { prompt_tokens: 10, completion_tokens: 128, total_tokens: 138, neurons: 4 },
+      };
+      return {
+        choices: [{ message: { role: "assistant", content: "Resposta final" }, finish_reason: "stop" }],
+        usage: { prompt_tokens: 12, completion_tokens: 8, total_tokens: 20, neurons: 1 },
+      };
+    } },
+    model: "cloudflare-glm47",
+    messages: [{ role: "user", content: "Responda" }],
+  });
+  assert.deepEqual(calls, ["@cf/zai-org/glm-4.7-flash", "@cf/google/gemma-4-26b-a4b-it"]);
+  assert.equal(result.text, "Resposta final");
+  assert.equal(result.neurons, 5);
+  assert.equal(result.tokens, 158);
+});
+
+test("aceita chamadas nativas de ferramenta do Workers AI e mantém histórico válido", async () => {
+  const inputs = [];
+  const result = await callCloudflareWorkersAI({
+    AI: { run: async (model, input) => {
+      inputs.push(input);
+      if (inputs.length === 1) return {
+        response: "",
+        tool_calls: [{ name: "github_list_files", arguments: {} }],
+        usage: { prompt_tokens: 12, completion_tokens: 4, total_tokens: 16, neurons: 0.4 },
+      };
+      return { response: "Arquivos encontrados.", usage: { prompt_tokens: 20, completion_tokens: 6, total_tokens: 26, neurons: 0.6 } };
+    } },
+    model: "cloudflare-granite4",
+    messages: [{ role: "user", content: "Liste arquivos" }],
+    toolContext: { userId: "u1" },
+    tools: [{ type: "function", function: { name: "github_list_files", parameters: { type: "object", properties: {} } } }],
+    executeTool: async name => ({ name, files: ["README.md"] }),
+  });
+  assert.equal(inputs.length, 2);
+  assert.equal(inputs[1].messages.at(-2).role, "assistant");
+  assert.equal(inputs[1].messages.at(-1).role, "tool");
+  assert.match(inputs[1].messages.at(-1).content, /README.md/);
+  assert.equal(result.text, "Arquivos encontrados.");
+});
+
+
+test("fallback gratuito avança de GLM para Gemma e Granite quando não há conteúdo", async () => {
+  const calls = [];
+  const reservedModels = [];
+  const result = await callCloudflareWorkersAI({
+    reserveAdditional: async ({ model }) => reservedModels.push(model),
+    AI: { run: async model => {
+      calls.push(model);
+      if (calls.length <= 2) return {
+        choices: [{ message: { content: null, reasoning_content: "thinking" }, finish_reason: "length" }],
+        usage: { prompt_tokens: 20, completion_tokens: 128, total_tokens: 148, neurons: 2 },
+      };
+      return {
+        choices: [{ message: { content: "Resposta do Granite" }, finish_reason: "stop" }],
+        usage: { prompt_tokens: 25, completion_tokens: 12, total_tokens: 37, neurons: 0.2 },
+      };
+    } },
+    model: "cloudflare-glm47",
+    messages: [{ role: "user", content: "Responda" }],
+  });
+  assert.deepEqual(calls, [
+    "@cf/zai-org/glm-4.7-flash",
+    "@cf/google/gemma-4-26b-a4b-it",
+    "@cf/ibm-granite/granite-4.0-h-micro",
+  ]);
+  assert.equal(result.model, "@cf/ibm-granite/granite-4.0-h-micro");
+  assert.equal(result.text, "Resposta do Granite");
+  assert.equal(result.neurons, 4.2);
+  assert.deepEqual(reservedModels, [
+    "@cf/google/gemma-4-26b-a4b-it",
+    "@cf/ibm-granite/granite-4.0-h-micro",
+  ]);
+});
+
+test("reserva Neurons conforme o modelo e a cadeia gratuita de fallback", () => {
+  const long = [{ role: "user", content: "a".repeat(10000) }];
+  const glm = estimarNeuronasCloudflare("cloudflare-glm47", long, "", 1800);
+  const gpt = estimarNeuronasCloudflare("cloudflare-gptoss20b", long, "", 1800);
+  const granite = estimarNeuronasCloudflare("cloudflare-granite4", long, "", 1800);
+  assert.ok(glm > 0);
+  assert.ok(gpt > glm);
+  assert.ok(granite > 0);
+});
+
+
+test("GPT-OSS 20B usa a cadeia gratuita de fallback quando a geração vem vazia", async () => {
+  const calls = [];
+  const reservedModels = [];
+  const result = await callCloudflareWorkersAI({
+    reserveAdditional: async ({ model }) => reservedModels.push(model),
+    AI: { run: async model => {
+      calls.push(model);
+      if (calls.length === 1) return {
+        choices: [{ message: { role: "assistant", content: null }, finish_reason: "length" }],
+        usage: { prompt_tokens: 10, completion_tokens: 128, total_tokens: 138, neurons: 3.6 },
+      };
+      return {
+        choices: [{ message: { role: "assistant", content: "Resposta do fallback" }, finish_reason: "stop" }],
+        usage: { prompt_tokens: 10, completion_tokens: 8, total_tokens: 18, neurons: 0.5 },
+      };
+    } },
+    model: "cloudflare-gptoss20b",
+    messages: [{ role: "user", content: "Explique" }],
+  });
+  assert.deepEqual(calls, ["@cf/openai/gpt-oss-20b", "@cf/google/gemma-4-26b-a4b-it"]);
+  assert.equal(result.text, "Resposta do fallback");
+  assert.equal(result.neurons, 4.1);
+  assert.deepEqual(reservedModels, ["@cf/google/gemma-4-26b-a4b-it"]);
 });
