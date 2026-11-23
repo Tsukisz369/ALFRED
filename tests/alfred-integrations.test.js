@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { normalizarBaseOmniRoute } from "../functions/_chat-omniroute.js";
+import { normalizarBaseOmniRoute, normalizarChaveOmniRoute } from "../functions/_chat-omniroute.js";
 import { analisarRiscosCodigo, executarFerramentaAlfred } from "../functions/api/assistant-tools.js";
 import { normalizarModelosOmniRoute } from "../functions/api/models/omniroute.js";
 
@@ -30,6 +30,11 @@ test("catálogo OmniRoute inclui variantes automáticas e combos personalizados,
   assert.ok(!ids.includes("provider/image-gen"));
   assert.ok(!ids.includes("bad\\nmodel"));
   assert.equal(models.find(model => model.id === "combo/coding-pro").kind, "combo");
+});
+
+test("OmniRoute normaliza o prefixo Bearer sem alterar a chave", () => {
+  assert.equal(normalizarChaveOmniRoute("Bearer abc123"), "abc123");
+  assert.equal(normalizarChaveOmniRoute("  abc123  "), "abc123");
 });
 
 test("OmniRoute rejeita HTTP, loopback e hosts internos", () => {
