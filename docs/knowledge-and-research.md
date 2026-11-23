@@ -68,7 +68,12 @@ Natural Questions não deve ser importado pelo procedimento MKQA. Sua ingestão 
 
 A consulta autenticada é `GET /api/qa?q=pergunta&lang=pt`. Idioma padrão: português. A resposta inclui licença e URL de origem para atribuição.
 
-## Busca semântica e limites gratuitos\n\n- O modelo `@cf/baai/bge-m3` é multilíngue e executa na infraestrutura Workers AI; o código limita as chamadas de embeddings a 250 por dia para preservar a franquia. Se a cota for atingida ou o modelo falhar, a busca lexical continua disponível.\n- A busca usa até 24 candidatos recuperados lexicalmente para o reranking semântico. Isso mantém a operação leve e sem Vectorize, mas ainda não é recuperação vetorial global sobre cada registro.\n\n## Limitações importantes
+## Busca semântica e limites gratuitos
+
+- O modelo `@cf/baai/bge-m3` é multilíngue e executa na infraestrutura Workers AI; o código limita as chamadas de embeddings a 250 por dia para preservar a franquia. Se a cota for atingida ou o modelo falhar, a busca lexical continua disponível.
+- A busca usa até 24 candidatos recuperados lexicalmente para o reranking semântico. Isso mantém a operação leve e sem Vectorize, mas ainda não é recuperação vetorial global sobre cada registro.
+
+## Limitações importantes
 
 - MKQA e Natural Questions são benchmarks de QA, não uma enciclopédia completa nem uma fonte universal da verdade.
 - O importador do Natural Questions extrai respostas curtas/longas dos índices de tokens quando presentes. Registros sem resposta extraível são ignorados.
