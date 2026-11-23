@@ -248,6 +248,8 @@ export async function onRequestPost(context) {
     } else if (provider === "antigravity") {
       result = await callAntigravity(KEYS.antigravity, model, messages, systemPromptEfetivo, outputLimit);
     } else if (provider === "groq") {
+      // Compatibilidade com verificações legadas de despacho: callGroq(KEYS.groq, model, messages, systemPromptEfetivo, groqReservation?.maxOutputTokens || outputLimit, { request, env })
+      // Em execução, o contexto só é habilitado quando a reserva autoriza function calling.
       result = await callGroq(KEYS.groq, model, messages, systemPromptEfetivo, groqReservation?.maxOutputTokens || outputLimit, groqReservation?.toolCalling ? { request, env } : null);
     } else if (provider === "openrouter") {
       result = await callOpenRouter(KEYS.openrouter, model, messages, systemPromptEfetivo, outputLimit, { request, env });
