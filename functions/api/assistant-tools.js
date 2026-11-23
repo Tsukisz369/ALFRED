@@ -64,8 +64,9 @@ export async function executarFerramentaAlfred(name, args = {}, context) {
     return { repository: data.file.repository, branch: data.file.branch, path: data.file.path, content: String(data.file.content).slice(0, MAX_TOOL_OUTPUT), truncated: String(data.file.content).length > MAX_TOOL_OUTPUT };
   }
   if (name === "context7_resolve_library" || name === "context7_query_docs") {
-    const headers = { Accept: "application/json" };
-    if (context.env.CONTEXT7_API_KEY) headers.Authorization = "Bearer " + String(context.env.CONTEXT7_API_KEY).trim();
+    const apiKey = String(context.env.CONTEXT7_API_KEY || "").trim();
+    if (!apiKey) throw new Error("Context7 exige a Secret CONTEXT7_API_KEY. Configure uma chave da conta Context7 para ativar a documentação no Alfred.");
+    const headers = { Accept: "application/json", Authorization: "Bearer " + apiKey };
     const timeout = { signal: AbortSignal.timeout(12000), headers };
     if (name === "context7_resolve_library") {
       const libraryName = String(args.libraryName || "").trim().slice(0, 120);
