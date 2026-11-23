@@ -14,7 +14,7 @@ export function rankResearchResult(query, item) {
   const terms = normalize(query).split(" ").filter(term => term.length > 2 && !STOPWORDS.has(term)).slice(0, 12);
   if (!terms.length) return { ...item, relevance: 0, matchedTerms: [] };
   const title = normalize(item?.title);
-  const body = normalize(String(item?.snippet || "") + " " + String(item?.source || ""));
+  const body = normalize(String(item?.snippet || ""));
   const all = title + " " + body;
   const matchedTerms = terms.filter(term => all.includes(term));
   const titleMatches = terms.filter(term => title.includes(term)).length;
