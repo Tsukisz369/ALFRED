@@ -3697,12 +3697,27 @@ async function reproduzirRespostaChamada(texto) {
       const pt=voices.find(v=>/^pt(-|_)/i.test(v.lang));
       if(pt)utterance.voice=pt;
       let audioNativoConcluido=false;
-      utterance.onend=()=>{audioNativoConcluido=true;if(chamadaAtiva){processandoChamada=false;retomarEscutaChamada();}};
-      utterance.onerror=async evento=>{
-        if(!chamadaAtiva||audioNativoConcluido)return;
-        console.warn("A voz nativa falhou; tentando voz do servidor:",evento?.error||"erro");
+      let fallbackIniciado=false;
+      let watchdog=null;
+      const limparWatchdog=()=>{if(watchdog){clearTimeout(watchdog);watchdog=null;}};
+      const usarVozServidor=async motivo=>{
+        if(!chamadaAtiva||audioNativoConcluido||fallbackIniciado)return;
+        fallbackIniciado=true;
+        limparWatchdog();
+        console.warn("Voz nativa sem reprodução; tentando voz do servidor:",motivo||"sem evento de início");
+        try{window.speechSynthesis.cancel();}catch{}
         await reproduzirAudioServidor(textoFalado);
       };
+      utterance.onstart=()=>limparWatchdog();
+      utterance.onend=()=>{
+        audioNativoConcluido=true;
+        limparWatchdog();
+        if(chamadaAtiva){processandoChamada=false;retomarEscutaChamada();}
+      };
+      utterance.onerror=evento=>usarVozServidor(evento?.error||"erro de síntese");
+      // Safari/iOS pode aceitar speak() sem iniciar a reprodução e sem disparar onerror.
+      // Se não houver onstart em 4,5 s, tenta a síntese remota em vez de deixar a chamada muda.
+      watchdog=setTimeout(()=>usarVozServidor("a síntese nativa não iniciou em 4,5 segundos"),4500);
       window.speechSynthesis.speak(utterance);
       return;
     }catch(error){console.warn("Voz nativa indisponível:",error?.message||error);}
