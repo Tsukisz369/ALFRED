@@ -4,12 +4,16 @@ on:
   workflow_dispatch:
     inputs:
       language:
-        description: Idioma que será importado
+        description: Idioma que será importado (execute um idioma por vez)
         required: true
         type: choice
         options:
           - pt
           - en
+          - es
+          - fr
+          - de
+          - it
         default: pt
 
 permissions:
