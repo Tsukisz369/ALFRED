@@ -2481,6 +2481,10 @@ async function enviarMensagem(texto) {
     if (resultadosBusca.length) etapasPensamento.push({ title:"Pesquisa concluída", detail:resultadosBusca.length + " resultado(s) retornado(s) pela pesquisa." });
     etapasPensamento.push({ title:"Resposta recebida", detail:"Provedor efetivo: " + String(nomeProvedorFinal) + "; modelo: " + String(modeloFinal || "não informado") + "." });
     etapasPensamento.push({ title:"Resposta entregue", detail:"A resposta foi renderizada na conversa." });
+    // O contador ao vivo mede apenas eventos de streaming. Sincronize-o com o
+    // histórico final, que também inclui ferramentas e resultados anexados após a resposta.
+    const painelFinal = elPensando?.querySelector(".atividade-raciocinio");
+    if (painelFinal) painelFinal.dataset.count = String(etapasPensamento.length);
     const dadosMsg = {
       role: "assistant",
       content: resposta.text,

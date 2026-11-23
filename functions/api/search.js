@@ -2,13 +2,42 @@ import { json, getUser, rateLimit } from "../_auth.js";
 import { searchWeb } from "../_web-search.js";
 import { searchResearchSources } from "../_research-sources.js";
 
-function mergeResults(primary, research) {
-  const merged=[],seen=new Set();
-  for(const item of [...(primary||[]),...(research||[])]) {
-    if(!item?.url||seen.has(item.url))continue;
-    seen.add(item.url);merged.push(item);
+const STOPWORDS = new Set(["que","como","qual","quais","quem","quando","onde","para","por","com","uma","uns","das","dos","de","da","do","em","no","na","nos","nas","e","ou","a","o","as","os","um","sobre","the","and","for","with","from","into","about"]);
+
+function normalize(value) {
+  return String(value || "").toLocaleLowerCase("pt-BR").normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9 ]/g, " ")
+    .replace(/\s+/g, " ").trim();
+}
+
+export function rankResearchResult(query, item) {
+  const terms = normalize(query).split(" ").filter(term => term.length > 2 && !STOPWORDS.has(term)).slice(0, 12);
+  if (!terms.length) return { ...item, relevance: 0, matchedTerms: [] };
+  const title = normalize(item?.title);
+  const body = normalize(String(item?.snippet || ""));
+  const all = title + " " + body;
+  const matchedTerms = terms.filter(term => all.includes(term));
+  const titleMatches = terms.filter(term => title.includes(term)).length;
+  const coverage = matchedTerms.length / terms.length;
+  const relevance = (titleMatches * 3 + (matchedTerms.length - titleMatches)) / (terms.length * 3);
+  return { ...item, relevance: Number(relevance.toFixed(3)), coverage: Number(coverage.toFixed(3)), matchedTerms };
+}
+
+function mergeResults(primary, research, query) {
+  const merged = [], seen = new Set();
+  for (const item of primary || []) {
+    if (!item?.url || seen.has(item.url)) continue;
+    seen.add(item.url);
+    merged.push(item);
   }
-  return merged.slice(0,15);
+  const rankedResearch = (research || []).map(item => rankResearchResult(query, item))
+    .filter(item => item.url && item.coverage >= (normalize(query).split(" ").filter(term => term.length > 2 && !STOPWORDS.has(term)).length === 1 ? 1 : 0.34));
+  for (const item of rankedResearch) {
+    if (seen.has(item.url)) continue;
+    seen.add(item.url);
+    merged.push(item);
+  }
+  return merged.sort((a, b) => (b.relevance || 0) - (a.relevance || 0) || (b.coverage || 0) - (a.coverage || 0)).slice(0, 15);
 }
 
 export async function onRequestGet({ request, env }) {
@@ -20,7 +49,7 @@ export async function onRequestGet({ request, env }) {
   const researchPromise=searchResearchSources(query,env).catch(()=>({results:[],engines:[],attempted:0}));
   const result = await searchWeb(query);
   const researchData=await researchPromise;
-  const results=mergeResults(result.results,researchData.results);
+  const results=mergeResults(result.results,researchData.results,query);
   result.results=results;
   result.researchSources=researchData.engines;
   result.researchSourcesAttempted=researchData.attempted;

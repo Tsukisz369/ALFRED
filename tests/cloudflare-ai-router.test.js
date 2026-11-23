@@ -9,6 +9,8 @@ import {
   resolverModeloCloudflare,
   normalizarRespostaCloudflare,
   callCloudflareWorkersAI,
+  CLOUDFLARE_MAX_TOOL_ROUNDS,
+  CLOUDFLARE_MAX_TOOL_CALLS_PER_TURN,
 } from "../functions/_cloudflare-ai.js";
 
 test("rota gratuita só aceita modelos explicitamente permitidos", () => {
@@ -315,4 +317,53 @@ test("GPT-OSS 20B usa a cadeia gratuita de fallback quando a geração vem vazia
   assert.equal(result.text, "Resposta do fallback");
   assert.equal(result.neurons, 4.1);
   assert.deepEqual(reservedModels, ["@cf/google/gemma-4-26b-a4b-it"]);
+});
+
+
+test("Workers AI permite fluxo longo de ferramentas, Context7 obrigatório e síntese final", async () => {
+  const inputs = [];
+  const executed = [];
+  const names = [
+    "context7_resolve_library",
+    "context7_query_docs",
+    "web_search",
+    "qa_dataset_search",
+    "library_catalog_search",
+    "github_list_files",
+    "drive_list_files",
+    "github_security_scan",
+  ];
+  const result = await callCloudflareWorkersAI({
+    AI: { run: async (model, input) => {
+      inputs.push(input);
+      const index = inputs.length - 1;
+      if (index < names.length) {
+        return {
+          choices: [{ message: { role: "assistant", content: null, tool_calls: [{
+            id: "call-" + index,
+            type: "function",
+            function: { name: names[index], arguments: JSON.stringify({ query: "teste" }) },
+          }] }, finish_reason: "tool_calls" }],
+          usage: { total_tokens: 10 },
+        };
+      }
+      return { choices: [{ message: { content: "Relatório integrado concluído." }, finish_reason: "stop" }], usage: { total_tokens: 20 } };
+    } },
+    model: "cloudflare-glm47",
+    messages: [{ role: "user", content: "Execute cinco ferramentas e sintetize." }],
+    toolContext: { forceContext7: true, userId: "user-1" },
+    tools: names.map(name => ({ type: "function", function: { name } })),
+    executeTool: async name => { executed.push(name); return { ok: true, name }; },
+  });
+  assert.equal(CLOUDFLARE_MAX_TOOL_ROUNDS, 8);
+  assert.equal(CLOUDFLARE_MAX_TOOL_CALLS_PER_TURN, 12);
+  assert.equal(inputs.length, 9);
+  assert.deepEqual(executed, names);
+  assert.deepEqual(result.toolCalls, names.map(name => ({ name, ok: true })));
+  assert.equal(result.text, "Relatório integrado concluído.");
+  assert.deepEqual(inputs[0].tool_choice, { type: "function", function: { name: "context7_resolve_library" } });
+  assert.deepEqual(inputs[1].tool_choice, { type: "function", function: { name: "context7_query_docs" } });
+  assert.equal(inputs[2].tool_choice, undefined);
+  assert.ok(inputs[5].tools);
+  assert.equal(inputs[8].tools, undefined);
 });

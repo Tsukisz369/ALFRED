@@ -18,7 +18,7 @@ export function searchCorpusCatalog(query, catalog = corpusCatalog, limit = 8) {
     ].join(" "));
     const matched = terms.filter(term => searchable.includes(term)).length;
     return { ...collection, score: matched / terms.length };
-  }).filter(item => item.score > 0)
+  }).filter(item => item.score >= Math.max(0.5, Math.ceil(terms.length * 0.5) / terms.length))
     .sort((a, b) => b.score - a.score || a.label.localeCompare(b.label, "pt-BR"))
     .slice(0, Math.max(1, Math.min(12, Number(limit) || 8)));
 }

@@ -83,8 +83,9 @@ export async function executarFerramentaAlfred(name, args = {}, context) {
   if (name === "qa_dataset_search") {
     const query = String(args.query || "").trim().slice(0, 300);
     if (query.length < 3) throw new Error("Informe uma pergunta para pesquisar na base de QA.");
-    const language = String(args.language || "pt").toLowerCase().slice(0, 8);
-    return callAccountGet(qaGet, "/api/qa?q=" + encodeURIComponent(query) + "&lang=" + encodeURIComponent(language) + "&limit=5", context);
+    const language = String(args.language || "auto").toLowerCase().slice(0, 8);
+    const dataset = String(args.dataset || "all").toLowerCase().slice(0, 40);
+    return callAccountGet(qaGet, "/api/qa?q=" + encodeURIComponent(query) + "&lang=" + encodeURIComponent(language) + "&dataset=" + encodeURIComponent(dataset) + "&limit=5", context);
   }
   if (name === "library_catalog_search") {
     const query = String(args.query || "").trim().slice(0, 300);

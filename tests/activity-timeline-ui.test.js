@@ -18,3 +18,9 @@ test("linha do tempo registra seleção, contexto, resposta e falhas", () => {
     assert.ok(html.includes(title), "etapa ausente: " + title);
   }
 });
+
+
+test("contador final da linha do tempo acompanha todas as etapas persistidas", () => {
+  assert.match(html, /painelFinal\.dataset\.count = String\(etapasPensamento\.length\)/);
+  assert.match(html, /etapasPensamento\.push\(\{ title:"Resposta entregue"/);
+});

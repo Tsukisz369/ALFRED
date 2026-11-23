@@ -34,6 +34,8 @@ export const CLOUDFLARE_AI_MODELS = Object.freeze({
 const MODELS_BY_ID = new Map(Object.entries(CLOUDFLARE_AI_MODELS).map(([key, value]) => [value.id, { key, ...value }]));
 
 export const CLOUDFLARE_AI_DAILY_BUDGET_NEURONS = 8000;
+export const CLOUDFLARE_MAX_TOOL_ROUNDS = 8;
+export const CLOUDFLARE_MAX_TOOL_CALLS_PER_TURN = 12;
 const NEURONS_PER_MILLION = Object.freeze({
   "@cf/zai-org/glm-4.7-flash": { input: 5500, output: 36400 },
   "@cf/google/gemma-4-26b-a4b-it": { input: 9091, output: 27273 },
@@ -193,15 +195,18 @@ export async function callCloudflareWorkersAI({
   let inferenceCount = 0;
 
   try {
-    for (let round = 0; round < (useTools ? 3 : 1); round++) {
+    for (let round = 0; round <= (useTools ? CLOUDFLARE_MAX_TOOL_ROUNDS : 0); round++) {
       const input = {
         messages: history,
         max_tokens: Math.max(128, Math.min(Number(maxOutputTokens) || 1800, 6000)),
         temperature: 0.2,
-        ...(useTools ? {
+        ...(useTools && round < CLOUDFLARE_MAX_TOOL_ROUNDS ? {
           tools,
-          ...(toolContext?.forceContext7 ? {
-            tool_choice: { type: "function", function: { name: round === 0 ? "context7_resolve_library" : "context7_query_docs" } },
+          ...(toolContext?.forceContext7 && round === 0 ? {
+            tool_choice: { type: "function", function: { name: "context7_resolve_library" } },
+          } : {}),
+          ...(toolContext?.forceContext7 && round === 1 ? {
+            tool_choice: { type: "function", function: { name: "context7_query_docs" } },
           } : {}),
         } : {}),
       };
@@ -267,14 +272,15 @@ export async function callCloudflareWorkersAI({
         };
       }
 
-      if (!useTools || round === 2) {
+      if (!useTools || round >= CLOUDFLARE_MAX_TOOL_ROUNDS) {
         return {
-          text: "A consulta solicitou mais etapas de ferramentas do que o limite desta mensagem permite. Divida a solicitação em partes.",
+          text: "Não foi possível concluir a síntese após o limite interno de etapas de ferramentas. Os resultados coletados foram preservados; continue a solicitação para prosseguir.",
           model: selected.id,
           finishReason: lastFinishReason,
           tokens: totalTokens,
           neurons: totalNeurons,
           toolCalls,
+          incomplete: true,
         };
       }
 
@@ -283,11 +289,14 @@ export async function callCloudflareWorkersAI({
         content: normalized.text || null,
         tool_calls: normalized.toolCalls,
       });
-      for (const call of normalized.toolCalls.slice(0, 4 - toolCalls.length)) {
+      for (const call of normalized.toolCalls) {
         const name = String(call?.function?.name || call?.name || "");
         let resultData;
         let ok = false;
         try {
+          if (toolCalls.length >= CLOUDFLARE_MAX_TOOL_CALLS_PER_TURN) {
+            throw new Error("Limite de chamadas de ferramentas desta mensagem atingido; nenhuma nova consulta foi executada.");
+          }
           const rawArgs = call?.function?.arguments ?? call?.arguments ?? "{}";
           const args = rawArgs && typeof rawArgs === "object" && !Array.isArray(rawArgs) ? rawArgs : JSON.parse(String(rawArgs));
           if (!args || typeof args !== "object" || Array.isArray(args)) throw new Error("Argumentos da ferramenta devem ser um objeto.");
