@@ -82,3 +82,68 @@ test("Context7 exige chave de API antes de tentar acesso externo", async () => {
     /CONTEXT7_API_KEY/
   );
 });
+
+
+test("github_review_pr lê metadados e diffs apenas do repositório autenticado", async () => {
+  const sessionToken = "a".repeat(64);
+  const token = "ghp_" + "b".repeat(36);
+  const keyBytes = Uint8Array.from({ length: 32 }, (_, index) => index + 1);
+  const keyHex = [...keyBytes].map(byte => byte.toString(16).padStart(2, "0")).join("");
+  const iv = Uint8Array.from({ length: 12 }, (_, index) => index + 10);
+  const key = await crypto.subtle.importKey("raw", keyBytes, { name: "AES-GCM" }, false, ["encrypt"]);
+  const encrypted = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, new TextEncoder().encode(token));
+  const toBase64 = bytes => Buffer.from(bytes).toString("base64");
+  const connection = {
+    user_id: "user-1", repo_owner: "owner", repo_name: "repo", default_branch: "main",
+    encrypted_token: toBase64(encrypted), iv: toBase64(iv),
+  };
+  const db = {
+    prepare(sql) {
+      return {
+        bind(...args) {
+          return {
+            first: async () => {
+              if (sql.includes("SELECT users.id")) return { id: "user-1", email: "kim@example.test", name: "Kim" };
+              if (sql.includes("INSERT INTO rate_limits")) return { hits: 1 };
+              if (sql.includes("SELECT * FROM github_connections")) return connection;
+              return null;
+            },
+            run: async () => ({ success: true }),
+          };
+        },
+        run: async () => ({ success: true }),
+      };
+    },
+  };
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async url => {
+    const target = String(url);
+    if (target.endsWith("/pulls/7")) return new Response(JSON.stringify({
+      number: 7, title: "Corrigir autenticação", state: "open", draft: false, merged: false,
+      body: "Revisar o fluxo de login.", user: { login: "author" },
+      base: { ref: "main", sha: "a".repeat(40) }, head: { ref: "fix/login", sha: "b".repeat(40) },
+      additions: 8, deletions: 2, changed_files: 1,
+    }), { status: 200, headers: { "Content-Type": "application/json" } });
+    if (target.endsWith("/pulls/7/files?per_page=100")) return new Response(JSON.stringify([{
+      filename: "functions/api/login.js", status: "modified", additions: 8, deletions: 2, changes: 10,
+      patch: "@@ -1,2 +1,8 @@\n+const authenticated = true;",
+    }]), { status: 200, headers: { "Content-Type": "application/json" } });
+    return new Response(JSON.stringify({ message: "Not found" }), { status: 404, headers: { "Content-Type": "application/json" } });
+  };
+  try {
+    const result = await executarFerramentaAlfred("github_review_pr", { number: 7 }, {
+      request: new Request("https://alfred.kimpierre.com.br/api/chat", {
+        headers: { Cookie: "alfred_session=" + sessionToken, "CF-Connecting-IP": "127.0.0.1" },
+      }),
+      env: { DB: db, GITHUB_TOKEN_ENCRYPTION_KEY: keyHex },
+    });
+    assert.equal(result.repository, "owner/repo");
+    assert.equal(result.pullRequest.title, "Corrigir autenticação");
+    assert.equal(result.pullRequest.headRef, "fix/login");
+    assert.equal(result.totalChangedFiles, 1);
+    assert.equal(result.diffExcerpts[0].path, "functions/api/login.js");
+    assert.match(result.diffExcerpts[0].patch, /authenticated/);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
