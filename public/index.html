@@ -2825,7 +2825,9 @@ async function chamarBackend(mensagens, infoModelo, contextoBusca, opcoes = {}) 
     }
     const tokensRecebidos = dados.tokens ?? dados.usage?.total_tokens;
     registrarUso(provider, tokensRecebidos, textoEntrada, textoResposta);
-    onStage({ title:"Tentativa bem-sucedida", detail:(PROVIDERS[provider]?.nome || provider) + " respondeu usando " + String(dados.model || model) + (tokensRecebidos ? "; tokens: " + String(tokensRecebidos) : "") + ". A cadeia de fallback foi encerrada com sucesso." });
+    const filaRoteamento = [...new Set([...fallbackOrder, "cloudflare", "omniroute", "gemini", "antigravity", "groq", "openrouter", "cohere", "minimax"])];
+    const naoTentadosAposSucesso = filaRoteamento.filter(nome => !tentados.has(nome)).map(nome => PROVIDERS[nome]?.nome || nome);
+    onStage({ title:"Tentativa bem-sucedida", detail:(PROVIDERS[provider]?.nome || provider) + " respondeu usando " + String(dados.model || model) + (tokensRecebidos ? "; tokens: " + String(tokensRecebidos) : "") + ". A cadeia foi encerrada após o sucesso; não testados depois disso: " + (naoTentadosAposSucesso.length ? naoTentadosAposSucesso.join(", ") : "nenhum") + "." });
     atualizarStatusApi(provider, atingiuLimite(provider) ? "limitado" : "ativo", "");
 
     return {
