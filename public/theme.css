@@ -205,3 +205,28 @@ html[data-tema] :where(button,.btn,a):focus-visible{outline:2px solid var(--alfr
 /* Títulos de seção e subtítulos locais mantêm contraste nos dois temas. */
 html[data-tema] :where(.section,.section-title,.eyebrow,.muted,.sub,.small,.note,.description,.descricao,.titulo-secao,.meta-msg){color:var(--alfred-muted)!important}
 html[data-tema] :where(.item strong,.provider-name,.provider-head strong,.card h1,.card h2,.panel h1,.panel h2){color:var(--alfred-text)!important}
+
+
+/* Tema global real: nenhuma superfície da tela principal pode impor cores fixas. */
+html[data-tema] #app,
+html[data-tema] #app :where(.barra-topo,.barra-lateral,.barra-lateral.aberta-mobile,.secao-lateral,.historico-chat,.area-chat,.mensagens,.area-input,.envoltorio-input,.item-api,.item-historico,.chip-sugestao,.emblema-modelo,.msg.alfred .balao-msg,.menu-compacto .painel-menu,.menu-modelos .painel-menu,.menu-modelos-painel-portal,.perfil-foto-editor,.cartao-perfil,.cartao-github){
+ background-color:var(--alfred-surface)!important;color:var(--alfred-text)!important;border-color:var(--alfred-border)!important;
+}
+html[data-tema] #app :where(.area-chat,.mensagens){background:var(--alfred-bg)!important}
+html[data-tema] #app :where(.area-input,.envoltorio-input,.input-chat,.input-chat:focus){background:var(--alfred-bg)!important;background-color:var(--alfred-bg)!important;color:var(--alfred-text)!important;border-color:var(--alfred-border)!important}
+html[data-tema] #app :where(.barra-topo,.barra-lateral,.secao-lateral,.historico-chat){background:var(--alfred-surface)!important;color:var(--alfred-text)!important}
+html[data-tema] #app :where(.item-api,.item-historico,.chip-sugestao,.emblema-modelo,.menu-compacto .painel-menu,.menu-modelos .painel-menu,.menu-modelos-painel-portal){background:var(--alfred-surface-2)!important;color:var(--alfred-text)!important;border-color:var(--alfred-border)!important}
+html[data-tema] #app .msg.alfred .balao-msg{background:var(--alfred-surface)!important;color:var(--alfred-text)!important;border-color:var(--alfred-border)!important}
+html[data-tema] #app .msg.usuario .balao-msg{color:#fff!important}
+html[data-tema] #app :where(.logo-topo,.boas-vindas h2,.boas-vindas p,.nome-api,.item-historico,.nome-msg,.meta-msg,.status-modelo,.titulo-secao,.uso-memoria,.modelo-api,.btn-icone,.chip-sugestao,.menu-modelos>summary,.opcao-modelo-titulo){color:var(--alfred-text)!important}
+html[data-tema] #app :where(.titulo-secao,.meta-msg,.uso-memoria,.modelo-api,.opcao-modelo-detalhe,.grupo-modelo-cabecalho,.etapa-pensamento small,.pensando-texto,.status-modelo){color:var(--alfred-muted)!important}
+html[data-tema] #app :where(.caixa-fontes,.caixa-fontes a,.caixa-fontes>summary){color:var(--alfred-text)!important;border-color:var(--alfred-border)!important}
+html[data-tema] #app :where(.menu-modelos>summary,.menu-modelos .painel-menu,.menu-modelos .painel-menu button.opcao-modelo,.menu-modelos-painel-portal,.menu-modelos-painel-portal button){background:var(--alfred-surface)!important;color:var(--alfred-text)!important;border-color:var(--alfred-border)!important}
+html[data-tema] #app :where(.menu-modelos .painel-menu button.opcao-modelo:hover,.menu-modelos .painel-menu button.opcao-modelo.selecionado,.menu-modelos-painel-portal button:hover,.menu-modelos-painel-portal button.selecionado){background:var(--alfred-surface-2)!important;border-color:var(--alfred-accent)!important;color:var(--alfred-text)!important}
+html[data-tema] #app :where(.btn-lixeira-chat){color:var(--alfred-muted)!important}
+html[data-tema] #app :where(.auth-botao-secundario,.btn-cancelar-perfil){background:var(--alfred-surface-2)!important;color:var(--alfred-text)!important;border-color:var(--alfred-border)!important}
+html[data-tema] #app :where(.foto-preview-wrap){background:var(--alfred-surface-2)!important}
+html[data-tema] #app :where(.foto-upload-trigger){background:var(--alfred-accent)!important;color:#fff!important}
+html[data-tema] #app :where(.menu-modelos-painel-portal button small){color:var(--alfred-muted)!important}
+html[data-tema] #app :where(.grupo-modelo-auto){border-color:var(--alfred-border)!important}
+html[data-tema] #app :where(.menu-contexto-msg-portal button){color:var(--alfred-text)!important}
