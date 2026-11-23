@@ -16,3 +16,7 @@ export function normalizarBaseOmniRoute(value) {
   const apiPath = /\/v1$/i.test(path) ? path : (path || "") + "/v1";
   return parsed.origin + apiPath;
 }
+
+export function normalizarChaveOmniRoute(value) {
+  return String(value || "").trim().replace(/^Bearer\s+/i, "");
+}
