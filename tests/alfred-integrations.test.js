@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { normalizarBaseOmniRoute } from "../functions/api/chat-omniroute.js";
+import { normalizarBaseOmniRoute } from "../functions/_chat-omniroute.js";
 import { analisarRiscosCodigo } from "../functions/api/assistant-tools.js";
 
 test("OmniRoute normaliza domínio HTTPS para /v1", () => {
