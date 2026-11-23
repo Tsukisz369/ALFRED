@@ -1,0 +1,12 @@
+html[data-tema="claro"]{color-scheme:light;--bg-0:#f5f5f8;--bg-1:#ffffff;--bg-2:#eeeeF3;--bg-3:#e5e5ec;--bg-4:#dcdce5;--fg-0:#18181b;--fg-1:#52525b;--fg-2:#71717a;--fg-3:#92929d;--borda:rgba(24,24,27,.12);--borda-hover:rgba(24,24,27,.2);--roxo-lt:#6d28d9;--roxo-glow:rgba(124,58,237,.12);--alfred-bg:#f5f5f8;--alfred-surface:#fff;--alfred-surface-2:#eeeef3;--alfred-text:#18181b;--alfred-muted:#52525b;--alfred-border:rgba(24,24,27,.12)}
+html[data-tema="claro"],html[data-tema="claro"] body{background:#f5f5f8!important;color:#18181b!important}
+html[data-tema="claro"] .barra-lateral,html[data-tema="claro"] .area-chat,html[data-tema="claro"] .mensagens,html[data-tema="claro"] .secao-lateral,html[data-tema="claro"] .composer,html[data-tema="claro"] .composer-inner,html[data-tema="claro"] .modal-conteudo,html[data-tema="claro"] .painel-menu,html[data-tema="claro"] .item-api,html[data-tema="claro"] .boas-vindas{background-color:var(--bg-1)!important;color:var(--fg-0)!important;border-color:var(--borda)!important}
+html[data-tema="claro"] .balao-msg,html[data-tema="claro"] .historico-chat,html[data-tema="claro"] .painel-menu a,html[data-tema="claro"] .painel-menu button{background-color:var(--bg-2)!important;color:var(--fg-0)!important}
+html[data-tema="claro"] input,html[data-tema="claro"] textarea,html[data-tema="claro"] select,html[data-tema="claro"] [contenteditable="true"]{background:#fff!important;color:#18181b!important;border-color:var(--borda)!important}
+html[data-tema="claro"] .titulo-secao,html[data-tema="claro"] .muted,html[data-tema="claro"] .modelo-api,html[data-tema="claro"] .nome-api{color:var(--fg-1)!important}
+html[data-tema="claro"] .item-historico{color:var(--fg-1)!important}
+html[data-tema="claro"] .item-historico:hover{background:#eeeef3!important;color:#18181b!important}
+html[data-tema="claro"] .resumo-pensamento,html[data-tema="claro"] .caixa-fontes{background:#fff!important;border-color:var(--borda)!important}
+html[data-tema="claro"] .etapa-pensamento strong{color:#3f3f46!important}
+html[data-tema="claro"] .etapa-pensamento small{color:#71717a!important}
+html[data-tema="claro"] .cartao-login,html[data-tema="claro"] .cartao-perfil,html[data-tema="claro"] .cartao-github{background:#fff!important;color:#18181b!important}
