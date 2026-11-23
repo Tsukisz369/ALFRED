@@ -2267,7 +2267,8 @@ async function enviarMensagem(texto) {
       if (!respostaMemoria) respostaMemoria = memoriaLocal;
       if (respostaMemoria) atualizarPensando(elPensando, "Resposta encontrada na base de conhecimento do Alfred");
       if (contextoPessoal) contextoBusca += (contextoBusca ? "\n\n" : "") + contextoPessoal;
-      if (contextoConhecimento) contextoBusca += (contextoBusca ? "\n\n" : "") + contextoConhecimento;\n      if (contextoDatasets) contextoBusca += (contextoBusca ? "\n\n" : "") + contextoDatasets;
+      if (contextoConhecimento) contextoBusca += (contextoBusca ? "\n\n" : "") + contextoConhecimento;
+      if (contextoDatasets) contextoBusca += (contextoBusca ? "\n\n" : "") + contextoDatasets;
       resultadosBusca = (buscaParalela || []).slice(0, 3);
     }
 
