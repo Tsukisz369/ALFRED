@@ -1,4 +1,4 @@
-import { callCloudflareWorkersAI } from "../_cloudflare-ai.js";
+import { callCloudflareWorkersAI, resolverModeloCloudflare } from "../_cloudflare-ai.js";
 import { json, getUser, rateLimit } from "../_auth.js";
 import { executarFerramentaAlfred } from "./assistant-tools.js";
 /**
@@ -229,6 +229,10 @@ export async function onRequestPost(context) {
 
   if (!Object.prototype.hasOwnProperty.call(KEYS, provider)) return json({ error: "Provedor desconhecido." }, 400);
   if (provider === "cloudflare" && (!env.AI || typeof env.AI.run !== "function")) return json({ error: "Workers AI não está vinculado ao ambiente Cloudflare deste deployment." }, 503);
+  if (provider === "cloudflare") {
+    try { resolverModeloCloudflare(model); }
+    catch (error) { return json({ error: error.message }, 400); }
+  }
   if (provider !== "cloudflare" && !KEYS[provider]) return json({ error: `A chave do provedor ${provider} não foi configurada no Cloudflare.` }, 503);
   if (!Array.isArray(messages) || messages.length > 100 || messages.some(m => !m || !["user", "assistant"].includes(m.role) || typeof m.content !== "string" || m.content.length > 30000)) return json({ error: "Histórico de mensagens inválido." }, 400);
 
