@@ -6,8 +6,8 @@ const STOPWORDS = new Set(["que","como","qual","quais","quem","quando","onde","p
 
 function normalize(value) {
   return String(value || "").toLocaleLowerCase("pt-BR").normalize("NFD")
-    .replace(/[\\u0300-\\u036f]/g, "").replace(/[^a-z0-9 ]/g, " ")
-    .replace(/\\s+/g, " ").trim();
+    .replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9 ]/g, " ")
+    .replace(/\s+/g, " ").trim();
 }
 
 export function rankResearchResult(query, item) {
