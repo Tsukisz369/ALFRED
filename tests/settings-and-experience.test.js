@@ -24,6 +24,16 @@ test("modo desenvolvedor usa controle compacto e persiste a preferência", async
   assert.match(page, /role="switch"/);
 });
 
+test("página de plugins consulta estado real de GitHub e Google Drive por usuário", async () => {
+  const page = await read("../public/plugins.html");
+  assert.match(page, /Integrações da sua conta/);
+  assert.match(page, /fetch\("\/api\/github"/);
+  assert.match(page, /fetch\("\/api\/drive\?action=status"/);
+  assert.match(page, /Conectado/);
+  assert.match(page, /Não conectado/);
+  assert.match(page, /loadConnections\(\)/);
+});
+
 test("catálogo de plugins identifica referências reais sem fingir instalação", async () => {
   const page = await read("../public/plugins.html");
   assert.match(page, /MCP Registry oficial/);
