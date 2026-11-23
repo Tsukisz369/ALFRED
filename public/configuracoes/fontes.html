@@ -4,6 +4,8 @@
 </style></head><body><main><header class="top"><div><div class="muted"><a class="back" href="/configuracoes.html">Configurações</a> / Inteligência</div><h1>Fontes de inteligência</h1></div><a class="back" href="/">← Alfred</a></header>
 <section class="panel"><h2>Provedores e modelos</h2><p>Consulte quais provedores estão configurados e teste sua disponibilidade. Os testes enviam uma solicitação curta diretamente ao provedor.</p><div class="toolbar"><button class="primary" id="test-all">Verificar todos os provedores</button><button class="action" id="refresh">Atualizar configuração</button></div><p class="note" id="summary" aria-live="polite">Carregando configuração da conta…</p></section>
 <section class="provider-grid" id="providers" aria-live="polite"></section>
+<section class="panel"><h2>Conectar OmniRoute</h2><p>Instale o gateway em um computador ou servidor separado e exponha-o somente por um domínio HTTPS protegido. No Cloudflare Pages, configure os Secrets <code>OMNIROUTE_BASE_URL</code> (por exemplo, https://seu-gateway.exemplo/v1) e <code>OMNIROUTE_API_KEY</code>. Opcionalmente, defina <code>OMNIROUTE_DAILY_LIMIT_TOKENS</code> como limite local estimado; vazio ou zero delega as cotas ao OmniRoute.</p><p class="note">O Alfred hospedado na Cloudflare não alcança o localhost do seu computador. Não publique o gateway sem autenticação. A lista de modelos e as cotas são determinadas pelo seu OmniRoute.</p></section>
+<section class="panel"><h2>Context7 · documentação técnica</h2><p>O Context7 é uma ferramenta de pesquisa de documentação disponível no chat do Alfred. Uma chave de API opcional pode ser configurada no Secret <code>CONTEXT7_API_KEY</code> para ampliar os limites; sem ela, o serviço aplica limites menores.</p></section>
 </main><script src="/theme.js?v=2"></script><script src="/i18n.js?v=5"></script><script>
 const PROVIDERS={
  gemini:{name:"Gemini",models:["gemini-3.5-flash-lite","gemini-3.1-flash-lite","gemini-3.8-flash"]},
@@ -11,7 +13,8 @@ const PROVIDERS={
  groq:{name:"Groq",models:["Carregando catálogo atualizado…","openai/gpt-oss-20b","openai/gpt-oss-120b","allam-2-7b","qwen/qwen3.8-27b"]},
  openrouter:{name:"OpenRouter",models:["openrouter/free"]},
  cohere:{name:"Cohere",models:["command-r7b-12-2024"]},
- minimax:{name:"MiniMax",models:["MiniMax-Text-01"]}
+ minimax:{name:"MiniMax",models:["MiniMax-Text-01"]},
+ omniroute:{name:"OmniRoute",models:["auto","auto/coding"]}
 };
 const $=id=>document.getElementById(id),state={configured:{},status:{},busy:new Set()};
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
@@ -33,7 +36,7 @@ async function loadConfig(){
 async function testProvider(id){
  if(!state.configured[id]||state.busy.has(id))return;
  state.busy.add(id);state.status[id]="Verificando…";render();
- const model=PROVIDERS[id].models[0],timeout=id==="antigravity"?60000:id==="cohere"?25000:20000;
+ const model=PROVIDERS[id].models[0],timeout=id==="antigravity"||id==="omniroute"?60000:id==="cohere"?25000:20000;
  try{
   const r=await fetch("/api/chat",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},signal:AbortSignal.timeout(timeout),body:JSON.stringify({messages:[{role:"user",content:"Responda apenas: OK"}],provider:id,model,systemPrompt:"Teste de disponibilidade. Responda apenas OK."})});
   const d=await r.json().catch(()=>({}));
