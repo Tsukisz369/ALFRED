@@ -432,7 +432,7 @@ export const KNOWLEDGE_BASE = [
     "tags": "literatura romance poesia conto narrativa personagem narrador metáfora interpretação leitura",
     "content": "A leitura literária envolve forma, linguagem, estrutura, voz narrativa, personagens, imagens, ritmo, gênero e contexto. O narrador não deve ser automaticamente confundido com o autor; personagem e voz poética também são construções. A interpretação precisa apoiar-se em elementos do texto, embora possa admitir leituras diferentes.\\n\\nAo analisar uma obra, observe quem fala, o que sabe, como organiza o tempo, que imagens se repetem, quais conflitos estruturam a narrativa e que escolhas formais produzem efeitos. Contexto histórico e biográfico pode enriquecer a leitura, mas não substitui a análise textual.\\n\\nEvite reduzir uma obra a uma moral ou a um resumo do enredo. Distinga descrição, interpretação e avaliação crítica. Se citar trechos, preserve a redação e indique a edição ou localização quando disponível."
   },
-  [
+  ...[
     {
       "id": "personal-finance-operating-system",
       "category": "Finanças pessoais",
