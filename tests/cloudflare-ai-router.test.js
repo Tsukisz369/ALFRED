@@ -150,7 +150,9 @@ test("reconcilia o consumo real de Neurons após a inferência", async () => {
 
 test("GLM pode chamar ferramenta autorizada e receber retorno antes da síntese", async () => {
   const inputs = [];
+  const reservedModels = [];
   const result = await callCloudflareWorkersAI({
+    reserveAdditional: async ({ model }) => reservedModels.push(model),
     AI: { run: async (model, input) => {
       inputs.push(input);
       if (inputs.length === 1) return {
@@ -180,6 +182,7 @@ test("GLM pode chamar ferramenta autorizada e receber retorno antes da síntese"
   assert.match(inputs[1].messages.at(-1).content, /README.md/);
   assert.equal(result.text, "Encontrei os arquivos.");
   assert.deepEqual(result.toolCalls, [{ name: "github_list_files", ok: true }]);
+  assert.deepEqual(reservedModels, ["@cf/zai-org/glm-4.7-flash"]);
 });
 
 
@@ -246,7 +249,9 @@ test("aceita chamadas nativas de ferramenta do Workers AI e mantém histórico v
 
 test("fallback gratuito avança de GLM para Gemma e Granite quando não há conteúdo", async () => {
   const calls = [];
+  const reservedModels = [];
   const result = await callCloudflareWorkersAI({
+    reserveAdditional: async ({ model }) => reservedModels.push(model),
     AI: { run: async model => {
       calls.push(model);
       if (calls.length <= 2) return {
@@ -269,6 +274,10 @@ test("fallback gratuito avança de GLM para Gemma e Granite quando não há cont
   assert.equal(result.model, "@cf/ibm-granite/granite-4.0-h-micro");
   assert.equal(result.text, "Resposta do Granite");
   assert.equal(result.neurons, 4.2);
+  assert.deepEqual(reservedModels, [
+    "@cf/google/gemma-4-26b-a4b-it",
+    "@cf/ibm-granite/granite-4.0-h-micro",
+  ]);
 });
 
 test("reserva Neurons conforme o modelo e a cadeia gratuita de fallback", () => {
