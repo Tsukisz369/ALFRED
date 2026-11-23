@@ -13,6 +13,7 @@ import {
 
 test("rota gratuita só aceita modelos explicitamente permitidos", () => {
   assert.equal(resolverModeloCloudflare("cloudflare-glm47").id, "@cf/zai-org/glm-4.7-flash");
+  assert.equal(resolverModeloCloudflare("cloudflare-glm47").key, "cloudflare-glm47");
   assert.equal(resolverModeloCloudflare("@cf/google/gemma-4-26b-a4b-it").key, "cloudflare-gemma4");
   assert.equal(resolverModeloCloudflare("cloudflare-gptoss20b").id, "@cf/openai/gpt-oss-20b");
   assert.equal(resolverModeloCloudflare("cloudflare-granite4").id, "@cf/ibm-granite/granite-4.0-h-micro");
