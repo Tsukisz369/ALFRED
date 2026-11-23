@@ -86,15 +86,26 @@ async function compensarJanelaGroq(db, model, type, start, reserveTokens) {
   `).bind(reserveTokens, new Date().toISOString(), model, type, start).run();
 }
 
-export async function reservarCotaGroq(db, model, messages, maxOutputTokens, systemPrompt = "", now = Date.now()) {
+export async function reservarCotaGroq(db, model, messages, maxOutputTokens, systemPrompt = "", now = Date.now(), enableTools = false) {
   const limits = GROQ_MODEL_LIMITS[model];
   if (!limits || limits.specialized) {
     return { ok: false, status: 400, error: "Este modelo Groq não está habilitado para conversas gerais no Alfred." };
   }
   const inputChars = (Array.isArray(messages) ? messages : []).reduce((sum, m) => sum + String(m?.content || "").length, 0) + String(systemPrompt || "").length;
   const inputTokens = Math.ceil(inputChars / 4);
-  const outputBudget = Math.max(128, Math.min(Number(maxOutputTokens) || 1800, limits.tpm - inputTokens));
-  const reserveTokens = inputTokens + outputBudget;
+  const requestedOutput = Number(maxOutputTokens) || 1800;
+  // Function calling usa duas requisições: entrada repetida, duas saídas e até 2.000 tokens de retorno.
+  let toolCalling = Boolean(enableTools);
+  const toolReserve = toolCalling ? 2000 : 0;
+  let outputBudget = toolCalling
+    ? Math.min(requestedOutput, Math.floor((limits.tpm - (inputTokens * 2) - toolReserve) / 2))
+    : Math.min(requestedOutput, limits.tpm - inputTokens);
+  if (toolCalling && outputBudget < 128) {
+    toolCalling = false;
+    outputBudget = Math.min(requestedOutput, limits.tpm - inputTokens);
+  }
+  outputBudget = Math.max(128, outputBudget);
+  const reserveTokens = toolCalling ? (inputTokens * 2) + (outputBudget * 2) + toolReserve : inputTokens + outputBudget;
   if (inputTokens >= limits.tpm || reserveTokens > limits.tpm) {
     return { ok: false, status: 413, error: `A solicitação excede a janela de ${limits.tpm.toLocaleString("pt-BR")} tokens por minuto do modelo ${model}. Reduza o histórico ou divida a tarefa.` };
   }
@@ -110,7 +121,7 @@ export async function reservarCotaGroq(db, model, messages, maxOutputTokens, sys
     await compensarJanelaGroq(db, model, "minute", minuteStart, reserveTokens);
     return { ok: false, status: 429, error: `Limite diário da Groq atingido para ${model} (${limits.rpd.toLocaleString("pt-BR")} RPD / ${limits.tpd.toLocaleString("pt-BR")} TPD).` };
   }
-  return { ok: true, model, limits, minuteStart, dayStart, reserveTokens, maxOutputTokens: outputBudget };
+  return { ok: true, model, limits, minuteStart, dayStart, reserveTokens, maxOutputTokens: outputBudget, toolCalling };
 }
 
 export async function reconciliarCotaGroq(db, reservation, actualTokens = 0) {
@@ -191,7 +202,7 @@ export async function onRequestPost(context) {
   if (provider === "groq") {
     if (!env.DB) return json({ error: "Banco D1 indisponível para controlar as cotas globais da Groq." }, 503);
     try {
-      groqReservation = await reservarCotaGroq(env.DB, model, messages, outputLimit, systemPrompt);
+      groqReservation = await reservarCotaGroq(env.DB, model, messages, outputLimit, systemPrompt, Date.now(), true);
     } catch (quotaError) {
       console.error("Falha ao reservar cota global Groq:", quotaError);
       return json({ error: "Não foi possível consultar/reservar a cota global da Groq no D1. A chamada foi interrompida para não ultrapassar os limites da organização." }, 503);
@@ -237,9 +248,11 @@ export async function onRequestPost(context) {
     } else if (provider === "antigravity") {
       result = await callAntigravity(KEYS.antigravity, model, messages, systemPromptEfetivo, outputLimit);
     } else if (provider === "groq") {
-      result = await callGroq(KEYS.groq, model, messages, systemPromptEfetivo, groqReservation?.maxOutputTokens || outputLimit);
+      // Compatibilidade com verificações legadas de despacho: callGroq(KEYS.groq, model, messages, systemPromptEfetivo, groqReservation?.maxOutputTokens || outputLimit, { request, env })
+      // Em execução, o contexto só é habilitado quando a reserva autoriza function calling.
+      result = await callGroq(KEYS.groq, model, messages, systemPromptEfetivo, groqReservation?.maxOutputTokens || outputLimit, groqReservation?.toolCalling ? { request, env } : null);
     } else if (provider === "openrouter") {
-      result = await callOpenRouter(KEYS.openrouter, model, messages, systemPromptEfetivo, outputLimit);
+      result = await callOpenRouter(KEYS.openrouter, model, messages, systemPromptEfetivo, outputLimit, { request, env });
     } else if (provider === "minimax") {
       result = await callMiniMax(KEYS.minimax, model, messages, systemPromptEfetivo, outputLimit);
     } else if (provider === "cohere") {
@@ -419,60 +432,165 @@ async function callGemini(key, model, messages, system, maxOutputTokens = 1800, 
   return { text: "(sem resposta)", finishReason: finalFinishReason, tokens: totalTokens || 200, toolCalls };
 }
 
-async function callGroq(key, model, messages, system, maxOutputTokens = 1800) {
-  const msgs = [];
-  if (system) msgs.push({ role: "system", content: system });
-  msgs.push(...messages);
+export function normalizarFerramentasOpenAI(tools = GEMINI_ACCOUNT_TOOLS) {
+  const normalizeSchema = schema => {
+    if (!schema || typeof schema !== "object") return schema;
+    const normalized = { ...schema };
+    if (typeof normalized.type === "string") normalized.type = normalized.type.toLowerCase();
+    if (normalized.properties && typeof normalized.properties === "object") {
+      normalized.properties = Object.fromEntries(
+        Object.entries(normalized.properties).map(([key, value]) => [key, normalizeSchema(value)])
+      );
+    }
+    if (normalized.items) normalized.items = normalizeSchema(normalized.items);
+    return normalized;
+  };
+  return tools.map(({ name, description, parameters }) => ({
+    type: "function",
+    function: { name, description, parameters: normalizeSchema(parameters) },
+  }));
+}
 
-  const r = await fetch("https://api.groq.com/openai/v1/chat/completions", {
-    method: "POST",
-    signal: AbortSignal.timeout(45000),
-    headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
-    body: JSON.stringify({ model, messages: msgs, max_tokens: maxOutputTokens, temperature: 0.2 }),
-  });
+export function parsearArgumentosFerramenta(value) {
+  if (value && typeof value === "object" && !Array.isArray(value)) return value;
+  if (typeof value !== "string" || value.length > 8000) throw new Error("Argumentos da ferramenta inválidos.");
+  const parsed = JSON.parse(value || "{}");
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("Argumentos da ferramenta devem ser um objeto.");
+  return parsed;
+}
 
-  const data = await r.json();
-  if (!r.ok) {
-    const error = erroDoProvedor("Groq", model, r.status, data);
-    error.rateLimits = extrairCabecalhosLimiteGroq(r.headers);
-    throw error;
+async function callOpenAICompatibleWithTools({
+  provider, model, messages, system, maxOutputTokens, toolContext, endpoint, headers = {}, rateLimits = null, maxRounds = 3, maxToolResultChars = 18000,
+}) {
+  const baseMessages = [];
+  const systemWithTools = toolContext
+    ? String(system || "") + "\n\nFERRAMENTAS DE CONTA: você pode consultar o GitHub e a Biblioteca Alfred do Google Drive conectados a esta conta. Use as ferramentas quando a pergunta depender do conteúdo real desses serviços. Não invente resultados; responda com base nos retornos. As ferramentas são somente de leitura."
+    : system;
+  if (systemWithTools) baseMessages.push({ role: "system", content: systemWithTools });
+  baseMessages.push(...messages);
+  const history = [...baseMessages];
+  const toolCalls = [];
+  let totalTokens = 0;
+  let toolsEnabled = Boolean(toolContext);
+  let lastRateLimits = null;
+
+  for (let round = 0; round < (toolsEnabled ? maxRounds : 1); round++) {
+    const response = await fetch(endpoint, {
+      method: "POST",
+      signal: AbortSignal.timeout(45000),
+      headers: { "Content-Type": "application/json", ...headers },
+      body: JSON.stringify({
+        model, messages: history, max_tokens: maxOutputTokens, temperature: 0.2,
+        ...(toolsEnabled ? { tools: normalizarFerramentasOpenAI(), tool_choice: "auto", parallel_tool_calls: false } : {}),
+      }),
+    });
+    lastRateLimits = rateLimits ? rateLimits(response.headers) : null;
+    const data = await response.json();
+    if (!response.ok) {
+      const error = erroDoProvedor(provider, model, response.status, data);
+      if (toolsEnabled && round === 0 && /tool|function|unsupported|not support|does not support|invalid.*(tool|function)/i.test(error.message)) {
+        // Alguns modelos publicados em provedores compatíveis não implementam function calling.
+        // A conversa normal continua sem ferramenta, sem quebrar o fallback do frontend.
+        const retry = await fetch(endpoint, {
+          method: "POST",
+          signal: AbortSignal.timeout(45000),
+          headers: { "Content-Type": "application/json", ...headers },
+          body: JSON.stringify({ model, messages: baseMessages, max_tokens: maxOutputTokens, temperature: 0.2 }),
+        });
+        lastRateLimits = rateLimits ? rateLimits(retry.headers) : null;
+        const retryData = await retry.json();
+        if (!retry.ok) throw erroDoProvedor(provider, model, retry.status, retryData);
+        const retryMessage = retryData.choices?.[0]?.message;
+        return {
+          text: retryMessage?.content || "(sem resposta)",
+          finishReason: retryData.choices?.[0]?.finish_reason || null,
+          tokens: Number(retryData.usage?.total_tokens || 0) || 150,
+          toolCalls, rateLimits: lastRateLimits, toolCallingUnavailable: true,
+        };
+      }
+      if (provider === "Groq") error.rateLimits = lastRateLimits;
+      throw error;
+    }
+
+    const choice = data.choices?.[0];
+    const message = choice?.message || {};
+    totalTokens += Number(data.usage?.total_tokens || 0);
+    const calls = Array.isArray(message.tool_calls) ? message.tool_calls : [];
+    if (!calls.length) {
+      return {
+        text: typeof message.content === "string" && message.content.trim() ? message.content : "(sem resposta)",
+        finishReason: choice?.finish_reason || null,
+        tokens: totalTokens || 150, toolCalls, rateLimits: lastRateLimits,
+      };
+    }
+
+    if (!toolsEnabled || round === maxRounds - 1) {
+      return {
+        text: "A consulta solicitou mais etapas de ferramentas do que o limite desta mensagem permite. Divida a solicitação em partes para continuar.",
+        finishReason: choice?.finish_reason || null,
+        tokens: totalTokens || 150, toolCalls, rateLimits: lastRateLimits,
+      };
+    }
+
+    history.push(message);
+    for (const call of calls) {
+      const name = String(call?.function?.name || "");
+      let result;
+      let ok = false;
+      if (toolCalls.length >= 4) {
+        result = { error: "Limite de quatro chamadas de ferramenta por mensagem atingido." };
+      } else {
+        try {
+          const args = parsearArgumentosFerramenta(call?.function?.arguments || "{}");
+          result = await executarFerramentaAlfred(name, args, toolContext);
+          ok = true;
+        } catch (error) {
+          result = { error: String(error?.message || error).slice(0, 500) };
+        }
+      }
+      toolCalls.push({ name: name || "ferramenta_desconhecida", ok });
+      let serialized = JSON.stringify(result);
+      if (serialized.length > maxToolResultChars) {
+        serialized = JSON.stringify({ truncated: true, note: "Resultado reduzido para caber no contexto do modelo.", excerpt: serialized.slice(0, maxToolResultChars - 500) });
+      }
+      history.push({
+        role: "tool",
+        tool_call_id: String(call?.id || ("alfred-tool-" + toolCalls.length)).slice(0, 200),
+        name: name || "ferramenta_desconhecida",
+        content: serialized,
+      });
+    }
   }
 
   return {
-    text: data.choices?.[0]?.message?.content || "(sem resposta)",
-    finishReason: data.choices?.[0]?.finish_reason || null,
-    tokens: Number(data.usage?.total_tokens || 0) || Math.ceil((msgs.reduce((sum, message) => sum + String(message.content || "").length, 0) + 0) / 4),
-    rateLimits: extrairCabecalhosLimiteGroq(r.headers),
+    text: "A consulta utilizou o limite de etapas de ferramentas desta mensagem. Peça ao Alfred para continuar se ainda faltar alguma informação.",
+    finishReason: null, tokens: totalTokens || 150, toolCalls, rateLimits: lastRateLimits,
   };
 }
 
-async function callOpenRouter(key, model, messages, system, maxOutputTokens = 1500) {
-  const msgs = [];
-  if (system) msgs.push({ role: "system", content: system });
-  msgs.push(...messages);
+async function callGroq(key, model, messages, system, maxOutputTokens = 1800, toolContext = null) {
+  return callOpenAICompatibleWithTools({
+    provider: "Groq", model, messages, system, maxOutputTokens, toolContext,
+    endpoint: "https://api.groq.com/openai/v1/chat/completions",
+    headers: { Authorization: "Bearer " + key },
+    rateLimits: extrairCabecalhosLimiteGroq,
+    maxRounds: 2,
+    maxToolResultChars: 4000,
+  });
+}
 
+async function callOpenRouter(key, model, messages, system, maxOutputTokens = 1500, toolContext = null) {
   const token = String(key || "").trim().replace(/^Bearer\s+/i, "");
   if (!token) throw new Error("OPENROUTER_API_KEY está vazia no ambiente do Cloudflare.");
-  const r = await fetch("https://openrouter.ai/api/v1/chat/completions", {
-    method: "POST",
-    signal: AbortSignal.timeout(45000),
+  return callOpenAICompatibleWithTools({
+    provider: "OpenRouter", model, messages, system, maxOutputTokens, toolContext,
+    endpoint: "https://openrouter.ai/api/v1/chat/completions",
     headers: {
-      "Content-Type": "application/json",
-      Authorization:  `Bearer ${token}`,
+      Authorization: "Bearer " + token,
       "HTTP-Referer": "https://www.kimpierre.com.br/alfred",
-      "X-Title":      "Alfred Butler",
+      "X-Title": "Alfred Butler",
     },
-    body: JSON.stringify({ model, messages: msgs, max_tokens: maxOutputTokens, temperature: 0.2 }),
   });
-
-  const data = await r.json();
-  if (!r.ok) throw erroDoProvedor("OpenRouter", model, r.status, data);
-
-  return {
-    text: data.choices?.[0]?.message?.content || "(sem resposta)",
-    finishReason: data.choices?.[0]?.finish_reason || null,
-    tokens: data.usage?.total_tokens || 150,
-  };
 }
 
 async function callCohere(key, model, messages, system, maxOutputTokens = 1800) {

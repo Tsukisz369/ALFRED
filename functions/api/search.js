@@ -1,5 +1,15 @@
 import { json, getUser, rateLimit } from "../_auth.js";
 import { searchWeb } from "../_web-search.js";
+import { searchResearchSources } from "../_research-sources.js";
+
+function mergeResults(primary, research) {
+  const merged=[],seen=new Set();
+  for(const item of [...(primary||[]),...(research||[])]) {
+    if(!item?.url||seen.has(item.url))continue;
+    seen.add(item.url);merged.push(item);
+  }
+  return merged.slice(0,15);
+}
 
 export async function onRequestGet({ request, env }) {
   const user = await getUser(request, env);
@@ -7,8 +17,16 @@ export async function onRequestGet({ request, env }) {
   const rate = await rateLimit(request, env, "search:" + user.id, 20, 60);
   if (!rate.ok) return json({ error: "Limite de 20 buscas por minuto atingido. Aguarde um pouco." }, 429);
   const query = new URL(request.url).searchParams.get("q") || "";
+  const researchPromise=searchResearchSources(query,env).catch(()=>({results:[],engines:[],attempted:0}));
   const result = await searchWeb(query);
-  return json(result, 200, { "Cache-Control": "no-store" });
+  const researchData=await researchPromise;
+  const results=mergeResults(result.results,researchData.results);
+  result.results=results;
+  result.researchSources=researchData.engines;
+  result.researchSourcesAttempted=researchData.attempted;
+  result.sufficientResults=results.length>0;
+  result.message=results.length?null:(result.message||"As fontes consultadas não retornaram resultados úteis.");
+  return json(result, 200, {"Cache-Control":"no-store"});
 }
 
 export async function onRequestOptions() { return new Response(null, { status: 204 }); }

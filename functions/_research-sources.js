@@ -1,0 +1,139 @@
+const USER_AGENT = "AlfredResearch/1.0 (+https://alfred.kimpierre.com.br)";
+const STOP = new Set(["que","como","qual","quais","quem","quando","onde","para","por","com","uma","uns","das","dos","de","da","do","em","no","na","nos","nas","e","ou","a","o","as","os","um","ser","foi","sao","sobre"]);
+
+function clean(value, limit = 700) {
+  return String(value || "").replace(/<[^>]*>/g, " ").replace(/&nbsp;/gi, " ")
+    .replace(/&amp;/gi, "&").replace(/&quot;/gi, '"').replace(/&#39;/gi, "'")
+    .replace(/\s+/g, " ").trim().slice(0, limit);
+}
+
+function termsOf(query) {
+  return String(query || "").toLocaleLowerCase("pt-BR").normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "").split(/[^a-z0-9]+/)
+    .filter(term => term.length > 2 && !STOP.has(term)).slice(0, 10);
+}
+
+async function requestJson(url, options = {}) {
+  const response = await fetch(url, {
+    ...options,
+    headers: { "User-Agent": USER_AGENT, Accept: "application/json", ...(options.headers || {}) },
+    signal: AbortSignal.timeout(6500),
+  });
+  if (!response.ok) throw new Error("HTTP " + response.status);
+  return response.json();
+}
+
+function result(title, snippet, url, source, kind) {
+  if (!title || !url) return null;
+  try {
+    const parsed = new URL(url);
+    if (!["https:", "http:"].includes(parsed.protocol)) return null;
+    return { title: clean(title, 240), snippet: clean(snippet, 900), url: parsed.href, source, kind };
+  } catch { return null; }
+}
+
+async function wikipedia(query) {
+  const lang = /[áàâãéêíóôõúç]/i.test(query) ? "pt" : "en";
+  const url = new URL("https://" + lang + ".wikipedia.org/w/api.php");
+  url.search = new URLSearchParams({ action:"query", list:"search", srsearch:query, srlimit:"3", format:"json", origin:"*" });
+  const data = await requestJson(url);
+  return (data.query?.search || []).map(item => result(item.title, item.snippet, "https://" + lang + ".wikipedia.org/wiki/" + encodeURIComponent(item.title.replace(/ /g,"_")), "Wikipedia", "encyclopedia")).filter(Boolean);
+}
+
+async function crossref(query) {
+  const url = new URL("https://api.crossref.org/works");
+  url.search = new URLSearchParams({ "query.bibliographic":query, rows:"3", select:"DOI,title,author,published,URL,abstract,type" });
+  const data = await requestJson(url, { headers:{ "User-Agent": USER_AGENT + " mailto:alfred@kimpierre.com.br" } });
+  return (data.message?.items || []).map(item => result(item.title?.[0], item.abstract || (item.author || []).slice(0,4).map(a => [a.given,a.family].filter(Boolean).join(" ")).join(", ") + (item.published?.["date-parts"]?.[0]?.[0] ? " · " + item.published["date-parts"][0][0] : ""), item.URL || (item.DOI ? "https://doi.org/" + item.DOI : ""), "Crossref", "scholarly")).filter(Boolean);
+}
+
+async function openAlex(query) {
+  const url = new URL("https://api.openalex.org/works");
+  url.search = new URLSearchParams({ search:query, "per-page":"3", select:"id,display_name,publication_year,doi,authorships,primary_location" });
+  const data = await requestJson(url);
+  return (data.results || []).map(item => result(item.display_name, (item.authorships || []).slice(0,3).map(a=>a.author?.display_name).filter(Boolean).join(", ") + (item.publication_year ? " · " + item.publication_year : ""), item.doi || item.primary_location?.landing_page_url || item.id, "OpenAlex", "scholarly")).filter(Boolean);
+}
+
+async function arxiv(query) {
+  const url = new URL("https://export.arxiv.org/api/query");
+  url.search = new URLSearchParams({ search_query:"all:" + query, start:"0", max_results:"3", sortBy:"relevance" });
+  const response = await fetch(url, { headers:{ "User-Agent":USER_AGENT, Accept:"application/atom+xml" }, signal:AbortSignal.timeout(6500) });
+  if (!response.ok) throw new Error("HTTP " + response.status);
+  const xml = await response.text();
+  return [...xml.matchAll(/<entry>([\s\S]*?)<\/entry>/g)].map(match => {
+    const block=match[1], title=block.match(/<title>([\s\S]*?)<\/title>/)?.[1];
+    const summary=block.match(/<summary>([\s\S]*?)<\/summary>/)?.[1];
+    const link=block.match(/<id>([\s\S]*?)<\/id>/)?.[1];
+    return result(title, summary, link, "arXiv", "preprint");
+  }).filter(Boolean);
+}
+
+async function github(query) {
+  const url = new URL("https://api.github.com/search/repositories");
+  url.search = new URLSearchParams({ q:query, sort:"stars", order:"desc", per_page:"3" });
+  const data = await requestJson(url, { headers:{ Accept:"application/vnd.github+json" } });
+  return (data.items || []).map(item => result(item.full_name, item.description || "Repositório de código · " + (item.language || "linguagem não informada") + " · " + item.stargazers_count + " estrelas", item.html_url, "GitHub", "repository")).filter(Boolean);
+}
+
+async function huggingFace(query) {
+  const url = new URL("https://huggingface.co/api/datasets");
+  url.search = new URLSearchParams({ search:query, limit:"3", sort:"downloads", direction:"-1" });
+  const data = await requestJson(url);
+  return (Array.isArray(data) ? data : []).map(item => result(item.id, "Dataset no Hugging Face · " + (item.downloads ?? "downloads não informados") + " downloads", "https://huggingface.co/datasets/" + item.id, "Hugging Face", "dataset")).filter(Boolean);
+}
+
+async function googleCse(query, env) {
+  if (!env.GOOGLE_SEARCH_API_KEY || !env.GOOGLE_SEARCH_ENGINE_ID) return [];
+  const url = new URL("https://www.googleapis.com/customsearch/v1");
+  url.search = new URLSearchParams({ key:env.GOOGLE_SEARCH_API_KEY, cx:env.GOOGLE_SEARCH_ENGINE_ID, q:query, num:"5" });
+  const data = await requestJson(url);
+  return (data.items || []).map(item=>result(item.title,item.snippet,item.link,"Google Programmable Search","web")).filter(Boolean);
+}
+
+async function brave(query, env) {
+  if (!env.BRAVE_SEARCH_API_KEY) return [];
+  const url = new URL("https://api.search.brave.com/res/v1/web/search");
+  url.search = new URLSearchParams({ q:query, count:"5", country:"BR", search_lang:"pt" });
+  const data = await requestJson(url,{headers:{"X-Subscription-Token":env.BRAVE_SEARCH_API_KEY}});
+  return (data.web?.results || []).map(item=>result(item.title,item.description,item.url,"Brave Search","web")).filter(Boolean);
+}
+
+async function tavily(query, env) {
+  if (!env.TAVILY_API_KEY) return [];
+  const data = await requestJson("https://api.tavily.com/search",{
+    method:"POST",headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({api_key:env.TAVILY_API_KEY,query,max_results:5,search_depth:"basic",include_answer:false})
+  });
+  return (data.results || []).map(item=>result(item.title,item.content,item.url,"Tavily","web")).filter(Boolean);
+}
+
+export async function searchResearchSources(query, env = {}) {
+  const cleanQuery = clean(query, 400);
+  if (termsOf(cleanQuery).length === 0) return { results:[], engines:[], attempted:0 };
+  const tasks = [
+    ["Wikipedia",true,()=>wikipedia(cleanQuery)],
+    ["Crossref",true,()=>crossref(cleanQuery)],
+    ["OpenAlex",true,()=>openAlex(cleanQuery)],
+    ["arXiv",true,()=>arxiv(cleanQuery)],
+    ["GitHub",true,()=>github(cleanQuery)],
+    ["Hugging Face",true,()=>huggingFace(cleanQuery)],
+    ["Google Programmable Search",Boolean(env.GOOGLE_SEARCH_API_KEY&&env.GOOGLE_SEARCH_ENGINE_ID),()=>googleCse(cleanQuery,env)],
+    ["Brave Search",Boolean(env.BRAVE_SEARCH_API_KEY),()=>brave(cleanQuery,env)],
+    ["Tavily",Boolean(env.TAVILY_API_KEY),()=>tavily(cleanQuery,env)],
+  ];
+  const enabled=tasks.filter(task=>task[1]);
+  const settled = await Promise.allSettled(enabled.map(([, ,run])=>run()));
+  const results=[], seen=new Set(), engines=[];
+  let cursor=0;
+  for(const [name,configured] of tasks){
+    if(!configured){engines.push({name,ok:false,configured:false,count:0});continue;}
+    const item=settled[cursor++];
+    if(item.status!=="fulfilled"){engines.push({name,ok:false,configured:true,count:0});continue;}
+    engines.push({name,ok:true,configured:true,count:item.value.length});
+    for(const entry of item.value){
+      if(!entry || seen.has(entry.url))continue;
+      seen.add(entry.url);results.push(entry);
+    }
+  }
+  return {results:results.slice(0,18),engines,attempted:tasks.length};
+}
