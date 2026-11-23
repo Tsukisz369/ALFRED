@@ -339,7 +339,7 @@ export async function onRequestPost(context) {
         userId: user.id,
         toolContext: { request, env, user },
         executeTool: executarFerramentaAlfred,
-        tools: normalizarFerramentasOpenAI(),
+        tools: normalizarFerramentasOpenAI(ferramentasDisponiveis(env)),
         reserveAdditional: async ({ model: nextModel, messages: history, maxOutputTokens }) => {
           const extra = await reservarCotaCloudflare(env.DB, nextModel, history, "", maxOutputTokens);
           if (!extra.ok) {
@@ -476,8 +476,9 @@ async function callGemini(key, model, messages, system, maxOutputTokens = 1800, 
   const toolCalls = [];
   let totalTokens = 0;
   let finalFinishReason = null;
+  const context7Ativo = Boolean(String(toolContext?.env?.CONTEXT7_API_KEY || "").trim());
   const systemWithTools = toolContext
-    ? String(system || "") + "\n\nFERRAMENTAS DE CONTA: você pode consultar o GitHub e a Biblioteca Alfred do Google Drive desta conta, pesquisar documentação técnica atualizada no Context7 e executar uma verificação estática somente de leitura no repositório conectado. Use as ferramentas quando forem pertinentes; nunca invente resultados. A verificação de código é heurística e não substitui auditoria completa."
+    ? String(system || "") + "\n\nFERRAMENTAS DE CONTA: você pode consultar o GitHub e a Biblioteca Alfred do Google Drive desta conta e executar uma verificação estática somente de leitura no repositório conectado." + (context7Ativo ? " Também pode pesquisar documentação técnica atualizada no Context7." : "") + " Use as ferramentas quando forem pertinentes; nunca invente resultados. A verificação de código é heurística e não substitui auditoria completa."
     : system;
 
   for (let round = 0; round < (toolContext ? 3 : 1); round++) {
@@ -490,7 +491,7 @@ async function callGemini(key, model, messages, system, maxOutputTokens = 1800, 
         systemInstruction: systemWithTools ? { parts: [{ text: systemWithTools }] } : undefined,
         generationConfig: { maxOutputTokens, temperature: 0.2 },
         ...(toolContext ? {
-          tools: [{ functionDeclarations: GEMINI_ACCOUNT_TOOLS.map(({ name, description, parameters }) => ({ name, description, parameters })) }],
+          tools: [{ functionDeclarations: ferramentasDisponiveis(toolContext?.env).map(({ name, description, parameters }) => ({ name, description, parameters })) }],
           toolConfig: { functionCallingConfig: { mode: "AUTO" } },
         } : {}),
         safetySettings: [
@@ -534,6 +535,11 @@ async function callGemini(key, model, messages, system, maxOutputTokens = 1800, 
     }
   }
   return { text: "(sem resposta)", finishReason: finalFinishReason, tokens: totalTokens || 200, toolCalls };
+}
+
+export function ferramentasDisponiveis(env = {}) {
+  const context7Ativo = Boolean(String(env.CONTEXT7_API_KEY || "").trim());
+  return GEMINI_ACCOUNT_TOOLS.filter(tool => context7Ativo || !tool.name.startsWith("context7_"));
 }
 
 export function normalizarFerramentasOpenAI(tools = GEMINI_ACCOUNT_TOOLS) {
