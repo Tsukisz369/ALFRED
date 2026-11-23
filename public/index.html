@@ -1970,9 +1970,9 @@ function planoModelosAutomatico(texto, modo) {
   // Os provedores externos continuam disponíveis para seleção manual, sem serem
   // acionados silenciosamente quando a cota Workers AI se esgota.
   const planos = {
-    baixa: [["cloudflare", "cloudflare-glm47"], ["cloudflare", "cloudflare-llama32-3b"]],
-    media: [["cloudflare", "cloudflare-glm47"], ["cloudflare", "cloudflare-llama32-3b"]],
-    alta: [["cloudflare", "cloudflare-glm47"], ["cloudflare", "cloudflare-llama32-3b"]],
+    baixa: [["cloudflare", "cloudflare-glm47"], ["cloudflare", "cloudflare-gemma4"]],
+    media: [["cloudflare", "cloudflare-glm47"], ["cloudflare", "cloudflare-gemma4"]],
+    alta: [["cloudflare", "cloudflare-glm47"], ["cloudflare", "cloudflare-gemma4"]],
   };
   const candidatos = planos[nivel].map(([provider, preset]) => ({...resolverModelo(preset), provider, preset}));
   const elegivel = candidatos.find(x => estado.statusApis[x.provider] !== "nao_configurado"
@@ -3460,7 +3460,7 @@ function atualizarSeletorModelo(valor) {
   estado.modeloSelecionado=valor;
   const opcao=select.options[select.selectedIndex];
   const labels={"auto":"Auto","cloudflare-glm47":"Cloudflare GLM","cloudflare-gemma4":"Cloudflare Gemma 4","gemini-flash":"Gemini","gemini-lite":"Lite","gemini-lite-35":"Lite 3.5","antigravity-hydrogen":"Antigravity","antigravity-carbon":"Antigravity Carbon","antigravity-argon":"Antigravity Argon","antigravity-neon":"Antigravity Neon","groq-llama":"Qwen","groq-gemma":"GPT-OSS 20B","groq-mistral":"GPT-OSS 120B","openrouter-free":"OpenRouter","cohere-r7b":"Cohere","minimax":"MiniMax"};
-  const labelsCloudflare={"cloudflare-glm47":"Cloudflare GLM-4.7","cloudflare-llama32-3b":"Cloudflare Llama 3.2"};
+  const labelsCloudflare={"cloudflare-glm47":"Cloudflare GLM-4.7","cloudflare-gemma4":"Cloudflare Gemma 4 26B"};
   const label=labels[valor]||labelsCloudflare[valor]||(opcao?.textContent||"Modelo").replace(/\s*\(.+\)$/,"");
   const trigger=document.getElementById("modelo-atual");
   if(trigger)trigger.innerHTML=label+' <i data-lucide="chevron-down" aria-hidden="true"></i>';
