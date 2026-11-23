@@ -17,9 +17,10 @@ export async function onRequestGet({ request, env }) {
   const rate = await rateLimit(request, env, "search:" + user.id, 20, 60);
   if (!rate.ok) return json({ error: "Limite de 20 buscas por minuto atingido. Aguarde um pouco." }, 429);
   const query = new URL(request.url).searchParams.get("q") || "";
-  const [web,research] = await Promise.allSettled([searchWeb(query),searchResearchSources(query,env)]);
-  const webData=web.status==="fulfilled"?web.value:{results:[],searched:false,message:"Busca geral indisponível."};
-  const researchData=research.status==="fulfilled"?research.value:{results:[],engines:[],attempted:0};
+  const researchPromise=searchResearchSources(query,env).catch(()=>({results:[],engines:[],attempted:0}));
+  const result = await searchWeb(query);
+  const researchData=await researchPromise;
+  const webData=result||{results:[],searched:false,message:"Busca geral indisponível."};
   const results=mergeResults(webData.results,researchData.results);
   return json({
     ...webData,
