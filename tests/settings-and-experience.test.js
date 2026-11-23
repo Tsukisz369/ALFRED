@@ -121,11 +121,13 @@ test("chat Gemini executa ferramentas nativas apenas em contexto autenticado", a
 test("ferramentas de conta são limitadas a quatro ações e só expõem leitura", async () => {
   const chat = await read("../functions/api/chat.js");
   const toolsModule = await import("../functions/api/assistant-tools.js");
-  const { GEMINI_ACCOUNT_TOOLS } = await import("../functions/api/chat.js");
+  const { GEMINI_ACCOUNT_TOOLS, normalizarFerramentasOpenAI } = await import("../functions/api/chat.js");
   assert.match(chat, /Limite de quatro chamadas de ferramenta por mensagem/);
   assert.deepEqual(GEMINI_ACCOUNT_TOOLS.map(tool => tool.name), [
-    "github_list_files", "github_read_file", "drive_list_files", "drive_read_file"
+    "github_list_files", "github_read_file", "drive_list_files", "drive_read_file",
+    "web_search", "qa_dataset_search", "library_catalog_search", "home_list_devices", "home_control_device"
   ]);
+  assert.deepEqual(normalizarFerramentasOpenAI().map(tool => tool.function.name), GEMINI_ACCOUNT_TOOLS.map(tool => tool.name));
   await assert.rejects(
     () => toolsModule.executarFerramentaAlfred("github_delete_repository", {}, { request: new Request("https://alfred.kimpierre.com.br"), env: {} }),
     /não reconhecida ou não permitida/
