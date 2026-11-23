@@ -20,16 +20,13 @@ export async function onRequestGet({ request, env }) {
   const researchPromise=searchResearchSources(query,env).catch(()=>({results:[],engines:[],attempted:0}));
   const result = await searchWeb(query);
   const researchData=await researchPromise;
-  const webData=result||{results:[],searched:false,message:"Busca geral indisponível."};
-  const results=mergeResults(webData.results,researchData.results);
-  return json({
-    ...webData,
-    results,
-    researchSources:researchData.engines,
-    researchSourcesAttempted:researchData.attempted,
-    sufficientResults:results.length>0,
-    message:results.length?null:(webData.message||"As fontes consultadas não retornaram resultados úteis.")
-  },200,{"Cache-Control":"no-store"});
+  const results=mergeResults(result.results,researchData.results);
+  result.results=results;
+  result.researchSources=researchData.engines;
+  result.researchSourcesAttempted=researchData.attempted;
+  result.sufficientResults=results.length>0;
+  result.message=results.length?null:(result.message||"As fontes consultadas não retornaram resultados úteis.");
+  return json(result, 200, {"Cache-Control":"no-store"});
 }
 
 export async function onRequestOptions() { return new Response(null, { status: 204 }); }
