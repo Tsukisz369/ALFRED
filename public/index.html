@@ -807,23 +807,23 @@ html,body,#app,.corpo-app,.area-chat,.barra-lateral{background-color:#000}
 #app .btn-lixeira-chat:hover{color:#ef4444!important;background:transparent!important}
 #app .secao-lateral{padding:11px 12px}
 #app .item-historico{padding:7px 9px;font-size:12px;border-radius:9px}
-#app .msg.alfred .balao-msg{border-radius:5px 18px 18px 18px;background:#090909;border-color:#191919}
+#app .msg.alfred .balao-msg{border-radius:5px 18px 18px 18px;background:var(--alfred-surface);border-color:var(--alfred-border);color:var(--alfred-text)}
 #app .msg.usuario .balao-msg{border-radius:18px 5px 18px 18px}
-#app .caixa-fontes{padding:7px 10px;border:1px solid rgba(34,197,94,.18);border-radius:12px;background:#050805;font-size:11px}
-#app .caixa-fontes>summary{cursor:pointer;list-style:none;color:#4ade80;font-size:11px;font-weight:600}
+#app .caixa-fontes{padding:7px 10px;border:1px solid var(--alfred-border);border-radius:12px;background:var(--alfred-surface);font-size:11px;color:var(--alfred-text)}
+#app .caixa-fontes>summary{cursor:pointer;list-style:none;color:var(--sucesso);font-size:11px;font-weight:600}
 #app .caixa-fontes>summary::-webkit-details-marker{display:none}
 #app .caixa-fontes .lista-fontes{padding-top:7px;display:grid;gap:5px}
-#app .caixa-fontes a{font-size:11px;text-decoration:none;color:#a3a3a3}
-#app .caixa-fontes a:hover{color:#4ade80}
-#app .emblema-modelo{font-family:var(--fonte-corpo);font-size:10px;padding:1px 7px;border:0;background:#0b0b0b;color:#737373}
+#app .caixa-fontes a{font-size:11px;text-decoration:none;color:var(--alfred-muted)}
+#app .caixa-fontes a:hover{color:var(--sucesso)}
+#app .emblema-modelo{font-family:var(--fonte-corpo);font-size:10px;padding:1px 7px;border:0;background:var(--alfred-surface-2);color:var(--alfred-muted)}
 #app .acoes-resposta{gap:4px}
 #app .menu-contexto-msg>summary{width:26px;height:24px;min-height:24px;border:0;background:transparent;font-size:15px}
 #app .composer-menu .painel-menu button,#app .menu-modelos .painel-menu button{min-height:31px;padding:7px 9px;font-size:12px;border-radius:8px}
-#app .chip-sugestao{padding:6px 11px;font-size:12px;border-radius:18px;border-color:#242424;background:#080808}
+#app .chip-sugestao{padding:6px 11px;font-size:12px;border-radius:18px;border-color:var(--alfred-border);background:var(--alfred-surface-2);color:var(--alfred-text)}
 #app .titulo-secao{font-size:10px;letter-spacing:.08em}
-#app .area-input{background:#080808;border-top:1px solid #242424}
-#app .envoltorio-input{background:#080808;border:1px solid #242424;border-radius:18px;box-shadow:none}
-#app .input-chat,#app .input-chat:focus{background:#080808!important;background-color:#080808!important;border:0!important;outline:0!important;box-shadow:none!important;appearance:none;-webkit-appearance:none}
+#app .area-input{background:var(--alfred-bg);border-top:1px solid var(--alfred-border)}
+#app .envoltorio-input{background:var(--alfred-surface);border:1px solid var(--alfred-border);border-radius:18px;box-shadow:none}
+#app .input-chat,#app .input-chat:focus{background:var(--alfred-bg)!important;background-color:var(--alfred-bg)!important;border:0!important;outline:0!important;box-shadow:none!important;appearance:none;-webkit-appearance:none}
 @media(min-width:901px){
  #app button,#app .btn{min-height:27px;padding:5px 8px;font-size:11px}
  #app .btn-icone,#app .btn-enviar,#app .btn-voz,#app .composer-menu>summary,#app .menu-modelos>summary{width:28px;height:28px;min-width:28px;min-height:28px}
@@ -832,17 +832,16 @@ html,body,#app,.corpo-app,.area-chat,.barra-lateral{background-color:#000}
 
 
 /* Polimento mobile + identidade visual consistente */
-:root{--bg-0:#000;--bg-1:#050505;--bg-2:#0a0a0a;--bg-3:#111;--fg-0:#f5f5f7;--fg-1:#b8b8c2;--fg-2:#858591;--fg-3:#5e5e69;--roxo:#7c3aed;--roxo-lt:#a78bfa;--roxo-dk:#5b21b6;--borda:rgba(255,255,255,.085);--borda-hover:rgba(255,255,255,.15)}
-.barra-topo{background:#050505!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
-.barra-lateral,.barra-lateral.aberta-mobile{background:#050505!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;filter:none!important;opacity:1!important;isolation:isolate;-webkit-font-smoothing:antialiased;text-rendering:geometricPrecision}
+.barra-topo{background:var(--alfred-surface)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+.barra-lateral,.barra-lateral.aberta-mobile{background:var(--alfred-surface)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;filter:none!important;opacity:1!important;isolation:isolate;-webkit-font-smoothing:antialiased;text-rendering:geometricPrecision}
 .sidebar-backdrop{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background:rgba(0,0,0,.72)!important}
 .auth-acoes{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:9px}
 .auth-acoes .btn-entrar{width:100%;min-width:0;min-height:42px;height:42px;margin:0;padding:0 10px;display:flex;align-items:center;justify-content:center;gap:7px;font-size:13px;line-height:1.15;white-space:nowrap;box-shadow:none}
-.auth-acoes .auth-botao-secundario{background:#111;border:1px solid var(--borda);color:var(--fg-0)}
-.auth-acoes .auth-botao-secundario:hover{background:#181818;border-color:var(--borda-hover)}
+.auth-acoes .auth-botao-secundario{background:var(--alfred-surface-2);border:1px solid var(--alfred-border);color:var(--alfred-text)}
+.auth-acoes .auth-botao-secundario:hover{background:var(--alfred-surface);border-color:var(--alfred-border-hover)}
 .foto-auth[hidden]{display:none!important}
 .foto-escolha,.perfil-foto-editor{display:flex;align-items:center;gap:13px}
-.perfil-foto-editor{padding:12px;margin:0 0 16px;background:#090909;border:1px solid var(--borda);border-radius:14px}
+.perfil-foto-editor{padding:12px;margin:0 0 16px;background:var(--alfred-surface);border:1px solid var(--alfred-border);border-radius:14px}
 .foto-preview-wrap{width:64px;height:64px;flex:0 0 64px;border-radius:50%;overflow:hidden;background:#17131f;border:1px solid rgba(167,139,250,.35);display:flex;align-items:center;justify-content:center;color:var(--roxo-lt)}
 .foto-preview-wrap img{width:100%;height:100%;object-fit:cover;max-width:none}
 .foto-preview-wrap img[hidden],.foto-preview-wrap [hidden]{display:none!important}
@@ -877,67 +876,63 @@ html,body,#app,.corpo-app,.area-chat,.barra-lateral{background-color:#000}
 }
 @media(max-width:360px){.auth-acoes{grid-template-columns:1fr}.auth-acoes .btn-entrar{height:40px;min-height:40px}.status-modelo{display:none}}
 
-/* ALFRED 2026 — acabamento visual unificado e preto absoluto */
-:root{
- --bg-0:#000!important;--bg-1:#030303!important;--bg-2:#070707!important;
- --bg-3:#0c0c0c!important;--bg-4:#111!important;
- --alfred-bg:#000!important;--alfred-surface:#030303!important;--alfred-surface-2:#080808!important;
-}
+/* ALFRED 2026 — superfícies ligadas ao tema global */
 html,body,#app,.corpo-app,.area-chat,.mensagens,.barra-lateral,.barra-topo,
 .area-input,.historico-chat,.secao-lateral,.envoltorio-input,
 #tela-login,.modal-perfil,.modal-github,.cartao-login,.cartao-perfil,.cartao-github{
- background-color:#000!important;
+ background-color:var(--alfred-bg)!important;
 }
-#app .barra-topo,#app .barra-lateral,#app .area-input{background:#000!important}
+#app .barra-topo,#app .barra-lateral{background:var(--alfred-surface)!important}
+#app .area-input{background:var(--alfred-bg)!important}
 #app .envoltorio-input,#app .item-api,#app .item-historico,
-#app .chip-sugestao,#app .emblema-modelo{background:#050505!important}
-#app .msg.alfred .balao-msg{background:#050505!important}
+#app .chip-sugestao,#app .emblema-modelo{background:var(--alfred-surface-2)!important}
+#app .msg.alfred .balao-msg{background:var(--alfred-surface)!important;color:var(--alfred-text)!important}
 #app .menu-modelos{position:relative;flex:0 0 auto}
 #app .menu-modelos>summary{
  min-width:104px!important;width:auto!important;height:34px!important;min-height:34px!important;
  padding:0 12px!important;display:flex;align-items:center;justify-content:center;gap:8px;
- border:1px solid #292333!important;border-radius:10px!important;background:#080808!important;
- color:#e8e3f2!important;font-size:12px!important;font-weight:600;letter-spacing:.01em;
+ border:1px solid var(--alfred-border)!important;border-radius:10px!important;background:var(--alfred-surface-2)!important;
+ color:var(--alfred-text)!important;font-size:12px!important;font-weight:600;letter-spacing:.01em;
 }
-#app .menu-modelos>summary:hover{border-color:#7652b7!important;background:#0b0b0b!important}
-#app .menu-modelos[open]>summary{border-color:#8b5cf6!important;color:#c4b5fd!important}
+#app .menu-modelos>summary:hover{border-color:var(--alfred-accent)!important;background:var(--alfred-surface)!important}
+#app .menu-modelos[open]>summary{border-color:var(--alfred-accent)!important;color:var(--alfred-accent-hover)!important}
 #app .menu-modelos .painel-menu{
  position:absolute!important;z-index:120!important;right:0!important;left:auto!important;
  bottom:calc(100% + 10px)!important;top:auto!important;
  width:min(350px,calc(100vw - 24px))!important;min-width:260px!important;max-width:calc(100vw - 24px)!important;
  max-height:min(68dvh,560px)!important;overflow-y:auto!important;overscroll-behavior:contain;
  padding:9px!important;display:flex!important;flex-direction:column!important;gap:8px!important;
- background:#030303!important;border:1px solid #242129!important;border-radius:14px!important;
+ background:var(--alfred-surface)!important;border:1px solid var(--alfred-border)!important;border-radius:14px!important;
  box-shadow:0 22px 70px rgba(0,0,0,.82)!important;
 }
-#app .grupo-modelo-auto{padding-bottom:7px;border-bottom:1px solid #202020}
+#app .grupo-modelo-auto{padding-bottom:7px;border-bottom:1px solid var(--alfred-border)}
 #app .grupo-modelo{display:flex;flex-direction:column;gap:3px}
 #app .grupo-modelo-cabecalho{
  display:flex;align-items:center;justify-content:space-between;padding:7px 9px 4px;
- color:#8e8a98;font-size:10px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;
+ color:var(--alfred-muted);font-size:10px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;
 }
 #app .grupo-modelo-cabecalho span+span{
- color:#5f5b66;font:10px var(--fonte-mono);letter-spacing:0
+ color:var(--alfred-muted);font:10px var(--fonte-mono);letter-spacing:0
 }
 #app .menu-modelos .painel-menu button.opcao-modelo{
  display:flex!important;flex-direction:column!important;align-items:stretch!important;justify-content:center!important;
  gap:3px!important;width:100%;min-height:47px!important;padding:8px 10px!important;
  border:1px solid transparent!important;border-radius:9px!important;
- background:transparent!important;color:#dedbe4!important;text-align:left!important;
+ background:transparent!important;color:var(--alfred-text)!important;text-align:left!important;
 }
 #app .menu-modelos .painel-menu button.opcao-modelo:hover{
- background:#0b0b0b!important;border-color:#222!important
+ background:var(--alfred-surface-2)!important;border-color:var(--alfred-border-hover)!important
 }
 #app .menu-modelos .painel-menu button.opcao-modelo.selecionado{
  background:rgba(124,58,237,.13)!important;border-color:rgba(139,92,246,.38)!important;
- color:#d8c8ff!important;
+ color:var(--alfred-text)!important;
 }
 #app .opcao-modelo-titulo{font-size:12px;font-weight:600;line-height:1.3}
 #app .opcao-modelo-detalhe{
- display:block!important;margin:0!important;color:#777!important;font:10px/1.4 var(--fonte-mono)!important;
+ display:block!important;margin:0!important;color:var(--alfred-muted)!important;font:10px/1.4 var(--fonte-mono)!important;
  white-space:normal;overflow-wrap:anywhere
 }
-#app .opcao-modelo.selecionado .opcao-modelo-detalhe{color:#a99ac8!important}
+#app .opcao-modelo.selecionado .opcao-modelo-detalhe{color:var(--alfred-muted)!important}
 #app .composer-menu .painel-menu{
  background:#030303!important;border:1px solid #242129!important;box-shadow:0 22px 70px rgba(0,0,0,.82)!important
 }
@@ -976,7 +971,7 @@ html,body,#app,.corpo-app,.area-chat,.mensagens,.barra-lateral,.barra-topo,
 .menu-modelos-painel-portal button{
  width:100%!important;min-height:42px!important;height:auto!important;
  margin:0!important;padding:9px 11px!important;border:1px solid transparent!important;
- border-radius:10px!important;background:#111016!important;color:#f4f1fa!important;
+ border-radius:10px!important;background:var(--alfred-surface-2)!important;color:var(--alfred-text)!important;
  display:flex!important;align-items:center!important;justify-content:space-between!important;
  gap:8px!important;flex-wrap:wrap!important;text-align:left!important;
  font:500 12px/1.35 Inter,system-ui,sans-serif!important;white-space:normal!important;
@@ -984,10 +979,10 @@ html,body,#app,.corpo-app,.area-chat,.mensagens,.barra-lateral,.barra-topo,
 }
 .menu-modelos-painel-portal button:hover,
 .menu-modelos-painel-portal button.selecionado{
- background:#21182e!important;border-color:#6541a0!important;color:#fff!important;
+ background:var(--alfred-surface-2)!important;border-color:var(--alfred-accent)!important;color:var(--alfred-text)!important;
 }
 .menu-modelos-painel-portal button small{
- margin-left:auto!important;color:#b7a4d8!important;font-size:10px!important;
+ margin-left:auto!important;color:var(--alfred-muted)!important;font-size:10px!important;
  font-weight:400!important;overflow-wrap:anywhere!important;
 }
 .menu-modelos-painel-portal{
@@ -997,7 +992,7 @@ html,body,#app,.corpo-app,.area-chat,.mensagens,.barra-lateral,.barra-topo,
  max-height:min(320px,44dvh)!important;overflow-x:hidden!important;overflow-y:auto!important;
  box-sizing:border-box!important;overscroll-behavior:contain!important;
  display:flex!important;flex-direction:column!important;gap:7px!important;
- padding:9px!important;background:#030303!important;border:1px solid #242129!important;
+ padding:9px!important;background:var(--alfred-surface)!important;border:1px solid var(--alfred-border)!important;
  border-radius:14px!important;box-shadow:0 22px 70px rgba(0,0,0,.82)!important;
 }
 @media(max-width:640px){
@@ -1009,8 +1004,7 @@ html,body,#app,.corpo-app,.area-chat,.mensagens,.barra-lateral,.barra-topo,
 #app .envoltorio-input,
 #app .input-chat,
 #app .input-chat:focus{
-  background:#050505!important;
-  background-color:#050505!important;
+  background:var(--alfred-bg)!important;background-color:var(--alfred-bg)!important;
 }
 
 /* Ajustes de ergonomia mobile e perfil */
@@ -1020,13 +1014,13 @@ html,body,#app,.corpo-app,.area-chat,.mensagens,.barra-lateral,.barra-topo,
 #app .item-api{padding:5px 7px;min-height:27px;font-size:10px;border-radius:7px}
 #app .item-api .modelo-api{font-size:9px}
 .perfil-foto-editor{display:flex;align-items:center;gap:14px;padding:12px;border:1px solid var(--borda);border-radius:13px;background:#070707;margin:14px 0 18px}
-.foto-upload-trigger{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:10px 13px;border:1px solid #493276;border-radius:10px;background:#171020;color:#e9ddff;font-size:13px;font-weight:600;cursor:pointer}
+.foto-upload-trigger{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:10px 13px;border:1px solid var(--alfred-border);border-radius:10px;background:var(--alfred-accent);color:#fff;font-size:13px;font-weight:600;cursor:pointer}
 .foto-upload-trigger svg{width:17px;height:17px}
 .foto-acoes input[type=file]{display:none!important}
 .foto-botoes{display:flex;flex-wrap:wrap;gap:7px;margin-top:8px}
 .acoes-perfil{justify-content:center;align-items:center;gap:10px}
 .acoes-perfil button{min-width:125px}
-.btn-cancelar-perfil{background:#171717!important;border:1px solid #38333f!important;box-shadow:none!important;color:#ddd!important}
+.btn-cancelar-perfil{background:var(--alfred-surface-2)!important;border:1px solid var(--alfred-border)!important;box-shadow:none!important;color:var(--alfred-text)!important}
 .voice-orb{border:0}
 .voice-orb svg{width:52px;height:52px}
 @media(max-width:640px){#app .secao-provedores{max-height:27vh;padding:7px 9px}#app .item-api{min-height:25px;padding:4px 6px}.perfil-foto-editor{align-items:center}.acoes-perfil{justify-content:center}}
