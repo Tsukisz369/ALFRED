@@ -76,6 +76,32 @@ export async function onRequestGet({request,env}) {
         files:(comparison.files||[]).slice(0,30).map(file=>({path:file.filename,status:file.status,additions:file.additions||0,deletions:file.deletions||0,changes:file.changes||0,patch:String(file.patch||"").slice(0,9000)}))
       });
     }
+    if(url.searchParams.get("pull")==="1"){
+      const number=Number(url.searchParams.get("number"));
+      if(!Number.isInteger(number)||number<1||number>1000000)return json({error:"Informe um número de pull request válido."},400);
+      const pull=await githubFetch(repoApi(row,"/pulls/"+number),token);
+      const files=await githubFetch(repoApi(row,"/pulls/"+number+"/files?per_page=100"),token);
+      const list=Array.isArray(files)?files:[];
+      return json({
+        repository:row.repo_owner+"/"+row.repo_name,
+        pullRequest:{
+          number:pull.number,title:String(pull.title||"").slice(0,300),state:pull.state,
+          draft:Boolean(pull.draft),merged:Boolean(pull.merged),
+          body:String(pull.body||"").slice(0,5000),
+          author:String(pull.user?.login||""),
+          baseRef:String(pull.base?.ref||""),baseSha:String(pull.base?.sha||""),
+          headRef:String(pull.head?.ref||""),headSha:String(pull.head?.sha||""),
+          additions:Number(pull.additions||0),deletions:Number(pull.deletions||0),
+          changedFiles:Number(pull.changed_files||list.length),
+        },
+        files:list.slice(0,40).map(file=>({
+          path:String(file.filename||"").slice(0,400),status:String(file.status||""),
+          additions:Number(file.additions||0),deletions:Number(file.deletions||0),
+          changes:Number(file.changes||0),patch:String(file.patch||"").slice(0,5000),
+        })),
+        truncated:list.length>40,
+      });
+    }
     if(url.searchParams.get("tree")==="1"){
       const ref=await githubFetch(repoApi(row,"/git/ref/heads/"+encodeURIComponent(row.default_branch)),token);
       const tree=await githubFetch(repoApi(row,"/git/trees/"+ref.object.sha+"?recursive=1"),token);
