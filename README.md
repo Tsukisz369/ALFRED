@@ -70,7 +70,7 @@ A integração limita o token a um repositório, mas a permissão Contents: Read
 
 ## Provedores de IA
 
-- O modo automático padrão usa exclusivamente Cloudflare Workers AI (GLM-4.7 Flash e Gemma 4 26B) e respeita um orçamento diário de neurônios controlado no D1; não migra silenciosamente para serviços externos quando a cota termina.
+- O modo automático padrão usa exclusivamente Cloudflare Workers AI (GLM-4.7 Flash → Gemma 4 26B → Granite 4.0 H-Micro). GPT-OSS 20B e PhoneLLM Mini também ficam disponíveis para seleção manual. O orçamento diário é controlado no D1; o Alfred não migra silenciosamente para serviços externos quando a cota termina.
 - O Alfred mantém integrações selecionáveis com Gemini, Groq, OpenRouter, Cohere, MiniMax e, opcionalmente, OmniRoute, conforme as chaves e cotas configuradas.
 - OmniRoute pode ser conectado opcionalmente como gateway OpenAI-compatível. Configure os Secrets `OMNIROUTE_BASE_URL` (HTTPS público protegido, com o caminho /v1) e `OMNIROUTE_API_KEY`. O Secret opcional `OMNIROUTE_DAILY_LIMIT_TOKENS` define um teto local estimado; com zero/vazio, as cotas são delegadas ao gateway.
 - O Alfred também integra a API REST oficial do Context7 para pesquisar bibliotecas e obter documentação técnica atualizada; `CONTEXT7_API_KEY` é necessária para ativar a integração; a conta gratuita tem limites próprios do Context7.
