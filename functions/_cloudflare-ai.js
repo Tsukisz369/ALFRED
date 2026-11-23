@@ -23,7 +23,11 @@ const NEURONS_PER_MILLION = Object.freeze({
 
 export function estimarNeuronasCloudflare(model, messages, system = "", maxOutputTokens = 1800) {
   const selected = resolverModeloCloudflare(model);
-  const rates = NEURONS_PER_MILLION[selected.id];
+  // Reserva pelo pior custo dos modelos permitidos, inclusive se houver fallback para Gemma.
+  const rates = {
+    input: Math.max(...Object.values(NEURONS_PER_MILLION).map(rate => rate.input)),
+    output: Math.max(...Object.values(NEURONS_PER_MILLION).map(rate => rate.output)),
+  };
   const chars = (Array.isArray(messages) ? messages : []).reduce((sum, message) => sum + String(message?.content || "").length, 0) + String(system || "").length;
   const inputTokens = Math.max(1, Math.ceil(chars / 4));
   const outputTokens = Math.max(128, Math.min(Number(maxOutputTokens) || 1800, 6000));
