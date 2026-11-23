@@ -29,7 +29,7 @@ export function estimarNeuronasCloudflare(model, messages, system = "", maxOutpu
     output: Math.max(...Object.values(NEURONS_PER_MILLION).map(rate => rate.output)),
   };
   const chars = (Array.isArray(messages) ? messages : []).reduce((sum, message) => sum + String(message?.content || "").length, 0) + String(system || "").length;
-  const inputTokens = Math.max(1, Math.ceil(chars / 4));
+  const inputTokens = Math.max(1, Math.ceil(chars / 2));
   const outputTokens = Math.max(128, Math.min(Number(maxOutputTokens) || 1800, 6000));
   // Reserva conservadora: 35% de margem para tokenizer, raciocínio interno e variações do modelo.
   return Math.max(1, Math.ceil(((inputTokens * rates.input) + (outputTokens * rates.output)) / 1_000_000 * 1.35));
