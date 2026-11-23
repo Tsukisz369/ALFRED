@@ -33,7 +33,7 @@ export async function onRequestGet({ request, env }) {
   const rate = await rateLimit(request, env, `omniroute-models:${user.id}`, 20, 60);
   if (!rate.ok) return json({ error: "Limite temporário de consultas ao catálogo OmniRoute atingido." }, 429);
 
-  const key = String(env.OMNIROUTE_API_KEY || "").trim().replace(/^Bearer\\s+/i, "");
+  const key = normalizarChaveOmniRoute(env.OMNIROUTE_API_KEY);
   if (!key) return json({ error: "OMNIROUTE_API_KEY não está configurada." }, 503);
   let base;
   try { base = normalizarBaseOmniRoute(env.OMNIROUTE_BASE_URL); }
