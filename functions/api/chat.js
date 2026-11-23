@@ -471,7 +471,7 @@ async function callAntigravity(key, model, messages, system, maxOutputTokens = 1
   const totalBudget = maxOutputTokens >= 3000 ? 40000 : 24000;
   const r = await fetch("https://generativelanguage.googleapis.com/v1beta/interactions", {
     method: "POST",
-    signal: AbortSignal.timeout(15000),
+    signal: AbortSignal.timeout(30000),
     headers: {
       "Content-Type": "application/json",
       "x-goog-api-key": token,
