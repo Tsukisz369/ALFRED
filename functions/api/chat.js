@@ -1,4 +1,4 @@
-import { callCloudflareWorkersAI, resolverModeloCloudflare } from "../_cloudflare-ai.js";
+import { callCloudflareWorkersAI, resolverModeloCloudflare, reservarCotaCloudflare, reconciliarCotaCloudflare } from "../_cloudflare-ai.js";
 import { json, getUser, rateLimit } from "../_auth.js";
 import { executarFerramentaAlfred } from "./assistant-tools.js";
 /**
@@ -249,6 +249,17 @@ export async function onRequestPost(context) {
   const promptIdioma = "\n\nPREFERÊNCIA DE IDIOMA: responda por padrão em " + nomeIdioma + ". Mantenha esse idioma em toda a resposta, inclusive em listas, títulos, explicações e continuações. Só use outro idioma quando a pessoa pedir explicitamente. Preserve nomes próprios, trechos citados, código e termos técnicos quando a tradução prejudicar a precisão.";
   const systemPromptEfetivo = String(systemPrompt || "") + promptCompletude + promptIdioma;
   let groqReservation = null;
+  let cloudflareReservation = null;
+  if (provider === "cloudflare") {
+    if (!env.DB) return json({ error: "D1 indisponível para controlar a franquia gratuita de Workers AI. A chamada foi interrompida para evitar consumo sem orçamento." }, 503);
+    try {
+      cloudflareReservation = await reservarCotaCloudflare(env.DB, model, messages, systemPromptEfetivo, outputLimit);
+    } catch (quotaError) {
+      console.error("Falha ao reservar orçamento gratuito Cloudflare AI:", quotaError);
+      return json({ error: quotaError.message || "Não foi possível reservar a franquia gratuita do Cloudflare Workers AI." }, 503);
+    }
+    if (!cloudflareReservation.ok) return json({ error: cloudflareReservation.error, provider, model, quota: { dailyBudgetNeurons: 8000 } }, cloudflareReservation.status);
+  }
   if (provider === "groq") {
     if (!env.DB) return json({ error: "Banco D1 indisponível para controlar as cotas globais da Groq." }, 503);
     try {
@@ -282,7 +293,7 @@ export async function onRequestPost(context) {
     cohere:     100_000, // limite local estimado de tokens; a cota de chamadas é controlada pelo trial da Cohere
   };
 
-  if (provider !== "groq" && currentUsage >= (DAILY_LIMITS[provider] || 100_000)) {
+  if (provider !== "groq" && provider !== "cloudflare" && currentUsage >= (DAILY_LIMITS[provider] || 100_000)) {
     return new Response(JSON.stringify({
       error: "limite_diario",
       message: `Limite diário do ${provider} atingido. Tente outro provedor.`,
@@ -326,6 +337,9 @@ export async function onRequestPost(context) {
     if (groqReservation) {
       try { await reconciliarCotaGroq(env.DB, groqReservation, 0); } catch (quotaError) { console.error("Falha ao reconciliar reserva Groq:", quotaError); }
     }
+    if (cloudflareReservation) {
+      try { await reconciliarCotaCloudflare(env.DB, cloudflareReservation, err.actualNeurons || 0); } catch (quotaError) { console.error("Falha ao reconciliar reserva Cloudflare AI:", quotaError); }
+    }
     return new Response(JSON.stringify({
       error: err.message,
       provider: err.provider || provider,
@@ -340,9 +354,13 @@ export async function onRequestPost(context) {
     try { await reconciliarCotaGroq(env.DB, groqReservation, result.tokens); }
     catch (quotaError) { console.error("Falha ao reconciliar consumo Groq:", quotaError); }
   }
+  if (cloudflareReservation) {
+    try { await reconciliarCotaCloudflare(env.DB, cloudflareReservation, result.neurons || 0); }
+    catch (quotaError) { console.error("Falha ao reconciliar consumo Cloudflare AI:", quotaError); }
+  }
 
   // Salva uso estimado no KV
-  if (provider !== "groq" && env.ALFRED_KV && result.tokens) {
+  if (provider !== "groq" && provider !== "cloudflare" && env.ALFRED_KV && result.tokens) {
     try {
       await env.ALFRED_KV.put(usageKey, String(currentUsage + result.tokens), {
         expirationTtl: 60 * 60 * 25, // expira em 25h
@@ -353,6 +371,7 @@ export async function onRequestPost(context) {
   return new Response(JSON.stringify({
     text:     result.text,
     tokens:   result.tokens,
+    neurons: provider === "cloudflare" ? Math.ceil(Number(result.neurons || 0)) : undefined,
     provider,
     model: result.model || model,
     rateLimits: result.rateLimits || null,
