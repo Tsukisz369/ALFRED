@@ -125,8 +125,9 @@ test("ferramentas de conta permanecem somente de leitura e incluem Context7 e sc
   const toolsModule = await import("../functions/api/assistant-tools.js");
   const { GEMINI_ACCOUNT_TOOLS } = await import("../functions/api/chat.js");
   assert.match(chat, /Limite de quatro chamadas de ferramenta por mensagem/);
+  assert.match(chat, /FLUXO DE DESENVOLVIMENTO ALFRED \(TDD\)/);
   assert.deepEqual(GEMINI_ACCOUNT_TOOLS.map(tool => tool.name), [
-    "github_list_files", "github_read_file", "drive_list_files", "drive_read_file",
+    "github_list_files", "github_read_file", "github_review_pr", "drive_list_files", "drive_read_file",
     "context7_resolve_library", "context7_query_docs", "github_security_scan"
   ]);
   assert.match(GEMINI_ACCOUNT_TOOLS.find(tool => tool.name === "github_security_scan").description, /Somente leitura/);
@@ -147,6 +148,7 @@ test("chat exibe e persiste o uso real das ferramentas do Gemini no resumo opera
   assert.match(page, /const chamadasFerramentas = Array\.isArray\(dados\.toolCalls\)/);
   assert.match(page, /toolCalls: chamadasFerramentas/);
   assert.match(page, /github_read_file: "Ler arquivo do GitHub"/);
+  assert.match(page, /github_review_pr: "Revisar pull request do GitHub"/);
   assert.match(page, /drive_read_file: "Ler arquivo do Google Drive"/);
   assert.match(page, /context7_query_docs: "Consultar documentação no Context7"/);
   assert.match(page, /github_security_scan: "Auditar código do GitHub"/);
