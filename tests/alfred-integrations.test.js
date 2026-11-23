@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import { normalizarBaseOmniRoute, normalizarChaveOmniRoute } from "../functions/_chat-omniroute.js";
 import { analisarRiscosCodigo, executarFerramentaAlfred } from "../functions/api/assistant-tools.js";
 import { normalizarModelosOmniRoute } from "../functions/api/models/omniroute.js";
@@ -96,4 +97,12 @@ test("Context7 é anunciado aos modelos quando a chave está configurada", () =>
   const names = ferramentasDisponiveis({ CONTEXT7_API_KEY: "configured-test-key" }).map(tool => tool.name);
   assert.ok(names.includes("context7_resolve_library"));
   assert.ok(names.includes("context7_query_docs"));
+});
+
+
+test("seletor oculta OmniRoute enquanto o gateway não estiver configurado", async () => {
+  const html = await readFile(new URL("../public/index.html", import.meta.url), "utf8");
+  assert.match(html, /let omnirouteDisponivel = false;/);
+  assert.match(html, /if \(provider === "omniroute" && !omnirouteDisponivel\) continue;/);
+  assert.match(html, /omnirouteDisponivel = Boolean\(cfg\.configuredProviders\?\.omniroute\)/);
 });
