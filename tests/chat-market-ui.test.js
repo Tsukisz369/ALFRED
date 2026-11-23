@@ -67,12 +67,16 @@ test("fontes são discretas, recolhidas e limitadas a três",()=>{
   assert.match(search,/return json\(result, 200/);
 });
 
-test("tema preto AMOLED é fixo e botões laterais são compactos",()=>{
+test("tema usa tokens monocromáticos sem forçar dark no design system",async()=>{
+  const theme=await readFile(new URL("../public/theme.css",import.meta.url),"utf8");
   assert.match(html,/<html lang="pt-BR" data-tema="escuro">/);
-  assert.doesNotMatch(html,/@media \(prefers-color-scheme: light\)|data-tema="claro"|id="btn-tema"/);
   assert.match(html,/--bg-0: #000000/);
-  assert.match(html,/#app \.btn-lixeira-chat\{width:20px!important/);
-  assert.match(css,/--alfred-bg:#000000/);
+  assert.ok(html.includes("#app .btn-lixeira-chat{width:20px!important"));
+  assert.ok(theme.includes("--bg-0:#000"));
+  assert.ok(theme.includes("--bg-0:#fff"));
+  assert.ok(theme.includes('html[data-tema="claro"]'));
+  assert.ok(theme.includes('html[data-tema="escuro"]'));
+  assert.doesNotMatch(css,/color-scheme:dark!important/);
 });
 
 test("Alfred integra Antigravity e descobre dinamicamente modelos Groq", () => {

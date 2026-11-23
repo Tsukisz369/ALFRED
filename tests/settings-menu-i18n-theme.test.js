@@ -60,18 +60,49 @@ test("idiomas incluem uma lista ampla e a tradução é processada pelo endpoint
   assert.match(i18n, /fetch\("\/api\/translate"/);
   assert.match(i18n, /\.balao-msg/);
   assert.match(api, /translate\.googleapis\.com/);
-  assert.match(api, /api\.mymemory\.translated\.net/);
+  assert.match(api, /traduzirLoteGoogle/);
+  assert.match(api, /sl=auto/);
+  assert.match(api, /failed/);
+  assert.match(i18n, /alfred-i18n-cache-v4/);
   assert.match(api, /rateLimit/);
 });
 
-test("todas as páginas HTML públicas recebem o tema e a tradução globais", async () => {
+test("todas as páginas HTML públicas recebem as versões atuais dos recursos globais", async () => {
   const files = await readdir(new URL("../public/", import.meta.url), { recursive: true });
   const pages = files.filter(file => String(file).endsWith(".html"));
   assert.ok(pages.length >= 18);
   for (const file of pages) {
     const html = await readFile(new URL("../public/" + file, import.meta.url), "utf8");
-    assert.match(html, /href="\/theme\.css/ , file + " sem theme.css");
-    assert.match(html, /src="\/theme\.js"/, file + " sem theme.js");
-    assert.match(html, /src="\/i18n\.js"/, file + " sem i18n.js");
+    assert.ok(html.includes('href="/theme.css?v=2"'), file + " sem tema v2");
+    assert.ok(html.includes('src="/theme.js?v=2"'), file + " sem script de tema v2");
+    assert.ok(html.includes('src="/i18n.js?v=4"'), file + " sem tradutor v4");
+    assert.ok(html.includes('href="/design-system.css?v=7"'), file + " sem design system v7");
+  }
+});
+
+
+
+test("tema monocromático cobre branco integral e preto integral sem forçar dark", async () => {
+  const css = await read("../public/theme.css");
+  const design = await read("../public/design-system.css");
+  assert.ok(css.includes("--bg-0:#fff"));
+  assert.ok(css.includes("--bg-0:#000"));
+  assert.ok(css.includes('html[data-tema="claro"]'));
+  assert.ok(css.includes('html[data-tema="escuro"]'));
+  assert.ok(css.includes("menu-modelos-painel-portal"));
+  assert.ok(css.includes("min-height:58px"));
+  assert.ok(css.includes("gap:12px!important"));
+  assert.ok(!design.includes("color-scheme:dark!important"));
+  assert.ok(!design.includes("html,body{background-color:#000!important"));
+});
+ 
+test("todas as páginas carregam as versões atuais dos estilos e do tradutor", async () => {
+  const files = await readdir(new URL("../public/", import.meta.url), { recursive: true });
+  for (const file of files.filter(item => String(item).endsWith(".html"))) {
+    const html = await readFile(new URL("../public/" + file, import.meta.url), "utf8");
+    assert.ok(html.includes("theme.css?v=2"), file + " sem tema v2");
+    assert.ok(html.includes("theme.js?v=2"), file + " sem script de tema v2");
+    assert.ok(html.includes("i18n.js?v=4"), file + " sem tradutor v4");
+    assert.ok(html.includes("design-system.css?v=7"), file + " sem design system v7");
   }
 });
