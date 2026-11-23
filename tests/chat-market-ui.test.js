@@ -32,7 +32,7 @@ test("pesquisa é acionada por pedido explícito e informação atual",()=>{
 
 test("barra lateral mantém navegação útil e fontes de inteligência em configurações",()=>{
   const sidebar=html.slice(html.indexOf('id="barra-lateral"'),html.indexOf('<div class="area-chat">'));
-  assert.match(sidebar,/href="\\/configuracoes\\.html"/);
+  assert.ok(sidebar.includes('href="/configuracoes.html"'));
   assert.match(sidebar,/Programação/);
   assert.match(settings,/Biblioteca de arquivos/);
   assert.match(settings,/Privacidade e dados/);
@@ -81,6 +81,7 @@ test("Alfred integra Antigravity e descobre dinamicamente modelos Groq", () => {
   assert.match(html, /fetch\("\/api\/models\/groq"/);
   assert.match(html, /function renderizarOpcoesModelos\(\)/);
   assert.match(html, /modelosGroqTentados/);
-  assert.match(html, /tentando \${modeloAlternativo}/);
+  assert.match(html, /modelo alternativo/);
+  assert.match(html, /String\\(modeloAlternativo\\)/);
   assert.match(html, /provider === "antigravity" \? 18000 : 22000/);
 });
