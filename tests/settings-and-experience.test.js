@@ -44,6 +44,10 @@ test("catálogo de plugins identifica referências reais sem fingir instalação
   assert.match(api, /registry\.modelcontextprotocol\.io/);
   assert.match(api, /version/);
   assert.match(api, /3 caracteres/);
+  assert.match(api, /searchParams\.set\("cursor"/);
+  assert.match(page, /plugin-load-more/);
+  assert.match(page, /search\(activeSearch,true\)/);
+  assert.match(page, /nextCursor=data\.nextCursor/);
 });
 
 test("Codex diferencia editor GitHub de terminal Linux real", async () => {
