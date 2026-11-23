@@ -2208,6 +2208,7 @@ async function enviarMensagem(texto) {
   estado.mensagens.push({ role:"user", content:imagem ? texto + " [Imagem anexada]" : texto });
 
   const elPensando = adicionarPensando();
+  const trilhaOperacional = elPensando._thinkingTrace;
 
   try {
     const pedidoImagem = !imagem && ehPedidoDeGeracaoDeImagem(texto);
@@ -2322,6 +2323,7 @@ async function enviarMensagem(texto) {
         permitirFallback: true,
         tentados: new Set(),
         fallbackOrder: infoModelo.fallbackOrder,
+        trace: trilhaOperacional,
       });
       if (pesquisaObrigatoria && resultadosBusca.length) {
         const urlsPermitidas = new Set(resultadosBusca.map(r => r.url));
@@ -2547,9 +2549,18 @@ async function chamarBackend(mensagens, infoModelo, contextoBusca, opcoes = {}) 
   const modelosGroqTentados = opcoes.modelosGroqTentados instanceof Set ? opcoes.modelosGroqTentados : new Set();
   if (provider === "groq") modelosGroqTentados.add(model);
   const fallbackOrder = Array.isArray(opcoes.fallbackOrder) ? opcoes.fallbackOrder : infoModelo.fallbackOrder || [];
+  const trace = Array.isArray(opcoes.trace) ? opcoes.trace : null;
+  const registrarEtapa = (title, detail) => {
+    if (!trace) return;
+    const anterior = trace[trace.length - 1];
+    if (anterior?.title === title && anterior?.detail === detail) return;
+    trace.push({ title, detail });
+  };
   tentados.add(provider);
+  registrarEtapa("Provedor acionado", "O Alfred iniciou uma requisição para " + (PROVIDERS[provider]?.nome || provider) + " usando o modelo " + model + ".");
 
   if (atingiuLimite(provider)) {
+    registrarEtapa("Limite detectado", "O limite local estimado de " + (PROVIDERS[provider]?.nome || provider) + " foi atingido antes da requisição.");
     atualizarStatusApi(provider, "limitado", "Limite diário estimado atingido");
     if (permitirFallback) {
       const provFallback = await proximoProviderFallback(tentados, fallbackOrder);
@@ -2557,7 +2568,8 @@ async function chamarBackend(mensagens, infoModelo, contextoBusca, opcoes = {}) 
         const proximoModelo = resolverModelo(preferenciaParaProvider(provFallback));
         atualizarBarraStatus(proximoModelo);
         toast(`Limite do ${PROVIDERS[provider]?.nome} atingido — trocando para ${PROVIDERS[provFallback]?.nome}`, "info");
-        return chamarBackend(mensagens, proximoModelo, contextoBusca, { permitirFallback, tentados, fallbackOrder });
+        registrarEtapa("Fallback acionado", "O limite de " + (PROVIDERS[provider]?.nome || provider) + " levou à troca para " + (PROVIDERS[provFallback]?.nome || provFallback) + ".");
+        return chamarBackend(mensagens, proximoModelo, contextoBusca, { permitirFallback, tentados, fallbackOrder, trace });
       }
     }
     return await respostaDeContingencia(mensagens, contextoBusca);
@@ -2654,7 +2666,8 @@ async function chamarBackend(mensagens, infoModelo, contextoBusca, opcoes = {}) 
         const modeloAlternativo = resolverModelo(preferenciaParaProvider(proximo));
         atualizarBarraStatus(modeloAlternativo);
         toast("A primeira IA recusou uma pergunta jurídica geral. Consultando outro provedor…", "info");
-        return chamarBackend(mensagens, modeloAlternativo, contextoBusca, { permitirFallback, tentados, fallbackOrder });
+        registrarEtapa("Modelo alternativo", "O modelo " + model + " falhou; o Alfred tentou " + modeloAlternativo + " no mesmo provedor.");
+        return chamarBackend(mensagens, modeloAlternativo, contextoBusca, { permitirFallback, tentados, fallbackOrder, trace });
       }
     }
     if (pedidoJuridico && recusaGenerica) {
@@ -2672,13 +2685,16 @@ async function chamarBackend(mensagens, infoModelo, contextoBusca, opcoes = {}) 
     registrarUso(provider, tokensRecebidos, textoEntrada, textoResposta);
     atualizarStatusApi(provider, atingiuLimite(provider) ? "limitado" : "ativo", "");
 
+    registrarEtapa("Resposta recebida", (PROVIDERS[provider]?.nome || provider) + " respondeu com o modelo " + (dados.model || model) + ".");
     return {
       text: textoResposta,
       model: dados.model || model,
+      provider: dados.provider || provider,
     };
 
   } catch (err) {
     const diagnostico = diagnosticarFalha(err, provider);
+    registrarEtapa("Falha no provedor", (PROVIDERS[provider]?.nome || provider) + " falhou: " + String(diagnostico).slice(0, 220));
     console.error(`Erro ${provider}:`, err);
 
     // Rate limits, modelos descontinuados e falhas internas de tool use podem afetar
@@ -2692,8 +2708,9 @@ async function chamarBackend(mensagens, infoModelo, contextoBusca, opcoes = {}) 
         modelosGroqTentados.add(modeloAlternativo);
         atualizarStatusApi("groq", "verificando", `Modelo ${model} falhou; testando ${modeloAlternativo}.`);
         toast(`Groq ${model} falhou — tentando ${modeloAlternativo}`, "info");
+        registrarEtapa("Modelo alternativo", "O modelo " + model + " falhou; o Alfred tentou " + modeloAlternativo + " no mesmo provedor.");
         return chamarBackend(mensagens, { provider: "groq", model: modeloAlternativo, preset: presetAlternativo }, contextoBusca, {
-          permitirFallback, tentados, fallbackOrder, modelosGroqTentados
+          permitirFallback, tentados, fallbackOrder, modelosGroqTentados, trace
         });
       }
     }
@@ -2708,7 +2725,8 @@ async function chamarBackend(mensagens, infoModelo, contextoBusca, opcoes = {}) 
         const proximoModelo = resolverModelo(preferenciaParaProvider(provFallback));
         atualizarBarraStatus(proximoModelo);
         toast(`${PROVIDERS[provider]?.nome || provider} falhou — tentando ${PROVIDERS[provFallback]?.nome}`, "info");
-        return chamarBackend(mensagens, proximoModelo, contextoBusca, { permitirFallback, tentados, fallbackOrder });
+        registrarEtapa("Fallback acionado", "Falha em " + (PROVIDERS[provider]?.nome || provider) + "; próxima tentativa em " + (PROVIDERS[provFallback]?.nome || provFallback) + ".");
+        return chamarBackend(mensagens, proximoModelo, contextoBusca, { permitirFallback, tentados, fallbackOrder, trace });
       }
     }
 
@@ -3076,7 +3094,7 @@ function atualizarPensando(el, texto) {
   const atual = el?.querySelector(".pensando-texto");
   if (atual && texto) {
     el._thinkingTrace ||= [];
-    if (el._pensandoBase !== texto && el._thinkingTrace[el._thinkingTrace.length - 1]?.title !== texto) el._thinkingTrace.push({ title:texto, detail:"Etapa operacional registrada pelo Alfred." });
+    if (el._pensandoBase !== texto && el._thinkingTrace[el._thinkingTrace.length - 1]?.title !== texto) el._thinkingTrace.push({ title:texto, detail:"Etapa do fluxo de atendimento iniciada pelo Alfred." });
     el._pensandoBase = texto;
     const segundos = Math.floor((Date.now() - (el._pensandoStartedAt || Date.now())) / 1000);
     atual.textContent = texto + " · " + segundos + "s";
