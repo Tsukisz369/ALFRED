@@ -10,7 +10,7 @@ const dictionaries={
  es:{"Nova Conversa":"Nueva conversación","Mais recursos":"Más recursos","Fontes de Inteligência":"Fuentes de inteligencia","Conversas":"Conversaciones","Verificar todos os provedores":"Verificar proveedores","Biblioteca e arquivos":"Biblioteca y archivos","Privacidade e dados":"Privacidad y datos","Configurações":"Configuración","Meu perfil e preferências":"Mi perfil y preferencias","Conectar GitHub":"Conectar GitHub","Sair da conta":"Cerrar sesión","Salvar preferências":"Guardar preferencias","Cancelar":"Cancelar","Escolher foto":"Elegir foto","Remover foto":"Quitar foto","Confirmar foto":"Confirmar foto","Aparência e idioma":"Apariencia e idioma","Modo noturno":"Modo oscuro","Modo diário":"Modo claro","Usar preferência do sistema":"Usar preferencia del sistema","Idioma da interface":"Idioma de la interfaz","Termos de Serviço":"Términos del servicio"}
 };
 function lang(){try{return localStorage.getItem("alfred-language")||"pt-BR"}catch{return "pt-BR"}}
-function excluded(el){return !el||el.closest("script,style,textarea,input,select,code,pre,.balao-msg,.nome-msg,[contenteditable=true],[data-no-translate]")}
+function excluded(el){return !el||el.closest("script,style,textarea,input,select,code,pre,.balao-msg,.nome-msg,.item-historico,.lista-fontes,.file,.nome-arquivo,[contenteditable=true],[data-no-translate]")}
 function textNodes(root){
  const nodes=[],walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
  while(walker.nextNode()){const n=walker.currentNode;if(!excluded(n.parentElement)&&n.nodeValue.trim().length>1)nodes.push(n)}
