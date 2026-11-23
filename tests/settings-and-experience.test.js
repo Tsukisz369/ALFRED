@@ -148,6 +148,7 @@ test("chat exibe e persiste o uso real das ferramentas do Gemini no resumo opera
   assert.match(page, /const chamadasFerramentas = Array\.isArray\(dados\.toolCalls\)/);
   assert.match(page, /toolCalls: chamadasFerramentas/);
   assert.match(page, /github_read_file: "Ler arquivo do GitHub"/);
+  assert.match(page, /github_review_pr: "Revisar pull request do GitHub"/);
   assert.match(page, /drive_read_file: "Ler arquivo do Google Drive"/);
   assert.match(page, /context7_query_docs: "Consultar documentação no Context7"/);
   assert.match(page, /github_security_scan: "Auditar código do GitHub"/);
