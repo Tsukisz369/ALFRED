@@ -67,7 +67,7 @@ async function requestBatch(items){
   const data=await response.json(),values=Array.isArray(data.translations)?data.translations:[];
   if(values.length!==items.length)throw new Error("Translation response size does not match the source batch");
   const failed=Number(data.failed||0);
-  lastProvider=failed>0?"partial":String(data.provider||"google-translate");
+  if(failed>0)lastProvider="partial";else if(lastProvider!=="partial"&&lastProvider!=="unavailable")lastProvider=String(data.provider||"google-translate");
   items.forEach((item,index)=>{
    const value=String(values[index]??item.text).trim()||item.text;
    if(value!==item.text)cache[item.key]=value;
