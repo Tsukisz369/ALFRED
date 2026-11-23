@@ -398,15 +398,20 @@ async function callGemini(key, model, messages, system, maxOutputTokens = 1800, 
       return { text: "A consulta solicitou mais etapas de ferramentas do que o limite desta mensagem permite. Divida a solicitação em partes para continuar.", finishReason: finalFinishReason, tokens: totalTokens || 200, toolCalls };
     }
     history.push(candidate.content);
-    for (const part of calls.slice(0, 4 - toolCalls.length)) {
+    for (const part of calls) {
       const call = part.functionCall;
       let result;
-      try {
-        result = await executarFerramentaAlfred(call.name, call.args || {}, toolContext);
-        toolCalls.push({ name: call.name, ok: true });
-      } catch (error) {
-        result = { error: String(error?.message || error).slice(0, 500) };
+      if (toolCalls.length >= 4) {
+        result = { error: "Limite de quatro chamadas de ferramenta por mensagem atingido." };
         toolCalls.push({ name: call.name, ok: false });
+      } else {
+        try {
+          result = await executarFerramentaAlfred(call.name, call.args || {}, toolContext);
+          toolCalls.push({ name: call.name, ok: true });
+        } catch (error) {
+          result = { error: String(error?.message || error).slice(0, 500) };
+          toolCalls.push({ name: call.name, ok: false });
+        }
       }
       history.push({ role: "user", parts: [{ functionResponse: { name: call.name, response: { result } } }] });
     }
