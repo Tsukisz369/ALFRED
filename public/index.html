@@ -2156,6 +2156,12 @@ async function calcularMatematicaLocal(texto) {
   }
 }
 
+export function exigeExecucaoFerramenta(texto) {
+  // Pedidos explícitos de Context7 nunca podem ser respondidos pelo cache ou
+  // pela base offline: precisam chegar ao backend para executar a integração.
+  return /\bcontext7\b/i.test(String(texto || ""));
+}
+
 function pareceFactual(texto) {
   const t=String(texto||"").toLocaleLowerCase("pt-BR").trim();
   if(!t)return false;
@@ -2311,7 +2317,8 @@ async function enviarMensagem(texto) {
     let contextoBusca = "";
     let respostaMemoria = null;
     const modosSemCache = ["imagem","github","conselho","busca","navegador"];
-    const cacheElegivel = !imagem && !modosSemCache.includes(modo) && !pareceFactual(texto)
+    const exigeFerramenta = exigeExecucaoFerramenta(texto);
+    const cacheElegivel = !imagem && !exigeFerramenta && !modosSemCache.includes(modo) && !pareceFactual(texto)
       && !/^(?:alfred[, ]+)?(?:lembre-se|lembre|guarde|memorize)\b/i.test(texto);
     if (cacheElegivel) {
       atualizarPensando(elPensando, "Consultando respostas anteriores da sua conta…");
@@ -2326,7 +2333,7 @@ async function enviarMensagem(texto) {
         : "Estou cruzando a memória pessoal e a base de conhecimento…");
       const tarefas = [
         salvarMemoriaExplicita(texto),
-        buscarRespostaMemoriaLocal(texto),
+        exigeFerramenta ? Promise.resolve(null) : buscarRespostaMemoriaLocal(texto),
         obterContextoMemoriaPessoal(texto),
         buscarContextoConhecimentoLocal(texto),
         pesquisaObrigatoria ? buscarContextoDatasets(texto) : Promise.resolve(""),
@@ -2335,7 +2342,7 @@ async function enviarMensagem(texto) {
       const [resultadoMemoriaExplicita, memoriaLocal, contextoPessoal, contextoConhecimento, contextoDatasets, buscaParalela] = await Promise.all(tarefas);
       if (resultadoMemoriaExplicita === true) contextoBusca += (contextoBusca ? "\n\n" : "") + "CONFIRMAÇÃO OPERACIONAL: a informação solicitada pelo usuário foi salva na memória pessoal desta conta.";
       if (resultadoMemoriaExplicita === false) contextoBusca += (contextoBusca ? "\n\n" : "") + "CONFIRMAÇÃO OPERACIONAL: o pedido de memória não foi salvo. Não afirme que a informação foi guardada; informe a falha de maneira breve.";
-      if (!respostaMemoria) respostaMemoria = memoriaLocal;
+      if (!exigeFerramenta && !respostaMemoria) respostaMemoria = memoriaLocal;
       if (respostaMemoria) atualizarPensando(elPensando, "Resposta encontrada na base de conhecimento do Alfred");
       if (contextoPessoal) contextoBusca += (contextoBusca ? "\n\n" : "") + contextoPessoal;
       if (contextoConhecimento) contextoBusca += (contextoBusca ? "\n\n" : "") + contextoConhecimento;
