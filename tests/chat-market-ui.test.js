@@ -87,5 +87,5 @@ test("Alfred integra Antigravity e descobre dinamicamente modelos Groq", () => {
   assert.match(html, /modelosGroqTentados/);
   assert.match(html, /modelo alternativo/);
   assert.ok(html.includes("modeloAlternativo"));
-  assert.match(html, /provider === "gemini" \? 90000 : provider === "cloudflare" \? 90000 : provider === "antigravity" \? 25000 : 60000/);
+  assert.match(html, /provider === "gemini" \? 90000 : provider === "cloudflare" \? 90000 : provider === "antigravity" \? 40000 : 60000/);
 });
