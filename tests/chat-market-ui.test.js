@@ -6,6 +6,7 @@ const html=await readFile(new URL("../public/index.html",import.meta.url),"utf8"
 const css=await readFile(new URL("../public/design-system.css",import.meta.url),"utf8");
 const search=await readFile(new URL("../functions/api/search.js",import.meta.url),"utf8");
 const settings=await readFile(new URL("../public/configuracoes.html",import.meta.url),"utf8");
+const providersSettings=await readFile(new URL("../public/configuracoes/fontes.html",import.meta.url),"utf8");
 
 function extractFunction(name){
   const match=html.match(new RegExp("function "+name+"\\([^)]*\\) \\{[\\s\\S]*?\\n\\}"));
@@ -29,18 +30,18 @@ test("pesquisa é acionada por pedido explícito e informação atual",()=>{
   assert.equal(shouldSearch("O que está acontecendo no mundo hoje?"),true);
 });
 
-test("barra lateral mantém recursos úteis e exibe painel funcional de provedores",()=>{
+test("barra lateral mantém navegação útil e fontes de inteligência em configurações",()=>{
   const sidebar=html.slice(html.indexOf('id="barra-lateral"'),html.indexOf('<div class="area-chat">'));
-  assert.match(sidebar,/href="\/configuracoes\.html"/);
+  assert.ok(sidebar.includes('href="/configuracoes.html"'));
   assert.match(sidebar,/Programação/);
   assert.match(settings,/Biblioteca de arquivos/);
   assert.match(settings,/Privacidade e dados/);
   assert.doesNotMatch(sidebar,/Privacidade e dados/);
-  assert.match(sidebar,/Fontes de Inteligência/);
-  assert.equal((html.match(/id="lista-apis"/g)||[]).length,1);
-  assert.match(html,/function renderizarListaApis\(\)/);
-  assert.match(html,/btn-verificar-todos-apis/);
-  assert.match(html,/Promise\.allSettled\(nomes\.map\(nome => verificarApi\(nome\)\)\)/);
+  assert.doesNotMatch(sidebar,/Fontes de Inteligência|lista-apis/);
+  assert.doesNotMatch(html,/id="lista-apis"/);
+  assert.match(providersSettings,/id="providers"/);
+  assert.match(providersSettings,/test-all/);
+  assert.match(providersSettings,/function render\(\)/);
   assert.doesNotMatch(sidebar,/Diagnóstico do Alfred|Sensores e dispositivos|Matemática avançada|Evolução e memória/);
   const menuFerramentas=html.slice(html.indexOf('<details class="menu-compacto menu-ferramentas'),html.indexOf("</details>",html.indexOf('<details class="menu-compacto menu-ferramentas')));
   assert.doesNotMatch(menuFerramentas,/data-modo="busca"|data-modo="estudo"|data-modo="dados"|data-modo="imagem"|data-modo="navegador"/);
