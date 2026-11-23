@@ -65,6 +65,22 @@ test("não tenta modelo pago nem quando binding está disponível", async () => 
   assert.equal(calls, 0);
 });
 
+test("usa o modelo leve gratuito quando o modelo principal está sem capacidade", async () => {
+  const calls = [];
+  const result = await callCloudflareWorkersAI({
+    AI: { run: async (model) => {
+      calls.push(model);
+      if (calls.length === 1) throw Object.assign(new Error("Model capacity unavailable"), { status: 503 });
+      return { choices: [{ message: { content: "Resposta alternativa" } }], usage: { total_tokens: 7 } };
+    } },
+    model: "cloudflare-glm47",
+    messages: [{ role: "user", content: "Olá" }],
+  });
+  assert.deepEqual(calls, ["@cf/zai-org/glm-4.7-flash", "@cf/meta/llama-3.2-3b-instruct"]);
+  assert.equal(result.model, "@cf/meta/llama-3.2-3b-instruct");
+  assert.equal(result.text, "Resposta alternativa");
+});
+
 test("retorna erro explícito quando o binding não está configurado", async () => {
   await assert.rejects(() => callCloudflareWorkersAI({
     AI: null, model: "@cf/zai-org/glm-4.7-flash", messages: [],
@@ -89,6 +105,7 @@ test("GLM pode chamar ferramenta autorizada e receber retorno antes da síntese"
     system: "Você é Alfred.",
     userId: "user-1",
     toolContext: { userId: "user-1" },
+    tools: [{ type: "function", function: { name: "github_list_files" } }],
     executeTool: async (name, args, context) => {
       assert.equal(name, "github_list_files");
       assert.deepEqual(args, {});
