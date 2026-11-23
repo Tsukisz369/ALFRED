@@ -33,3 +33,11 @@ test("menu reposiciona com scroll, resize e teclado virtual e limpa observadores
   assert.match(block, /new ResizeObserver\(posicionarMenuMensagem\)/);
   assert.match(block, /_menuResizeObserver\?\.disconnect\(\)/);
 });
+
+test("histórico de mensagens persiste duração e etapas sem fabricar detalhes genéricos", () => {
+  assert.match(html, /const etapasPensamento = \[\.\.\.\(elPensando\?\._thinkingTrace/);
+  assert.match(html, /Provedor efetivo:/);
+  assert.match(html, /estado\.mensagens\.push\(dadosMsg\)/);
+  assert.doesNotMatch(html, /Etapa operacional registrada pelo Alfred/);
+  assert.match(html, /provider: dados\.provider \|\| provider/);
+});
