@@ -33,7 +33,7 @@ Download oficial:
 
 ```bash
 curl -L https://github.com/apple/ml-mkqa/raw/main/dataset/mkqa.jsonl.gz -o mkqa.jsonl.gz
-node scripts/import-qa-datasets.mjs mkqa.jsonl.gz mkqa
+node scripts/import-qa-datasets.mjs mkqa.jsonl.gz mkqa tmp/qa-sql pt
 ```
 
 ### Natural Questions
@@ -48,10 +48,25 @@ O Google disponibiliza os arquivos em Google Cloud Storage. Instale e configure 
 
 ```bash
 gsutil -m cp -R gs://natural_questions/v1.0 ./natural_questions
-node scripts/import-qa-datasets.mjs ./natural_questions/ARQUIVO_TREINO.jsonl.gz natural-questions
+node scripts/import-qa-datasets.mjs ./natural_questions/ARQUIVO_TREINO.jsonl.gz natural-questions tmp/qa-sql en
 ```
 
 Substitua o nome ilustrativo pelo arquivo real que foi baixado. O importador lê em streaming e não carrega todo o dataset na memória.
+
+
+### Importação seletiva por idioma
+
+O importador aceita um quarto argumento opcional: `pt`, `en` ou `all`. O padrão é `all`. Para a interface em português, prefira importar primeiro somente `pt` do MKQA: isso reduz bastante o volume inicial e evita carregar perguntas em idiomas que não serão consultados. Natural Questions é originalmente em inglês; use `en`.
+
+No Windows PowerShell, depois de baixar o arquivo e gerar os lotes:
+
+```powershell
+Get-ChildItem .\tmp\qa-sql\part-*.sql | ForEach-Object {
+  npx wrangler d1 execute alfred-db --remote --file=$_.FullName
+}
+```
+
+Aguarde cada lote terminar com sucesso. Se um lote falhar, não continue como se a base estivesse completa; corrija a falha e execute novamente o arquivo. A operação usa `INSERT OR IGNORE`, então repetir um lote já aplicado não duplica os registros.
 
 ## Importação para D1
 
