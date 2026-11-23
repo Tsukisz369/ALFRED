@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Bibliotecas acadêmicas · Alfred</title><link rel="stylesheet" href="/design-system.css?v=7"><link rel="stylesheet" href="/theme.css?v=4">
+<style>
+*{box-sizing:border-box}body{margin:0;background:var(--alfred-bg);color:var(--alfred-text);font:15px Inter,system-ui,sans-serif;line-height:1.55}main{max-width:1000px;margin:auto;padding:calc(22px + env(safe-area-inset-top)) 16px 60px}.top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:22px}.top h1{font-size:25px;margin:0}.muted{color:var(--alfred-muted);font-size:12px}.back,.search button{border:1px solid var(--alfred-border);border-radius:10px;padding:9px 12px;color:#d3c2ff;background:transparent;text-decoration:none;font:inherit}.intro,.source,.result{background:var(--alfred-surface);border:1px solid var(--alfred-border);border-radius:14px;padding:16px}.intro{margin-bottom:14px}.intro p,.source p{font-size:13px;color:var(--alfred-muted);margin:5px 0 0}.sources{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:10px;margin:12px 0 24px}.source{min-width:0}.source h2{font-size:14px;margin:0}.source a{display:inline-block;margin-top:10px;color:#c4b5fd;font-size:12px;text-decoration:none}.search{display:flex;gap:9px;margin:12px 0}.search input{flex:1;min-width:0;border:1px solid var(--alfred-border);border-radius:10px;background:var(--alfred-surface-2);padding:12px;color:var(--alfred-text);font:inherit}.search button{background:#38245a;color:white;cursor:pointer}.results{display:grid;gap:9px}.result h3{font-size:14px;margin:0 0 5px}.result p{font-size:12px;color:var(--alfred-muted);margin:4px 0 8px}.result a{color:#c4b5fd;font-size:12px;overflow-wrap:anywhere}.source-label{font-size:10px;color:#bba2ef;text-transform:uppercase;letter-spacing:.08em;margin-bottom:6px}.note{font-size:11px;color:var(--alfred-muted);margin-top:18px}@media(max-width:560px){.top{align-items:flex-start}.top h1{font-size:21px}.search{flex-direction:column}.search button{width:100%}}
+</style></head><body><main>
+<header class="top"><div><div class="muted">Pesquisa e formação</div><h1>Bibliotecas acadêmicas</h1><div class="muted">UNEB · UFBA · USP · BDTD</div></div><a class="back" href="/configuracoes.html">← Configurações</a></header>
+<section class="intro"><strong>Pesquisa em repositórios universitários públicos</strong><p>Pesquise títulos, autores, assuntos, dissertações, teses, artigos e outros trabalhos. O Alfred combina a pesquisa acadêmica existente com buscas direcionadas aos repositórios indicados abaixo.</p></section>
+<section class="sources">
+ <article class="source"><h2>Saber Aberto · UNEB</h2><p>Repositório institucional de produção acadêmica, científica, cultural e memória universitária.</p><a href="https://saberaberto.uneb.br/" target="_blank" rel="noopener">Abrir repositório ↗</a></article>
+ <article class="source"><h2>Repositório Institucional · UFBA</h2><p>Produção acadêmica e científica da Universidade Federal da Bahia.</p><a href="https://repositorio.ufba.br/" target="_blank" rel="noopener">Abrir repositório ↗</a></article>
+ <article class="source"><h2>Biblioteca Digital · USP</h2><p>Teses, dissertações e outros trabalhos acadêmicos da Universidade de São Paulo.</p><a href="https://www.teses.usp.br/" target="_blank" rel="noopener">Abrir biblioteca ↗</a></article>
+ <article class="source"><h2>BDTD · IBICT</h2><p>Busca nacional de teses e dissertações defendidas em instituições brasileiras.</p><a href="https://bdtd.ibict.br/vufind/" target="_blank" rel="noopener">Abrir BDTD ↗</a></article>
+</section>
+<div class="section-title"><h2>Pesquisar nas coleções</h2></div>
+<form class="search" id="academic-search"><input id="q" type="search" minlength="3" maxlength="300" required placeholder="Ex.: cangaço, Recôncavo Baiano, ditadura militar..." aria-label="Termos de pesquisa"><button type="submit" id="search-button">Pesquisar</button></form>
+<p class="muted" id="status" aria-live="polite">Os resultados aparecem com o nome da fonte e um link para o registro original.</p>
+<section class="results" id="results" aria-live="polite"></section>
+<p class="note">O Alfred recupera metadados e links públicos; o PDF integral pode estar hospedado no repositório de origem e sua disponibilidade depende da instituição, da licença e dos direitos autorais. A presença de um resultado não significa que a obra esteja em acesso aberto. Registros e mecanismos de busca podem sofrer alterações.</p>
+</main><script src="/theme.js?v=2"></script><script src="/i18n.js?v=5"></script><script>
+const form=document.getElementById("academic-search"),input=document.getElementById("q"),button=document.getElementById("search-button"),status=document.getElementById("status"),results=document.getElementById("results");
+function el(tag,cls,text){const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n}
+form.addEventListener("submit",async event=>{
+ event.preventDefault();const query=input.value.trim();if(query.length<3)return;
+ button.disabled=true;status.textContent="Pesquisando nos repositórios acadêmicos e em outras fontes…";results.replaceChildren(el("p","muted","Consultando fontes públicas…"));
+ try{
+  const response=await fetch("/api/search?q="+encodeURIComponent(query),{credentials:"same-origin",cache:"no-store"});
+  const data=await response.json();if(!response.ok)throw new Error(data.error||"Não foi possível pesquisar.");
+  results.replaceChildren();const rows=Array.isArray(data.results)?data.results:[];
+  if(!rows.length)results.append(el("p","muted","Nenhum resultado com correspondência suficiente. Tente outros termos ou abra os repositórios acima."));
+  for(const item of rows){
+   const card=el("article","result"),label=el("div","source-label",item.source||"Fonte não identificada"),title=el("h3","",item.title||"Registro sem título"),snippet=el("p","",item.snippet||"Sem resumo disponível"),link=el("a","","Abrir registro original ↗");
+   try{const url=new URL(item.url);if(!["https:","http:"].includes(url.protocol))continue;link.href=url.href;link.target="_blank";link.rel="noopener"}catch{continue}
+   card.append(label,title,snippet,link);results.append(card);
+  }
+  status.textContent=rows.length+" resultado(s) recuperado(s). "+(Array.isArray(data.researchSources)?data.researchSources.filter(x=>x.ok).length+" fontes responderam.":"");
+ }catch(error){results.replaceChildren();status.textContent=error.message}
+ finally{button.disabled=false}
+});
+</script><script src="/navigation.js"></script></body></html>
