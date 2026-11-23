@@ -478,7 +478,7 @@ async function callGemini(key, model, messages, system, maxOutputTokens = 1800, 
   let totalTokens = 0;
   let finalFinishReason = null;
   const systemWithTools = toolContext
-    ? String(system || "") + "\n\nFERRAMENTAS DE CONTA: você pode consultar o GitHub e a Biblioteca Alfred do Google Drive desta conta, pesquisar documentação técnica atualizada no Context7 e executar uma verificação estática somente de leitura no repositório conectado. Use as ferramentas quando forem pertinentes; nunca invente resultados. A verificação de código é heurística e não substitui auditoria completa."
+    ? String(system || "") + "\n\nFERRAMENTAS DE CONTA: você pode consultar o GitHub e a Biblioteca Alfred do Google Drive desta conta, revisar pull requests do repositório conectado, pesquisar documentação técnica atualizada no Context7 e executar uma verificação estática somente de leitura. Ao revisar uma PR, inspecione os diffs, priorize bugs/regressões/segurança e cite arquivo e trecho; não invente resultados. A verificação estática é heurística e não substitui auditoria completa."
     : system;
 
   for (let round = 0; round < (toolContext ? 3 : 1); round++) {
