@@ -193,6 +193,25 @@ export function extrairCabecalhosLimiteGroq(headers) {
   };
 }
 
+export function normalizarBaseOmniRoute(value) {
+  const raw = String(value || "").trim();
+  if (!raw) throw new Error("OMNIROUTE_BASE_URL não está configurada.");
+  let parsed;
+  try { parsed = new URL(raw); } catch { throw new Error("OMNIROUTE_BASE_URL precisa ser uma URL HTTPS válida."); }
+  const host = parsed.hostname.toLowerCase().replace(/^\[|\]$/g, "").replace(/\.$/, "");
+  if (parsed.protocol !== "https:" || parsed.username || parsed.password || parsed.search || parsed.hash) {
+    throw new Error("OmniRoute deve usar HTTPS e não pode conter credenciais, query string ou fragmento na URL.");
+  }
+  if (!host.includes(".") || host === "localhost" || host.endsWith(".localhost") || host.endsWith(".local")
+    || host.endsWith(".internal") || host.endsWith(".test") || host.startsWith("[")
+    || /^\d{1,3}(?:\.\d{1,3}){3}$/.test(host) || host.includes(":")) {
+    throw new Error("Use um domínio público HTTPS para o gateway OmniRoute; endereços locais não são alcançáveis pelo Cloudflare.");
+  }
+  const path = parsed.pathname.replace(/\/+$/, "");
+  const apiPath = /\/v1$/i.test(path) ? path : (path || "") + "/v1";
+  return parsed.origin + apiPath;
+}
+
 export async function onRequestPost(context) {
   const { request, env } = context;
   const user = await getUser(request, env);
@@ -223,10 +242,15 @@ export async function onRequestPost(context) {
     openrouter: env.OPENROUTER_API_KEY,
     minimax: env.MINIMAX_API_KEY,
     cohere: env.COHERE_API_KEY,
+    omniroute: env.OMNIROUTE_API_KEY,
   };
 
   if (!Object.prototype.hasOwnProperty.call(KEYS, provider)) return json({ error: "Provedor desconhecido." }, 400);
   if (!KEYS[provider]) return json({ error: `A chave do provedor ${provider} não foi configurada no Cloudflare.` }, 503);
+  if (provider === "omniroute") {
+    try { normalizarBaseOmniRoute(env.OMNIROUTE_BASE_URL); }
+    catch (error) { return json({ error: error.message }, 503); }
+  }
   if (!Array.isArray(messages) || messages.length > 100 || messages.some(m => !m || !["user", "assistant"].includes(m.role) || typeof m.content !== "string" || m.content.length > 30000)) return json({ error: "Histórico de mensagens inválido." }, 400);
 
   // Calcula o orçamento antes de chamar qualquer provedor. Sem esta variável,
@@ -273,9 +297,12 @@ export async function onRequestPost(context) {
     openrouter: 180_000,
     minimax:    900_000,
     cohere:     100_000, // limite local estimado de tokens; a cota de chamadas é controlada pelo trial da Cohere
+    // Zero delega cotas e fallback ao próprio gateway, sem inventar uma franquia local.
+    omniroute:  Math.max(0, Number(env.OMNIROUTE_DAILY_LIMIT_TOKENS) || 0),
   };
+  const dailyLimit = Object.prototype.hasOwnProperty.call(DAILY_LIMITS, provider) ? DAILY_LIMITS[provider] : 100_000;
 
-  if (provider !== "groq" && currentUsage >= (DAILY_LIMITS[provider] || 100_000)) {
+  if (provider !== "groq" && dailyLimit > 0 && currentUsage >= dailyLimit) {
     return new Response(JSON.stringify({
       error: "limite_diario",
       message: `Limite diário do ${provider} atingido. Tente outro provedor.`,
@@ -296,6 +323,8 @@ export async function onRequestPost(context) {
       result = await callGroq(KEYS.groq, model, messages, systemPromptEfetivo, groqReservation?.maxOutputTokens || outputLimit, groqReservation?.toolCalling ? { request, env } : null);
     } else if (provider === "openrouter") {
       result = await callOpenRouter(KEYS.openrouter, model, messages, systemPromptEfetivo, outputLimit, { request, env });
+    } else if (provider === "omniroute") {
+      result = await callOmniRoute(KEYS.omniroute, model, messages, systemPromptEfetivo, outputLimit, { request, env });
     } else if (provider === "minimax") {
       result = await callMiniMax(KEYS.minimax, model, messages, systemPromptEfetivo, outputLimit);
     } else if (provider === "cohere") {
@@ -404,6 +433,9 @@ export const GEMINI_ACCOUNT_TOOLS = Object.freeze([
   { name: "github_read_file", description: "Lê um arquivo de texto do repositório GitHub conectado. Use o caminho relativo exato retornado por github_list_files.", parameters: { type: "OBJECT", properties: { path: { type: "STRING", description: "Caminho relativo do arquivo." } }, required: ["path"] } },
   { name: "drive_list_files", description: "Lista os arquivos da Biblioteca Alfred do Google Drive conectado.", parameters: { type: "OBJECT", properties: {} } },
   { name: "drive_read_file", description: "Lê um arquivo textual da Biblioteca Alfred no Google Drive. Use o ID retornado por drive_list_files.", parameters: { type: "OBJECT", properties: { id: { type: "STRING", description: "ID do arquivo no Google Drive." } }, required: ["id"] } },
+  { name: "context7_resolve_library", description: "Localiza o ID exato de uma biblioteca no Context7 para consultar documentação atualizada.", parameters: { type: "OBJECT", properties: { libraryName: { type: "STRING", description: "Nome oficial da biblioteca, por exemplo Next.js ou React." }, query: { type: "STRING", description: "O que você precisa fazer ou entender nessa biblioteca." } }, required: ["libraryName", "query"] } },
+  { name: "context7_query_docs", description: "Consulta documentação e exemplos atuais de uma biblioteca no Context7. Use um libraryId exato obtido por context7_resolve_library ou informado pelo usuário.", parameters: { type: "OBJECT", properties: { libraryId: { type: "STRING", description: "ID Context7, por exemplo /vercel/next.js." }, query: { type: "STRING", description: "Pergunta técnica específica para a documentação." }, language: { type: "STRING", description: "Linguagem desejada para os exemplos, quando aplicável." } }, required: ["libraryId", "query"] } },
+  { name: "github_security_scan", description: "Analisa estaticamente até dez arquivos de código do repositório GitHub conectado, procurando padrões de risco comuns. Somente leitura; não executa código nem altera arquivos. Resultados heurísticos exigem revisão.", parameters: { type: "OBJECT", properties: { path: { type: "STRING", description: "Opcional: caminho de um arquivo específico. Sem este campo, escolhe arquivos de código do repositório." }, max_files: { type: "INTEGER", description: "Quantidade máxima de arquivos para analisar, de 1 a 10." } } } },
 ]);
 
 async function callGemini(key, model, messages, system, maxOutputTokens = 1800, toolContext = null) {
@@ -416,7 +448,7 @@ async function callGemini(key, model, messages, system, maxOutputTokens = 1800, 
   let totalTokens = 0;
   let finalFinishReason = null;
   const systemWithTools = toolContext
-    ? String(system || "") + "\n\nFERRAMENTAS DE CONTA: você pode consultar o GitHub e a Biblioteca Alfred do Google Drive conectados a esta conta. Use as ferramentas quando a pergunta depender do conteúdo real desses serviços. Não invente resultados; responda com base no retorno das ferramentas."
+    ? String(system || "") + "\n\nFERRAMENTAS DE CONTA: você pode consultar o GitHub e a Biblioteca Alfred do Google Drive desta conta, pesquisar documentação técnica atualizada no Context7 e executar uma verificação estática somente de leitura no repositório conectado. Use as ferramentas quando forem pertinentes; nunca invente resultados. A verificação de código é heurística e não substitui auditoria completa."
     : system;
 
   for (let round = 0; round < (toolContext ? 3 : 1); round++) {
@@ -507,7 +539,7 @@ async function callOpenAICompatibleWithTools({
 }) {
   const baseMessages = [];
   const systemWithTools = toolContext
-    ? String(system || "") + "\n\nFERRAMENTAS DE CONTA: você pode consultar o GitHub e a Biblioteca Alfred do Google Drive conectados a esta conta. Use as ferramentas quando a pergunta depender do conteúdo real desses serviços. Não invente resultados; responda com base nos retornos. As ferramentas são somente de leitura."
+    ? String(system || "") + "\n\nFERRAMENTAS DE CONTA: você pode consultar o GitHub e a Biblioteca Alfred do Google Drive desta conta, pesquisar documentação técnica atualizada no Context7 e executar uma verificação estática somente de leitura no repositório conectado. Use as ferramentas quando forem pertinentes; nunca invente resultados. A verificação de código é heurística e não substitui auditoria completa."
     : system;
   if (systemWithTools) baseMessages.push({ role: "system", content: systemWithTools });
   baseMessages.push(...messages);
@@ -633,6 +665,28 @@ async function callOpenRouter(key, model, messages, system, maxOutputTokens = 15
       "HTTP-Referer": "https://www.kimpierre.com.br/alfred",
       "X-Title": "Alfred Butler",
     },
+  });
+}
+
+async function callOmniRoute(key, model, messages, system, maxOutputTokens = 1800, toolContext = null) {
+  const baseUrl = normalizarBaseOmniRoute(toolContext?.env?.OMNIROUTE_BASE_URL);
+  const token = String(key || "").trim().replace(/^Bearer\s+/i, "");
+  if (!token) throw new Error("OMNIROUTE_API_KEY está vazia no ambiente do Cloudflare.");
+  return callOpenAICompatibleWithTools({
+    provider: "OmniRoute",
+    model,
+    messages,
+    system,
+    maxOutputTokens,
+    toolContext,
+    endpoint: baseUrl + "/chat/completions",
+    headers: {
+      Authorization: "Bearer " + token,
+      "HTTP-Referer": "https://alfred.kimpierre.com.br",
+      "X-Title": "Alfred Butler",
+    },
+    maxRounds: 3,
+    maxToolResultChars: 10000,
   });
 }
 
