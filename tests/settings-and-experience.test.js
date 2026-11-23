@@ -99,3 +99,21 @@ test("ícones das configurações usam símbolos Lucide sem glifos improvisados"
   assert.match(page, /lucide@1\.77\.0/);
   assert.doesNotMatch(page, /<i>[◉◎✧✓⊞⌘◇▤⇩⚑]<\/i>/);
 });
+
+test("chat Gemini executa ferramentas nativas apenas em contexto autenticado", async () => {
+  const chat = await read("../functions/api/chat.js");
+  const tools = await read("../functions/api/assistant-tools.js");
+  const drive = await read("../functions/api/drive.js");
+  assert.match(chat, /GEMINI_ACCOUNT_TOOLS/);
+  assert.match(chat, /functionCallingConfig: \{ mode: "AUTO" \}/);
+  assert.match(chat, /executarFerramentaAlfred\(call\.name/);
+  assert.match(chat, /toolCalls: result\.toolCalls/);
+  assert.match(tools, /github_list_files/);
+  assert.match(tools, /github_read_file/);
+  assert.match(tools, /drive_list_files/);
+  assert.match(tools, /drive_read_file/);
+  assert.match(tools, /onRequestGet/);
+  assert.match(drive, /action==="read"/);
+  assert.match(drive, /Arquivo não pertence à biblioteca Alfred desta conta/);
+  assert.match(drive, /100000/);
+});
