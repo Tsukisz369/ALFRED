@@ -87,7 +87,7 @@ export async function onRequestGet({request,env}) {
         pullRequest:{
           number:pull.number,title:String(pull.title||"").slice(0,300),state:pull.state,
           draft:Boolean(pull.draft),merged:Boolean(pull.merged),
-          body:String(pull.body||"").slice(0,5000),
+          body:String(pull.body||"").slice(0,3000),
           author:String(pull.user?.login||""),
           baseRef:String(pull.base?.ref||""),baseSha:String(pull.base?.sha||""),
           headRef:String(pull.head?.ref||""),headSha:String(pull.head?.sha||""),
