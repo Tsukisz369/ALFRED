@@ -73,8 +73,9 @@ test("chamada usa cérebro e tenta síntese do servidor quando a voz nativa falh
   const page = await read("../public/index.html");
   assert.match(page, /id="voice-orb"><i data-lucide="brain"/);
   assert.match(page, /Ativa a permissão de áudio ainda dentro do gesto do usuário/);
-  assert.match(page, /Voz nativa sem reprodução; tentando voz do servidor/);
-  assert.match(page, /a síntese nativa não iniciou em 4,5 segundos/);
+  assert.match(page, /A voz nativa não concluiu; tentando voz do servidor/);
+  assert.match(page, /o Safari não iniciou a reprodução/);
+  assert.ok(page.includes("Math.min(240000"));
   assert.match(page, /reproduzirAudioServidor\(textoFalado\)/);
 });
 

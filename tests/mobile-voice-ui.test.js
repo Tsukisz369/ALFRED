@@ -52,3 +52,15 @@ test("rotas de áudio exigem sessão, limitam uso e chamam modelos de áudio",()
   assert.match(transcribe,/@cf\/openai\/whisper/);
   assert.match(speak,/google\/gemini-3\.1-flash-tts/);
 });
+
+test("ligação usa watchdog quando o Safari não inicia ou não termina a síntese nativa", () => {
+  const start = html.indexOf("async function reproduzirRespostaChamada");
+  const end = html.indexOf("function retomarEscutaChamada", start);
+  const voice = html.slice(start, end);
+  assert.match(voice, /utterance\.onstart/);
+  assert.match(voice, /utterance\.onend/);
+  assert.match(voice, /setTimeout\(\(\)=>fallback\("o Safari não iniciou a reprodução"\),7000\)/);
+  assert.match(voice, /sintese\.cancel\(\)/);
+  assert.match(voice, /reproduzirAudioServidor\(textoFalado\)/);
+  assert.match(voice, /Math\.min\(240000/);
+});
