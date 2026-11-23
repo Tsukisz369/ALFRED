@@ -46,7 +46,8 @@ export function isRelevantResearchResult(query, item) {
     if (!normalizedText.includes("uneb") && !normalizedText.includes("universidade do estado da bahia")) return false;
   }
 
-  const minimumCoverage = terms.length === 1 ? 1 : 0.5;
+  const isInstitutionQuery = normalizedQuery.includes("uneb") || normalizedQuery.includes("universidade do estado da bahia");
+  const minimumCoverage = isInstitutionQuery ? 0.34 : terms.length === 1 ? 1 : 0.5;
   return ranked.coverage >= minimumCoverage && ranked.titleMatches >= 1;
 }
 
