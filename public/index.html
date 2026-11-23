@@ -2156,7 +2156,7 @@ async function calcularMatematicaLocal(texto) {
   }
 }
 
-export function exigeExecucaoFerramenta(texto) {
+function exigeExecucaoFerramenta(texto) {
   // Pedidos explícitos de Context7 nunca podem ser respondidos pelo cache ou
   // pela base offline: precisam chegar ao backend para executar a integração.
   return /\bcontext7\b/i.test(String(texto || ""));
