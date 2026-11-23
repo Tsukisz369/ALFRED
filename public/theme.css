@@ -230,3 +230,16 @@ html[data-tema] #app :where(.foto-upload-trigger){background:var(--alfred-accent
 html[data-tema] #app :where(.menu-modelos-painel-portal button small){color:var(--alfred-muted)!important}
 html[data-tema] #app :where(.grupo-modelo-auto){border-color:var(--alfred-border)!important}
 html[data-tema] #app :where(.menu-contexto-msg-portal button){color:var(--alfred-text)!important}
+
+
+/* Menus flutuantes e balões mantêm contraste nos dois temas, inclusive fora do #app. */
+html[data-tema] #app .composer-menu .painel-menu,
+html[data-tema] #app .menu-modelos .painel-menu,
+html[data-tema] .menu-modelos-painel-portal{
+ background:var(--alfred-surface)!important;color:var(--alfred-text)!important;border-color:var(--alfred-border)!important;
+}
+html[data-tema] .menu-modelos-painel-portal button{
+ background:var(--alfred-surface-2)!important;color:var(--alfred-text)!important;border-color:var(--alfred-border)!important;
+}
+html[data-tema] #app .composer-menu .painel-menu button{color:var(--alfred-text)!important}
+html[data-tema] #app .msg.usuario .balao-msg{background:var(--alfred-accent)!important;color:#fff!important}
