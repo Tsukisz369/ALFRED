@@ -70,7 +70,11 @@ A integração limita o token a um repositório, mas a permissão Contents: Read
 
 ## Provedores de IA
 
-- O Alfred mantém integrações com Gemini, Groq, OpenRouter e Cohere, conforme as chaves gratuitas ou cotas disponíveis na conta do usuário.
+- O Alfred mantém integrações com Gemini, Groq, OpenRouter, Cohere e MiniMax, conforme as chaves e cotas configuradas.
+- OmniRoute pode ser conectado opcionalmente como gateway OpenAI-compatível. Configure os Secrets `OMNIROUTE_BASE_URL` (HTTPS público protegido, com o caminho /v1) e `OMNIROUTE_API_KEY`. O Secret opcional `OMNIROUTE_DAILY_LIMIT_TOKENS` define um teto local estimado; com zero/vazio, as cotas são delegadas ao gateway.
+- O Alfred também integra a API REST oficial do Context7 para pesquisar bibliotecas e obter documentação técnica atualizada; `CONTEXT7_API_KEY` é opcional e eleva os limites do serviço.
+- A conexão OmniRoute não usa `localhost`: o backend Cloudflare não alcança o computador do usuário. Hospede o gateway em domínio HTTPS com autenticação forte ou use um túnel seguro; não exponha o painel/gateway sem proteção.
+- O OmniRoute administra suas próprias contas, estratégias e fallback. Cotas e disponibilidade são variáveis por provedor; o Alfred não garante franquias gratuitas permanentes nem ignora termos de uso.
 - Não é necessário configurar OpenAI ou DeepSeek. O código e as opções desses provedores pagos foram removidos para evitar dependência de APIs pagas.
 - O Conselho de IAs consulta em paralelo apenas provedores gratuitos que já estejam configurados e ativos. São necessárias pelo menos duas integrações ativas; a síntese não substitui pesquisa em fontes primárias.
 
@@ -85,6 +89,7 @@ A integração limita o token a um repositório, mas a permissão Contents: Read
 ## Base de conhecimento offline
 
 - O módulo `functions/_knowledge-base.js` contém 39 artigos editoriais versionados no repositório, cobrindo raciocínio, ciência, história, filosofia, economia, matemática, tecnologia, IA, direito, saúde, aprendizagem, geografia, política, comunicação, dados e ética.
+- A busca acadêmica também pesquisa registros públicos do Saber Aberto (UNEB), Repositório Institucional UFBA e Biblioteca Digital de Teses e Dissertações da USP. Os resultados são metadados e links para os registros institucionais; o acesso ao texto completo depende da licença e disponibilidade de cada obra.
 - A recuperação local normaliza acentos e classifica artigos por correspondência em título, tags, categoria e conteúdo.
 - O chat consulta automaticamente os trechos relevantes e os acrescenta ao contexto do modelo, sem misturar a biblioteca geral com memórias privadas.
 - Se os provedores principais falharem, o endpoint de contingência consulta a mesma base e tenta usar Cloudflare Workers AI; se esse modelo também estiver indisponível, pode entregar o artigo local mais pertinente quando a correspondência for suficiente.
