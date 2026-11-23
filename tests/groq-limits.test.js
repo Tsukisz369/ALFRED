@@ -50,3 +50,59 @@ test("reserva rejeita modelos sem limite definido e modelos especializados", asy
   assert.equal(specialized.ok, false);
   assert.equal(specialized.status, 400);
 });
+
+
+test("reserva espaço para duas rodadas de function calling sem ultrapassar o TPM", async () => {
+  const db = {
+    prepare(sql) {
+      return {
+        bind(...values) {
+          return {
+            run: async () => ({ success: true }),
+            first: async () => ({ requests: 1, tokens: values[3] || 1 }),
+          };
+        },
+      };
+    },
+  };
+  const reservation = await reservarCotaGroq(
+    db,
+    "openai/gpt-oss-20b",
+    [{ role: "user", content: "Leia meu README do GitHub conectado." }],
+    1800,
+    "Você é Alfred.",
+    Date.now(),
+    true
+  );
+  assert.equal(reservation.ok, true);
+  assert.equal(reservation.toolCalling, true);
+  assert.ok(reservation.reserveTokens <= reservation.limits.tpm);
+  assert.ok(reservation.maxOutputTokens >= 128);
+});
+
+test("reserva Groq desativa ferramentas quando não há espaço para duas rodadas", async () => {
+  const db = {
+    prepare(sql) {
+      return {
+        bind(...values) {
+          return {
+            run: async () => ({ success: true }),
+            first: async () => ({ requests: 1, tokens: values[3] || 1 }),
+          };
+        },
+      };
+    },
+  };
+  const reservation = await reservarCotaGroq(
+    db,
+    "openai/gpt-oss-20b",
+    [{ role: "user", content: "x".repeat(25000) }],
+    1800,
+    "",
+    Date.now(),
+    true
+  );
+  assert.equal(reservation.ok, true);
+  assert.equal(reservation.toolCalling, false);
+  assert.ok(reservation.reserveTokens <= reservation.limits.tpm);
+});
