@@ -1,109 +1,203 @@
-/* Alfred — tokens globais e componentes adaptáveis ao tema selecionado.
-   O tema claro altera tokens de cor e os componentes reais de cada página,
-   não apenas a tela principal. */
+/* Alfred — sistema de temas monocromáticos.
+   A estrutura é a mesma nos dois modos: superfícies puras, hierarquia por espaçamento,
+   tipografia, bordas e acento violeta. Nenhuma página define seu próprio tema. */
 
+:root,html[data-tema="escuro"]{
+ color-scheme:dark;
+ --bg-0:#000;--bg-1:#000;--bg-2:#000;--bg-3:#000;--bg-4:#000;
+ --fg-0:#fff;--fg-1:#e5e5e5;--fg-2:#b3b3b3;--fg-3:#858585;
+ --borda:rgba(255,255,255,.18);--borda-hover:rgba(255,255,255,.34);
+ --roxo:#8b5cf6;--roxo-lt:#a78bfa;--roxo-dk:#6d28d9;--roxo-glow:rgba(139,92,246,.2);
+ --verde:#86efac;--verde-lt:#bbf7d0;--verde-glow:rgba(134,239,172,.14);--verde-bord:rgba(134,239,172,.3);
+ --sucesso:#86efac;--aviso:#fcd34d;--erro:#fca5a5;--info:#93c5fd;
+ --bg:#000;--panel:#000;--panel2:#000;--line:rgba(255,255,255,.18);
+ --border:rgba(255,255,255,.18);--surface:#000;--surface-2:#000;--text:#fff;--fg:#fff;--muted:#b3b3b3;--purple:#8b5cf6;
+ --alfred-bg:#000;--alfred-surface:#000;--alfred-surface-2:#000;
+ --alfred-text:#fff;--alfred-muted:#b3b3b3;--alfred-subtle:#858585;
+ --alfred-border:rgba(255,255,255,.18);--alfred-border-hover:rgba(255,255,255,.34);
+ --alfred-accent:#8b5cf6;--alfred-accent-hover:#a78bfa;--alfred-focus:rgba(167,139,250,.45);
+ --alfred-radius:16px;--alfred-radius-sm:12px;
+}
 html[data-tema="claro"]{
  color-scheme:light;
- --bg-0:#f4f4f7;--bg-1:#ffffff;--bg-2:#f0f0f5;--bg-3:#e8e8ef;--bg-4:#dedee8;
- --fg-0:#18181b;--fg-1:#52525b;--fg-2:#71717a;--fg-3:#92929d;
- --borda:rgba(24,24,27,.12);--borda-hover:rgba(24,24,27,.22);
- --roxo:#6d28d9;--roxo-lt:#7c3aed;--roxo-dk:#5b21b6;--roxo-glow:rgba(109,40,217,.13);
- --verde:#15803d;--verde-lt:#16a34a;--verde-glow:rgba(22,163,74,.10);--verde-bord:rgba(22,163,74,.24);
- --sucesso:#15803d;--aviso:#a16207;--erro:#b91c1c;--info:#1d4ed8;
- --bg:#f4f4f7;--panel:#ffffff;--panel2:#f0f0f5;--line:rgba(24,24,27,.12);
- --border:rgba(24,24,27,.12);--surface:#ffffff;--surface-2:#f0f0f5;--text:#18181b;--fg:#18181b;--muted:#52525b;--purple:#6d28d9;
- --alfred-bg:#f4f4f7;--alfred-surface:#ffffff;--alfred-surface-2:#f0f0f5;
- --alfred-text:#18181b;--alfred-muted:#52525b;--alfred-subtle:#71717a;
- --alfred-border:rgba(24,24,27,.12);--alfred-border-hover:rgba(24,24,27,.22);
- --alfred-accent:#6d28d9;--alfred-accent-hover:#5b21b6;--alfred-focus:rgba(109,40,217,.18);
- background:#f4f4f7!important;color:#18181b!important
+ --bg-0:#fff;--bg-1:#fff;--bg-2:#fff;--bg-3:#fff;--bg-4:#fff;
+ --fg-0:#080808;--fg-1:#202020;--fg-2:#454545;--fg-3:#666;
+ --borda:rgba(0,0,0,.2);--borda-hover:rgba(0,0,0,.38);
+ --roxo:#6d28d9;--roxo-lt:#7c3aed;--roxo-dk:#5b21b6;--roxo-glow:rgba(109,40,217,.12);
+ --verde:#166534;--verde-lt:#15803d;--verde-glow:rgba(22,101,52,.1);--verde-bord:rgba(22,101,52,.25);
+ --sucesso:#166534;--aviso:#854d0e;--erro:#991b1b;--info:#1d4ed8;
+ --bg:#fff;--panel:#fff;--panel2:#fff;--line:rgba(0,0,0,.2);
+ --border:rgba(0,0,0,.2);--surface:#fff;--surface-2:#fff;--text:#080808;--fg:#080808;--muted:#454545;--purple:#6d28d9;
+ --alfred-bg:#fff;--alfred-surface:#fff;--alfred-surface-2:#fff;
+ --alfred-text:#080808;--alfred-muted:#454545;--alfred-subtle:#666;
+ --alfred-border:rgba(0,0,0,.2);--alfred-border-hover:rgba(0,0,0,.38);
+ --alfred-accent:#6d28d9;--alfred-accent-hover:#5b21b6;--alfred-focus:rgba(109,40,217,.35);
+ --alfred-radius:16px;--alfred-radius-sm:12px;
 }
-html[data-tema="claro"],html[data-tema="claro"] body,html[data-tema="claro"] #app,
-html[data-tema="claro"] #tela-login,html[data-tema="claro"] main,html[data-tema="claro"] .wrap{
- background-color:var(--alfred-bg)!important;color:var(--alfred-text)!important
+html,body{
+ background:var(--alfred-bg)!important;color:var(--alfred-text)!important;
+ color-scheme:inherit
 }
-html[data-tema="claro"] body{background-image:none!important}
-html[data-tema="claro"] :where(h1,h2,h3,h4,h5,h6,strong,b,legend,summary){color:var(--fg-0)!important}
-html[data-tema="claro"] :where(p,span,small,label,li,dt,dd,th,td,.muted,.sub,.small,.note,.description,.descricao,.titulo-secao,.eyebrow){color:var(--fg-1)}
-html[data-tema="claro"] :where(a){color:#5b21b6}
-html[data-tema="claro"] :where(a:hover){color:#4c1d95}
-html[data-tema="claro"] :where(.barra-topo,.barra-lateral,.secao-lateral,.composer,.composer-inner,
+html{scrollbar-color:var(--alfred-muted) var(--alfred-bg)}
+body{background-image:none!important}
+html[data-tema="claro"] :where(#app,#tela-login,main,.wrap,.container,.page,.shell,.workspace,
+ .corpo-app,.area-chat,.mensagens,.boas-vindas,.content,.page-content,.main-content,.app-content){
+ background:var(--alfred-bg)!important;color:var(--alfred-text)!important
+}
+html[data-tema="escuro"] :where(#app,#tela-login,main,.wrap,.container,.page,.shell,.workspace,
+ .corpo-app,.area-chat,.mensagens,.boas-vindas,.content,.page-content,.main-content,.app-content){
+ background:var(--alfred-bg)!important;color:var(--alfred-text)!important
+}
+html[data-tema] :where(.barra-topo,.barra-lateral,.secao-lateral,.composer,.composer-inner,
  .composer-acoes,.composer-menu,.menu-comandos,.modal-conteudo,.cartao-login,.cartao-perfil,
- .cartao-github,.modal-perfil .cartao-perfil,.modal-github .cartao-github,.mobile-sidebar-head){
- background-color:var(--alfred-surface)!important;color:var(--fg-0)!important;border-color:var(--borda)!important
+ .cartao-github,.mobile-sidebar-head,.historico-chat,.historico,.sidebar,.header,.top,.toolbar){
+ background:var(--alfred-surface)!important;color:var(--alfred-text)!important;border-color:var(--alfred-border)!important
 }
-html[data-tema="claro"] :where(.area-chat,.mensagens,.corpo-app,.historico-chat,.boas-vindas,
- .content,.page-content,.main-content,.workspace,.app-content){
- background-color:var(--alfred-bg)!important;color:var(--fg-0)!important
+html[data-tema] :where(.card,.panel,.hero,.provider,.provider-grid,.item,.section,.section-card,
+ .connected-card,.tool-panel,.tool-item,.live-item,.arch-node,.arch-files,.uploadrow,.fileitem,
+ .panel-tool,.output,.cartao,.box,.entry,.status-card,.settings-card,.resumo-pensamento,
+ .caixa-fontes,.resumo-card,.toggle-row,.perfil-foto-editor,.github-status,.provider-head){
+ background:var(--alfred-surface)!important;color:var(--alfred-text)!important;
+ border-color:var(--alfred-border)!important;box-shadow:none!important
 }
-html[data-tema="claro"] :where(.card,.panel,.hero,.provider,.provider-grid,.item,.section-card,
- .connected-card,.tool-panel,.tool-item,.live-item,.arch-node,.arch-files,.uploadrow,
- .fileitem,.panel-tool,.output,.cartao,.box,.entry,.status-card,.settings-card,.resumo-pensamento,
- .caixa-fontes,.resumo-card,.section,.toggle-row){
- background-color:var(--alfred-surface)!important;color:var(--fg-0)!important;border-color:var(--borda)!important;
- box-shadow:none!important
-}
-html[data-tema="claro"] :where(.item:hover,.provider:hover,.tool-item:hover,.fileitem:hover,
+html[data-tema] :where(.item:hover,.provider:hover,.tool-item:hover,.fileitem:hover,
  .connected-card:hover,.item-historico:hover,.item-api:hover,.menu-item:hover){
- background-color:#eceaf2!important;color:#18181b!important
+ background:var(--alfred-surface)!important;color:var(--alfred-text)!important;
+ border-color:var(--alfred-border-hover)!important
 }
-html[data-tema="claro"] :where(.item-icon,.icon-box,.badge-icon){
- background-color:#eee8fa!important;color:#5b21b6!important;border-color:#dfd3f2!important
+html[data-tema] :where(.item-icon,.icon-box,.badge-icon){
+ background:var(--alfred-bg)!important;color:var(--alfred-accent)!important;border:1px solid var(--alfred-border)!important
 }
-html[data-tema="claro"] :where(.item-icon svg,.item-icon i){color:#5b21b6!important}
-html[data-tema="claro"] :where(.painel-menu,.menu-modelos-painel-portal,.menu-contexto-msg,
- .menu-contexto-msg-portal,.menu-mais-recursos,.menu-ferramentas,.painel-menu a,.painel-menu button){
- background-color:#ffffff!important;color:#18181b!important;border-color:var(--borda)!important
+html[data-tema] :where(.item-icon svg,.item-icon i){color:var(--alfred-accent)!important}
+html[data-tema] :where(.painel-menu,.menu-modelos .painel-menu,.menu-modelos-painel-portal,
+ .menu-contexto-msg,.menu-contexto-msg-portal,.menu-mais-recursos,.menu-ferramentas,
+ .composer-menu .painel-menu,.menu-modelos-painel-portal .grupo-modelo,.menu-modelos-painel-portal .grupo-modelo-auto){
+ background:var(--alfred-bg)!important;color:var(--alfred-text)!important;border-color:var(--alfred-border)!important
 }
-html[data-tema="claro"] :where(.historico-chat,.item-historico,.item-api,.menu-modelos-painel-portal .grupo-modelos,
- .menu-modelos-painel-portal .opcao-modelo){
- background-color:var(--alfred-surface-2)!important;color:var(--fg-0)!important;border-color:var(--borda)!important
+html[data-tema] :where(.historico-chat,.item-historico,.item-api,.grupo-modelos,.opcao-modelo,
+ .menu-modelos-painel-portal button){
+ background:var(--alfred-surface)!important;color:var(--alfred-text)!important;border-color:var(--alfred-border)!important
 }
-html[data-tema="claro"] :where(input,select,textarea,[contenteditable="true"],.editor){
- background:#ffffff!important;color:#18181b!important;border-color:#d4d4dc!important;
- color-scheme:light
+html[data-tema] :where(input,select,textarea,[contenteditable="true"],.editor,#github-editor){
+ background:var(--alfred-bg)!important;color:var(--alfred-text)!important;border-color:var(--alfred-border)!important;
+ color-scheme:inherit
 }
-html[data-tema="claro"] :where(input,textarea,[contenteditable="true"])::placeholder{color:#777783!important;opacity:1}
-html[data-tema="claro"] :where(input,select,textarea,[contenteditable="true"]):focus{
- border-color:#7c3aed!important;box-shadow:0 0 0 3px rgba(109,40,217,.14)!important
+html[data-tema] :where(input,textarea,[contenteditable="true"])::placeholder{color:var(--alfred-muted)!important;opacity:1}
+html[data-tema] :where(input,select,textarea,[contenteditable="true"],.editor,#github-editor):focus{
+ border-color:var(--alfred-accent)!important;box-shadow:0 0 0 3px var(--alfred-focus)!important
 }
-html[data-tema="claro"] :where(button,.btn){
- color:#25232b
+html[data-tema] :where(button,.btn,.back){
+ border-color:var(--alfred-border);border-radius:var(--alfred-radius-sm);
+ background:var(--alfred-surface);color:var(--alfred-text)
 }
-html[data-tema="claro"] :where(button:not(.primary):not(.danger):not(.btn-entrar):not(.btn-novo-chat),
+html[data-tema] :where(button:not(.primary):not(.danger):not(.btn-entrar):not(.btn-novo-chat),
  .btn:not(.primary):not(.danger):not(.btn-entrar):not(.btn-novo-chat),.btn-icone){
- background:#ffffff!important;color:#302b39!important;border-color:#d8d5df!important
+ background:var(--alfred-bg)!important;color:var(--alfred-text)!important;border-color:var(--alfred-border)!important
 }
-html[data-tema="claro"] :where(button:not(.primary):not(.danger):not(.btn-entrar):not(.btn-novo-chat),
+html[data-tema] :where(button:not(.primary):not(.danger):not(.btn-entrar):not(.btn-novo-chat),
  .btn:not(.primary):not(.danger):not(.btn-entrar):not(.btn-novo-chat),.btn-icone):hover{
- background:#f0edf6!important;border-color:#bba9d7!important
+ background:var(--alfred-bg)!important;border-color:var(--alfred-accent)!important
 }
-html[data-tema="claro"] :where(.primary,.btn-entrar,.btn-novo-chat,button.primary,.btn.primary){
- background:#6d28d9!important;color:#ffffff!important;border-color:#6d28d9!important
+html[data-tema] :where(.primary,.btn-entrar,.btn-novo-chat,button.primary,.btn.primary,
+ .foto-upload-trigger,.install-app-actions #install-app-action){
+ background:var(--alfred-accent)!important;color:#fff!important;border-color:var(--alfred-accent)!important
 }
-html[data-tema="claro"] :where(.primary,.btn-entrar,.btn-novo-chat,button.primary,.btn.primary):hover{
- background:#5b21b6!important;color:#ffffff!important
+html[data-tema] :where(.primary,.btn-entrar,.btn-novo-chat,button.primary,.btn.primary):hover{
+ background:var(--alfred-accent-hover)!important;color:#fff!important
 }
-html[data-tema="claro"] :where(.danger,button.danger,.btn.danger){
- background:#fff1f2!important;color:#991b1b!important;border-color:#fecdd3!important
+html[data-tema] :where(.danger,button.danger,.btn.danger){
+ background:var(--alfred-bg)!important;color:var(--erro)!important;border-color:var(--erro)!important
 }
-html[data-tema="claro"] :where(.danger-zone){background:#fffafa!important;border-color:#fecaca!important}
-html[data-tema="claro"] :where(.warning,.notice,.status,.tag,.status-pass,.status-fail,.status-skip){
- background:#f6f4f9!important;color:#52525b!important;border-color:#ded9e8!important
+html[data-tema] :where(.warning,.notice,.status,.tag,.status-pass,.status-fail,.status-skip,.status.ok,.good){
+ background:var(--alfred-bg)!important;color:var(--alfred-text)!important;border-color:var(--alfred-border)!important
 }
-html[data-tema="claro"] :where(.status.ok,.good,.status-pass){color:#166534!important;background:#f0fdf4!important;border-color:#bbf7d0!important}
-html[data-tema="claro"] :where(.status.warn){color:#92400e!important;background:#fffbeb!important;border-color:#fde68a!important}
-html[data-tema="claro"] :where(.status.bad,.error,.status-fail){color:#991b1b!important;background:#fef2f2!important;border-color:#fecaca!important}
-html[data-tema="claro"] :where(pre,code,.output,.diff,.arch-view,.arch-files,.editor,.terminal-output){
- background:#f1f1f5!important;color:#26242c!important;border-color:#d8d8e0!important
+html[data-tema] :where(.status.ok,.good,.status-pass){color:var(--sucesso)!important}
+html[data-tema] :where(.status.warn){color:var(--aviso)!important}
+html[data-tema] :where(.status.bad,.error,.status-fail){color:var(--erro)!important}
+html[data-tema] :where(h1,h2,h3,h4,h5,h6,strong,b,legend,summary){color:var(--alfred-text)}
+html[data-tema] :where(.muted,.sub,.small,.note,.description,.descricao,.titulo-secao,.eyebrow,.meta-msg){
+ color:var(--alfred-muted)!important
 }
-html[data-tema="claro"] :where(table,th,td){border-color:var(--borda)!important}
-html[data-tema="claro"] :where(th){background:#f1eff6!important;color:#4c1d95!important}
-html[data-tema="claro"] :where(.back,.action,.link){color:#5b21b6!important;border-color:#d7c9ef!important}
-html[data-tema="claro"] :where(.resumo-pensamento,.etapa-pensamento){background:#ffffff!important;border-color:var(--borda)!important}
-html[data-tema="claro"] :where(.etapa-pensamento strong){color:#3f3f46!important}
-html[data-tema="claro"] :where(.etapa-pensamento small,.meta-msg){color:#71717a!important}
-html[data-tema="claro"] :where(.nome-msg){color:#3f3f46!important}
-html[data-tema="claro"] :where(.sidebar-backdrop,.modal-perfil,.modal-github){background-color:rgba(24,24,27,.42)!important}
-html[data-tema="claro"] ::selection{background:rgba(109,40,217,.2);color:#18181b}
-html[data-tema="escuro"]{color-scheme:dark}
+html[data-tema] a{color:var(--alfred-accent-hover)}
+html[data-tema] a:hover{color:var(--alfred-accent)}
+html[data-tema] :where(pre,code,.output,.diff,.arch-view,.arch-files,.editor,.terminal-output){
+ background:var(--alfred-bg)!important;color:var(--alfred-text)!important;border-color:var(--alfred-border)!important
+}
+html[data-tema] :where(table,th,td){border-color:var(--alfred-border)!important}
+html[data-tema] :where(th){background:var(--alfred-bg)!important;color:var(--alfred-text)!important}
+html[data-tema] :where(.back,.action,.link){color:var(--alfred-accent-hover)!important;border-color:var(--alfred-border)!important}
+html[data-tema] :where(.resumo-pensamento,.etapa-pensamento){background:var(--alfred-surface)!important;border-color:var(--alfred-border)!important}
+html[data-tema] :where(.nome-msg){color:var(--alfred-text)!important}
+html[data-tema] ::selection{background:var(--alfred-focus);color:var(--alfred-text)}
+html[data-tema] :where(.sidebar-backdrop,.modal-perfil,.modal-github){background:rgba(0,0,0,.6)!important}
+
+/* Superfícies com cores fixas no compositor e nos painéis móveis. */
+html[data-tema] #app :where(.area-input,.envoltorio-input,.linha-input,.input-chat,
+ .input-chat:focus,.composer-acoes,.perfil-foto-editor,.menu-modelos .painel-menu,
+ .menu-ferramentas,.painel-menu){
+ background:var(--alfred-bg)!important;background-color:var(--alfred-bg)!important;
+ color:var(--alfred-text)!important;border-color:var(--alfred-border)!important
+}
+html[data-tema] :where(.menu-modelos-painel-portal,.menu-modelos-painel-portal button,
+ .menu-modelos-painel-portal .grupo-modelo,.menu-modelos-painel-portal .grupo-modelo-auto){
+ background:var(--alfred-bg)!important;color:var(--alfred-text)!important;border-color:var(--alfred-border)!important
+}
+html[data-tema] #app .btn-cancelar-perfil{
+ background:var(--alfred-bg)!important;color:var(--alfred-text)!important;border-color:var(--alfred-border)!important
+}
+html[data-tema] #tela-login::before,html[data-tema] #tela-login::after{background:none!important}
+html[data-tema] :where(.status-pass,.status-fail,.status-skip){color:var(--alfred-text)!important}
+html[data-tema] :where(.table-wrap,.table-responsive){background:var(--alfred-bg)!important}
+
+/* Espaçamento do seletor de modelos: cada versão funciona como um cartão próprio. */
+#app .menu-modelos .painel-menu{gap:12px!important;padding:12px!important}
+#app .grupo-modelo{gap:10px!important}
+#app .grupo-modelo-auto{padding-bottom:12px!important;margin-bottom:2px!important;border-bottom:1px solid var(--alfred-border)!important}
+#app .grupo-modelo-cabecalho{padding:8px 10px 7px!important;margin-bottom:3px!important;color:var(--alfred-muted)!important}
+#app .menu-modelos .painel-menu button.opcao-modelo{
+ min-height:58px!important;padding:10px 12px!important;gap:6px!important;
+ border:1px solid var(--alfred-border)!important;border-radius:12px!important;
+ background:var(--alfred-surface)!important;color:var(--alfred-text)!important
+}
+#app .menu-modelos .painel-menu button.opcao-modelo:hover,
+#app .menu-modelos .painel-menu button.opcao-modelo:focus-visible{
+ border-color:var(--alfred-accent)!important;background:var(--alfred-surface)!important
+}
+#app .menu-modelos .painel-menu button.opcao-modelo.selecionado{
+ border-color:var(--alfred-accent)!important;background:var(--alfred-surface)!important;
+ box-shadow:inset 3px 0 0 var(--alfred-accent)!important
+}
+#app .opcao-modelo-titulo{font-size:13px!important;line-height:1.4!important;color:var(--alfred-text)!important}
+#app .opcao-modelo-detalhe{font-size:10px!important;line-height:1.5!important;color:var(--alfred-muted)!important}
+.menu-modelos-painel-portal{gap:12px!important;padding:12px!important}
+.menu-modelos-painel-portal .grupo-modelo{display:flex!important;flex-direction:column!important;gap:10px!important}
+.menu-modelos-painel-portal button{
+ min-height:58px!important;padding:10px 12px!important;border:1px solid var(--alfred-border)!important;
+ border-radius:12px!important;background:var(--alfred-surface)!important;color:var(--alfred-text)!important
+}
+.menu-modelos-painel-portal button:hover,.menu-modelos-painel-portal button.selecionado{
+ border-color:var(--alfred-accent)!important;background:var(--alfred-surface)!important
+}
+@media(max-width:640px){
+ #app .menu-modelos .painel-menu{gap:10px!important;padding:10px!important}
+ #app .grupo-modelo{gap:9px!important}
+ #app .menu-modelos .painel-menu button.opcao-modelo{min-height:56px!important;padding:10px!important}
+}
+
+/* Ritmo visual moderno: hierarquia por tipografia, margens e bordas consistentes. */
+html[data-tema] :where(.card,.panel,.item,.provider,.tool-panel,.connected-card){border-radius:16px}
+html[data-tema] :where(button,.btn,.back,input,select,textarea){border-radius:12px}
+html[data-tema] :where(.top,.header,.toolbar){gap:14px}
+html[data-tema] :where(.section){margin-top:28px;margin-bottom:12px;letter-spacing:.1em}
+html[data-tema] :where(.item){min-height:92px;padding:17px 18px;gap:15px}
+html[data-tema] :where(button,.btn,a){-webkit-tap-highlight-color:transparent}
+html[data-tema] :where(button,.btn,a):focus-visible{outline:2px solid var(--alfred-accent)!important;outline-offset:3px!important}
+@media(max-width:640px){
+ html[data-tema] :where(.item){min-height:82px;padding:14px;gap:12px}
+ html[data-tema] :where(.section){margin-top:22px}
+}
+@media(prefers-reduced-motion:reduce){
+ html[data-tema] *,html[data-tema] *::before,html[data-tema] *::after{
+  transition-duration:.01ms!important;animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important
+ }
+}
