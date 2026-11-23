@@ -10,7 +10,7 @@ const dictionaries={
  es:{"Nova Conversa":"Nueva conversación","Mais recursos":"Más recursos","Fontes de Inteligência":"Fuentes de inteligencia","Conversas":"Conversaciones","Verificar todos os provedores":"Verificar proveedores","Biblioteca e arquivos":"Biblioteca y archivos","Privacidade e dados":"Privacidad y datos","Configurações":"Configuración","Meu perfil e preferências":"Mi perfil y preferencias","Conectar GitHub":"Conectar GitHub","Sair da conta":"Cerrar sesión","Salvar preferências":"Guardar preferencias","Cancelar":"Cancelar","Escolher foto":"Elegir foto","Remover foto":"Quitar foto","Confirmar foto":"Confirmar foto","Aparência e idioma":"Apariencia e idioma","Modo noturno":"Modo oscuro","Modo diário":"Modo claro","Usar preferência do sistema":"Usar preferencia del sistema","Idioma da interface":"Idioma de la interfaz","Termos de Serviço":"Términos del servicio"}
 };
 function lang(){try{return localStorage.getItem("alfred-language")||"pt-BR"}catch{return "pt-BR"}}
-function excluded(el){return !el||el.closest("script,style,textarea,input,select,code,pre,.balao-msg,.nome-msg,.item-historico,.lista-fontes,.file,.nome-arquivo,[contenteditable=true],[data-no-translate]")}
+function excluded(el){return !el||el.closest("script,style,textarea,input,code,pre,.balao-msg,.nome-msg,.item-historico,.lista-fontes,.file,.nome-arquivo,[contenteditable=true],[data-no-translate]")}
 function textNodes(root){
  const nodes=[],walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
  while(walker.nextNode()){const n=walker.currentNode;if(!excluded(n.parentElement)&&n.nodeValue.trim().length>1)nodes.push(n)}
@@ -53,7 +53,7 @@ async function translate(root=document){
  const target=activeLanguage.split("-")[0],nodes=textNodes(root);
  await Promise.all(nodes.map(async node=>{const original=originals.get(node)||node.nodeValue.trim();if(!original)return;const value=await translatedValue(original,target);applyText(node,value)}));
  const attrs=["placeholder","aria-label","title","alt"];
- for(const el of root.querySelectorAll?.("input,button,a,[role=button],img")||[]){if(excluded(el))continue;for(const attr of attrs){const value=el.getAttribute(attr);if(!value||value.length>160)continue;const translated=await translatedValue(value,target);if(translated!==value)el.setAttribute(attr,translated)}}
+ for(const el of root.querySelectorAll?.("input,select,option,button,a,[role=button],img")||[]){if(excluded(el))continue;for(const attr of attrs){const value=el.getAttribute(attr);if(!value||value.length>160)continue;const translated=await translatedValue(value,target);if(translated!==value)el.setAttribute(attr,translated)}}
  drain();
 }
 function refresh(root=document){translate(root).catch(()=>{});}
