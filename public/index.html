@@ -2218,7 +2218,9 @@ async function enviarMensagem(texto) {
         ? { provider:"cloudflare-ai", model:"FLUX.1 schnell", nivelComplexidade:"baixa", fallbackOrder:[] }
         : selecionarModelo(modo, pref, texto);
     atualizarBarraStatus(infoModelo);
-    atualizarPensando(elPensando, infoModelo.nivelComplexidade === "alta" ? "Analisando a complexidade da solicitação..." : infoModelo.nivelComplexidade === "media" ? "Escolhendo o modelo adequado..." : "Preparando uma resposta rápida...");
+    const etapaSelecao = infoModelo.nivelComplexidade === "alta" ? "Analisando a complexidade da solicitação..." : infoModelo.nivelComplexidade === "media" ? "Escolhendo o modelo adequado..." : "Preparando uma resposta rápida...";
+    const nomeProvedorSelecionado = PROVIDERS[infoModelo.provider]?.nome || infoModelo.provider || "não identificado";
+    atualizarPensando(elPensando, etapaSelecao, "Provedor selecionado: " + nomeProvedorSelecionado + "; modelo: " + String(infoModelo.model || "automático") + ".");
 
     if (!imagem && pref !== "auto" && infoModelo.indisponivel && modo !== "imagem") {
       const nomeProv = PROVIDERS[infoModelo.provider]?.nome || infoModelo.provider;
@@ -2337,18 +2339,26 @@ async function enviarMensagem(texto) {
     }
 
     const modeloFinal = resposta.model || infoModelo.model;
+    const provedorFinal = resposta.provider || infoModelo.provider || (resposta.fromAnswerCache ? "memória de respostas" : "não identificado");
+    const nomeProvedorFinal = PROVIDERS[provedorFinal]?.nome || provedorFinal;
+    const etapasPensamento = [...(elPensando?._thinkingTrace || [])];
+    if (resultadosBusca.length) etapasPensamento.push({ title:"Pesquisa concluída", detail:resultadosBusca.length + " resultado(s) retornado(s) pela pesquisa." });
+    etapasPensamento.push({ title:"Resposta recebida", detail:"Provedor efetivo: " + String(nomeProvedorFinal) + "; modelo: " + String(modeloFinal || "não informado") + "." });
+    etapasPensamento.push({ title:"Resposta entregue", detail:"A resposta foi renderizada na conversa." });
     const dadosMsg = {
       role: "assistant",
       content: resposta.text,
       model: modeloFinal,
+      provider: provedorFinal,
       sources: Array.isArray(resposta.sources) && resposta.sources.length ? resposta.sources : resultadosBusca,
       image: resposta.image || null,
       timestamp: Date.now(),
       thinkingDurationMs: Date.now() - (elPensando?._pensandoStartedAt || Date.now()),
-      thinkingTrace: [...(elPensando?._thinkingTrace || []), { title:"Resposta concluída", detail:"Modelo utilizado: " + String(modeloFinal || "não informado") + ". Resposta recebida e apresentada." }],
+      thinkingTrace: etapasPensamento,
       githubPatch: modo === "github" && estado.githubArquivo ? { path:estado.githubArquivo.path, sha:estado.githubArquivo.sha, request:texto, replaceMode:Boolean(estado.githubArquivo.replaceMode), originalContent:estado.githubArquivo.sourceContent, selectedContent:estado.githubArquivo.aiContent } : null,
     };
-    estado.mensagens.push({ role:"assistant", content:resposta.text });
+    // Preserva duração, etapas, provedor e modelo no histórico persistido.
+    estado.mensagens.push(dadosMsg);
     adicionarMensagem({ ...dadosMsg, _index: estado.mensagens.length - 1 });
     // A resposta já está visível; gravações independentes seguem em segundo plano.
     agendarSalvamentoConversa(texto);
@@ -2665,6 +2675,7 @@ async function chamarBackend(mensagens, infoModelo, contextoBusca, opcoes = {}) 
 
     return {
       text: textoResposta,
+      provider: dados.provider || provider,
       model: dados.model || model,
     };
 
@@ -3052,11 +3063,17 @@ function adicionarPensando() {
   return el;
 }
 
-function atualizarPensando(el, texto) {
+function atualizarPensando(el, texto, detalhe = "") {
   const atual = el?.querySelector(".pensando-texto");
   if (atual && texto) {
     el._thinkingTrace ||= [];
-    if (el._pensandoBase !== texto && el._thinkingTrace[el._thinkingTrace.length - 1]?.title !== texto) el._thinkingTrace.push({ title:texto, detail:"Etapa operacional registrada pelo Alfred." });
+    if (el._pensandoBase !== texto && el._thinkingTrace[el._thinkingTrace.length - 1]?.title !== texto) {
+      const etapa = { title:String(texto).slice(0,180) };
+      if (detalhe) etapa.detail = String(detalhe).slice(0,360);
+      el._thinkingTrace.push(etapa);
+    } else if (detalhe && el._thinkingTrace.length) {
+      el._thinkingTrace[el._thinkingTrace.length - 1].detail = String(detalhe).slice(0,360);
+    }
     el._pensandoBase = texto;
     const segundos = Math.floor((Date.now() - (el._pensandoStartedAt || Date.now())) / 1000);
     atual.textContent = texto + " · " + segundos + "s";
