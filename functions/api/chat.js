@@ -419,14 +419,35 @@ async function callGemini(key, model, messages, system, maxOutputTokens = 1800, 
   return { text: "(sem resposta)", finishReason: finalFinishReason, tokens: totalTokens || 200, toolCalls };
 }
 
-export const OPENAI_ACCOUNT_TOOLS = Object.freeze([
-  { type: "function", function: { name: "github_list_files", description: "Lista arquivos do repositório GitHub conectado.", parameters: { type: "object", properties: {} } } },
-  { type: "function", function: { name: "github_read_file", description: "Lê arquivo de texto do GitHub conectado pelo caminho relativo.", parameters: { type: "object", properties: { path: { type: "string" } }, required: ["path"] } } },
-  { type: "function", function: { name: "drive_list_files", description: "Lista arquivos da Biblioteca Alfred no Google Drive conectado.", parameters: { type: "object", properties: {} } } },
-  { type: "function", function: { name: "drive_read_file", description: "Lê arquivo textual da Biblioteca Alfred no Google Drive pelo ID.", parameters: { type: "object", properties: { id: { type: "string" } }, required: ["id"] } } },
-  { type: "function", function: { name: "web_search", description: "Pesquisa a internet e retorna resultados com URLs e trechos.", parameters: { type: "object", properties: { query: { type: "string" } }, required: ["query"] } } },
-  { type: "function", function: { name: "qa_dataset_search", description: "Pesquisa perguntas e respostas nos datasets públicos MKQA e Natural Questions.", parameters: { type: "object", properties: { query: { type: "string" }, language: { type: "string" } }, required: ["query"] } } }
-]);
+function normalizarSchemaOpenAI(schema) {
+  if (Array.isArray(schema)) return schema.map(normalizarSchemaOpenAI);
+  if (!schema || typeof schema !== "object") return schema;
+  const output = {};
+  for (const [key, value] of Object.entries(schema)) {
+    output[key] = key === "type" && typeof value === "string"
+      ? value.toLowerCase()
+      : normalizarSchemaOpenAI(value);
+  }
+  return output;
+}
+
+export function normalizarFerramentasOpenAI() {
+  return GEMINI_ACCOUNT_TOOLS.map(({ name, description, parameters }) => ({
+    type: "function",
+    function: { name, description, parameters: normalizarSchemaOpenAI(parameters) }
+  }));
+}
+
+export function parsearArgumentosFerramenta(value) {
+  if (value && typeof value === "object" && !Array.isArray(value)) return value;
+  if (typeof value !== "string" || value.length > 8000) throw new Error("Argumentos da ferramenta inválidos.");
+  let parsed;
+  try { parsed = JSON.parse(value || "{}"); } catch { throw new Error("Argumentos da ferramenta inválidos."); }
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("Os argumentos precisam ser um objeto JSON.");
+  return parsed;
+}
+
+export const OPENAI_ACCOUNT_TOOLS = Object.freeze(normalizarFerramentasOpenAI());
 
 async function callOpenAICompatible(provider, endpoint, key, model, messages, system, maxOutputTokens, toolContext, extraHeaders = {}) {
   const history = [];
@@ -441,7 +462,7 @@ async function callOpenAICompatible(provider, endpoint, key, model, messages, sy
   for (let round = 0; round < 3; round++) {
     const body = { model, messages: history, max_tokens: maxOutputTokens, temperature: 0.2 };
     if (!toolsDisabled) {
-      body.tools = OPENAI_ACCOUNT_TOOLS;
+      body.tools = normalizarFerramentasOpenAI();
       body.tool_choice = "auto";
       body.parallel_tool_calls = false;
     }
@@ -478,14 +499,17 @@ async function callOpenAICompatible(provider, endpoint, key, model, messages, sy
       };
     }
     history.push(assistant);
+    if (toolCalls.length >= 4) return { text: "A pesquisa atingiu o limite de quatro chamadas de ferramentas nesta mensagem. Posso continuar em uma nova pergunta.", finishReason: finalFinishReason, tokens: totalTokens || 200, toolCalls };
     const remainingCalls = 4 - toolCalls.length;
     if (calls.length > remainingCalls) return { text: "A pesquisa atingiu o limite de quatro chamadas de ferramentas nesta mensagem. Posso continuar em uma nova pergunta.", finishReason: finalFinishReason, tokens: totalTokens || 200, toolCalls };
     for (const call of calls) {
       let args = {};
-      try { args = JSON.parse(call.function?.arguments || "{}"); } catch {}
+      try { args = parsearArgumentosFerramenta(call.function?.arguments || "{}"); } catch (error) { args = { __invalid: String(error?.message || error) }; }
       let result;
+      const name = call.function?.name;
       try {
-        result = await executarFerramentaAlfred(call.function?.name, args, toolContext);
+        if (args.__invalid) throw new Error(args.__invalid);
+        result = await executarFerramentaAlfred(name, args, toolContext);
         toolCalls.push({ name: call.function?.name, ok: true });
       } catch (error) {
         result = { error: String(error?.message || error).slice(0, 500) };
