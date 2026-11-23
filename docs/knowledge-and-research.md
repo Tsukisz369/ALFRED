@@ -25,59 +25,46 @@ Sem essas chaves, o Alfred ainda consulta as fontes públicas sem chave. Não h�
 
 - Fonte: https://huggingface.co/datasets/apple/mkqa
 - Dados originais: https://github.com/apple/ml-mkqa
-- 10.000 perguntas alinhadas em 26 idiomas, incluindo português; aproximadamente 260.000 pares pergunta/resposta.
-- Licença declarada no script oficial: CC BY-SA 3.0.
+- 10.000 perguntas alinhadas em 26 idiomas, incluindo português.
+- Licença declarada no script de importação: CC BY-SA 3.0.
 - O dataset é derivado de perguntas do Natural Questions, mas as respostas foram coletadas independentemente e traduzidas.
 
-Download oficial:
+A importação é 100% remota. Não instale Node.js, Wrangler, Git ou qualquer programa no computador do usuário.
 
-```bash
-curl -L https://github.com/apple/ml-mkqa/raw/main/dataset/mkqa.jsonl.gz -o mkqa.jsonl.gz
-node scripts/import-qa-datasets.mjs mkqa.jsonl.gz mkqa tmp/qa-sql pt
-```
+#### Configuração única
+
+No GitHub, abra **Settings → Secrets and variables → Actions** do repositório:
+
+1. Em **Variables**, crie `CLOUDFLARE_ACCOUNT_ID` com o ID da conta Cloudflare.
+2. Em **Secrets**, crie `CLOUDFLARE_API_TOKEN` com um token da Cloudflare que tenha permissão **D1:Edit** na conta correta.
+
+O token fica armazenado como secret do GitHub e não deve ser colocado no código.
+
+#### Executar a importação
+
+1. Abra a aba **Actions** do repositório.
+2. Selecione **Importar MKQA para Cloudflare D1**.
+3. Clique em **Run workflow**.
+4. Escolha `pt` para importar português (recomendado) ou `en` para inglês.
+5. Acompanhe os passos e o resultado na própria execução do GitHub Actions.
+
+O runner hospedado pelo GitHub baixa o arquivo original, executa `scripts/import-qa-datasets.mjs`, gera os lotes temporários e os envia diretamente ao banco remoto `alfred-db` por Wrangler. O runner é descartado ao fim do trabalho; nada é armazenado no computador do usuário.
+
+A importação usa `INSERT OR IGNORE` e IDs determinísticos, então pode ser repetida sem duplicar os registros já inseridos. O workflow aplica as migrações remotas antes de importar e executa uma consulta de conferência ao final.
+
+**Limite do plano gratuito:** o D1 Free inclui 100.000 linhas escritas por dia e 5 GB de armazenamento total por conta. A importação de um idioma do MKQA fica abaixo desse limite; não selecione todos os idiomas de uma só vez. Os limites podem ser consultados na documentação oficial do D1.
 
 ### Natural Questions
 
 - Fonte: https://github.com/google-research-datasets/natural-questions
 - Documentação e download: https://ai.google.com/research/NaturalQuestions/download
 - Aproximadamente 307 mil exemplos de treino, 8 mil de desenvolvimento e 8 mil de teste.
-- O pacote completo original tem cerca de 42 GB; a versão simplificada de treino tem cerca de 4 GB.
+- O pacote original completo é muito grande (aproximadamente 42 GB); a versão simplificada de treino tem cerca de 4 GB.
 - Licença dos dados indicada pela documentação do dataset: CC BY-SA 3.0. A licença do código/utilitários do repositório é separada.
 
-O Google disponibiliza os arquivos em Google Cloud Storage. Instale e configure `gsutil`, baixe o conjunto desejado conforme a documentação oficial e execute o importador sobre cada arquivo JSONL/JSONL.GZ:
+Natural Questions não deve ser importado pelo procedimento MKQA. Sua ingestão exigirá um workflow remoto próprio, com processamento em partes e respeito ao limite diário gratuito do D1. Não baixar esse conjunto para o computador do usuário.
 
-```bash
-gsutil -m cp -R gs://natural_questions/v1.0 ./natural_questions
-node scripts/import-qa-datasets.mjs ./natural_questions/ARQUIVO_TREINO.jsonl.gz natural-questions tmp/qa-sql en
-```
-
-Substitua o nome ilustrativo pelo arquivo real que foi baixado. O importador lê em streaming e não carrega todo o dataset na memória.
-
-
-### Importação seletiva por idioma
-
-O importador aceita um quarto argumento opcional: `pt`, `en` ou `all`. O padrão é `all`. Para a interface em português, prefira importar primeiro somente `pt` do MKQA: isso reduz bastante o volume inicial e evita carregar perguntas em idiomas que não serão consultados. Natural Questions é originalmente em inglês; use `en`.
-
-No Windows PowerShell, depois de baixar o arquivo e gerar os lotes:
-
-```powershell
-Get-ChildItem .\tmp\qa-sql\part-*.sql | ForEach-Object {
-  npx wrangler d1 execute alfred-db --remote --file=$_.FullName
-}
-```
-
-Aguarde cada lote terminar com sucesso. Se um lote falhar, não continue como se a base estivesse completa; corrija a falha e execute novamente o arquivo. A operação usa `INSERT OR IGNORE`, então repetir um lote já aplicado não duplica os registros.
-
-## Importação para D1
-
-O importador transforma cada exemplo em arquivos SQL com lotes de 200 linhas. A tabela é criada pela migração `0005_qa_datasets.sql` e também sob demanda pela rota de consulta.
-
-```bash
-npx wrangler d1 migrations apply alfred-db --remote
-npx wrangler d1 execute alfred-db --remote --file=tmp/qa-sql/part-00001.sql
-```
-
-Execute uma vez para cada arquivo `part-*.sql` gerado. A operação é idempotente (`INSERT OR IGNORE`) e usa IDs derivados de hash para evitar duplicações. Para importações grandes, use lotes menores e confira o uso/limites do D1 antes de importar tudo.
+## Consulta à base
 
 A consulta autenticada é `GET /api/qa?q=pergunta&lang=pt`. Idioma padrão: português. A resposta inclui licença e URL de origem para atribuição.
 
@@ -88,7 +75,6 @@ A consulta autenticada é `GET /api/qa?q=pergunta&lang=pt`. Idioma padrão: port
 - O índice atual é lexical por termos, não embeddings vetoriais. É adequado para protótipo e busca textual; RAG semântico de escala exige embeddings e um índice vetorial.
 - Não publique dumps integrais nem remova atribuições. Respeite a licença CC BY-SA, preserve atribuição e compartilhe adaptações sob os termos aplicáveis.
 - A ingestão não treina os pesos do modelo: ela disponibiliza exemplos recuperáveis para consulta e avaliação.
-
 
 ## Fontes de finanças e gestão
 
