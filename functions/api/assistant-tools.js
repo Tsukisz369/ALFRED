@@ -73,7 +73,7 @@ export async function executarFerramentaAlfred(name, args = {}, context) {
       repository: data.repository,
       pullRequest: data.pullRequest,
       totalChangedFiles: data.pullRequest.changedFiles || files.length,
-      changedFiles: files.slice(0, 40).map(file => ({
+      changedFiles: files.slice(0, 20).map(file => ({
         path: file.path, status: file.status,
         additions: file.additions, deletions: file.deletions, changes: file.changes,
       })),
