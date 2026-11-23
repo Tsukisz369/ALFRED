@@ -570,14 +570,14 @@ async function callGemini(key, model, messages, system, maxOutputTokens = 1800, 
       let result;
       if (toolCalls.length >= MAX_TOOL_CALLS_PER_TURN) {
         result = { error: "Limite de chamadas de ferramentas desta rodada atingido; nenhuma nova consulta foi executada." };
-        toolCalls.push({ name: call.name, ok: false, summary: resumirResultadoFerramenta(call.name, result) });
+        toolCalls.push({ name: call.name, ok: false, summary: resumirResultadoFerramenta(call.name, result, call.args || {}) });
       } else {
         try {
           result = await executarFerramentaAlfred(call.name, call.args || {}, toolContext);
-          toolCalls.push({ name: call.name, ok: true, summary: resumirResultadoFerramenta(call.name, result) });
+          toolCalls.push({ name: call.name, ok: true, summary: resumirResultadoFerramenta(call.name, result, call.args || {}) });
         } catch (error) {
           result = { error: String(error?.message || error).slice(0, 500) };
-          toolCalls.push({ name: call.name, ok: false, summary: resumirResultadoFerramenta(call.name, result) });
+          toolCalls.push({ name: call.name, ok: false, summary: resumirResultadoFerramenta(call.name, result, call.args || {}) });
         }
       }
       history.push({ role: "user", parts: [{ functionResponse: { name: call.name, response: { result } } }] });
@@ -716,7 +716,7 @@ async function callOpenAICompatibleWithTools({
           result = { error: String(error?.message || error).slice(0, 500) };
         }
       }
-      toolCalls.push({ name: name || "ferramenta_desconhecida", ok, summary: resumirResultadoFerramenta(name, result) });
+      toolCalls.push({ name: name || "ferramenta_desconhecida", ok, summary: resumirResultadoFerramenta(name, result, args) });
       let serialized = JSON.stringify(result);
       if (serialized.length > maxToolResultChars) {
         serialized = JSON.stringify({ truncated: true, note: "Resultado reduzido para caber no contexto do modelo.", excerpt: serialized.slice(0, maxToolResultChars - 500) });
