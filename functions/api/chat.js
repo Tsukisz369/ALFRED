@@ -340,6 +340,15 @@ export async function onRequestPost(context) {
         toolContext: { request, env, user },
         executeTool: executarFerramentaAlfred,
         tools: normalizarFerramentasOpenAI(),
+        reserveAdditional: async ({ model: nextModel, messages: history, maxOutputTokens }) => {
+          const extra = await reservarCotaCloudflare(env.DB, nextModel, history, "", maxOutputTokens);
+          if (!extra.ok) {
+            const quotaError = new Error(extra.error);
+            quotaError.upstreamStatus = extra.status || 503;
+            throw quotaError;
+          }
+          cloudflareReservation.reserveNeurons += extra.reserveNeurons;
+        },
       });
     } else {
       return new Response(JSON.stringify({ error: "Provedor desconhecido" }), { status: 400, headers });
