@@ -63,7 +63,7 @@ export async function callCloudflareWorkersAI({
     throw error;
   }
 
-  const selected = resolverModeloCloudflare(model);
+  let selected = resolverModeloCloudflare(model);
   const history = [];
   if (system) history.push({ role: "system", content: String(system).slice(0, 24000) });
   history.push(...(Array.isArray(messages) ? messages : []).map(message => ({
@@ -72,20 +72,35 @@ export async function callCloudflareWorkersAI({
   })));
 
   const toolCalls = [];
-  const useTools = Boolean(toolContext && selected.toolCalling && typeof executeTool === "function");
-  const tools = useTools ? toolDefinitions : undefined;
+  let useTools = Boolean(toolContext && selected.toolCalling && typeof executeTool === "function");
+  let tools = useTools ? toolDefinitions : undefined;
   let totalTokens = 0;
   let lastFinishReason = null;
 
   try {
     for (let round = 0; round < (useTools ? 3 : 1); round++) {
-      const result = await AI.run(selected.id, {
+      const input = {
         messages: history,
         max_completion_tokens: Math.max(128, Math.min(Number(maxOutputTokens) || 1800, 6000)),
         temperature: 0.2,
         user: String(userId || "alfred-user").slice(0, 64),
         ...(useTools ? { tools, tool_choice: "auto", parallel_tool_calls: false } : {}),
-      });
+      };
+      let result;
+      try {
+        result = await AI.run(selected.id, input);
+      } catch (cause) {
+        const status = Number(cause?.status || cause?.statusCode || 0);
+        const capacityFailure = status === 503 || status === 529 || /capacity|overloaded|temporarily unavailable|model unavailable/i.test(String(cause?.message || ""));
+        if (selected.key !== "cloudflare-llama32-3b" && capacityFailure) {
+          selected = resolverModeloCloudflare("cloudflare-llama32-3b");
+          useTools = false;
+          tools = undefined;
+          result = await AI.run(selected.id, { ...input, tools: undefined, tool_choice: undefined, parallel_tool_calls: undefined });
+        } else {
+          throw cause;
+        }
+      }
       const normalized = normalizarRespostaCloudflare(result);
       totalTokens += normalized.tokens;
       const choice = result?.choices?.[0] || result?.result?.choices?.[0] || {};
@@ -95,6 +110,7 @@ export async function callCloudflareWorkersAI({
         if (!normalized.text) throw new Error("Cloudflare Workers AI retornou uma resposta vazia.");
         return {
           text: normalized.text,
+          model: selected.id,
           finishReason: lastFinishReason,
           tokens: totalTokens,
           toolCalls,
@@ -104,6 +120,7 @@ export async function callCloudflareWorkersAI({
       if (!useTools || round === 2) {
         return {
           text: "A consulta solicitou mais etapas de ferramentas do que o limite desta mensagem permite. Divida a solicitação em partes.",
+          model: selected.id,
           finishReason: lastFinishReason,
           tokens: totalTokens,
           toolCalls,
