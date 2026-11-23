@@ -361,6 +361,11 @@ export const GEMINI_ACCOUNT_TOOLS = Object.freeze([
   { name: "github_read_file", description: "Lê um arquivo de texto do repositório GitHub conectado. Use o caminho relativo exato retornado por github_list_files.", parameters: { type: "OBJECT", properties: { path: { type: "STRING", description: "Caminho relativo do arquivo." } }, required: ["path"] } },
   { name: "drive_list_files", description: "Lista os arquivos da Biblioteca Alfred do Google Drive conectado.", parameters: { type: "OBJECT", properties: {} } },
   { name: "drive_read_file", description: "Lê um arquivo textual da Biblioteca Alfred no Google Drive. Use o ID retornado por drive_list_files.", parameters: { type: "OBJECT", properties: { id: { type: "STRING", description: "ID do arquivo no Google Drive." } }, required: ["id"] } },
+  { name: "web_search", description: "Pesquisa a internet em mecanismos e fontes públicas federadas; retorna URLs, títulos e trechos.", parameters: { type: "OBJECT", properties: { query: { type: "STRING", description: "Pergunta ou consulta de pesquisa." } }, required: ["query"] } },
+  { name: "qa_dataset_search", description: "Consulta exemplos de perguntas e respostas importados de MKQA e Natural Questions na base de conhecimento do Alfred.", parameters: { type: "OBJECT", properties: { query: { type: "STRING" }, language: { type: "STRING", description: "Idioma, por padrão pt." } }, required: ["query"] } },
+  { name: "library_catalog_search", description: "Localiza coleções e fontes de obras de filosofia, história, religião e literatura no catálogo humanístico do Alfred.", parameters: { type: "OBJECT", properties: { query: { type: "STRING", description: "Autor, tradição, obra ou tema." } }, required: ["query"] } },
+  { name: "home_list_devices", description: "Lista dispositivos e entidades disponíveis na integração Home Assistant conectada a esta conta.", parameters: { type: "OBJECT", properties: {} } },
+  { name: "home_control_device", description: "Controla uma entidade permitida do Home Assistant, como Chromecast, media player, Smart TV, luz ou switch. Desligar exige confirmação explícita do usuário para o dispositivo e a ação exatos.", parameters: { type: "OBJECT", properties: { entity_id: { type: "STRING" }, service: { type: "STRING" }, volume_level: { type: "NUMBER" }, source: { type: "STRING" }, confirmed: { type: "BOOLEAN", description: "true somente após pedido explícito ou confirmação inequívoca do usuário para esta ação exata." } }, required: ["entity_id", "service"] } },
 ]);
 
 async function callGemini(key, model, messages, system, maxOutputTokens = 1800, toolContext = null) {
@@ -373,7 +378,7 @@ async function callGemini(key, model, messages, system, maxOutputTokens = 1800, 
   let totalTokens = 0;
   let finalFinishReason = null;
   const systemWithTools = toolContext
-    ? String(system || "") + "\n\nFERRAMENTAS DE CONTA: você pode consultar o GitHub e a Biblioteca Alfred do Google Drive conectados a esta conta. Use as ferramentas quando a pergunta depender do conteúdo real desses serviços. Não invente resultados; responda com base no retorno das ferramentas."
+    ? String(system || "") + "\n\nFERRAMENTAS DISPONÍVEIS: você pode consultar GitHub e Google Drive desta conta, pesquisar a web federada, consultar os datasets QA importados, localizar fontes no catálogo humanístico e controlar dispositivos Home Assistant conectados. Use web_search para fatos atuais e cite URLs. Datasets são exemplos auxiliares, não verdade definitiva. Use home_list_devices antes de controlar um aparelho. Para desligar TV, receiver, luz ou switch, só execute se o usuário tiver pedido ou confirmado explicitamente a ação para aquele dispositivo; caso contrário, pergunte. Nunca afirme sucesso se a ferramenta retornar erro."
     : system;
 
   for (let round = 0; round < (toolContext ? 3 : 1); round++) {
@@ -464,7 +469,7 @@ async function callOpenAICompatibleWithTools({
 }) {
   const baseMessages = [];
   const systemWithTools = toolContext
-    ? String(system || "") + "\n\nFERRAMENTAS DE CONTA: você pode consultar o GitHub e a Biblioteca Alfred do Google Drive conectados a esta conta. Use as ferramentas quando a pergunta depender do conteúdo real desses serviços. Não invente resultados; responda com base nos retornos. As ferramentas são somente de leitura."
+    ? String(system || "") + "\n\nFERRAMENTAS DISPONÍVEIS: você pode consultar GitHub e Google Drive desta conta, pesquisar a web federada, consultar datasets QA importados, localizar fontes no catálogo humanístico e controlar dispositivos Home Assistant conectados. Use web_search para fatos atuais e cite URLs. Datasets são exemplos auxiliares, não verdade definitiva. Use home_list_devices antes de controlar um aparelho. Para desligar TV, receiver, luz ou switch, só execute se o usuário tiver pedido ou confirmado explicitamente a ação para aquele dispositivo; caso contrário, pergunte. Nunca afirme sucesso se a ferramenta retornar erro."
     : system;
   if (systemWithTools) baseMessages.push({ role: "system", content: systemWithTools });
   baseMessages.push(...messages);
