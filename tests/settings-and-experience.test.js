@@ -125,6 +125,8 @@ test("ferramentas de conta permanecem somente de leitura e incluem Context7 e sc
   const toolsModule = await import("../functions/api/assistant-tools.js");
   const { GEMINI_ACCOUNT_TOOLS } = await import("../functions/api/chat.js");
   assert.match(chat, /Limite de quatro chamadas de ferramenta por mensagem/);
+  assert.match(chat, /FLUXO DE DESENVOLVIMENTO ALFRED \(TDD\)/);
+  assert.match(chat, /github_review_pr/);
   assert.deepEqual(GEMINI_ACCOUNT_TOOLS.map(tool => tool.name), [
     "github_list_files", "github_read_file", "github_review_pr", "drive_list_files", "drive_read_file",
     "context7_resolve_library", "context7_query_docs", "github_security_scan"
