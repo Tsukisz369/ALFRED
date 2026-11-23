@@ -24,3 +24,15 @@ test("contador final da linha do tempo acompanha todas as etapas persistidas", (
   assert.match(html, /painelFinal\.dataset\.count = String\(etapasPensamento\.length\)/);
   assert.match(html, /etapasPensamento\.push\(\{ title:"Resposta entregue"/);
 });
+
+test("timeline uses one final event array for both rows and displayed count", () => {
+  assert.match(html, /listaFinal\.replaceChildren\(\)/);
+  assert.match(html, /host\._thinkingTrace\.push\(/);
+  assert.match(html, /painelFinal\.dataset\.count = String\(etapasPensamento\.length\)/);
+  assert.match(html, /el\._thinkingTrace = \[\]/);
+});
+
+test("tool audit exposes summaries and does not truncate the first four calls", () => {
+  assert.match(html, /dados\.toolCalls\.slice\(0, 12\)/);
+  assert.match(html, /ferramenta\.summary/);
+});

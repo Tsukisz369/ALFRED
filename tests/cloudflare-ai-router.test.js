@@ -184,7 +184,7 @@ test("GLM pode chamar ferramenta autorizada e receber retorno antes da síntese"
   assert.equal(inputs[1].messages.at(-1).role, "tool");
   assert.match(inputs[1].messages.at(-1).content, /README.md/);
   assert.equal(result.text, "Encontrei os arquivos.");
-  assert.deepEqual(result.toolCalls, [{ name: "github_list_files", ok: true }]);
+  assert.deepEqual(result.toolCalls, [{ name: "github_list_files", ok: true, summary: "Consulta concluída. Campos retornados: files" }]);
   assert.deepEqual(reservedModels, ["@cf/zai-org/glm-4.7-flash"]);
 });
 
@@ -359,7 +359,8 @@ test("Workers AI permite fluxo longo de ferramentas, Context7 obrigatório e sí
   assert.equal(CLOUDFLARE_MAX_TOOL_CALLS_PER_TURN, 12);
   assert.equal(inputs.length, 9);
   assert.deepEqual(executed, names);
-  assert.deepEqual(result.toolCalls, names.map(name => ({ name, ok: true })));
+  assert.deepEqual(result.toolCalls.map(({ name, ok }) => ({ name, ok })), names.map(name => ({ name, ok: true })));
+  assert.ok(result.toolCalls.every(call => typeof call.summary === "string" && call.summary.length > 0));
   assert.equal(result.text, "Relatório integrado concluído.");
   assert.deepEqual(inputs[0].tool_choice, { type: "function", function: { name: "context7_resolve_library" } });
   assert.deepEqual(inputs[1].tool_choice, { type: "function", function: { name: "context7_query_docs" } });

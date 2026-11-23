@@ -2475,16 +2475,40 @@ async function enviarMensagem(texto) {
       const rotulo = rotulosFerramentas[ferramenta.name] || "Ferramenta da conta";
       etapasPensamento.push({
         title: ferramenta.ok ? "Ferramenta consultada" : "Falha na ferramenta",
-        detail: rotulo + (ferramenta.ok ? " — consulta concluída." : " — a consulta não foi concluída."),
+        detail: rotulo + (ferramenta.ok ? " — execução concluída." : " — execução falhou.") + (ferramenta.summary ? "\n" + String(ferramenta.summary).slice(0, 1800) : ""),
       });
     }
-    if (resultadosBusca.length) etapasPensamento.push({ title:"Pesquisa concluída", detail:resultadosBusca.length + " resultado(s) retornado(s) pela pesquisa." });
+    if (resultadosBusca.length) etapasPensamento.push({ title:"Pesquisa concluída", detail:resultadosBusca.length + " resultado(s) retornado(s): " + resultadosBusca.map(item => String(item.title || "Fonte sem título") + (item.url ? " — " + item.url : "")).join(" | ").slice(0, 1600) });
     etapasPensamento.push({ title:"Resposta recebida", detail:"Provedor efetivo: " + String(nomeProvedorFinal) + "; modelo: " + String(modeloFinal || "não informado") + "." });
     etapasPensamento.push({ title:"Resposta entregue", detail:"A resposta foi renderizada na conversa." });
     // O contador ao vivo mede apenas eventos de streaming. Sincronize-o com o
     // histórico final, que também inclui ferramentas e resultados anexados após a resposta.
     const painelFinal = elPensando?.querySelector(".atividade-raciocinio");
-    if (painelFinal) painelFinal.dataset.count = String(etapasPensamento.length);
+    if (painelFinal) {
+      const listaFinal = painelFinal.querySelector(".atividade-etapas");
+      if (listaFinal) {
+        listaFinal.replaceChildren();
+        for (const etapa of etapasPensamento) {
+          const item = document.createElement("details");
+          item.className = "atividade-etapa";
+          const resumo = document.createElement("summary");
+          const ponto = document.createElement("span");
+          ponto.className = "atividade-ponto " + (/falha|erro|indispon[ií]vel|n[aã]o enviada/i.test(String(etapa.title || "")) ? "erro" : /conclu[ií]da|bem-sucedida|entregue/i.test(String(etapa.title || "")) ? "ok" : "");
+          const nome = document.createElement("span");
+          nome.className = "atividade-titulo";
+          nome.textContent = String(etapa.title || "Etapa operacional");
+          const hora = document.createElement("time");
+          hora.textContent = new Date(etapa.timestamp || Date.now()).toLocaleTimeString("pt-BR", {hour:"2-digit",minute:"2-digit",second:"2-digit"});
+          resumo.append(ponto, nome, hora);
+          const corpo = document.createElement("pre");
+          corpo.className = "atividade-detalhe";
+          corpo.textContent = String(etapa.detail || "Etapa registrada; sem detalhes adicionais retornados.");
+          item.append(resumo, corpo);
+          listaFinal.append(item);
+        }
+      }
+      painelFinal.dataset.count = String(etapasPensamento.length);
+    }
     const dadosMsg = {
       role: "assistant",
       content: resposta.text,
@@ -2733,9 +2757,7 @@ async function chamarBackend(mensagens, infoModelo, contextoBusca, opcoes = {}) 
   onStage({ title:"Provedor selecionado", detail:"Provedor: " + (PROVIDERS[provider]?.nome || provider) + "; modelo: " + String(model || "não informado") + "; iniciando tentativa." });
   const tentados = opcoes.tentados instanceof Set ? opcoes.tentados : new Set();
   const modelosGroqTentados = opcoes.modelosGroqTentados instanceof Set ? opcoes.modelosGroqTentados : new Set();
-  if (provider === "groq") modelosGroqTentados.add(model);
   const fallbackOrder = Array.isArray(opcoes.fallbackOrder) ? opcoes.fallbackOrder : infoModelo.fallbackOrder || [];
-  tentados.add(provider);
 
   if (atingiuLimite(provider)) {
     onStage({ title:"Tentativa não enviada", detail:(PROVIDERS[provider]?.nome || provider) + " não recebeu a solicitação porque o limite diário estimado já foi atingido." });
@@ -2751,6 +2773,10 @@ async function chamarBackend(mensagens, infoModelo, contextoBusca, opcoes = {}) 
     }
     return await respostaDeContingencia(mensagens, contextoBusca);
   }
+
+  // Só marque como tentativa depois da pré-validação: seleção não significa envio.
+  tentados.add(provider);
+  if (provider === "groq") modelosGroqTentados.add(model);
 
   const p = estado.perfil || {};
   const personalizacao = p.onboarding_completed ? `\n\nPERFIL INDIVIDUAL DO USUÁRIO (use com discrição e somente quando relevante):\nNome preferido: ${p.display_name || estado.usuario || "não informado"}\nForma de tratamento escolhida: ${p.treatment || "Você"}; trate o usuário por essa forma, sem alternar espontaneamente para outra\nIdentidade de gênero (autodeclarada): ${p.gender_identity || "não informada"}\nOcupação: ${p.occupation || "não informada"}\nFormação: ${p.education || "não informada"}\nInteresses: ${p.interests || "não informados"}\nObjetivos: ${p.goals || "não informados"}\nOutras preferências: ${p.about || "não informadas"}\nNão deduza informações ausentes nem mencione dados pessoais sem pertinência.` : "";
@@ -2805,7 +2831,7 @@ async function chamarBackend(mensagens, infoModelo, contextoBusca, opcoes = {}) 
     }
 
     let textoResposta = String(dados.text || dados.reply || dados.content || "(sem resposta)");
-    const chamadasFerramentas = Array.isArray(dados.toolCalls) ? dados.toolCalls.slice(0, 4) : [];
+    const chamadasFerramentas = Array.isArray(dados.toolCalls) ? dados.toolCalls.slice(0, 12) : [];
     // Se o provedor encerrou por limite de saída, continue a resposta em novas
     // chamadas ao mesmo modelo, preservando o trecho já produzido.
     const respostaFoiCortada = (motivo, texto = "") => {
@@ -2834,7 +2860,7 @@ async function chamarBackend(mensagens, infoModelo, contextoBusca, opcoes = {}) 
       });
       if (!continuacao.ok) break;
       const proximoDados = await continuacao.json();
-      if (Array.isArray(proximoDados.toolCalls)) chamadasFerramentas.push(...proximoDados.toolCalls.slice(0, Math.max(0, 4 - chamadasFerramentas.length)));
+      if (Array.isArray(proximoDados.toolCalls)) chamadasFerramentas.push(...proximoDados.toolCalls.slice(0, Math.max(0, 12 - chamadasFerramentas.length)));
       const proximoTexto = String(proximoDados.text || "").trim();
       if (!proximoTexto || proximoTexto === "(sem resposta)") break;
       textoResposta += "\\n\\n" + proximoTexto;
@@ -3261,6 +3287,11 @@ function registrarEtapaAtividade(titulo, detalhe = "", tipo = "info") {
   if (!painel) return;
   const lista = painel.querySelector(".atividade-etapas");
   if (!lista) return;
+  const host = painel.closest(".msg");
+  if (host) {
+    host._thinkingTrace ||= [];
+    host._thinkingTrace.push({ title:String(titulo).slice(0,180), detail:String(detalhe || "").slice(0,2000), timestamp:Date.now() });
+  }
   const item = document.createElement("details");
   item.className = "atividade-etapa";
   const resumo = document.createElement("summary");
@@ -3300,7 +3331,7 @@ function adicionarPensando() {
   c.scrollTop = c.scrollHeight;
   el._pensandoStartedAt = Date.now();
   el._pensandoBase = "Pensando";
-  el._thinkingTrace = [{ title:"Solicitação recebida", detail:"Alfred iniciou o processamento da mensagem." }];
+  el._thinkingTrace = [];
   el._pensandoTimer = setInterval(() => {
     const atual = el.querySelector(".pensando-texto");
     if (atual) atual.textContent = el._pensandoBase + " · " + Math.floor((Date.now()-el._pensandoStartedAt)/1000) + "s";
@@ -3312,8 +3343,6 @@ function adicionarPensando() {
 function atualizarPensando(el, texto) {
   const atual = el?.querySelector(".pensando-texto");
   if (atual && texto) {
-    el._thinkingTrace ||= [];
-    if (el._pensandoBase !== texto && el._thinkingTrace[el._thinkingTrace.length - 1]?.title !== texto) el._thinkingTrace.push({ title:String(texto).slice(0,180) });
     el._pensandoBase = texto;
     const segundos = Math.floor((Date.now() - (el._pensandoStartedAt || Date.now())) / 1000);
     atual.textContent = texto + " · " + segundos + "s";
