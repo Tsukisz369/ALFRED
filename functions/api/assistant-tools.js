@@ -1,7 +1,9 @@
 import { onRequestGet as githubGet } from "./github.js";
 import { onRequestGet as driveGet } from "./drive.js";
+import { searchWeb } from "../_web-search.js";
 
 const MAX_TOOL_OUTPUT = 24000;
+const HF_API = "https://datasets-server.huggingface.co";
 
 async function callAccountGet(handler, path, context) {
   const url = new URL(path, context.request.url);
@@ -13,10 +15,86 @@ async function callAccountGet(handler, path, context) {
   return data;
 }
 
+function textFromValue(value) {
+  if (typeof value === "string") return value;
+  if (Array.isArray(value)) return value.map(textFromValue).filter(Boolean).join("; ");
+  if (value && typeof value === "object") {
+    const preferred = ["text", "answer", "value", "content", "short_answer", "long_answer"];
+    for (const key of preferred) if (value[key] != null) {
+      const result = textFromValue(value[key]);
+      if (result) return result;
+    }
+    return Object.values(value).map(textFromValue).filter(Boolean).join("; ");
+  }
+  return value == null ? "" : String(value);
+}
+
+async function searchQaDataset(dataset, query, language) {
+  const splitResponse = await fetch(HF_API + "/splits?dataset=" + encodeURIComponent(dataset), {
+    headers: { Accept: "application/json" }, signal: AbortSignal.timeout(12000)
+  });
+  const splitData = await splitResponse.json().catch(() => ({}));
+  if (!splitResponse.ok || !Array.isArray(splitData.splits)) {
+    throw new Error(splitData.error || "O Dataset Viewer não disponibilizou os metadados deste conjunto.");
+  }
+  const splits = splitData.splits;
+  const preferred = dataset === "apple/mkqa"
+    ? splits.find(item => /(^|[_-])pt([_-]|$)|portugu/i.test(item.config || ""))
+    : splits.find(item => /nq.?open/i.test(item.config || ""));
+  const selected = preferred || splits.find(item => item.split === "train") || splits[0];
+  if (!selected?.config || !selected?.split) throw new Error("Não foi possível identificar a configuração de pesquisa.");
+  const params = new URLSearchParams({
+    dataset, config: selected.config, split: selected.split, query, offset: "0", length: "5"
+  });
+  const response = await fetch(HF_API + "/search?" + params, {
+    headers: { Accept: "application/json" }, signal: AbortSignal.timeout(18000)
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data.error || "A pesquisa neste conjunto não está disponível no Dataset Viewer.");
+  const rows = (data.rows || []).map(item => item.row || {});
+  return {
+    dataset, config: selected.config, split: selected.split,
+    license: dataset === "apple/mkqa" ? "CC-BY-3.0" : "CC-BY-SA-3.0",
+    totalMatches: Number(data.num_rows_total || rows.length),
+    results: rows.map((row, index) => {
+      const question = row.question || row.question_text || row.queries?.[language] || row.queries?.pt || row.queries?.en || row.query || "";
+      const answer = row.answer || row.answers?.[language] || row.answers?.pt || row.answers?.en || row.short_answer || row.long_answer || "";
+      return { id: itemId(row, index), question: textFromValue(question).slice(0, 1000), answer: textFromValue(answer).slice(0, 2200) };
+    }).filter(item => item.question || item.answer)
+  };
+}
+function itemId(row, index) {
+  return String(row.example_id ?? row.id ?? row.question_id ?? index).slice(0, 120);
+}
+
 export async function executarFerramentaAlfred(name, args = {}, context) {
   if (!context?.request || !context?.env) throw new Error("Contexto autenticado indisponível.");
   if (!args || typeof args !== "object" || Array.isArray(args)) throw new Error("Argumentos da ferramenta inválidos.");
 
+  if (name === "web_search") {
+    const query = String(args.query || "").trim().slice(0, 400);
+    if (query.length < 3) throw new Error("Informe uma consulta de pesquisa com pelo menos três caracteres.");
+    return await searchWeb(query);
+  }
+  if (name === "qa_dataset_search") {
+    const query = String(args.query || "").trim().slice(0, 300);
+    if (query.length < 3) throw new Error("Informe uma pergunta para pesquisar nos conjuntos de QA.");
+    const language = String(args.language || "pt").toLowerCase().slice(0, 5);
+    const datasets = await Promise.allSettled([
+      searchQaDataset("apple/mkqa", query, language),
+      searchQaDataset("google-research-datasets/natural-questions", query, language)
+    ]);
+    return {
+      notice: "Resultados de benchmarks de perguntas e respostas. Use como evidência auxiliar, não como verdade atual ou resposta garantida.",
+      sources: [
+        { dataset: "apple/mkqa", url: "https://huggingface.co/datasets/apple/mkqa", license: "CC-BY-3.0" },
+        { dataset: "google-research-datasets/natural-questions", url: "https://github.com/google-research-datasets/natural-questions", license: "CC-BY-SA-3.0" }
+      ],
+      results: datasets.map((item, index) => item.status === "fulfilled"
+        ? item.value
+        : { dataset: index === 0 ? "apple/mkqa" : "google-research-datasets/natural-questions", error: String(item.reason?.message || item.reason).slice(0, 300) })
+    };
+  }
   if (name === "github_list_files") {
     const data = await callAccountGet(githubGet, "/api/github?tree=1", context);
     if (!Array.isArray(data.files)) throw new Error(data.error || "GitHub não está conectado a esta conta.");
