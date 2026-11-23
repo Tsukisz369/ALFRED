@@ -2358,7 +2358,7 @@ async function enviarMensagem(texto) {
       image: resposta.image || null,
       timestamp: Date.now(),
       thinkingDurationMs: Date.now() - (elPensando?._pensandoStartedAt || Date.now()),
-      thinkingTrace: [...(elPensando?._thinkingTrace || []), { title:"Resposta concluída", detail:"Modelo utilizado: " + String(modeloFinal || "não informado") + ". Resposta recebida e apresentada." }],
+      thinkingTrace: etapasPensamento,
       githubPatch: modo === "github" && estado.githubArquivo ? { path:estado.githubArquivo.path, sha:estado.githubArquivo.sha, request:texto, replaceMode:Boolean(estado.githubArquivo.replaceMode), originalContent:estado.githubArquivo.sourceContent, selectedContent:estado.githubArquivo.aiContent } : null,
     };
     // Persiste o resumo operacional junto da mensagem, sem incluir o patch GitHub transitório.
