@@ -85,6 +85,18 @@ test("backend expõe o motivo de encerramento para identificar saídas cortadas"
   assert.match(chatSource, /finishReason: result\.finishReason \|\| null/);
 });
 
+
+test("Groq e OpenRouter executam ferramentas com contexto autenticado e limites", () => {
+  assert.match(chatSource, /groqReservation\?\.toolCalling \? \{ request, env \} : null/);
+  assert.match(chatSource, /callOpenRouter\(KEYS\.openrouter, model, messages, systemPromptEfetivo, outputLimit, \{ request, env \}\)/);
+  assert.match(chatSource, /tool_choice: "auto"/);
+  assert.match(chatSource, /parallel_tool_calls: false/);
+  assert.match(chatSource, /message\.tool_calls/);
+  assert.match(chatSource, /executarFerramentaAlfred\(name, args, toolContext\)/);
+  assert.match(chatSource, /tool_call_id:/);
+  assert.match(chatSource, /toolCalls\.length >= 4/);
+});
+
 test("frontend continua automaticamente quando o provedor atinge o limite de saída", async () => {
   const html = await readFile(new URL("../public/index.html", import.meta.url), "utf8");
   assert.match(html, /respostaFoiCortada/);
