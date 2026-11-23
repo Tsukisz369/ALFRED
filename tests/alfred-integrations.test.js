@@ -2,11 +2,34 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { normalizarBaseOmniRoute } from "../functions/_chat-omniroute.js";
 import { analisarRiscosCodigo } from "../functions/api/assistant-tools.js";
+import { normalizarModelosOmniRoute } from "../functions/api/models/omniroute.js";
 
 test("OmniRoute normaliza domínio HTTPS para /v1", () => {
   assert.equal(normalizarBaseOmniRoute("https://gateway.example.com"), "https://gateway.example.com/v1");
   assert.equal(normalizarBaseOmniRoute("https://gateway.example.com/v1/"), "https://gateway.example.com/v1");
   assert.equal(normalizarBaseOmniRoute("https://gateway.example.com/api"), "https://gateway.example.com/api/v1");
+});
+
+test("catálogo OmniRoute inclui variantes automáticas e combos personalizados, excluindo modelos não conversacionais", () => {
+  const models = normalizarModelosOmniRoute({ data: [
+    { id: "auto" },
+    { id: "meu-combo-livre" },
+    { id: "combo/coding-pro" },
+    { id: "anthropic/claude-sonnet" },
+    { id: "openai/text-embedding-3-small" },
+    { id: "provider/image-gen" },
+    { id: "bad\\nmodel" },
+  ] });
+  const ids = models.map(model => model.id);
+  assert.ok(ids.includes("auto"));
+  assert.ok(ids.includes("auto/coding"));
+  assert.ok(ids.includes("meu-combo-livre"));
+  assert.ok(ids.includes("combo/coding-pro"));
+  assert.ok(ids.includes("anthropic/claude-sonnet"));
+  assert.ok(!ids.includes("openai/text-embedding-3-small"));
+  assert.ok(!ids.includes("provider/image-gen"));
+  assert.ok(!ids.includes("bad\\nmodel"));
+  assert.equal(models.find(model => model.id === "combo/coding-pro").kind, "combo");
 });
 
 test("OmniRoute rejeita HTTP, loopback e hosts internos", () => {
