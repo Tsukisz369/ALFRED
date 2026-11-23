@@ -44,7 +44,7 @@ export function allowedBaseUrl(value,env) {
 }
 export function isAllowedEntityService(service,entityId) {
   return ALLOWED_SERVICES.has(service)
-    && /^(media_player|remote|light|switch)\\.[a-z0-9_]+$/.test(entityId||"")
+    && /^(media_player|remote|light|switch)\.[a-z0-9_]+$/.test(entityId||"")
     && entityId.split(".")[0]===service.split(".")[0];
 }
 async function loadIntegration(userId,env) {
