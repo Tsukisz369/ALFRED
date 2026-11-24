@@ -67,3 +67,12 @@ test("tema usa tokens claros globais e componentes das páginas auxiliares", asy
   assert.match(js, /prefers-color-scheme: light/);
   assert.match(js, /meta\[name="color-scheme"\]/);
 });
+
+
+test("navegação preserva destinos href explícitos e não reescreve âncoras por rótulo", async () => {
+  const navigation = await read("../public/navigation.js");
+  assert.doesNotMatch(navigation, /looksLikeBack/);
+  assert.doesNotMatch(navigation, /querySelectorAll\("a\[href\]/);
+  assert.match(navigation, /closest\?\.\("button\[data-history-back\]"/);
+  assert.match(navigation, /location\.assign\(fallbackPath\(\)\)/);
+});
