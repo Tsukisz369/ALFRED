@@ -208,7 +208,7 @@ pre,code{overflow-wrap:anywhere}
 
 /* Aplicativo instalado: ocupa o viewport inteiro e respeita as áreas seguras do sistema. */
 html.modo-app-instalado,html.modo-app-instalado body{height:100%;min-height:100%;overflow:hidden}
-html.modo-app-instalado #app{height:100dvh;min-height:100dvh}
+html.modo-app-instalado #app{height:var(--altura-visual,100dvh);min-height:0}
 html.modo-app-instalado .install-app-banner{display:none!important}
 
 
