@@ -6,6 +6,11 @@ test("normaliza português, remove acentos, stopwords e duplicatas", () => {
   assert.deepEqual(normalizarTermosMKQA("O que foi a Revolução Francesa?"), ["revolucao", "francesa"]);
 });
 
+test("extrai termos relevantes de pedidos longos para consultar MKQA", () => {
+  const query = 'Alfred, consulte sua base MKQA e responda: quem canta a música "Te amo como se não houvesse amanhã"? Informe o registro encontrado, a resposta, a fonte, a licença e se utilizou embeddings BGE-M3.';
+  assert.deepEqual(normalizarTermosMKQA(query), ["canta", "amo", "houvesse", "amanha"]);
+});
+
 test("prefere correspondência estrita e inclui fonte/licença", async () => {
   let bound = [], sqlSeen = "";
   const db = { prepare(sql) {
