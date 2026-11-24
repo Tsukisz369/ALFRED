@@ -48,3 +48,12 @@ test("não inventa um nome de provedor nem um modelo quando os dados não são i
   );
   assert.equal(result.text, "Provedor: não identificado. Modelo: não informado.");
 });
+
+test("endpoint de chat calcula a identificação a partir do despacho real no servidor", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const api = await readFile(new URL("../functions/api/chat.js", import.meta.url), "utf8");
+  assert.match(api, /buildExecutionIdentityResponse\(lastUserMessage, provider, effectiveModel\)/);
+  assert.match(api, /text: executionIdentity\?\.text \|\| result\.text/);
+  assert.match(api, /model: effectiveModel/);
+  assert.match(api, /provider,/);
+});
