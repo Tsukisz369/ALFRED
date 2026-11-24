@@ -1,0 +1,14 @@
+{
+  "id": "restore-point-2026-11-24-provider-reporting",
+  "source_branch": "main",
+  "source_commit": "bddcdad759d8894b2c6e4b088e2be4af7e4eb6bd",
+  "created_at": "2026-11-24",
+  "backup_branch": "backup/restore-point-2026-11-24-provider-reporting",
+  "files": [
+    {
+      "source": "functions/api/chat.js",
+      "backup": "backups/restore-point-2026-11-24-provider-reporting/functions/api/chat.js",
+      "git_blob_sha": "4bfbafedc209951cc80e102b7f399585563da0fc"
+    }
+  ]
+}
