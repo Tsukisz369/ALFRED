@@ -1,28 +1,5 @@
 import { json, sameOrigin, getUser } from "../_auth.js";
 
-async function ensureProfileTable(db) {
-  await db.prepare(`
-    CREATE TABLE IF NOT EXISTS user_profiles (
-      user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
-      display_name TEXT,
-      gender_identity TEXT,
-      treatment TEXT,
-      occupation TEXT,
-      education TEXT,
-      interests TEXT,
-      goals TEXT,
-      about TEXT,
-      avatar_data TEXT,
-      onboarding_completed INTEGER NOT NULL DEFAULT 0,
-      updated_at TEXT NOT NULL
-    )
-  `).run();
-  const columns = await db.prepare("PRAGMA table_info(user_profiles)").all();
-  if (!(columns.results || []).some(column => column.name === "avatar_data")) {
-    await db.prepare("ALTER TABLE user_profiles ADD COLUMN avatar_data TEXT").run();
-  }
-}
-
 function clean(value, max) {
   return String(value ?? "").trim().slice(0, max);
 }
@@ -31,7 +8,6 @@ export async function onRequestGet({ request, env }) {
   const user = await getUser(request, env);
   if (!user) return json({ error: "Não autenticado." }, 401);
   try {
-    await ensureProfileTable(env.DB);
     const profile = await env.DB.prepare(
       "SELECT display_name, gender_identity, treatment, occupation, education, interests, goals, about, avatar_data, onboarding_completed, updated_at FROM user_profiles WHERE user_id = ?"
     ).bind(user.id).first();
@@ -53,9 +29,6 @@ export async function onRequestPut({ request, env }) {
   const allowedTreatments = ["Senhor", "Senhora", "Senhorita", "Senhorio", "Mestre", "Doutor", "Doutora", "Você"];
   if (treatment && !allowedTreatments.includes(treatment)) {
     return json({ error: "Forma de tratamento inválida." }, 400);
-  }
-  try { await ensureProfileTable(env.DB); } catch (error) {
-    return json({ error: "Não foi possível preparar o perfil.", detail: error.message }, 500);
   }
   const existingProfile = await env.DB.prepare("SELECT avatar_data FROM user_profiles WHERE user_id = ?").bind(user.id).first();
   const avatarData = body.avatar_data === undefined ? (existingProfile?.avatar_data || null) : String(body.avatar_data || "");
