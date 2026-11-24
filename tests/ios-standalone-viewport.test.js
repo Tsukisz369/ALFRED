@@ -21,7 +21,7 @@ test("PWA atualiza a altura quando o teclado ou a orientação mudam", async () 
 
 test("CSS standalone respeita a altura dinâmica calculada para o viewport", async () => {
   const css = await readFile(new URL("../public/design-system.css", import.meta.url), "utf8");
-  assert.match(css, /html\\.modo-app-instalado #app\\{height:var\\(--altura-visual,100dvh\\);min-height:0\\}/);
+  assert.match(css, /html\.modo-app-instalado #app\{height:var\(--altura-visual,100dvh\);min-height:0\}/);
 });
 
 test("service worker invalida o shell antigo para entregar o ajuste de viewport", async () => {
