@@ -86,6 +86,23 @@ export async function reservarCotaCloudflare(db, model, messages, system = "", m
     if (!row) return { ok: false, status: 429, error: "O orçamento diário gratuito do Alfred para Cloudflare Workers AI foi atingido (8.000 de 10.000 Neurons reservados). Aguarde a renovação diária; nenhum provedor pago será acionado." };
     return { ok: true, model: selected.id, dayStart, reserveNeurons, budgetNeurons: CLOUDFLARE_AI_DAILY_BUDGET_NEURONS };
   } catch (error) {
+    const message = String(error?.message || error || "");
+    // Se apenas a franquia diária de gravações do D1 acabou, a própria
+    // plataforma Cloudflare continua impondo o teto Free de Workers AI.
+    // Não bloquear o modelo por um contador auxiliar que já não pode gravar.
+    if (/D1_ERROR/i.test(message) && /daily row write limit/i.test(message)) {
+      console.warn("Contador auxiliar de Workers AI indisponível por limite de gravações D1; usando o teto nativo do plano Cloudflare Free.");
+      return {
+        ok: true,
+        tracked: false,
+        degraded: true,
+        reason: "D1 daily row write limit exceeded; provider-side Free quota remains authoritative.",
+        model: selected.id,
+        dayStart,
+        reserveNeurons,
+        budgetNeurons: CLOUDFLARE_AI_DAILY_BUDGET_NEURONS,
+      };
+    }
     const failure = new Error("Não foi possível reservar o orçamento gratuito de Workers AI no D1. A chamada foi interrompida para evitar cobrança sem controle.");
     failure.cause = error;
     throw failure;
@@ -93,7 +110,7 @@ export async function reservarCotaCloudflare(db, model, messages, system = "", m
 }
 
 export async function reconciliarCotaCloudflare(db, reservation, actualNeurons = 0) {
-  if (!reservation?.ok || !db) return;
+  if (!reservation?.ok || !db || reservation.tracked === false) return;
   const actual = Math.max(0, Math.ceil(Number(actualNeurons) || 0));
   const delta = actual - reservation.reserveNeurons;
   if (!delta) return;

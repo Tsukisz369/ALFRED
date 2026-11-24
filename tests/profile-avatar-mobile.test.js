@@ -32,7 +32,7 @@ test("imagem é recortada e compactada antes do envio", () => {
 });
 
 test("backend persiste foto individualmente no perfil e valida tipo e tamanho", () => {
-  assert.match(profile, /avatar_data TEXT/);
+  assert.ok(profile.includes("avatar_data"), "o perfil continua incluindo o avatar");
   assert.match(profile, /SELECT avatar_data FROM user_profiles WHERE user_id = \?/);
   assert.match(profile, /avatar_data=excluded\.avatar_data/);
   assert.ok(profile.includes("data:image\\/"));
@@ -50,6 +50,6 @@ test("drawer mobile não aplica desfoque sobre o conteúdo e renova cache PWA", 
   assert.match(html, /\.barra-lateral,\.barra-lateral\.aberta-mobile\{[^}]*backdrop-filter:none!important/s);
   assert.match(html, /\.sidebar-backdrop\{backdrop-filter:none!important/s);
   assert.match(html, /width:min\(88vw,340px\)!important/);
-  assert.match(sw, /alfred-shell-v9/);
+  assert.match(sw, /alfred-shell-v10/);
   assert.match(sw, /design-system\.css\?v=7/);
 });

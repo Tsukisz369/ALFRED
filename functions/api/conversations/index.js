@@ -20,8 +20,22 @@ export async function onRequestPost({ request, env }) {
   const messages = Array.isArray(body.messages) ? body.messages.slice(-200) : null;
   if (!/^[a-f0-9-]{20,40}$/i.test(id) || !messages || JSON.stringify(messages).length > 500000) return json({ error: "Conversa inválida ou muito grande." }, 400);
   const now = new Date().toISOString();
-  await env.DB.prepare(`INSERT INTO conversations (id, user_id, title, messages, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET title = excluded.title, messages = excluded.messages, updated_at = excluded.updated_at WHERE conversations.user_id = excluded.user_id`).bind(id, user.id, title, JSON.stringify(messages), now, now).run();
-  return json({ ok: true, id });
+  try {
+    await env.DB.prepare(`INSERT INTO conversations (id, user_id, title, messages, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET title = excluded.title, messages = excluded.messages, updated_at = excluded.updated_at WHERE conversations.user_id = excluded.user_id`).bind(id, user.id, title, JSON.stringify(messages), now, now).run();
+    return json({ ok: true, id, synced: true });
+  } catch (error) {
+    const detail = String(error?.message || error).slice(0, 280);
+    const writeQuota = /D1_ERROR/i.test(detail) && /daily row write limit/i.test(detail);
+    return json({
+      ok: false,
+      synced: false,
+      error: writeQuota
+        ? "A resposta foi gerada, mas a sincronização da conversa está temporariamente pausada porque a franquia diária de gravações do banco foi atingida."
+        : "A conversa não pôde ser sincronizada.",
+      detail,
+      code: writeQuota ? "D1_DAILY_WRITE_LIMIT" : "CONVERSATION_SYNC_FAILED",
+    }, writeQuota ? 503 : 502);
+  }
 }
 
 

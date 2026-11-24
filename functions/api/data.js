@@ -1,51 +1,5 @@
 import { json, sameOrigin, getUser, rateLimit, sessionCookie } from "../_auth.js";
 
-async function ensureOptionalTables(db) {
-  await db.prepare(`CREATE TABLE IF NOT EXISTS user_profiles (
-    user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
-    display_name TEXT,gender_identity TEXT,treatment TEXT,occupation TEXT,education TEXT,
-    interests TEXT,goals TEXT,about TEXT,onboarding_completed INTEGER NOT NULL DEFAULT 0,updated_at TEXT NOT NULL
-  )`).run();
-  await db.prepare(`CREATE TABLE IF NOT EXISTS alfred_memories (
-    id TEXT PRIMARY KEY,user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-    category TEXT NOT NULL,content TEXT NOT NULL,source_type TEXT NOT NULL DEFAULT 'user',
-    source_ref TEXT,confidence INTEGER NOT NULL DEFAULT 3,status TEXT NOT NULL DEFAULT 'active',
-    created_at TEXT NOT NULL,updated_at TEXT NOT NULL,last_used_at TEXT
-  )`).run();
-  await db.prepare(`CREATE TABLE IF NOT EXISTS alfred_events (
-    id TEXT PRIMARY KEY,user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-    event_type TEXT NOT NULL,title TEXT NOT NULL,detail TEXT NOT NULL DEFAULT '',
-    metadata_json TEXT,source TEXT NOT NULL DEFAULT 'alfred',created_at TEXT NOT NULL
-  )`).run();
-  await db.prepare(`CREATE TABLE IF NOT EXISTS alfred_feedback (
-    id TEXT PRIMARY KEY,user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-    rating TEXT NOT NULL,model TEXT,context_label TEXT,correction TEXT,created_at TEXT NOT NULL
-  )`).run();
-  await db.prepare(`CREATE TABLE IF NOT EXISTS alfred_social_preferences (
-    user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
-    tone TEXT NOT NULL DEFAULT 'natural',detail_level TEXT NOT NULL DEFAULT 'balanced',
-    initiative TEXT NOT NULL DEFAULT 'medium',humor TEXT NOT NULL DEFAULT 'subtle',updated_at TEXT NOT NULL
-  )`).run();
-  await db.prepare(`CREATE TABLE IF NOT EXISTS alfred_tasks (
-    id TEXT PRIMARY KEY,user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-    task_type TEXT NOT NULL,title TEXT NOT NULL,cadence TEXT NOT NULL,active INTEGER NOT NULL DEFAULT 1,
-    next_run_at TEXT NOT NULL,last_run_at TEXT,created_at TEXT NOT NULL,updated_at TEXT NOT NULL
-  )`).run();
-  await db.prepare(`CREATE TABLE IF NOT EXISTS user_files (
-    id TEXT PRIMARY KEY,user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-    name TEXT NOT NULL,mime TEXT NOT NULL,size INTEGER NOT NULL,storage_key TEXT NOT NULL,created_at TEXT NOT NULL
-  )`).run();
-  await db.prepare(`CREATE TABLE IF NOT EXISTS github_connections (
-    user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
-    repo_owner TEXT NOT NULL,repo_name TEXT NOT NULL,default_branch TEXT NOT NULL,
-    encrypted_token TEXT NOT NULL,iv TEXT NOT NULL,updated_at TEXT NOT NULL
-  )`).run();
-  await db.prepare(`CREATE TABLE IF NOT EXISTS drive_connections (
-    user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
-    folder_id TEXT NOT NULL,encrypted_tokens TEXT NOT NULL,iv TEXT NOT NULL,expires_at TEXT NOT NULL,updated_at TEXT NOT NULL
-  )`).run();
-}
-
 async function readRows(db, sql, id) {
   try { const r = await db.prepare(sql).bind(id).all(); return r.results || []; }
   catch { return []; }
@@ -57,7 +11,6 @@ export async function onRequestGet({ request, env }) {
   const rate = await rateLimit(request, env, `data-export:${user.id}`, 5, 3600);
   if (!rate.ok) return json({ error: "Limite de exportações atingido. Tente novamente mais tarde." }, 429);
   try {
-    await ensureOptionalTables(env.DB);
     const [account, conversations, profile, memories, events, feedback, preferences, tasks, files, github, drive, evaluations] = await Promise.all([
       env.DB.prepare("SELECT id,email,name,created_at FROM users WHERE id=?").bind(user.id).first(),
       readRows(env.DB, "SELECT id,title,messages,created_at,updated_at FROM conversations WHERE user_id=? ORDER BY created_at", user.id),

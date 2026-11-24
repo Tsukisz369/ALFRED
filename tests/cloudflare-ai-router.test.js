@@ -415,3 +415,35 @@ test("normalizador Cloudflare preserva metadados de tool call e converte content
     role: "tool", content: "resultado", tool_call_id: "c1", name: "web_search",
   });
 });
+
+test("continua a usar Workers AI Free quando só o limite diário de gravações do D1 foi esgotado", async () => {
+  const db = {
+    prepare() {
+      return { bind() { return { first: async () => { throw new Error("D1_ERROR: Your account has exceeded D1's free tier daily row write limit."); } }; } };
+    },
+  };
+  const result = await reservarCotaCloudflare(db, "cloudflare-granite4", [{ role:"user", content:"Olá" }], "", 1800);
+  assert.equal(result.ok, true);
+  assert.equal(result.tracked, false);
+  assert.equal(result.degraded, true);
+  assert.equal(result.model, "@cf/ibm-granite/granite-4.0-h-micro");
+});
+
+test("não libera Workers AI para erros D1 diferentes do limite de gravações diário", async () => {
+  const db = {
+    prepare() {
+      return { bind() { return { first: async () => { throw new Error("D1_ERROR: no such table: alfred_groq_usage_windows"); } }; } };
+    },
+  };
+  await assert.rejects(
+    () => reservarCotaCloudflare(db, "cloudflare-granite4", [], "", 1800),
+    /Não foi possível reservar o orçamento gratuito/
+  );
+});
+
+test("não tenta reconciliar gravações quando a cota foi controlada nativamente pela Cloudflare", async () => {
+  let calls = 0;
+  const db = { prepare() { calls++; throw new Error("não deveria gravar"); } };
+  await reconciliarCotaCloudflare(db, { ok:true, tracked:false, reserveNeurons:20, dayStart:123 }, 10);
+  assert.equal(calls, 0);
+});
