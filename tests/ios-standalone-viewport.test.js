@@ -26,5 +26,5 @@ test("CSS standalone respeita a altura dinâmica calculada para o viewport", asy
 
 test("service worker invalida o shell antigo para entregar o ajuste de viewport", async () => {
   const sw = await readFile(new URL("../public/service-worker.js", import.meta.url), "utf8");
-  assert.match(sw, /alfred-shell-v13/);
+  assert.match(sw, /alfred-shell-v14/);
 });
