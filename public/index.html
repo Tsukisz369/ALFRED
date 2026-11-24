@@ -1021,6 +1021,49 @@ html,body,#app,.corpo-app,.area-chat,.mensagens,.barra-lateral,.barra-topo,
 .voice-orb svg{width:52px;height:52px}
 @media(max-width:640px){#app .secao-provedores{max-height:27vh;padding:7px 9px}#app .item-api{min-height:25px;padding:4px 6px}.perfil-foto-editor{align-items:center}.acoes-perfil{justify-content:center}}
 
+
+/* Mobile composer refinement — controles agrupados e área útil junto ao rodapé. */
+@media(max-width:640px){
+  #app .area-input{
+    padding:6px max(10px,env(safe-area-inset-right)) max(2px,calc(env(safe-area-inset-bottom,0px) - 12px)) max(10px,env(safe-area-inset-left));
+  }
+  #app .envoltorio-input{
+    padding:8px 9px 6px;
+    gap:3px;
+    border-radius:18px;
+  }
+  #app .composer-acoes{
+    display:flex;
+    align-items:center;
+    justify-content:flex-start;
+    gap:5px;
+    min-height:32px;
+  }
+  #app .composer-spacer{display:none!important}
+  #app .btn-expandir-composer{
+    width:28px!important;height:28px!important;
+    min-width:28px!important;min-height:28px!important;
+    flex:0 0 28px!important;
+  }
+  #app .composer-acoes .btn-icone,
+  #app .composer-acoes .btn-voz,
+  #app .composer-acoes .btn-enviar{
+    width:32px!important;height:32px!important;
+    min-width:32px!important;min-height:32px!important;
+    flex:0 0 32px!important;
+    padding:0!important;border-radius:11px!important;
+  }
+  #app .composer-menu>summary,
+  #app .menu-modelos>summary{
+    height:32px!important;min-height:32px!important;
+    border-radius:10px!important;
+  }
+  #app .menu-modelos>summary{min-width:82px!important;padding:0 10px!important}
+  #app .composer-textarea-wrap{min-height:26px;max-height:112px}
+  #app .composer-textarea-wrap::after,
+  #app .composer-textarea-wrap .input-chat{min-height:26px;line-height:1.4}
+}
+
 </style>
   <link rel="stylesheet" href="/design-system.css?v=7">
   <link rel="stylesheet" href="/theme.css?v=5">
