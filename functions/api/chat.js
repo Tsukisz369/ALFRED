@@ -477,7 +477,7 @@ async function handleChatRequest(context, requestAudit = {}) {
     neurons: provider === "cloudflare" ? Math.ceil(Number(result.neurons || 0)) : undefined,
     provider,
     model: effectiveModel,
-    execution: executionIdentity || { provider, providerName: provider, model: effectiveModel, authoritative: true },
+    execution: executionIdentity || { provider, model: effectiveModel, authoritative: true },
     rateLimits: result.rateLimits || null,
     finishReason: result.finishReason || null,
     toolCalls: result.toolCalls || [],
