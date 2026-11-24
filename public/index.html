@@ -3390,9 +3390,24 @@ async function salvarConversaAtual(primeiraMsg) {
   renderizarHistorico();
   try {
     const r = await fetch("/api/conversations", { method:"POST", headers:{"Content-Type":"application/json"}, credentials:"same-origin", body:JSON.stringify({ id:conv.id, title:conv.titulo, messages:conv.mensagens }) });
-    if (!r.ok) throw new Error("Não foi possível salvar a conversa no servidor.");
+    const data = await r.json().catch(() => ({}));
+    if (!r.ok) {
+      if (data.code === "D1_DAILY_WRITE_LIMIT") {
+        if (!window.__alfredSyncQuotaNoticeShown) {
+          window.__alfredSyncQuotaNoticeShown = true;
+          toast("Resposta entregue. O histórico na nuvem não pôde ser atualizado porque o limite diário de gravações do banco foi atingido. As conversas já carregadas permanecem nesta sessão.", "info");
+        }
+        return false;
+      }
+      throw new Error(data.error || "Não foi possível salvar a conversa no servidor.");
+    }
     await carregarConversas();
-  } catch (err) { toast(err.message, "erro"); }
+    return true;
+  } catch (err) {
+    console.warn("Conversa não sincronizada:", err?.message || err);
+    toast(err.message || "Não foi possível sincronizar a conversa.", "erro");
+    return false;
+  }
 }
 
 async function carregarConversas() {
