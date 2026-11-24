@@ -57,20 +57,52 @@ export function sessionCookie(value = "", clear = false) {
   return `${COOKIE}=${value}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${clear ? 0 : SESSION_DAYS * 86400}`;
 }
 
-export async function rateLimit(request, env, scope, limit, windowSeconds) {
-  if (!env.DB) return { ok: false, error: "Banco de dados não configurado." };
+// Limitação de requisições local ao isolate do Worker.
+ // Não usa D1: o controle de tráfego não pode consumir a mesma franquia de
+ // gravações que o chat precisa para funcionar. É uma proteção best-effort,
+ // não um contador global entre isolates/regiões.
+const RATE_LIMIT_MAX_BUCKETS = 5000;
+const rateLimitBuckets = new Map();
+let rateLimitCalls = 0;
+
+export async function rateLimit(request, env, scope, limit, windowSeconds, nowMs = Date.now()) {
+  void env;
   const ip = request.headers.get("CF-Connecting-IP") || "unknown";
   const fingerprint = await sha256(`${scope}:${ip}`);
   const key = `${scope}:${fingerprint}`;
-  const now = Math.floor(Date.now() / 1000);
-  const row = await env.DB.prepare(`
-    INSERT INTO rate_limits (bucket_key, window_start, hits) VALUES (?, ?, 1)
-    ON CONFLICT(bucket_key) DO UPDATE SET
-      hits = CASE WHEN rate_limits.window_start <= ? THEN 1 ELSE rate_limits.hits + 1 END,
-      window_start = CASE WHEN rate_limits.window_start <= ? THEN excluded.window_start ELSE rate_limits.window_start END
-    RETURNING hits
-  `).bind(key, now, now - windowSeconds, now - windowSeconds).first();
-  return { ok: (row?.hits || 0) <= limit, remaining: Math.max(0, limit - (row?.hits || 0)) };
+  const windowMs = Math.max(1, Number(windowSeconds) || 60) * 1000;
+  const now = Number(nowMs) || Date.now();
+
+  let bucket = rateLimitBuckets.get(key);
+  if (!bucket || now - bucket.windowStart >= windowMs || now < bucket.windowStart) {
+    bucket = { windowStart: now, hits: 0, windowMs };
+  }
+  bucket.hits += 1;
+  // Reinsere para manter a ordem LRU e limitar memória em isolates de longa vida.
+  rateLimitBuckets.delete(key);
+  rateLimitBuckets.set(key, bucket);
+
+  rateLimitCalls += 1;
+  if (rateLimitCalls % 128 === 0 || rateLimitBuckets.size > RATE_LIMIT_MAX_BUCKETS) {
+    for (const [bucketKey, value] of rateLimitBuckets) {
+      if (now - value.windowStart >= value.windowMs || now < value.windowStart) {
+        rateLimitBuckets.delete(bucketKey);
+      }
+      if (rateLimitBuckets.size <= RATE_LIMIT_MAX_BUCKETS) break;
+    }
+    while (rateLimitBuckets.size > RATE_LIMIT_MAX_BUCKETS) {
+      const oldest = rateLimitBuckets.keys().next().value;
+      if (oldest === undefined) break;
+      rateLimitBuckets.delete(oldest);
+    }
+  }
+
+  return {
+    ok: bucket.hits <= limit,
+    remaining: Math.max(0, limit - bucket.hits),
+    backend: "worker-memory",
+    approximate: true,
+  };
 }
 
 export async function verifyTurnstile(request, env, token) {
