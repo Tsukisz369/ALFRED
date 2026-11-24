@@ -32,7 +32,7 @@ test("imagem é recortada e compactada antes do envio", () => {
 });
 
 test("backend persiste foto individualmente no perfil e valida tipo e tamanho", () => {
-  assert.match(profile, /avatar_data TEXT/);
+  assert.match(profile, /SELECT display_name[\\s\\S]*avatar_data FROM user_profiles/);
   assert.match(profile, /SELECT avatar_data FROM user_profiles WHERE user_id = \?/);
   assert.match(profile, /avatar_data=excluded\.avatar_data/);
   assert.ok(profile.includes("data:image\\/"));
