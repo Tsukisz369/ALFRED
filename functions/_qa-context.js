@@ -103,9 +103,22 @@ export async function rankearExemplosMKQA(rows, query, { ai = null, limit = 5 } 
   return { results, semanticUsed };
 }
 
-export async function recuperarContextoMKQA(db, query, { language = "pt", limit = 3, ai = null } = {}) {
+function informarAuditoriaMKQA(callback, data) {
+  if (typeof callback !== "function") return;
+  try { callback({ dataset: "MKQA", ...data }); } catch {}
+}
+
+export async function recuperarContextoMKQA(db, query, { language = "pt", limit = 3, ai = null, onAudit = null } = {}) {
   const terms = normalizarTermosMKQA(query);
-  if (!db || terms.length < 1 || language !== "pt") return "";
+  if (!db || !terms.length || language !== "pt") {
+    informarAuditoriaMKQA(onAudit, {
+      attempted: false, status: "skipped",
+      reason: !db ? "D1 indisponível" : language !== "pt" ? "Idioma fora do corpus consultado" : "Nenhum termo útil",
+      language, matches: 0, candidates: 0, method: null,
+    });
+    return "";
+  }
+
   const select = "SELECT question,answer,source_url,license FROM qa_examples WHERE dataset=? AND language=? AND ";
   const binds = terms.flatMap(term => ["%" + term + "%", "%" + term + "%"]);
   const strict = terms.map(() => "(question LIKE ? OR answer LIKE ?)").join(" AND ");
@@ -116,9 +129,29 @@ export async function recuperarContextoMKQA(db, query, { language = "pt", limit 
     result = await db.prepare(select + "(" + broad + ") LIMIT 120")
       .bind("mkqa", language, ...binds).all();
   }
+
+  const candidates = Array.isArray(result.results) ? result.results : [];
   const embeddingAi = ai && await reservarCotaEmbeddings(db) ? ai : null;
-  const ranked = await rankearExemplosMKQA(result.results || [], query, { ai: embeddingAi, limit });
-  if (!ranked.results.length) return "";
+  const ranked = await rankearExemplosMKQA(candidates, query, { ai: embeddingAi, limit });
+  if (!ranked.results.length) {
+    informarAuditoriaMKQA(onAudit, {
+      attempted: true, status: "not_found", language, matches: 0,
+      candidates: candidates.length,
+      method: ranked.semanticUsed ? "lexical + BGE-M3" : "lexical",
+      source: "https://huggingface.co/datasets/apple/mkqa", license: "CC BY-SA 3.0",
+    });
+    return "";
+  }
+
+  const best = ranked.results[0];
+  informarAuditoriaMKQA(onAudit, {
+    attempted: true, status: "found", language, matches: ranked.results.length,
+    candidates: candidates.length,
+    method: ranked.semanticUsed ? "lexical + BGE-M3" : "lexical",
+    source: String(best.source_url || "https://huggingface.co/datasets/apple/mkqa"),
+    license: String(best.license || "não informada"),
+  });
+
   const excerpts = ranked.results.map((row, index) =>
     (index + 1) + ". Pergunta relacionada: " + String(row.question || "").slice(0, 500) +
     "\nResposta registrada: " + String(row.answer || "").slice(0, 1200) +
