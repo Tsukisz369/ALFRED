@@ -403,7 +403,8 @@ async function handleChatRequest(context, requestAudit = {}) {
             quotaError.upstreamStatus = extra.status || 503;
             throw quotaError;
           }
-          cloudflareReservation.reserveNeurons += extra.reserveNeurons;
+          if (extra.tracked === false) cloudflareReservation.tracked = false;
+          else if (cloudflareReservation.tracked !== false) cloudflareReservation.reserveNeurons += extra.reserveNeurons;
         },
       });
     } else {
