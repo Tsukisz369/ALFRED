@@ -200,7 +200,7 @@ export function extrairCabecalhosLimiteGroq(headers) {
   };
 }
 
-export async function onRequestPost(context) {
+async function handleChatRequest(context) {
   const { request, env } = context;
   const user = await getUser(request, env);
   if (!user) return json({ error: "Não autenticado." }, 401);
@@ -261,7 +261,7 @@ export async function onRequestPost(context) {
   const mensagemAtual = messages.filter(message => message.role === "user").slice(-1)[0]?.content || "";
   let contextoMKQA = "";
   if (env.DB && idiomaSolicitado === "pt-BR" && mensagemAtual.trim().length >= 8) {
-    try { contextoMKQA = await recuperarContextoMKQA(env.DB, mensagemAtual, { language: "pt", limit: 3 }); }
+    try { contextoMKQA = await recuperarContextoMKQA(env.DB, mensagemAtual, { language: "pt", limit: 3, ai: env.AI }); }
     catch (error) { console.warn("Consulta MKQA indisponível; seguindo sem contexto do dataset:", error?.message || error); }
   }
   const tarefaDeCodigo = /\b(c[oó]digo|bug|debug|programa[cç][aã]o|implementar|refatorar|reposit[oó]rio|pull request|\bpr\b|typescript|javascript|python|api|worker|cloudflare|teste automatizado|stack trace)\b/i.test(String(mensagemAtual));
@@ -443,6 +443,25 @@ export async function onRequestPost(context) {
     finishReason: result.finishReason || null,
     toolCalls: result.toolCalls || [],
   }), { headers });
+}
+
+export async function onRequestPost(context) {
+  try {
+    return await handleChatRequest(context);
+  } catch (error) {
+    const diagnosticId = "chat-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 8);
+    const detail = String(error?.message || error || "erro desconhecido").replace(/(?:key|token|secret)=([^&\\s]+)/gi, "$1=[redacted]").slice(0, 280);
+    console.error("[ALFRED_CHAT_UNHANDLED]", {
+      diagnosticId,
+      message: detail,
+      stack: String(error?.stack || "").slice(0, 5000),
+    });
+    return json({
+      error: "Falha interna no processamento do chat.",
+      detail,
+      diagnosticId,
+    }, 500);
+  }
 }
 
 export async function onRequestOptions() { return new Response(null, { status: 204 }); }
