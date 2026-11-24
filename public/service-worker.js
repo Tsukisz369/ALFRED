@@ -1,4 +1,4 @@
-const CACHE_NAME="alfred-shell-v10";
+const CACHE_NAME="alfred-shell-v11";
 const SHELL=["/","/manifest.webmanifest","/design-system.css?v=7","/theme.css?v=5","/theme.js?v=2","/i18n.js?v=6","/navigation.js","/configuracoes/garantias.html","/icons/alfred.svg"];
 self.addEventListener("install",event=>{
   event.waitUntil((async()=>{
