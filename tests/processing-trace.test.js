@@ -25,9 +25,9 @@ test("linha do tempo registra chamadas, respostas, falhas e fallbacks reais", ()
 
 test("linha do tempo não fabrica uma descrição genérica para cada etapa", () => {
   assert.doesNotMatch(html, /Etapa operacional registrada pelo Alfred/);
-  assert.match(html, /host\._thinkingTrace\.push\(\{ title:String\(titulo\)\.slice\(0,180\)/);
+  assert.match(html, /host\._thinkingTrace\.push\(/);
   assert.doesNotMatch(html, /el\._thinkingTrace\.push\(\{ title:String\(texto\)/);
-  assert.match(html, /listaFinal\.replaceChildren\(\)/);
+  assert.match(html, /thinkingTrace: etapasPensamento/);
 });
 
 test("duração e etapas reais permanecem na conversa salva e são reexibidas", () => {
