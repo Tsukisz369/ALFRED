@@ -31,7 +31,7 @@ test("os rótulos centrais da página inicial e das configurações têm traduç
 
 test("o cache do aplicativo acompanha as versões atuais de tema e tradução", async () => {
   const sw = await read("../public/service-worker.js");
-  assert.match(sw, /alfred-shell-v12/);
+  assert.match(sw, /alfred-shell-v13/);
   assert.match(sw, /\/theme\.css\?v=5/);
   assert.match(sw, /\/i18n\.js\?v=6/);
 });
