@@ -4,35 +4,6 @@ const CATEGORIES = new Set(["identity","preference","project","decision","fact",
 const EVENT_TYPES = new Set(["interaction","milestone","decision","error","learning","deployment","test","task","note"]);
 const TASK_TYPES = new Set(["weekly_review","integration_audit","knowledge_review","project_checkpoint","memory_maintenance"]);
 
-async function ensure(db) {
-  await db.prepare(`CREATE TABLE IF NOT EXISTS alfred_memories (
-    id TEXT PRIMARY KEY,user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-    category TEXT NOT NULL,content TEXT NOT NULL,source_type TEXT NOT NULL DEFAULT 'user',
-    source_ref TEXT,confidence INTEGER NOT NULL DEFAULT 3,status TEXT NOT NULL DEFAULT 'active',
-    created_at TEXT NOT NULL,updated_at TEXT NOT NULL,last_used_at TEXT
-  )`).run();
-  await db.prepare(`CREATE TABLE IF NOT EXISTS alfred_events (
-    id TEXT PRIMARY KEY,user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-    event_type TEXT NOT NULL,title TEXT NOT NULL,detail TEXT NOT NULL DEFAULT '',
-    metadata_json TEXT,source TEXT NOT NULL DEFAULT 'alfred',created_at TEXT NOT NULL
-  )`).run();
-  await db.prepare(`CREATE TABLE IF NOT EXISTS alfred_feedback (
-    id TEXT PRIMARY KEY,user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-    rating TEXT NOT NULL,model TEXT,context_label TEXT,correction TEXT,created_at TEXT NOT NULL
-  )`).run();
-  await db.prepare(`CREATE TABLE IF NOT EXISTS alfred_social_preferences (
-    user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
-    tone TEXT NOT NULL DEFAULT 'natural',detail_level TEXT NOT NULL DEFAULT 'balanced',
-    initiative TEXT NOT NULL DEFAULT 'medium',humor TEXT NOT NULL DEFAULT 'subtle',updated_at TEXT NOT NULL
-  )`).run();
-  await db.prepare(`CREATE TABLE IF NOT EXISTS alfred_tasks (
-    id TEXT PRIMARY KEY,user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-    task_type TEXT NOT NULL,title TEXT NOT NULL,cadence TEXT NOT NULL,
-    active INTEGER NOT NULL DEFAULT 1,next_run_at TEXT NOT NULL,last_run_at TEXT,
-    created_at TEXT NOT NULL,updated_at TEXT NOT NULL
-  )`).run();
-}
-
 function clean(value, limit) { return String(value ?? "").trim().slice(0, limit); }
 function nextRun(cadence, now = Date.now()) {
   const delta = cadence === "daily" ? 86400000 : 7 * 86400000;
@@ -45,7 +16,6 @@ export async function onRequestGet({ request, env }) {
   const rate = await rateLimit(request, env, `memory-read:${user.id}`, 60, 60);
   if (!rate.ok) return json({ error: "Muitas consultas à memória. Aguarde um pouco." }, 429);
   try {
-    await ensure(env.DB);
     const url = new URL(request.url);
     const q = clean(url.searchParams.get("q"), 220).toLocaleLowerCase("pt-BR");
     const stop = new Set(["que","para","com","uma","uns","das","dos","por","sua","seu","como","mais","sobre","isso","esse","essa","the","and","from","this","that"]);
@@ -80,7 +50,6 @@ export async function onRequestPost({ request, env }) {
   let body;
   try { body = await request.json(); } catch { return json({ error: "Dados inválidos." }, 400); }
   try {
-    await ensure(env.DB);
     const now = new Date().toISOString();
     if (body.action === "remember") {
       const category = CATEGORIES.has(body.category) ? body.category : "fact";
