@@ -17,8 +17,8 @@ test("preserva um único resumo final de processamento por mensagem", () => {
 });
 
 test("eventos operacionais são guardados sem renderizar um painel ao vivo", () => {
-  const start = html.indexOf("function registrarEtapaAtividade");
-  const end = html.indexOf("function registrarDuracaoAtividade", start);
+  const start = html.indexOf("function registrarEventoProcessamento");
+  const end = html.indexOf("function registrarDuracaoProcessamento", start);
   assert.ok(start >= 0 && end > start);
   const recorder = html.slice(start, end);
   assert.match(recorder, /_thinkingTrace\.push/);
@@ -26,7 +26,7 @@ test("eventos operacionais são guardados sem renderizar um painel ao vivo", () 
 });
 
 test("a duração do processamento é mantida sem painel interativo duplicado", () => {
-  const start = html.indexOf("function registrarDuracaoAtividade");
+  const start = html.indexOf("function registrarDuracaoProcessamento");
   const end = html.indexOf("function adicionarPensando", start);
   const fn = html.slice(start, end);
   assert.match(fn, /Processado em /);
