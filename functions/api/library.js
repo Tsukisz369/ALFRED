@@ -16,19 +16,6 @@ function keyFor(userId, id, name) {
   return "users/" + userId + "/" + id + "/" + name;
 }
 
-async function ensure(db) {
-  await db.prepare(`CREATE TABLE IF NOT EXISTS user_files (
-    id TEXT PRIMARY KEY,
-    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-    name TEXT NOT NULL,
-    mime TEXT NOT NULL,
-    size INTEGER NOT NULL,
-    storage_key TEXT NOT NULL,
-    created_at TEXT NOT NULL
-  )`).run();
-  await db.prepare("CREATE INDEX IF NOT EXISTS user_files_owner_idx ON user_files(user_id,created_at DESC)").run();
-}
-
 function isReadableMime(mime) {
   return String(mime || "").startsWith("text/") || READABLE_MIMES.has(String(mime || "").toLowerCase());
 }
@@ -36,7 +23,6 @@ function isReadableMime(mime) {
 export async function onRequestGet({ request, env }) {
   const user = await getUser(request, env);
   if (!user) return json({ error: "Não autenticado." }, 401);
-  await ensure(env.DB);
   const rows = await env.DB.prepare(
     "SELECT id,name,mime,size,created_at FROM user_files WHERE user_id=? ORDER BY created_at DESC LIMIT 200"
   ).bind(user.id).all();
