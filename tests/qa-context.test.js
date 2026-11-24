@@ -82,3 +82,20 @@ test("retorna vazio sem correspondências", async () => {
   const db = { prepare() { return { bind() { return { async all() { return { results: [] }; } }; } }; } };
   assert.equal(await recuperarContextoMKQA(db, "Revolução Francesa"), "");
 });
+
+
+test("registra auditoria explícita da consulta MKQA", async () => {
+  const audits = [];
+  const db = { prepare() {
+    return { bind() { return { async all() { return { results: [
+      { question: "Quem canta Te amo como se não houvesse amanhã?", answer: "Chris Young", source_url: "https://huggingface.co/datasets/apple/mkqa", license: "CC BY-SA 3.0" }
+    ] }; } }; } };
+  } };
+  const context = await recuperarContextoMKQA(db, "quem canta te amo como se não houvesse amanhã", { onAudit: audit => audits.push(audit) });
+  assert.match(context, /Chris Young/);
+  assert.equal(audits.length, 1);
+  assert.equal(audits[0].attempted, true);
+  assert.equal(audits[0].status, "found");
+  assert.equal(audits[0].matches, 1);
+  assert.equal(audits[0].source, "https://huggingface.co/datasets/apple/mkqa");
+});

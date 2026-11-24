@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
 const html = await readFile(new URL("../public/index.html", import.meta.url), "utf8");
+const theme = await readFile(new URL("../public/theme.css", import.meta.url), "utf8");
 
 test("campo de mensagem cresce pelo espelho CSS Grid e rola somente após o limite", () => {
   assert.match(html, /id="composer-textarea-wrap"/);
@@ -29,4 +30,14 @@ test("maximizar e restaurar expande a própria caixa de escrita sem substituir c
   assert.match(html, /id="btn-arquivo"/);
   assert.match(html, /addEventListener\("input", redimensionarTextarea\)/);
   assert.match(html, /addEventListener\("click", alternarMaximizacaoComposer\)/);
+});
+
+
+test("iPhone mantém campo compacto e mensagens roláveis dentro da viewport", () => {
+  assert.match(theme, /Correções móveis de viewport/);
+  assert.match(theme, /\.mensagens \{[^}]*min-height:0/);
+  assert.match(theme, /overflow-y:auto/);
+  assert.match(theme, /max-height:88px/);
+  assert.match(theme, /safe-area-inset-bottom/);
+  assert.match(theme, /height:var\(--altura-visual,100dvh\)/);
 });

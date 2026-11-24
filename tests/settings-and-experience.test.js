@@ -158,3 +158,12 @@ test("chat exibe e persiste o uso real das ferramentas do Gemini no resumo opera
   assert.match(page, /toolCalls:dadosMsg\.toolCalls/);
   assert.match(page, /provider === "gemini" \? 90000/);
 });
+
+
+test("plugins distingue falha de rede de sessão não autenticada", async () => {
+  const page = await read("../public/plugins.html");
+  assert.match(page, /status:r\.status,data:await r\.json\(\)/);
+  assert.match(page, /Falha na consulta/);
+  assert.match(page, /gh\.value\.status===401/);
+  assert.match(page, /drive\.value\.status===401/);
+});

@@ -6,8 +6,8 @@ const html = await readFile(new URL("../public/index.html", import.meta.url), "u
 
 test("chat apresenta linha do tempo operacional sem expor pensamentos privados", () => {
   assert.match(html, /class="atividade-raciocinio"/);
-  assert.match(html, /Registro técnico das etapas executadas/);
-  assert.match(html, /Não exibe pensamentos privados do modelo/);
+  assert.match(html, /Eventos operacionais observados nesta solicitação/);
+  assert.match(html, /Não representam pensamentos internos do modelo/);
   assert.match(html, /function registrarEtapaAtividade/);
   assert.match(html, /onStage: etapa =>/);
   assert.match(html, /registrarDuracaoAtividade\(elPensando\)/);

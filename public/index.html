@@ -1038,7 +1038,8 @@ html,body,#app,.corpo-app,.area-chat,.mensagens,.barra-lateral,.barra-topo,
 
 </style>
   <link rel="stylesheet" href="/design-system.css?v=7">
-  <link rel="stylesheet" href="/theme.css?v=4">
+  <link rel="stylesheet" href="/theme.css?v=5">
+
 </head>
 <body>
 
@@ -1854,16 +1855,15 @@ function modeloPadraoProvider(nome) {
 
 async function extrairDetalheErro(r) {
   let corpo = null;
+  let textoBruto = "";
   try {
-    corpo = await r.json();
-  } catch {
-    try {
-      const txt = await r.text();
-      if (txt) corpo = { error: txt.trim().slice(0, 240) };
-    } catch {}
-  }
-  const msgServidor = corpo?.error || corpo?.message || corpo?.detail || "";
-  return msgServidor ? `${msgServidor} (HTTP ${r.status})` : `Falha na resposta da API (HTTP ${r.status})`;
+    textoBruto = await r.clone().text();
+    try { corpo = JSON.parse(textoBruto); } catch {}
+  } catch {}
+  const detalhe = String(corpo?.detail || corpo?.message || corpo?.error || textoBruto || "").trim().slice(0, 420);
+  const fase = corpo?.phase ? "Etapa: " + String(corpo.phase).slice(0, 80) : "";
+  const diagnostico = corpo?.diagnosticId ? "Diagnóstico: " + String(corpo.diagnosticId).slice(0, 100) : "";
+  return [detalhe || "Falha na resposta da API", fase, diagnostico, "HTTP " + r.status].filter(Boolean).join(" · ");
 }
 
 function inicializarStatusApis() {
@@ -2355,7 +2355,7 @@ async function enviarMensagem(texto) {
         pesquisaObrigatoria ? buscarNaWeb(texto) : Promise.resolve([])
       ];
       const [resultadoMemoriaExplicita, memoriaLocal, contextoPessoal, contextoConhecimento, contextoDatasets, buscaParalela] = await Promise.all(tarefas);
-      registrarEtapaAtividade("Contexto e fontes", `Memória explícita: ${resultadoMemoriaExplicita === true ? "salva" : resultadoMemoriaExplicita === false ? "falhou" : "sem operação"}. Memória local: ${memoriaLocal ? "resultado encontrado" : "sem resultado"}. Contexto pessoal: ${contextoPessoal ? "adicionado" : "não adicionado"}. Base local: ${contextoConhecimento ? "adicionada" : "não adicionada"}. Datasets: ${contextoDatasets ? "consultados" : "não consultados"}. Resultados web: ${(buscaParalela || []).length}.`, "ok");
+      registrarEtapaAtividade("Contexto e fontes", `Memória explícita: ${resultadoMemoriaExplicita === true ? "salva" : resultadoMemoriaExplicita === false ? "falhou" : "sem operação"}. Memória local: ${memoriaLocal ? "resultado encontrado" : "sem resultado"}. Contexto pessoal: ${contextoPessoal ? "adicionado" : "não adicionado"}. Base local: ${contextoConhecimento ? "adicionada" : "não adicionada"}. Datasets adicionais no cliente: ${contextoDatasets ? "consultados" : "sem consulta"}. MKQA no servidor: aguardando auditoria da resposta. Resultados web: ${(buscaParalela || []).length}.`, "ok");
       if (resultadoMemoriaExplicita === true) contextoBusca += (contextoBusca ? "\n\n" : "") + "CONFIRMAÇÃO OPERACIONAL: a informação solicitada pelo usuário foi salva na memória pessoal desta conta.";
       if (resultadoMemoriaExplicita === false) contextoBusca += (contextoBusca ? "\n\n" : "") + "CONFIRMAÇÃO OPERACIONAL: o pedido de memória não foi salvo. Não afirme que a informação foi guardada; informe a falha de maneira breve.";
       if (!exigeFerramenta && !respostaMemoria) respostaMemoria = memoriaLocal;
@@ -2754,6 +2754,21 @@ async function chamarBackend(mensagens, infoModelo, contextoBusca, opcoes = {}) 
   const { provider, model } = infoModelo;
   const permitirFallback = Boolean(opcoes.permitirFallback);
   const onStage = typeof opcoes.onStage === "function" ? opcoes.onStage : () => {};
+
+    const registrarAuditoriaDoServidor = payload => {
+      const qa = payload?.audit?.datasets?.mkqa;
+      if (!qa) return;
+      const status = qa.status === "found" ? "registro(s) encontrado(s)" : qa.status === "not_found" ? "nenhum registro correspondente" : qa.status === "error" ? "consulta falhou" : "consulta não executada";
+      const detail = [
+        "Base: MKQA · estado: " + status,
+        "Correspondências: " + Number(qa.matches || 0) + " · candidatos: " + Number(qa.candidates || 0),
+        qa.method ? "Método: " + qa.method : "",
+        qa.source ? "Fonte: " + qa.source : "",
+        qa.license ? "Licença: " + qa.license : "",
+        qa.reason ? "Motivo: " + qa.reason : "",
+      ].filter(Boolean).join("\n");
+      onStage({ title: "Auditoria real da base MKQA", detail });
+    };
   onStage({ title:"Provedor selecionado", detail:"Provedor: " + (PROVIDERS[provider]?.nome || provider) + "; modelo: " + String(model || "não informado") + "; iniciando tentativa." });
   const tentados = opcoes.tentados instanceof Set ? opcoes.tentados : new Set();
   const modelosGroqTentados = opcoes.modelosGroqTentados instanceof Set ? opcoes.modelosGroqTentados : new Set();
@@ -2809,10 +2824,13 @@ async function chamarBackend(mensagens, infoModelo, contextoBusca, opcoes = {}) 
         messages: mensagens, provider, model, systemPrompt: sistema,
         language: localStorage.getItem("alfred-language") || "pt-BR",
         forceContext7: /\bcontext7\b/i.test([...mensagens].reverse().find(m => m.role === "user")?.content || ""),
+        skipMKQA: tentados.size > 1,
       }),
     });
 
     if (!r.ok) {
+      const payloadErro = await r.clone().json().catch(() => null);
+      registrarAuditoriaDoServidor(payloadErro);
       const detalheErro = await extrairDetalheErro(r);
       if (r.status === 429) {
         falhouPorLimite = true;
@@ -2834,6 +2852,7 @@ async function chamarBackend(mensagens, infoModelo, contextoBusca, opcoes = {}) 
       throw new Error("Resposta inválida do servidor (JSON malformado)");
     }
 
+    registrarAuditoriaDoServidor(dados);
     let textoResposta = String(dados.text || dados.reply || dados.content || "(sem resposta)");
     const chamadasFerramentas = Array.isArray(dados.toolCalls) ? dados.toolCalls.slice(0, 12) : [];
     // Se o provedor encerrou por limite de saída, continue a resposta em novas
@@ -2988,7 +3007,7 @@ function adicionarMensagem(msg) {
   if (eAlfred && msg.thinkingTrace?.length) {
     const ms = Math.max(0, Number(msg.thinkingDurationMs || 0));
     const tempo = ms < 1000 ? "menos de 1 s" : (ms / 1000).toFixed(1).replace(".", ",") + " s";
-    pensamentoHTML = '<details class="resumo-pensamento"><summary><i data-lucide="brain"></i><span>Pensou por ' + tempo + '</span><i data-lucide="chevron-right" class="seta-pensamento"></i></summary><div class="etapas-pensamento">' + msg.thinkingTrace.map((etapa,i) => '<div class="etapa-pensamento"><span class="marcador-etapa">' + (i+1) + '</span><div><strong>' + escaparHtml(etapa.title) + '</strong>' + (etapa.detail ? '<small>' + escaparHtml(etapa.detail) + '</small>' : "") + '</div></div>').join("") + '</div></details>';
+    pensamentoHTML = '<details class="resumo-pensamento"><summary><i data-lucide="brain"></i><span>Processado em ' + tempo + '</span><i data-lucide="chevron-right" class="seta-pensamento"></i></summary><div class="etapas-pensamento">' + msg.thinkingTrace.map((etapa,i) => '<div class="etapa-pensamento"><span class="marcador-etapa">' + (i+1) + '</span><div><strong>' + escaparHtml(etapa.title) + '</strong>' + (etapa.detail ? '<small>' + escaparHtml(etapa.detail) + '</small>' : "") + '</div></div>').join("") + '</div></details>';
   }
 
   if (msg.sources?.length) {
@@ -3311,9 +3330,9 @@ function registrarDuracaoAtividade(el) {
   if (!el) return;
   const segundos = ((Date.now() - (el._pensandoStartedAt || Date.now())) / 1000).toFixed(1).replace(".", ",");
   const texto = el.querySelector(".pensando-texto");
-  if (texto) texto.textContent = "Pensou por " + segundos + " segundos";
+  if (texto) texto.textContent = "Processado em " + segundos + " segundos";
   const painel = el.querySelector(".atividade-raciocinio");
-  if (painel) { painel.dataset.ativa = "false"; painel.querySelector(".atividade-resumo").textContent = "Pensou por " + segundos + " segundos · " + (painel.dataset.count || "0") + " etapas"; }
+  if (painel) { painel.dataset.ativa = "false"; painel.querySelector(".atividade-resumo").textContent = "Atividade concluída · " + (painel.dataset.count || "0") + " eventos · " + segundos + " s"; }
   clearInterval(el._pensandoTimer);
 }
 function adicionarPensando() {
@@ -3327,14 +3346,14 @@ function adicionarPensando() {
       <div class="pensando"><span></span><span></span><span></span><span class="pensando-texto">Pensando...</span></div>
       <details class="atividade-raciocinio" data-ativa="true" data-count="0">
         <summary class="atividade-resumo">Acompanhar atividade</summary>
-        <div class="atividade-intro">Registro técnico das etapas executadas. Não exibe pensamentos privados do modelo.</div>
+        <div class="atividade-intro">Eventos operacionais observados nesta solicitação. Não representam pensamentos internos do modelo.</div>
         <div class="atividade-etapas"></div>
       </details>
     </div>`;
   c.appendChild(el);
   c.scrollTop = c.scrollHeight;
   el._pensandoStartedAt = Date.now();
-  el._pensandoBase = "Pensando";
+  el._pensandoBase = "Processando";
   el._thinkingTrace = [];
   el._pensandoTimer = setInterval(() => {
     const atual = el.querySelector(".pensando-texto");

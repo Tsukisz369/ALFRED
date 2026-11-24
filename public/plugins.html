@@ -56,8 +56,8 @@ async function loadConnections(){
  connectionBox.replaceChildren(node("div","muted","Consultando conexões da sua conta…"));
  try{
   const [gh,drive]=await Promise.allSettled([
-   fetch("/api/github",{credentials:"same-origin",cache:"no-store"}).then(async r=>({ok:r.ok,data:await r.json()})),
-   fetch("/api/drive?action=status",{credentials:"same-origin",cache:"no-store"}).then(async r=>({ok:r.ok,data:await r.json()}))
+   fetch("/api/github",{credentials:"same-origin",cache:"no-store"}).then(async r=>({ok:r.ok,status:r.status,data:await r.json()})),
+   fetch("/api/drive?action=status",{credentials:"same-origin",cache:"no-store"}).then(async r=>({ok:r.ok,status:r.status,data:await r.json()}))
   ]);
   connectionBox.replaceChildren();
   if(gh.status==="fulfilled"&&gh.value.ok&&gh.value.data.connected){
@@ -65,16 +65,18 @@ async function loadConnections(){
    connectionBox.append(connectionCard("GitHub","Conectado",d.repository+" · branch "+d.branch,"Abrir ferramentas GitHub","/","online"));
   }else{
    const d=gh.status==="fulfilled"?gh.value.data:{};
-   const state=gh.status!=="fulfilled"||d.error==="Não autenticado."?"Entre no Alfred":d.configured===false?"Configuração necessária":"Não conectado";
-   const desc=gh.status!=="fulfilled"?"Não foi possível consultar o estado da integração.":d.error||"Conecte um repositório para habilitar leitura e operações autorizadas no GitHub.";
+   const unauthorized=gh.status==="fulfilled"&&(gh.value.status===401||d.error==="Não autenticado.");
+   const state=gh.status!=="fulfilled"?"Falha na consulta":unauthorized?"Entre no Alfred":d.configured===false?"Configuração necessária":!gh.value.ok?"Falha na consulta":"Não conectado";
+   const desc=gh.status!=="fulfilled"?"A solicitação de status falhou: "+String(gh.reason?.message||"erro de rede").slice(0,180):d.error||"Conecte um repositório para habilitar leitura e operações autorizadas no GitHub.";
    connectionBox.append(connectionCard("GitHub",state,desc,"Abrir Alfred para conectar","/","offline"));
   }
   if(drive.status==="fulfilled"&&drive.value.ok&&drive.value.data.connected){
    connectionBox.append(connectionCard("Google Drive","Conectado","Biblioteca Alfred na sua conta Google.","Abrir biblioteca","/biblioteca.html","online"));
   }else{
    const d=drive.status==="fulfilled"?drive.value.data:{};
-   const state=drive.status!=="fulfilled"||d.error==="Não autenticado."?"Entre no Alfred":!d.configured?"Configuração necessária":"Não conectado";
-   const desc=drive.status!=="fulfilled"?"Não foi possível consultar o estado da integração.":d.message||"Conecte sua conta Google para usar a biblioteca privada.";
+   const unauthorized=drive.status==="fulfilled"&&(drive.value.status===401||d.error==="Não autenticado.");
+   const state=drive.status!=="fulfilled"?"Falha na consulta":unauthorized?"Entre no Alfred":d.configured===false?"Configuração necessária":!drive.value.ok?"Falha na consulta":"Não conectado";
+   const desc=drive.status!=="fulfilled"?"A solicitação de status falhou: "+String(drive.reason?.message||"erro de rede").slice(0,180):d.message||d.error||"Conecte sua conta Google para usar a biblioteca privada.";
    connectionBox.append(connectionCard("Google Drive",state,desc,"Abrir biblioteca","/biblioteca.html","offline"));
   }
  }catch(e){connectionBox.replaceChildren(node("div","muted","Não foi possível consultar as integrações: "+e.message))}
