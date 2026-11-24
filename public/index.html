@@ -3640,12 +3640,29 @@ function alternarMaximizacaoComposer() {
 
 // Mantém o chat e o compositor acima do teclado virtual em navegadores móveis.
 function ajustarAlturaVisual() {
-  const altura=window.visualViewport?.height||window.innerHeight;
+  const vv=window.visualViewport;
+  const instalado=window.matchMedia("(display-mode: standalone)").matches
+    || window.matchMedia("(display-mode: fullscreen)").matches
+    || navigator.standalone===true;
+  const foco=document.activeElement;
+  const campoEditavel=foco instanceof HTMLElement
+    && (foco.matches("input,textarea,select,[contenteditable='true']"));
+  const tecladoAberto=Boolean(instalado && campoEditavel && vv
+    && vv.height < window.innerHeight - 120);
+  // No Safari instalado, visualViewport pode representar uma área menor que
+  // a janela do app mesmo sem teclado. Nesse modo usamos a altura da janela;
+  // só voltamos ao visualViewport quando o teclado virtual realmente aparece.
+  const altura=instalado && !tecladoAberto
+    ? window.innerHeight
+    : (vv?.height || window.innerHeight);
   document.documentElement.style.setProperty("--altura-visual",Math.round(altura)+"px");
 }
 ajustarAlturaVisual();
 window.visualViewport?.addEventListener("resize",ajustarAlturaVisual,{passive:true});
-window.addEventListener("orientationchange",()=>setTimeout(ajustarAlturaVisual,120),{passive:true});
+window.addEventListener("resize",ajustarAlturaVisual,{passive:true});
+window.addEventListener("focusin",ajustarAlturaVisual,{passive:true});
+window.addEventListener("focusout",()=>setTimeout(ajustarAlturaVisual,80),{passive:true});
+window.addEventListener("orientationchange",()=>setTimeout(ajustarAlturaVisual,160),{passive:true});
 
 // Eventos de input e câmera integrada ao chat
 function atualizarImagemPendente() {
