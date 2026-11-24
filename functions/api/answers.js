@@ -1,22 +1,5 @@
 import { json, sameOrigin, getUser, rateLimit } from "../_auth.js";
 
-async function ensure(db) {
-  await db.prepare(`CREATE TABLE IF NOT EXISTS alfred_answer_cache (
-    id TEXT PRIMARY KEY,
-    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-    question_hash TEXT NOT NULL,
-    question TEXT NOT NULL,
-    answer TEXT NOT NULL,
-    model TEXT,
-    sources_json TEXT,
-    created_at TEXT NOT NULL,
-    last_used_at TEXT,
-    hits INTEGER NOT NULL DEFAULT 0,
-    UNIQUE(user_id, question_hash)
-  )`).run();
-  await db.prepare("CREATE INDEX IF NOT EXISTS alfred_answer_cache_user_date_idx ON alfred_answer_cache(user_id,created_at DESC)").run();
-}
-
 function clean(value, limit) { return String(value ?? "").trim().slice(0, limit); }
 function normalizeQuestion(value) {
   return String(value || "").toLocaleLowerCase("pt-BR").normalize("NFD")
@@ -35,7 +18,6 @@ export async function onRequestGet({ request, env }) {
   const rate = await rateLimit(request, env, `answer-cache-read:${user.id}`, 90, 60);
   if (!rate.ok) return json({ error: "Muitas consultas à memória de respostas." }, 429);
   try {
-    await ensure(env.DB);
     const question = clean(new URL(request.url).searchParams.get("q"), 1000);
     if (question.length < 4) return json({ hit: false });
     const hash = await hashQuestion(question);
@@ -43,8 +25,6 @@ export async function onRequestGet({ request, env }) {
       FROM alfred_answer_cache WHERE user_id=? AND question_hash=?
       AND julianday(created_at) >= julianday('now','-14 days') LIMIT 1`).bind(user.id, hash).first();
     if (!row) return json({ hit: false });
-    await env.DB.prepare("UPDATE alfred_answer_cache SET hits=hits+1,last_used_at=? WHERE user_id=? AND question_hash=?")
-      .bind(new Date().toISOString(), user.id, hash).run();
     let sources = [];
     try { sources = JSON.parse(row.sources_json || "[]"); } catch {}
     return json({ hit: true, text: row.answer, model: row.model || "alfred-answer-memory", sources, cachedAt: row.created_at });
@@ -68,7 +48,6 @@ export async function onRequestPost({ request, env }) {
   if (question.length < 4 || answer.length < 10) return json({ error: "Pergunta ou resposta insuficiente para armazenar." }, 400);
   if (/\b(api[_ -]?key|senha|password|token secreto|chave privada)\b/i.test(question)) return json({ ok: true, skipped: true });
   try {
-    await ensure(env.DB);
     const now = new Date().toISOString();
     const hash = await hashQuestion(question);
     await env.DB.prepare(`INSERT INTO alfred_answer_cache
