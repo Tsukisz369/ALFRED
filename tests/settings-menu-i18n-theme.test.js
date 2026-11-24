@@ -73,7 +73,7 @@ test("todas as páginas HTML públicas recebem as versões atuais dos recursos g
   assert.ok(pages.length >= 18);
   for (const file of pages) {
     const html = await readFile(new URL("../public/" + file, import.meta.url), "utf8");
-    assert.ok(html.includes('href="/theme.css?v=5"') || html.includes('href="/theme.css?v=4"'), file + " sem tema atualizado");
+    assert.ok(html.includes('href="/theme.css?v=6"') || html.includes('href="/theme.css?v=5"') || html.includes('href="/theme.css?v=4"'), file + " sem tema atualizado");
     assert.ok(html.includes('src="/theme.js?v=2"'), file + " sem script de tema v2");
     assert.ok(html.includes('src="/i18n.js?v=6"'), file + " sem tradutor v6");
     assert.ok(html.includes('href="/design-system.css?v=8"'), file + " sem design system v8");
