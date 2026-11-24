@@ -11,6 +11,8 @@ const icon=await readFile(new URL("../public/icons/alfred.svg",import.meta.url),
 test("Alfred declara metadados e manifesto de aplicativo instalável",()=>{
   assert.match(html,/rel="manifest" href="\/manifest\.webmanifest"/);
   assert.match(html,/apple-mobile-web-app-capable/);
+  assert.match(html,/apple-mobile-web-app-status-bar-style" content="black"/);
+  assert.doesNotMatch(html,/apple-mobile-web-app-status-bar-style" content="black-translucent"/);
   assert.equal(manifest.display,"standalone");
   assert.equal(manifest.start_url,"/");
   assert.ok(manifest.icons.some(item=>item.src==="/icons/alfred.svg"&&item.sizes==="192x192"));
