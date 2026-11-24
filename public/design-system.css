@@ -227,3 +227,12 @@ html.modo-app-instalado .install-app-banner{display:none!important}
 @media(prefers-reduced-motion:reduce){
  *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 }
+
+/* Páginas sem o app principal (Configurações, Perfil, Biblioteca etc.) instaladas como PWA:
+   o body não pode ficar com overflow:hidden, senão o iOS não rola o conteúdo abaixo da dobra. */
+html.modo-app-instalado:not(:has(#app)),
+html.modo-app-instalado:not(:has(#app)) body{
+  height:auto!important;min-height:100%;overflow-y:auto!important;overflow-x:hidden;
+  -webkit-overflow-scrolling:touch;overscroll-behavior-y:auto
+}
+html:not(:has(#app)) body{padding-bottom:env(safe-area-inset-bottom,0px)}

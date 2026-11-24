@@ -746,6 +746,12 @@ body::before {
  .cartao-perfil,.cartao-github{max-height:calc(100dvh - 24px);padding:17px;border-radius:16px}
  #container-toast{left:12px;right:12px;bottom:calc(74px + env(safe-area-inset-bottom));align-items:stretch}
  .toast{max-width:100%;font-size:12px}
+ .barra-lateral.aberta-mobile{min-height:0}
+ .barra-lateral.aberta-mobile .historico-chat{flex:1 1 0;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+ .conteudo-msg{min-width:0}
+ .conteudo-msg>*{max-width:100%;white-space:normal;overflow-wrap:anywhere}
+ .modal-perfil.aberto{position:fixed;inset:0;height:var(--altura-visual,100dvh);min-height:0}
+ .cartao-perfil{min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch}
 }
 @media(min-width:641px) and (max-width:900px){.barra-lateral{width:230px}.mensagens{padding-left:20px;padding-right:20px}.conteudo-msg{max-width:88%}}
 @media(orientation:landscape) and (max-height:520px){.voice-orb{width:76px;height:76px}.voice-call-center{gap:7px}.voice-call{padding-top:8px;padding-bottom:8px}.voice-call-controls button{width:46px;height:46px}}
@@ -1002,10 +1008,6 @@ html,body,#app,.corpo-app,.area-chat,.mensagens,.barra-lateral,.barra-topo,
     min-height:32px;
   }
   #app .composer-spacer{display:none!important}
-    width:28px!important;height:28px!important;
-    min-width:28px!important;min-height:28px!important;
-    flex:0 0 28px!important;
-  }
   #app .composer-acoes .btn-icone,
   #app .composer-acoes .btn-voz,
   #app .composer-acoes .btn-enviar{
@@ -1022,6 +1024,10 @@ html,body,#app,.corpo-app,.area-chat,.mensagens,.barra-lateral,.barra-topo,
   #app .menu-modelos>summary{min-width:82px!important;padding:0 10px!important}
    #app .composer-textarea-wrap{min-height:28px;max-height:88px}
    #app .composer-textarea-wrap .input-chat{min-height:28px;line-height:1.4}
+  #app .composer-acoes .btn-icone,#app .composer-acoes .btn-voz,#app .composer-acoes .btn-enviar,
+  #app .composer-menu>summary,#app .menu-modelos>summary{position:relative}
+  #app .composer-acoes .btn-icone::after,#app .composer-acoes .btn-voz::after,#app .composer-acoes .btn-enviar::after,
+  #app .composer-menu>summary::after,#app .menu-modelos>summary::after{content:"";position:absolute;inset:-6px;min-width:44px;min-height:44px}
 }
 
 </style>
@@ -3609,6 +3615,7 @@ function ajustarAlturaVisual() {
     ? window.innerHeight
     : (vv?.height || window.innerHeight);
   document.documentElement.style.setProperty("--altura-visual",Math.round(altura)+"px");
+  if(window.visualViewport&&visualViewport.offsetTop)window.scrollTo(0,0);
 }
 ajustarAlturaVisual();
 window.visualViewport?.addEventListener("resize",ajustarAlturaVisual,{passive:true});
