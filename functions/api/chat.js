@@ -4,6 +4,7 @@ import { json, getUser, rateLimit } from "../_auth.js";
 import { executarFerramentaAlfred } from "./assistant-tools.js";
 import { resumirResultadoFerramenta } from "../_tool-audit.js";
 import { recuperarContextoMKQA } from "../_qa-context.js";
+import { buildExecutionIdentityResponse } from "../_execution-report.js";
 /**
  * Alfred — Worker Backend (Cloudflare Pages Functions)
  * Arquivo: functions/api/chat.js
@@ -466,13 +467,17 @@ async function handleChatRequest(context, requestAudit = {}) {
     } catch {}
   }
 
-  marcarFase("resposta_concluida", { provider, model: result.model || model });
+  const effectiveModel = result.model || model;
+  const lastUserMessage = [...messages].reverse().find(message => message?.role === "user")?.content || "";
+  const executionIdentity = buildExecutionIdentityResponse(lastUserMessage, provider, effectiveModel);
+  marcarFase("resposta_concluida", { provider, model: effectiveModel });
   return new Response(JSON.stringify({
-    text:     result.text,
+    text: executionIdentity?.text || result.text,
     tokens:   result.tokens,
     neurons: provider === "cloudflare" ? Math.ceil(Number(result.neurons || 0)) : undefined,
     provider,
-    model: result.model || model,
+    model: effectiveModel,
+    execution: executionIdentity || { provider, model: effectiveModel, authoritative: true },
     rateLimits: result.rateLimits || null,
     finishReason: result.finishReason || null,
     toolCalls: result.toolCalls || [],

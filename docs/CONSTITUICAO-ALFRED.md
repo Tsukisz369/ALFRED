@@ -49,6 +49,7 @@ Este documento define invariantes de arquitetura. Mudanças em código protegido
 24. Mudanças em `main` devem passar por pull request. Não integrar se testes, validação, verificação de sintaxe ou build estiverem falhando.
 25. Não declarar teste ou deploy bem-sucedido sem resultado real do GitHub Actions/Cloudflare.
 26. O caminho de recuperação deve ser um PR de restauração, nunca um reset destrutivo do banco ou uma substituição silenciosa da produção.
+27. Quando alguém perguntar qual provedor e modelo foram usados na resposta atual, a identificação deve vir dos metadados efetivos do despacho no servidor; texto livre do modelo nunca prevalece sobre esses metadados.
 
 ## 7. Ponto de restauração atual
 
