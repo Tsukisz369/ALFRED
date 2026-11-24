@@ -57,3 +57,14 @@ test("endpoint de chat calcula a identificação a partir do despacho real no se
   assert.match(api, /model: effectiveModel/);
   assert.match(api, /provider,/);
 });
+
+test("perguntas sobre provedor e modelo efetivos ignoram caches e usam metadados do servidor no frontend", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const ui = await readFile(new URL("../public/index.html", import.meta.url), "utf8");
+  assert.match(ui, /function pedeIdentidadeExecucao\(texto\)/);
+  assert.match(ui, /return \/\\\\bcontext7\\\\b\/i\.test\(String\(texto \\|\\| ""\)\) \\|\\| pedeIdentidadeExecucao\(texto\)/);
+  assert.match(ui, /const pedidoIdentidadeExecucao = pedeIdentidadeExecucao\(perguntaAtual\)/);
+  assert.match(ui, /formatarIdentidadeExecucao\([\s\S]*dados\.provider \\|\\| provider,[\s\S]*dados\.model \\|\\| model/);
+  assert.match(ui, /!pedidoIdentidadeExecucao && parte < 3/);
+  assert.match(ui, /!pedeIdentidadeExecucao\(texto\) && !\["imagem","github","conselho","busca","navegador"\]\.includes\(modo\)/);
+});
