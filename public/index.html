@@ -961,21 +961,6 @@ html,body,#app,.corpo-app,.area-chat,.mensagens,.barra-lateral,.barra-topo,
 }
 
 
-.atividade-raciocinio{margin-top:8px;border:1px solid var(--borda);border-radius:10px;background:var(--bg-2);max-width:100%;overflow:hidden}
-.atividade-resumo{padding:9px 11px;cursor:pointer;color:var(--fg-2);font-size:12px;font-weight:600;list-style:none}
-.atividade-resumo::-webkit-details-marker{display:none}
-.atividade-resumo:after{content:"›";float:right;color:var(--roxo-lt);font-size:17px;line-height:12px;transform:rotate(90deg)}
-.atividade-raciocinio[open] .atividade-resumo:after{transform:rotate(-90deg)}
-.atividade-intro{padding:0 11px 8px;color:var(--fg-3);font-size:10px}
-.atividade-etapas{padding:0 8px 8px;display:grid;gap:5px}
-.atividade-etapa{border:1px solid var(--borda);border-radius:8px;background:var(--bg-1);min-width:0}
-.atividade-etapa summary{display:flex;align-items:center;gap:7px;padding:8px;cursor:pointer;list-style:none;font-size:11px}
-.atividade-etapa summary::-webkit-details-marker{display:none}
-.atividade-etapa time{margin-left:auto;color:var(--fg-3);font:10px var(--fonte-mono)}
-.atividade-titulo{min-width:0;overflow-wrap:anywhere}
-.atividade-ponto{width:7px;height:7px;border-radius:50%;background:var(--roxo-lt);flex:none}
-.atividade-ponto.ok{background:var(--verde)}.atividade-ponto.erro{background:var(--erro)}
-.atividade-detalhe{white-space:pre-wrap;overflow-wrap:anywhere;max-height:260px;overflow:auto;margin:0;padding:9px;border-top:1px solid var(--borda);color:var(--fg-2);font:10px/1.5 var(--fonte-mono)}
 .menu-modelos-painel-portal button{width:calc(100% - 8px)!important;margin:4px!important;min-height:40px!important;border-radius:12px!important;padding:8px 10px!important}
 .menu-modelos-painel-portal{gap:2px!important;padding:8px!important}
 /* Painel de modelos fora do fluxo do compositor: sempre contido na viewport móvel. */
@@ -2550,7 +2535,7 @@ async function enviarMensagem(texto) {
     return null;
   } finally {
     if (elPensando?._pensandoTimer) registrarDuracaoAtividade(elPensando);
-    if (elPensando) elPensando.classList.add("atividade-concluida");
+    if (elPensando) elPensando.classList.add("processamento-concluido");
     estado.pensando = false;
     if (btnEnviar) btnEnviar.disabled = false;
   }
@@ -3305,34 +3290,23 @@ function baixarArquivoResposta(conteudo, formato) {
   document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-function registrarEtapaAtividade(titulo, detalhe = "", tipo = "info") {
-  const painel = document.querySelector(".atividade-raciocinio[data-ativa='true']");
-  if (!painel) return;
-  const lista = painel.querySelector(".atividade-etapas");
-  if (!lista) return;
-  const host = painel.closest(".msg");
-  if (host) {
-    host._thinkingTrace ||= [];
-    host._thinkingTrace.push({ title:String(titulo).slice(0,180), detail:String(detalhe || "").slice(0,2000), timestamp:Date.now() });
-  }
-  const item = document.createElement("details");
-  item.className = "atividade-etapa";
-  const resumo = document.createElement("summary");
-  const ponto = document.createElement("span"); ponto.className = "atividade-ponto " + tipo;
-  const nome = document.createElement("span"); nome.className = "atividade-titulo"; nome.textContent = titulo;
-  const hora = document.createElement("time"); hora.textContent = new Date().toLocaleTimeString("pt-BR", {hour:"2-digit",minute:"2-digit",second:"2-digit"});
-  resumo.append(ponto,nome,hora);
-  const corpo = document.createElement("pre"); corpo.className = "atividade-detalhe"; corpo.textContent = detalhe || "Etapa registrada; sem detalhes adicionais retornados.";
-  item.append(resumo,corpo); lista.append(item);
-  painel.dataset.count = String(Number(painel.dataset.count || 0) + 1);
+function registrarEtapaAtividade(titulo, detalhe = "") {
+  // Registra fatos operacionais em memória para o resumo final da mensagem.
+  // Não cria um segundo painel interativo durante o processamento.
+  const host = [...document.querySelectorAll(".msg.alfred")].reverse()
+    .find(node => node._pensandoTimer && node._thinkingTrace);
+  if (!host) return;
+  host._thinkingTrace.push({
+    title: String(titulo || "Evento operacional").slice(0, 180),
+    detail: String(detalhe || "").slice(0, 2000),
+    timestamp: Date.now(),
+  });
 }
 function registrarDuracaoAtividade(el) {
   if (!el) return;
   const segundos = ((Date.now() - (el._pensandoStartedAt || Date.now())) / 1000).toFixed(1).replace(".", ",");
   const texto = el.querySelector(".pensando-texto");
   if (texto) texto.textContent = "Processado em " + segundos + " segundos";
-  const painel = el.querySelector(".atividade-raciocinio");
-  if (painel) { painel.dataset.ativa = "false"; painel.querySelector(".atividade-resumo").textContent = "Atividade concluída · " + (painel.dataset.count || "0") + " eventos · " + segundos + " s"; }
   clearInterval(el._pensandoTimer);
 }
 function adicionarPensando() {
@@ -3344,11 +3318,6 @@ function adicionarPensando() {
     <div class="conteudo-msg">
       <div class="nome-msg">Alfred</div>
       <div class="pensando"><span></span><span></span><span></span><span class="pensando-texto">Pensando...</span></div>
-      <details class="atividade-raciocinio" data-ativa="true" data-count="0">
-        <summary class="atividade-resumo">Acompanhar atividade</summary>
-        <div class="atividade-intro">Eventos operacionais observados nesta solicitação. Não representam pensamentos internos do modelo.</div>
-        <div class="atividade-etapas"></div>
-      </details>
     </div>`;
   c.appendChild(el);
   c.scrollTop = c.scrollHeight;
