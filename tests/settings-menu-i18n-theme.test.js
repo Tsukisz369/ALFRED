@@ -100,7 +100,7 @@ test("todas as páginas carregam as versões atuais dos estilos e do tradutor", 
   const files = await readdir(new URL("../public/", import.meta.url), { recursive: true });
   for (const file of files.filter(item => String(item).endsWith(".html"))) {
     const html = await readFile(new URL("../public/" + file, import.meta.url), "utf8");
-    assert.ok(/theme\.css\?v=[45]/.test(html), file + " sem tema atualizado");
+    assert.ok(/theme\.css\?v=[456]/.test(html), file + " sem tema atualizado");
     assert.ok(html.includes("theme.js?v=2"), file + " sem script de tema v2");
     assert.ok(html.includes("i18n.js?v=6"), file + " sem tradutor v6");
     assert.ok(html.includes("design-system.css?v=8"), file + " sem design system v8");
