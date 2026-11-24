@@ -2198,10 +2198,42 @@ async function calcularMatematicaLocal(texto) {
   }
 }
 
+function pedeIdentidadeExecucao(texto) {
+  const normalizado = String(texto || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const mencionaProvedor = /\bprovedor\b/.test(normalizado);
+  const mencionaModelo = /\bmodelo\b/.test(normalizado);
+  const perguntaDireta = /\b(?:informe|diga|mostre|identifique|qual|quais)\b/.test(normalizado);
+  const perguntaSobreUso = /\b(?:utilizados|utilizadas|utilizado|utilizada|usados|usadas|usado|usada|efetivos|efetivas|efetivo|efetiva|selecionados|selecionadas|selecionado|selecionada)\b/.test(normalizado);
+  const pedeExplicacao = /\b(?:explique|justifique|compare|detalhe|por que|porque|como funciona|alem disso)\b/.test(normalizado);
+  return mencionaProvedor && mencionaModelo && perguntaDireta && perguntaSobreUso && !pedeExplicacao;
+}
+
+function formatarIdentidadeExecucao(mensagem, execution, fallbackProvider, fallbackModel) {
+  const provider = String(execution?.provider || fallbackProvider || "").trim();
+  const model = String(execution?.model || fallbackModel || "").trim();
+  if (!provider || !model) return null;
+  const nomes = {
+    cloudflare: "Cloudflare Workers AI",
+    gemini: "Google Gemini",
+    antigravity: "Google Antigravity",
+    groq: "Groq",
+    openrouter: "OpenRouter",
+    minimax: "MiniMax",
+    cohere: "Cohere",
+    omniroute: "OmniRoute",
+    hf: "Hugging Face",
+  };
+  const providerName = String(execution?.providerName || nomes[provider] || provider);
+  const prefixMatch = String(mensagem || "").match(/(?:responda|retorne)\s+somente\s*:\s*([\s\S]*?)(?=\s+(?:informe|diga|mostre|identifique)\b)/i);
+  const prefix = prefixMatch?.[1]?.trim().replace(/[.!?]+$/, "");
+  const identity = "Provedor: " + providerName + ". Modelo: " + model + ".";
+  return prefix ? prefix + ". " + identity : identity;
+}
+
 function exigeExecucaoFerramenta(texto) {
-  // Pedidos explícitos de Context7 nunca podem ser respondidos pelo cache ou
-  // pela base offline: precisam chegar ao backend para executar a integração.
-  return /\bcontext7\b/i.test(String(texto || ""));
+  // Context7 e perguntas sobre a execução efetiva precisam consultar o backend.
+  // Respostas anteriores não podem substituir documentação ou metadados atuais.
+  return /\bcontext7\b/i.test(String(texto || "")) || pedeIdentidadeExecucao(texto);
 }
 
 function pareceFactual(texto) {
@@ -2531,7 +2563,7 @@ async function enviarMensagem(texto) {
     adicionarMensagem({ ...dadosMsg, _index: estado.mensagens.length - 1 });
     // A resposta já está visível; gravações independentes seguem em segundo plano.
     agendarSalvamentoConversa(texto);
-    if (!imagem && !respostaMemoria && !["imagem","github","conselho","busca","navegador"].includes(modo)) {
+    if (!imagem && !respostaMemoria && !pedeIdentidadeExecucao(texto) && !["imagem","github","conselho","busca","navegador"].includes(modo)) {
       salvarRespostaArmazenada(texto, resposta.text, modeloFinal, dadosMsg.sources);
     }
     registrarEventoOperacional("interaction", "Conversa concluída", "Modo: " + (modo || "chat") + "; modelo: " + String(modeloFinal || "não informado").slice(0,100) + ". O conteúdo da conversa não foi copiado para a linha do tempo.")
@@ -2854,6 +2886,18 @@ async function chamarBackend(mensagens, infoModelo, contextoBusca, opcoes = {}) 
 
     registrarAuditoriaDoServidor(dados);
     let textoResposta = String(dados.text || dados.reply || dados.content || "(sem resposta)");
+    const perguntaAtual = [...mensagens].reverse().find(m => m.role === "user")?.content || "";
+    const pedidoIdentidadeExecucao = pedeIdentidadeExecucao(perguntaAtual);
+    if (pedidoIdentidadeExecucao) {
+      const metadadosExecucao = dados.execution || {};
+      const textoIdentidade = formatarIdentidadeExecucao(
+        perguntaAtual,
+        metadadosExecucao,
+        dados.provider || provider,
+        dados.model || model
+      );
+      if (textoIdentidade) textoResposta = textoIdentidade;
+    }
     const chamadasFerramentas = Array.isArray(dados.toolCalls) ? dados.toolCalls.slice(0, 12) : [];
     // Se o provedor encerrou por limite de saída, continue a resposta em novas
     // chamadas ao mesmo modelo, preservando o trecho já produzido.
@@ -2867,7 +2911,7 @@ async function chamarBackend(mensagens, infoModelo, contextoBusca, opcoes = {}) 
       return final.length >= 80 && /[A-Za-zÀ-ÿ0-9]$/u.test(final) && !pontuacaoFinal.includes(ultimo);
     };
     let motivoFim = dados.finishReason || dados.finish_reason || null;
-    for (let parte = 0; parte < 3 && respostaFoiCortada(motivoFim, textoResposta); parte++) {
+    for (let parte = 0; !pedidoIdentidadeExecucao && parte < 3 && respostaFoiCortada(motivoFim, textoResposta); parte++) {
       atualizarPensando(elPensando, "A resposta ficou extensa; continuando do ponto em que parou…");
       const historicoContinuacao = [
         ...mensagens,
@@ -2889,7 +2933,6 @@ async function chamarBackend(mensagens, infoModelo, contextoBusca, opcoes = {}) 
       textoResposta += "\\n\\n" + proximoTexto;
       motivoFim = proximoDados.finishReason || proximoDados.finish_reason || null;
     }
-    const perguntaAtual = [...mensagens].reverse().find(m => m.role === "user")?.content || "";
     const pedidoJuridico = /\b(processar|processo|ação judicial|acao judicial|advogad[oa]|direito[s]?|procon|juizado|defensoria|indenizaç|indenizac|consumidor|reclamação formal|reclamacao formal|cobrança indevida|cobranca indevida)\b/i.test(perguntaAtual);
     const recusaGenerica = textoResposta.trim().length < 500
       && /^(?:desculpe[,!]?\s*)?(?:mas\s*)?(?:não posso|nao posso|não consigo|nao consigo|não estou autorizado|nao estou autorizado).{0,220}(?:ajudar|isso|com isso|nesse pedido|nessa solicitação|nessa solicitacao)/i.test(textoResposta.trim());
@@ -2924,6 +2967,7 @@ async function chamarBackend(mensagens, infoModelo, contextoBusca, opcoes = {}) 
       text: textoResposta,
       provider: dados.provider || provider,
       model: dados.model || model,
+      execution: dados.execution || { provider: dados.provider || provider, model: dados.model || model, authoritative: true },
       toolCalls: chamadasFerramentas,
     };
 
