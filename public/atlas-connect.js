@@ -1,6 +1,7 @@
 import { PROVIDERS, detectProviderFromKey } from "./providers/catalog.js";
 import { createKeyVault } from "./key-vault.js";
 import { discoverModels } from "./providers/discovery.js";
+import { chatWithProvider } from "./providers/chat.js";
 
 const state = new Map();
 const root = document.querySelector("#providers");
@@ -19,7 +20,7 @@ function renderModels() {
   all.textContent = rows.length ? rows.map(m => `${m.provider} · ${m.name}${m.contextWindow ? ` · contexto ${m.contextWindow.toLocaleString("pt-BR")}` : ""}`).join("\n") : "Nenhum modelo consultado ainda.";
   const selected = picker.value;
   picker.replaceChildren(new Option("Atlas Core Offline · fallback determinístico","atlas-core-offline"));
-  for (const model of rows) picker.add(new Option(model.provider+" · "+model.name,model.provider+":"+model.id));
+  for (const model of rows) picker.add(new Option(model.provider+" · "+model.name,model.provider+"|"+model.id));
   if ([...picker.options].some(option=>option.value===selected)) picker.value=selected;
 }
 
@@ -76,4 +77,44 @@ telemetry.addEventListener("change", () => {
   document.querySelector("#privacy-status").textContent = telemetry.checked
     ? "Preferência registrada. Nenhum evento é enviado nesta versão."
     : "Telemetria desativada.";
+});
+
+const chatPrompt = document.querySelector("#chat-prompt");
+const chatSend = document.querySelector("#chat-send");
+const chatStatus = document.querySelector("#chat-status");
+const chatOutput = document.querySelector("#chat-output");
+const conversation = [];
+chatSend.addEventListener("click", async()=>{
+  const prompt = chatPrompt.value.trim();
+  if(!prompt) return;
+  chatSend.disabled = true; chatStatus.textContent = "Enviando diretamente ao modelo…";
+  conversation.push({role:"user",content:prompt});
+  chatOutput.textContent += (chatOutput.textContent ? "\\n\\n" : "") + "Você: " + prompt;
+  chatPrompt.value = "";
+  try {
+    let answer;
+    if(picker.value === "atlas-core-offline") {
+      const local = globalThis.ALFRED_CORE?.answer(prompt);
+      answer = local?.text || "Atlas Core Offline não conseguiu responder a essa consulta.";
+    } else {
+      const split = picker.value.indexOf("|");
+      const providerId = picker.value.slice(0,split);
+      const modelId = picker.value.slice(split+1);
+      const provider = PROVIDERS.find(item=>item.id===providerId);
+      if(!provider) throw new Error("Selecione um modelo válido.");
+      let key = "";
+      if(provider.kind === "remote") {
+        if(!vault.isUnlocked()) throw new Error("Desbloqueie o cofre local para usar a chave salva.");
+        key = await vault.getKey(providerId);
+        if(!key) throw new Error("Nenhuma chave salva para esse provedor. Conecte e salve a chave primeiro.");
+      }
+      answer = await chatWithProvider(providerId,modelId,conversation,key);
+    }
+    conversation.push({role:"assistant",content:answer});
+    chatOutput.textContent += "\\n\\nAtlas AI: " + answer;
+    chatStatus.textContent = "Resposta recebida.";
+  } catch(error) {
+    conversation.pop();
+    chatStatus.textContent = error.message;
+  } finally { chatSend.disabled = false; }
 });
