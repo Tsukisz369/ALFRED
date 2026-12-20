@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { onRequestPost } from "../functions/api/council.js";
 
 function emptyDb(){
-  return {prepare(){return {bind(){return this;},async first(){return null;},async run(){return {meta:{changes:0};}}};}};
+  return {prepare(){return {bind(){return this;},async first(){return null;},async run(){return {meta:{changes:0}};}};}};
 }
 
 test("Council endpoint rejects cross-origin requests before processing",async()=>{
