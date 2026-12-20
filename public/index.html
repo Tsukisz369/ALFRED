@@ -1897,9 +1897,13 @@ async function verificarApi(nome) {
   };
 
   try {
+    await window.alfredByokReady;
+    const byokKey = await window.alfredByokGetKey(provider);
+    const chatHeaders = { "Content-Type": "application/json" };
+    if (byokKey) chatHeaders["X-Alfred-Provider-Key"] = byokKey;
     const r = await fetch("/api/chat", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: chatHeaders,
       credentials: "same-origin",
       signal: AbortSignal.timeout(nome === "antigravity" || nome === "omniroute" ? 60000 : nome === "cloudflare" ? 45000 : nome === "cohere" ? 20000 : 12000),
       body: JSON.stringify(payloadTeste),
@@ -2995,7 +2999,7 @@ async function chamarBackend(mensagens, infoModelo, contextoBusca, opcoes = {}) 
       ];
       const continuacao = await fetch("/api/chat", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: chatHeaders,
         credentials: "same-origin",
         signal: AbortSignal.timeout(Math.min(provider === "openrouter" && model === "amazon/ergo-1.0" ? 65000 : 18000, Math.max(1000, deadlineAt - Date.now()))),
         body: JSON.stringify({ messages: historicoContinuacao, provider, model, systemPrompt: sistema, language: localStorage.getItem("alfred-language") || "pt-BR" })
@@ -4920,5 +4924,21 @@ if (document.body) observadorIcones.observe(document.body,{childList:true,subtre
 <script src="/clippy.js"></script>
 <script src="/alfred-core.js?v=2"></script>
 <script src="/alfred-evolution.js?v=1"></script>
+<script type="module">
+import { createKeyVault } from "/key-vault.js";
+window.alfredByokReady = (async () => {
+  const vault = createKeyVault();
+  window.alfredByokGetKey = async provider => {
+    if (!await vault.hasKey(provider)) return null;
+    if (!vault.isUnlocked()) {
+      const passphrase = window.prompt("O cofre BYOK possui uma chave para este provedor. Digite sua senha local para desbloqueá-lo. A senha não será enviada ao servidor.");
+      if (!passphrase) throw new Error("Cofre BYOK bloqueado. A solicitação não foi enviada.");
+      await vault.unlock(passphrase);
+    }
+    return vault.getKey(provider);
+  };
+  window.alfredByokVault = vault;
+})();
+</script>
 </body>
 </html>
