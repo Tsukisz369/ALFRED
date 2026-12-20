@@ -1,43 +1,47 @@
 # Integração OpenJarvis — arquitetura adaptada ao Alfred
 
-**Estado:** primeira camada implementada em branch isolada.  
+**Estado:** camada de aprendizagem implantada no Alfred.  
 **Referência:** OpenJarvis (Stanford), licença Apache-2.0.  
 **Objetivo:** absorver princípios, não transplantar o runtime Python inteiro.
 
 ## Decisões
 
-O Alfred já possui seleção de provedores, function calling, ferramentas, memória/conhecimento e integração com Cloudflare D1. A adaptação adiciona a camada que faltava: traces de execução e recomendação informada por desempenho.
+O Alfred já possui seleção de provedores, function calling, ferramentas, memória/conhecimento e integração com Cloudflare D1. A adaptação adiciona traces técnicos e recomendação informada por desempenho.
 
 ### Mapeamento dos cinco primitivos
 
 | OpenJarvis | Alfred |
 |---|---|
 | Intelligence | Catálogo de provedores/modelos já existente |
-| Engine | Adaptadores já existentes em `chat.js` e `_cloudflare-ai.js` |
-| Agents | Loop de ferramentas e orquestração já existente |
+| Engine | Adaptadores em `chat.js` e `_cloudflare-ai.js` |
+| Agents | Loop de ferramentas e orquestração |
 | Tools & Memory | `assistant-tools.js`, D1 e biblioteca Alfred |
 | Learning | `_learning.js` + tabela `alfred_learning_traces` |
 
 ## Segurança e privacidade
 
 - Não grava prompts, respostas, nomes, e-mails, IDs de usuário nem conteúdo de ferramentas.
-- Somente métricas técnicas agregadas por modelo: provedor, modelo, classe de tarefa, latência, sucesso e nota opcional.
-- Não altera quotas ou faz fallback silencioso para provedores externos.
-- O roteador é inicialmente observacional/recomendatório. A ativação do despacho automático fica condicionada a validação posterior.
-- A limpeza da tabela deve ser realizada por política de retenção (90 dias recomendados).
+- Registra somente provedor, identificador do modelo, classe de tarefa, latência, sucesso e nota de qualidade opcional.
+- Os valores textuais de entrada são usados apenas em memória para classificação; não são persistidos.
+- Não altera quotas nem faz fallback silencioso para provedores externos.
+- O endpoint exige sessão autenticada e tem limitação de requisições.
+- O roteador é recomendatório; o despacho atual do chat permanece inalterado.
+- A tabela deve receber política de retenção periódica (90 dias é o prazo operacional sugerido).
 
-## Roteamento
+## Recomendação
 
-A classificação é determinística e leve, executada no Worker. A recomendação usa afinidade de tarefa e, quando houver pelo menos três amostras, desempenho empírico agregado. Sem amostras suficientes, usa heurísticas conservadoras. Isso não constitui treinamento de pesos nem prova estatística de superioridade.
+A classificação é determinística e leve. O ranking combina afinidade heurística com histórico empírico dos últimos 30 dias **da mesma classe de tarefa**. Só concede bônus de evidência histórica a modelos com pelo menos três amostras. Isso não é treinamento de pesos nem prova estatística de superioridade.
+
+Os modelos candidatos são filtrados pelas credenciais/bindings presentes no ambiente e correspondem aos identificadores usados pelo catálogo atual do Alfred. Se nenhum provedor estiver configurado, o endpoint retorna recomendação vazia, sem inventar disponibilidade.
 
 ## Implantação
 
-1. Aplicar `migrations/0006_openjarvis_learning.sql` no D1 de produção e preview.
-2. Fazer deploy do Pages/Workers.
-3. Validar `GET /api/learning/recommend?q=...` autenticado.
-4. Comparar recomendações com a seleção manual durante período de observação.
-5. Somente então configurar `AUTO_LEARNING_ROUTER=true` (a integração de despacho não é ativada por esta primeira entrega).
+1. A migration `0006_openjarvis_learning.sql` foi aplicada ao D1 `alfred-db`.
+2. Preview e produção usam atualmente o mesmo binding D1; portanto, a migration é aplicada uma única vez à base compartilhada.
+3. O Pages de produção foi implantado a partir da branch `main`.
+4. O composer consulta `POST /api/learning/recommend` após uma pausa na digitação; o texto vai no corpo JSON, não na URL. O endpoint exige sessão, origem same-origin e limita a frequência.
+5. Comparar recomendações com a seleção manual antes de considerar qualquer roteamento automático.
 
 ## Testes
 
-Execute `node --test tests/learning.test.js`. Testes de integração com D1 e provedores dependem do ambiente Cloudflare e credenciais, e não podem ser simulados como testes reais em ambiente local sem bindings.
+Execute `node --test tests/learning.test.js`. A suíte cobre classificação, complexidade, filtragem por tarefa, ranking baseado em histórico, ausência de provedores e privacidade dos traces. A interface exibe a sugestão no item Auto, sem alterar a escolha nem o despacho do modelo. Testes autenticados de ponta a ponta com sessão real exigem uma sessão do usuário e não devem usar ou expor tokens em logs.

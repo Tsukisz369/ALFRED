@@ -3,7 +3,7 @@
  * Privacy-preserving traces + deterministic recommendation. No automatic
  * provider dispatch is performed by this module.
  */
-const VERSION = "1.0.1";
+const VERSION = "1.0.2";
 const MAX_QUERY_CHARS = 12000;
 const MIN_SAMPLES = 3;
 
@@ -33,7 +33,7 @@ function estimateComplexity(query) {
   if (text.length > 5000) score++;
   if (numbered >= 5) score++;
   if (numbered >= 10) score++;
-  if (/[`{};]|function\s+\w+|class\s+\w+|SELECT\s+/i.test(text)) score++;
+  if (/[\x60{};]|function\s+\w+|class\s+\w+|SELECT\s+/i.test(text)) score++;
   if (/fontes|refer[eê]ncias|cita[cç][oõ]es|pesquise|atualizado|artigo/i.test(text)) score++;
   if (/passo a passo|em profundidade|exaustiv|detalhad|completo|na íntegra/i.test(text)) score++;
   return clamp(score, 0, 8);
@@ -60,7 +60,7 @@ function getCandidates(task, complexity, available) {
   return [...new Set([...preferred, ...complexityFloor, ...ids])].filter(id => ids.includes(id));
 }
 
-async function readHealth(db, candidates) {
+async function readHealth(db, task, candidates) {
   if (!db || !candidates.length) return [];
   const placeholders = candidates.map(() => "?").join(",");
   const rows = await db.prepare(`
@@ -69,10 +69,11 @@ async function readHealth(db, candidates) {
       SUM(CASE WHEN success = 1 THEN 1 ELSE 0 END) AS successes,
       AVG(quality_score) AS avg_quality
     FROM alfred_learning_traces
-    WHERE model_id IN (${placeholders})
+    WHERE task_type = ?
+      AND model_id IN (${placeholders})
       AND created_at >= datetime('now', '-30 days')
     GROUP BY model_id
-  `).bind(...candidates).all();
+  `).bind(task, ...candidates).all();
   return rows.results || [];
 }
 
@@ -81,7 +82,13 @@ export async function recommendModel({ db, query, availableModels = [] }) {
   const task = classifyTask(normalized);
   const complexity = estimateComplexity(normalized);
   const candidates = getCandidates(task, complexity, availableModels);
-  const health = await readHealth(db, candidates).catch(() => []);
+  if (!candidates.length) {
+    return {
+      version: VERSION, task, complexity, recommended: null, candidates: [],
+      reason: "Nenhum modelo configurado está disponível neste ambiente.",
+    };
+  }
+  const health = await readHealth(db, task, candidates).catch(() => []);
   const byId = new Map(health.map(row => [row.model_id, row]));
   const ranked = candidates.map((id, index) => {
     const row = byId.get(id);
@@ -99,12 +106,12 @@ export async function recommendModel({ db, query, availableModels = [] }) {
     version:VERSION, task, complexity, recommended:ranked[0]?.model_id || null,
     candidates:ranked.slice(0,5),
     reason:ranked[0]?.samples >= MIN_SAMPLES
-      ? "Afinidade com a tarefa combinada ao histórico agregado."
+      ? "Afinidade com a tarefa combinada ao histórico da mesma classe de tarefa."
       : "Recomendação heurística inicial; histórico ainda insuficiente.",
   };
 }
 
-export async function recordTrace(db, trace) {
+export async function recordTrace(db, trace = {}) {
   if (!db) return false;
   const types = new Set(["general","coding","research","reasoning","creative","translation"]);
   const task = types.has(trace.task_type) ? trace.task_type : "general";
