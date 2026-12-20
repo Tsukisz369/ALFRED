@@ -25,3 +25,15 @@ This repository currently runs on Cloudflare Pages Functions + D1. This coordina
 
 ## Next infrastructure step
 Use Cloudflare Workflows for tasks that exceed a request lifetime; keep Pages chat for interactive turns. A Workflow step should call deterministic tools, checkpoint outputs with `step.do`, wait for approval events, and reconcile external side effects before retries. See Cloudflare's official guidance: https://developers.cloudflare.com/agents/concepts/workflows/ and https://developers.cloudflare.com/workflows/.
+
+## HTTP API (authenticated session)
+
+The existing `/api/tasks` route is extended without replacing recurring reminders:
+- `GET /api/tasks?agent=1`: list the current user's agent tasks.
+- `GET /api/tasks?agent=1&agent_id=<id>`: inspect one task.
+- `POST /api/tasks` with `action: "agent_create"`, `goal` and `steps`: validate and persist a plan.
+- `POST` with `action: "agent_run"` and `taskId`: execute one ready step and checkpoint it.
+- `POST` with `action: "agent_approve"`, `taskId`, `stepId`, `confirmed: true`: approve the exact pending external-write step.
+- `POST` with `action: "agent_cancel"` and `taskId`: cancel a task.
+
+Every operation is scoped to the authenticated user. The API returns progress and step evidence. A caller must request `agent_run` again to advance another step; this is deliberately bounded per HTTP request and is not a background worker.
