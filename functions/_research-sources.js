@@ -1,7 +1,7 @@
 import { parseDuckDuckGoResults } from "./_web-search.js";
 
 const USER_AGENT = "AlfredResearch/1.0 (+https://alfred.kimpierre.com.br)";
-const STOP = new Set(["que","como","qual","quais","quem","quando","onde","para","por","com","uma","uns","das","dos","de","da","do","em","no","na","nos","nas","e","ou","a","o","as","os","um","ser","foi","sao","sobre","pesquise","pesquisar","pesquisa","fontes","fonte","academica","academicas","academico","academicos","artigo","artigos","estudo","estudos","trabalho","trabalhos","bibliografia","referencias","referencia","encontre","buscar","busque","liste","indique"]);
+const STOP = new Set(["que","como","qual","quais","quem","quando","onde","para","por","com","uma","uns","das","dos","de","da","do","em","no","na","nos","nas","e","ou","a","o","as","os","um","ser","foi","sao","sobre","pesquise","pesquisar","pesquisa","fontes","fonte","academica","academicas","academico","academicos","artigo","artigos","estudo","estudos","trabalho","trabalhos","bibliografia","referencias","referencia","encontre","buscar","busque","liste","indique","priorize","diretamente","abordem","formas","regime","apresente","autoria","ano","instituicao","periodico","doi","endereco","verificavel","explique","pertinencia","cada","tese","teses","dissertacao","dissertacoes","trabalho","trabalhos"]);
 
 function clean(value, limit = 700) {
   return String(value || "").replace(/<[^>]*>/g, " ").replace(/&nbsp;/gi, " ")
@@ -16,7 +16,7 @@ function normalizeResearchQuery(query) {
 function termsOf(query) {
   return normalizeResearchQuery(query).toLocaleLowerCase("pt-BR").normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "").split(/[^a-z0-9]+/)
-    .filter(term => term.length > 2 && !STOP.has(term)).slice(0, 10);
+    .filter(term => term.length > 2 && !STOP.has(term)).slice(0, 12);
 }
 
 function isAcademicResearchQuery(query) {
@@ -26,19 +26,9 @@ function isAcademicResearchQuery(query) {
 
 function academicQueryVariants(query) {
   const core = termsOf(query).join(" ");
-  if (!core) return [];
-  const variants = [
-    core,
-    core + " Brasil",
-    core + " organizações movimentos resistência ditadura civil militar Brasil",
-    core + " pesquisa historiográfica artigo científico"
-  ];
-  if (/\bbahia\b/i.test(normalizeResearchQuery(query))) {
-    variants.push(core + " Bahia Recôncavo sertão resistência ditadura militar");
-  }
-  return [...new Set(variants)].slice(0, 4);
+  // Uma consulta temática enxuta evita multiplicar subrequests sem melhorar a precisão.
+  return core ? [core] : [];
 }
-
 async function collectVariants(queries, fn) {
   const settled = await Promise.allSettled(queries.map(query => fn(query)));
   return settled.flatMap(item => item.status === "fulfilled" && Array.isArray(item.value) ? item.value : []);
@@ -48,18 +38,18 @@ async function requestJson(url, options = {}) {
   const response = await fetch(url, {
     ...options,
     headers: { "User-Agent": USER_AGENT, Accept: "application/json", ...(options.headers || {}) },
-    signal: AbortSignal.timeout(6500),
+    signal: AbortSignal.timeout(4500),
   });
   if (!response.ok) throw new Error("HTTP " + response.status);
   return response.json();
 }
 
-function result(title, snippet, url, source, kind) {
+function result(title, snippet, url, source, kind, metadata = {}) {
   if (!title || !url) return null;
   try {
     const parsed = new URL(url);
     if (!["https:", "http:"].includes(parsed.protocol)) return null;
-    return { title: clean(title, 240), snippet: clean(snippet, 900), url: parsed.href, source, kind };
+    return { title: clean(title, 240), snippet: clean(snippet, 900), url: parsed.href, source, kind, ...metadata };
   } catch { return null; }
 }
 
@@ -68,12 +58,12 @@ async function institutionalRepositorySearch(query, domain, label) {
   url.search = new URLSearchParams({ q: "site:" + domain + " " + query, kl: "br-pt" });
   const response = await fetch(url, {
     headers: { "User-Agent": "Mozilla/5.0 (compatible; AlfredAssistant/1.0)", Accept: "text/html" },
-    signal: AbortSignal.timeout(6500),
+    signal: AbortSignal.timeout(4500),
   });
   if (!response.ok) throw new Error("HTTP " + response.status);
   const parsed = parseDuckDuckGoResults(await response.text(), query, 4);
   return parsed.map(item => ({
-    ...result(item.title, item.snippet, item.url, label, "scholarly"),
+    ...result(item.title, item.snippet, item.url, label, "scholarly", { institution: label }),
     relevance: item.relevance,
     coverage: item.coverage,
   })).filter(Boolean);
@@ -91,20 +81,41 @@ async function crossref(query) {
   const url = new URL("https://api.crossref.org/works");
   url.search = new URLSearchParams({ "query.bibliographic":query, rows:"3", select:"DOI,title,author,published,URL,abstract,type" });
   const data = await requestJson(url, { headers:{ "User-Agent": USER_AGENT + " mailto:alfred@kimpierre.com.br" } });
-  return (data.message?.items || []).map(item => result(item.title?.[0], item.abstract || (item.author || []).slice(0,4).map(a => [a.given,a.family].filter(Boolean).join(" ")).join(", ") + (item.published?.["date-parts"]?.[0]?.[0] ? " · " + item.published["date-parts"][0][0] : ""), item.URL || (item.DOI ? "https://doi.org/" + item.DOI : ""), "Crossref", "scholarly")).filter(Boolean);
+  return (data.message?.items || []).map(item => {
+    const authors = (item.author || []).slice(0, 8).map(a => [a.given, a.family].filter(Boolean).join(" ")).filter(Boolean);
+    const year = item.published?.["date-parts"]?.[0]?.[0] || item.created?.["date-parts"]?.[0]?.[0] || null;
+    const doi = item.DOI || null;
+    const journal = item["container-title"]?.[0] || null;
+    const snippet = [clean(item.abstract || "", 700), authors.join(", "), year, journal].filter(Boolean).join(" · ");
+    return result(item.title?.[0], snippet, item.URL || (doi ? "https://doi.org/" + doi : ""), "Crossref", "scholarly", { authors, year, doi, journal, recordType: item.type || null });
+  }).filter(Boolean);
+}
+
+function reconstructOpenAlexAbstract(index) {
+  if (!index || typeof index !== "object") return "";
+  const words = [];
+  for (const [word, positions] of Object.entries(index)) {
+    for (const position of Array.isArray(positions) ? positions : []) words[position] = word;
+  }
+  return words.filter(Boolean).join(" ");
 }
 
 async function openAlex(query) {
   const url = new URL("https://api.openalex.org/works");
-  url.search = new URLSearchParams({ search:query, "per-page":"3", select:"id,display_name,publication_year,doi,authorships,primary_location" });
+  url.search = new URLSearchParams({ search:query, "per-page":"3", select:"id,display_name,publication_year,doi,authorships,primary_location,abstract_inverted_index" });
   const data = await requestJson(url);
-  return (data.results || []).map(item => result(item.display_name, (item.authorships || []).slice(0,3).map(a=>a.author?.display_name).filter(Boolean).join(", ") + (item.publication_year ? " · " + item.publication_year : ""), item.doi || item.primary_location?.landing_page_url || item.id, "OpenAlex", "scholarly")).filter(Boolean);
+  return (data.results || []).map(item => {
+    const authors = (item.authorships || []).slice(0, 8).map(a => a.author?.display_name).filter(Boolean);
+    const journal = item.primary_location?.source?.display_name || null;
+    const abstract = clean(reconstructOpenAlexAbstract(item.abstract_inverted_index), 700);
+    return result(item.display_name, [abstract, authors.join(", "), item.publication_year, journal].filter(Boolean).join(" · "), item.doi || item.primary_location?.landing_page_url || item.id, "OpenAlex", "scholarly", { authors, year: item.publication_year || null, doi: item.doi ? item.doi.replace(/^https?:\/\/doi.org\//i, "") : null, journal });
+  }).filter(Boolean);
 }
 
 async function arxiv(query) {
   const url = new URL("https://export.arxiv.org/api/query");
   url.search = new URLSearchParams({ search_query:"all:" + query, start:"0", max_results:"3", sortBy:"relevance" });
-  const response = await fetch(url, { headers:{ "User-Agent":USER_AGENT, Accept:"application/atom+xml" }, signal:AbortSignal.timeout(6500) });
+  const response = await fetch(url, { headers:{ "User-Agent":USER_AGENT, Accept:"application/atom+xml" }, signal:AbortSignal.timeout(4500) });
   if (!response.ok) throw new Error("HTTP " + response.status);
   const xml = await response.text();
   return [...xml.matchAll(/<entry>([\s\S]*?)<\/entry>/g)].map(match => {
@@ -171,9 +182,9 @@ export async function searchResearchSources(query, env = {}) {
     ["Revistas USP","revistas.usp.br","Revistas USP"],
   ];
   const tasks = academic ? [
-    ["Crossref",true,()=>collectVariants(variants, crossref)],
-    ["OpenAlex",true,()=>collectVariants(variants, openAlex)],
-    ...institutional.map(([name,domain,label])=>[name,true,()=>collectVariants(variants.slice(0,3),q=>institutionalRepositorySearch(q,domain,label))]),
+    ["Crossref",true,()=>crossref(variants[0])],
+    ["OpenAlex",true,()=>openAlex(variants[0])],
+    ...institutional.slice(0,5).map(([name,domain,label])=>[name,true,()=>institutionalRepositorySearch(variants[0],domain,label)]),
     ["Google Programmable Search",Boolean(env.GOOGLE_SEARCH_API_KEY&&env.GOOGLE_SEARCH_ENGINE_ID),()=>collectVariants(variants.slice(0,2),q=>googleCse(q,env))],
     ["Brave Search",Boolean(env.BRAVE_SEARCH_API_KEY),()=>collectVariants(variants.slice(0,2),q=>brave(q,env))],
     ["Tavily",Boolean(env.TAVILY_API_KEY),()=>collectVariants(variants.slice(0,2),q=>tavily(q,env))],

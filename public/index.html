@@ -2006,22 +2006,16 @@ function classificarComplexidadePergunta(texto, modo) {
 
 function planoModelosAutomatico(texto, modo) {
   const nivel = classificarComplexidadePergunta(texto, modo);
-  const groqKeys = Object.keys(PROVIDERS.groq.modelos || {});
-  const groqPrimary = groqKeys[0] || "groq-gemma";
-  const groqSecondary = groqKeys[1] || groqPrimary;
-  const groqTertiary = groqKeys[2] || groqSecondary;
-  const groqQuaternary = groqKeys[3] || groqTertiary;
-  const trabalhoAgente = /\b(código|codigo|programação|programacao|programar|depurar|debug|repositório|repositorio|arquitetura de software|implemente|implementar|construa|construir|teste o projeto|corrija o projeto)\b/i.test(texto);
-  // Cloudflare é a primeira tentativa gratuita, não um bloqueio aos demais provedores.
-  // Se Workers AI falhar ou atingir a cota, o Alfred continua pela cadeia de provedores
-  // configurados, incluindo OmniRoute, Gemini, Antigravity, Groq e demais alternativas.
+  const trabalhoAgente = /\\b(código|codigo|programação|programacao|programar|depurar|debug|repositório|repositorio|arquitetura de software|implemente|implementar|construa|construir|teste o projeto|corrija o projeto)\\b/i.test(texto);
+  // A seleção automática considera saúde recente e alterna provedores reais, não apenas modelos do mesmo serviço.
   const planos = {
-    baixa: [["cloudflare", "cloudflare-granite4"], ["cloudflare", "cloudflare-gemma4"]],
-    media: [["cloudflare", "cloudflare-glm47"], ["cloudflare", "cloudflare-granite4"], ["cloudflare", "cloudflare-gemma4"]],
-    alta: [["cloudflare", "cloudflare-gptoss20b"], ["cloudflare", "cloudflare-glm47"], ["cloudflare", "cloudflare-gemma4"], ["cloudflare", "cloudflare-granite4"]],
+    baixa: [["cloudflare", "cloudflare-granite4"], ["gemini", "gemini-lite-35"], ["groq", "groq-gemma"], ["cohere", "cohere-r7b"]],
+    media: [["cloudflare", "cloudflare-glm47"], ["gemini", "gemini-lite-35"], ["groq", "groq-gemma"], ["cohere", "cohere-r7b"]],
+    alta: [["cloudflare", "cloudflare-gptoss20b"], ["gemini", "gemini-flash"], ["groq", "groq-mistral"], ["cohere", "cohere-r7b"]],
   };
-  const candidatos = planos[nivel].map(([provider, preset]) => ({...resolverModelo(preset), provider, preset}));
+  const candidatos = planos[nivel].map(([provider, preset]) => ({ ...resolverModelo(preset), provider, preset }));
   const elegivel = candidatos.find(x => estado.statusApis[x.provider] !== "nao_configurado"
+    && estado.statusApis[x.provider] !== "erro"
     && estado.statusApis[x.provider] !== "limitado" && !atingiuLimite(x.provider));
   return { nivel, candidatos, escolhido: elegivel || candidatos[0] };
 }
@@ -2034,7 +2028,7 @@ function selecionarModelo(modo, preferencia, texto = "") {
     return {
       ...escolhido,
       indisponivel,
-      fallbackOrder: [escolhido.provider, "cloudflare", "omniroute", "gemini", "antigravity", "groq", "openrouter", "cohere", "minimax"],
+      fallbackOrder: [escolhido.provider, "cloudflare", "gemini", "groq", "cohere", "openrouter", "minimax", "antigravity", "omniroute"],
       motivoIndisponibilidade: indisponivel
         ? (estado.erroApis[escolhido.provider] || (statusAtual === "limitado" || atingiuLimite(escolhido.provider) ? "limite diário atingido" : "provedor marcado com erro"))
         : "",
@@ -2043,7 +2037,7 @@ function selecionarModelo(modo, preferencia, texto = "") {
   if (modo === "imagem") return { provider: "hf", model: "image", especial: "imagem" };
   const plano = planoModelosAutomatico(texto, modo);
   const escolhido = plano.escolhido;
-  return {...escolhido, nivelComplexidade:plano.nivel, fallbackOrder:[...new Set(["cloudflare", "omniroute", "gemini", "antigravity", "groq", "openrouter", "cohere", "minimax"])]};
+  return {...escolhido, nivelComplexidade:plano.nivel, fallbackOrder:[...new Set(["cloudflare", "gemini", "groq", "cohere", "openrouter", "minimax", "antigravity", "omniroute"])]};
 }
 
 function resolverModelo(pref) {
@@ -2366,6 +2360,7 @@ async function enviarMensagem(texto) {
     }
 
     const pesquisaObrigatoria = !imagem && !respostaMemoria && (modo === "busca" || (modo !== "imagem" && modo !== "github" && modo !== "conselho" && modo !== "navegador" && pareceFactual(texto) && !pareceMatematica(texto)));
+    const pesquisaAcademica = /\\b(fontes?\\s+academ|artigos?\\s+academ|pesquis[ae]r?\\s+fontes|bibliografia|teses?|dissertacoes?)\\b/i.test(texto);
     if (!imagem && !["imagem","github","conselho","busca","navegador"].includes(modo) && !respostaMemoria) {
       atualizarPensando(elPensando, pesquisaObrigatoria
         ? "Estou organizando o contexto enquanto consulto fontes e memória em paralelo…"
@@ -2387,7 +2382,7 @@ async function enviarMensagem(texto) {
       if (contextoPessoal) contextoBusca += (contextoBusca ? "\n\n" : "") + contextoPessoal;
       if (contextoConhecimento) contextoBusca += (contextoBusca ? "\n\n" : "") + contextoConhecimento;
       if (contextoDatasets) contextoBusca += (contextoBusca ? "\n\n" : "") + contextoDatasets;
-      resultadosBusca = (buscaParalela || []).slice(0, 3);
+      resultadosBusca = (buscaParalela || []).slice(0, pesquisaAcademica ? 8 : 3);
     }
 
     if (modo === "navegador") {
@@ -2403,14 +2398,23 @@ async function enviarMensagem(texto) {
     }
     if (modo === "busca" && pesquisaObrigatoria && !respostaMemoria) {
       atualizarPensando(elPensando, "Consultando a web enquanto preparo a resposta…");
-      resultadosBusca = (await buscarNaWeb(texto)).slice(0, 3);
+      resultadosBusca = (await buscarNaWeb(texto)).slice(0, pesquisaAcademica ? 8 : 3);
     }
     if (pesquisaObrigatoria && !respostaMemoria) {
       if (!resultadosBusca.length) {
         contextoBusca = "A pesquisa automática foi tentada, mas não encontrou resultados relevantes. Não diga que pesquisou com sucesso nem invente fontes. Ainda assim, responda de forma útil com seu conhecimento geral quando possível, sinalizando incertezas específicas. Se a pergunta for conversa, opinião, explicação geral ou depender de contexto da conversa, responda normalmente em vez de recusar. Só peça uma fonte quando a resposta realmente exigir confirmação externa precisa.";
       } else {
-        contextoBusca = "RESULTADOS REAIS DA PESQUISA (use apenas estas fontes e URLs; não extrapole o que elas sustentam). Cite somente as fontes que sustentarem diretamente afirmações relevantes, usando marcadores [1], [2] ou [3]. Não inclua URLs soltas nem referências decorativas:\n\n" + resultadosBusca
-          .map((r,i) => `[${i+1}] ${r.title}\n${r.snippet}\nURL: ${r.url}`)
+        contextoBusca = "RESULTADOS REAIS DA PESQUISA (use exclusivamente os registros abaixo; não complete lacunas com memória nem invente títulos, autoria, ano, periódico, instituição, DOI ou URL). Para cada fonte, apresente apenas os metadados efetivamente disponíveis. Se houver menos de cinco registros válidos, informe a quantidade encontrada sem fabricar referências. Explique a pertinência com base no título e nos metadados/trechos fornecidos; diferencie pertinência direta de contextual. Cite com [1], [2] etc. e não acrescente links fora desta lista:\n\n" + resultadosBusca
+          .map((r,i) => {
+            const metadata = [
+              Array.isArray(r.authors) && r.authors.length ? "Autoria: " + r.authors.join("; ") : "",
+              r.year ? "Ano: " + r.year : "",
+              r.journal ? "Periódico: " + r.journal : "",
+              r.institution ? "Instituição: " + r.institution : "",
+              r.doi ? "DOI: " + r.doi : ""
+            ].filter(Boolean).join(" | ");
+            return `[${i+1}] ${r.title}\n${metadata ? metadata + "\\n" : ""}${r.snippet || ""}\nURL verificável retornada: ${r.url}`;
+          })
           .join('\n\n');
         toast(`${resultadosBusca.length} resultados encontrados`, "info");
       }
@@ -2564,10 +2568,16 @@ function diagnosticarFalha(err, provider) {
   return `${nomeProvider}: ${msg}`;
 }
 
+const MAX_PROVIDER_ATTEMPTS = 2;
+
 async function proximoProviderFallback(tentados, fallbackOrder = [], onStage = () => {}) {
+  if (tentados.size >= MAX_PROVIDER_ATTEMPTS) {
+    onStage({ title:"Limite de tentativas alternativas", detail:"Duas tentativas de provedores já foram realizadas. Alfred encerrou a cascata para evitar uma espera prolongada e preservou o resultado de contingência." });
+    return null;
+  }
   // Registra também os provedores ignorados, para que o histórico mostre se
   // foram tentados, já tinham sido tentados ou não estavam aptos/configurados.
-  const prioridade = [...new Set([...fallbackOrder, "cloudflare", "omniroute", "gemini", "antigravity", "groq", "openrouter", "cohere", "minimax"])];
+  const prioridade = [...new Set([...fallbackOrder, "cloudflare", "gemini", "groq", "cohere", "openrouter", "minimax", "antigravity", "omniroute"])];
   const ignorados = [];
   for (const nome of prioridade) {
     const status = estado.statusApis[nome];
@@ -2575,6 +2585,7 @@ async function proximoProviderFallback(tentados, fallbackOrder = [], onStage = (
     if (tentados.has(nome)) motivo = "já tentado nesta solicitação";
     else if (nome === "omniroute" && !omnirouteDisponivel) motivo = "OmniRoute não configurado/indisponível";
     else if (atingiuLimite(nome) || status === "limitado") motivo = "limite de uso atingido";
+    else if (status === "erro") motivo = "falha recente; aguardando nova verificação";
     else if (status === "nao_configurado") motivo = "credenciais/configuração ausentes";
     if (motivo) {
       ignorados.push((PROVIDERS[nome]?.nome || nome) + ": " + motivo);
@@ -2815,7 +2826,7 @@ async function chamarBackend(mensagens, infoModelo, contextoBusca, opcoes = {}) 
       method: "POST",
       headers: { "Content-Type": "application/json" },
       credentials: "same-origin",
-      signal: AbortSignal.timeout(provider === "gemini" ? 90000 : provider === "cloudflare" ? 90000 : provider === "antigravity" ? 40000 : 60000),
+      signal: AbortSignal.timeout(provider === "antigravity" ? 18000 : 22000),
       body: JSON.stringify({
         messages: mensagens, provider, model, systemPrompt: sistema,
         language: localStorage.getItem("alfred-language") || "pt-BR",
@@ -2886,7 +2897,7 @@ async function chamarBackend(mensagens, infoModelo, contextoBusca, opcoes = {}) 
         method: "POST",
         headers: { "Content-Type": "application/json" },
         credentials: "same-origin",
-        signal: AbortSignal.timeout(provider === "antigravity" ? 60000 : 60000),
+        signal: AbortSignal.timeout(22000),
         body: JSON.stringify({ messages: historicoContinuacao, provider, model, systemPrompt: sistema, language: localStorage.getItem("alfred-language") || "pt-BR" })
       });
       if (!continuacao.ok) break;
@@ -2946,23 +2957,7 @@ async function chamarBackend(mensagens, infoModelo, contextoBusca, opcoes = {}) 
       return { text:"Não foi possível consultar a documentação: a chave CONTEXT7_API_KEY não está configurada no backend do Alfred.", provider, model, toolCalls:[] };
     }
 
-    // Rate limits, modelos descontinuados e falhas internas de tool use podem afetar
-    // apenas um modelo Groq. Testa até três IDs distintos antes de abandonar o provedor.
-    const falhaEspecificaDoModeloGroq = provider === "groq" && permitirFallback
-      && /HTTP (?:400|404|413|429|5\d\d)|tool_use_failed|rate_limit_exceeded|limite (?:por minuto|diário) da groq/i.test(String(err?.message || ""));
-    if (falhaEspecificaDoModeloGroq && modelosGroqTentados.size < 3) {
-      const alternativa = Object.entries(PROVIDERS.groq.modelos || {}).find(([, id]) => !modelosGroqTentados.has(id));
-      if (alternativa) {
-        const [presetAlternativo, modeloAlternativo] = alternativa;
-        modelosGroqTentados.add(modeloAlternativo);
-        atualizarStatusApi("groq", "verificando", `Modelo ${model} falhou; testando ${modeloAlternativo}.`);
-        onStage({ title:"Modelo indisponível", detail:"Groq · " + String(model) + " não respondeu. Alfred está testando o modelo alternativo " + String(modeloAlternativo) + "." });
-        return chamarBackend(mensagens, { provider: "groq", model: modeloAlternativo, preset: presetAlternativo }, contextoBusca, {
-          permitirFallback, tentados, fallbackOrder, modelosGroqTentados, onStage
-        });
-      }
-    }
-
+    // Uma falha de modelo não dispara uma cascata de três tentativas no mesmo provedor.
     if (!falhouPorLimite) {
       atualizarStatusApi(provider, "erro", diagnostico);
     }

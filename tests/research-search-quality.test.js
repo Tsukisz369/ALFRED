@@ -4,6 +4,7 @@ import { searchResearchSources } from "../functions/_research-sources.js";
 import { isRelevantResearchResult, mergeResults } from "../functions/api/search.js";
 
 const QUERY = "Pesquise fontes academicas sobre a resistência a ditadura milirar";
+const ACADEMIC_QUERY = "Pesquise fontes acadêmicas sobre a resistência à ditadura militar no Brasil. Priorize artigos, dissertações e teses que abordem diretamente organizações, movimentos e formas de oposição ao regime. Apresente autoria, ano, instituição ou periódico, DOI ou endereço verificável e explique a pertinência de cada fonte.";
 
 test("normaliza erro de digitação e não penaliza palavras de comando em pesquisa acadêmica", () => {
   const result = {
@@ -70,9 +71,56 @@ test("pesquisa acadêmica expande consultas e consulta índices/repositórios ac
     assert.ok(result.engines.find(item => item.name === "Crossref").count > 0);
     assert.ok(result.engines.find(item => item.name === "OpenAlex").count > 0);
     assert.ok(result.engines.find(item => item.name === "SciELO").count > 0);
-    assert.ok(urls.filter(url => url.includes("api.crossref.org")).length >= 2);
-    assert.ok(urls.filter(url => url.includes("api.openalex.org")).length >= 2);
+    assert.equal(urls.filter(url => url.includes("api.crossref.org")).length, 1);
+    assert.equal(urls.filter(url => url.includes("api.openalex.org")).length, 1);
+    assert.ok(urls.length <= 7, "a pesquisa acadêmica deve ficar limitada a sete subrequests externos");
     assert.ok(result.results.every(item => item.kind === "scholarly"));
+  } finally {
+    globalThis.fetch = original;
+  }
+});
+
+test("consulta acadêmica completa usa seis fontes no máximo e não polui a consulta com instruções", async () => {
+  const original = globalThis.fetch;
+  const urls = [];
+  globalThis.fetch = async input => {
+    const url = String(input);
+    urls.push(url);
+    if (url.includes("api.crossref.org")) {
+      return new Response(JSON.stringify({ message: { items: [{
+        title: ["Organizações de resistência à ditadura militar no Brasil"],
+        abstract: "<jats:p>Organizações e movimentos de oposição à ditadura militar brasileira.</jats:p>",
+        URL: "https://doi.org/10.1000/academic",
+        DOI: "10.1000/academic",
+        author: [{ given: "Ana", family: "Silva" }],
+        published: { "date-parts": [[2021]] },
+        "container-title": ["Revista de História"]
+      }] } }), { status: 200 });
+    }
+    if (url.includes("api.openalex.org")) {
+      return new Response(JSON.stringify({ results: [] }), { status: 200 });
+    }
+    if (url.includes("html.duckduckgo.com")) {
+      const domain = new URL(url).searchParams.get("q").match(/site:([^ ]+)/)?.[1] || "example.org";
+      return new Response('<a class="result__a" href="https://' + domain + '/resistencia">Organizações de resistência à ditadura militar no Brasil</a><div class="result__snippet">Movimentos de oposição ao regime militar brasileiro.</div>', { status: 200 });
+    }
+    throw new Error("URL inesperada: " + url);
+  };
+  try {
+    const result = await searchResearchSources(ACADEMIC_QUERY);
+    assert.equal(result.academic, true);
+    assert.equal(result.queries.length, 1);
+    assert.match(result.queries[0], /resistencia.*ditadura.*militar.*brasil/i);
+    for (const noise of ["priorize", "artigos", "dissertacoes", "formas", "regime", "autoria", "verificavel"]) {
+      assert.equal(result.queries[0].includes(noise), false, "consulta não deve conter instrução: " + noise);
+    }
+    assert.ok(urls.length <= 7, "sete provedores especializados, uma consulta por provedor");
+    const crossref = result.results.find(item => item.source === "Crossref");
+    assert.equal(crossref.authors[0], "Ana Silva");
+    assert.equal(crossref.year, 2021);
+    assert.equal(crossref.doi, "10.1000/academic");
+    assert.equal(crossref.journal, "Revista de História");
+    assert.match(crossref.snippet, /movimentos de oposição à ditadura militar brasileira/i);
   } finally {
     globalThis.fetch = original;
   }
