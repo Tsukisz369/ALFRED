@@ -5,7 +5,10 @@ export async function onRequestPost({request,env}){
  const user=await getUser(request,env); if(!user)return json({error:"Não autenticado."},401);
  const rate=await rateLimit(request,env,"learning-quality:"+user.id,20,3600); if(!rate.ok)return json({error:"Limite atingido."},429);
  let b;try{b=await request.json()}catch{return json({error:"JSON inválido."},400)}
- const model=String(b.model||"").trim().slice(0,120), task=TASKS.has(b.task_type)?b.task_type:"general";
+ const rawModel=String(b.model||"").trim().slice(0,120), provider=String(b.provider||"").trim().toLowerCase().slice(0,40);
+ const aliases={"cloudflare-glm47":"cloudflare:cloudflare-glm47","cloudflare-gemma4":"cloudflare:cloudflare-gemma4","cloudflare-gptoss20b":"cloudflare:cloudflare-gptoss20b","cloudflare-granite4":"cloudflare:cloudflare-granite4","cloudflare-phonellm":"cloudflare:cloudflare-phonellm"};
+ const model=provider==="cloudflare"?(aliases[rawModel]||rawModel):(provider?provider+":"+rawModel:rawModel);
+ const task=TASKS.has(b.task_type)?b.task_type:"general";
  const rating=["like","dislike","correction"].includes(b.rating)?b.rating:null;
  if(!model||!rating)return json({error:"Modelo ou avaliação inválidos."},400);
  const col=rating==="like"?"positive_count":rating==="dislike"?"negative_count":"correction_count";
