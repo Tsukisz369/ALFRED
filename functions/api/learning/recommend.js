@@ -1,0 +1,54 @@
+import { json, getUser, rateLimit } from "../../_auth.js";
+import { recommendModel } from "../../_learning.js";
+
+const MODELS = [
+  ["cloudflare:cloudflare-glm47", "cloudflare", "GLM-4.7 Flash"],
+  ["cloudflare:cloudflare-gemma4", "cloudflare", "Gemma 4 26B"],
+  ["cloudflare:cloudflare-gptoss20b", "cloudflare", "GPT-OSS 20B"],
+  ["cloudflare:cloudflare-granite4", "cloudflare", "Granite 4.0 H-Micro"],
+  ["cloudflare:cloudflare-phonellm", "cloudflare", "PhoneLLM Mini"],
+  ["gemini:gemini-3.5-flash-lite", "gemini", "Gemini 3.5 Flash Lite"],
+  ["gemini:gemini-3.1-flash-lite", "gemini", "Gemini 3.1 Flash Lite"],
+  ["gemini:gemini-3.8-flash", "gemini", "Gemini 3.8 Flash"],
+  ["antigravity:gemini-4-hydrogen", "antigravity", "Gemini 4 Hydrogen"],
+  ["antigravity:gemini-4-carbon", "antigravity", "Gemini 4 Carbon"],
+  ["antigravity:gemini-4-argon", "antigravity", "Gemini 4 Argon"],
+  ["antigravity:gemini-4-neon", "antigravity", "Gemini 4 Neon"],
+  ["groq:openai/gpt-oss-20b", "groq", "GPT-OSS 20B"],
+  ["groq:openai/gpt-oss-120b", "groq", "GPT-OSS 120B"],
+  ["groq:allam-2-7b", "groq", "Allam 2 7B"],
+  ["groq:qwen/qwen3.8-27b", "groq", "Qwen 3.8 27B"],
+  ["openrouter:openrouter/free", "openrouter", "OpenRouter Free"],
+  ["cohere:command-r7b-12-2024", "cohere", "Command R7B"],
+  ["minimax:MiniMax-Text-01", "minimax", "MiniMax Text-01"]
+];
+
+function availableModels(env) {
+  return MODELS.filter(([id, provider]) => {
+    if (provider === "cloudflare") return Boolean(env.AI && env.DB);
+    if (provider === "gemini" || provider === "antigravity") return Boolean(env.GEMINI_API_KEY);
+    if (provider === "groq") return Boolean(env.GROQ_API_KEY);
+    if (provider === "openrouter") return Boolean(env.OPENROUTER_API_KEY);
+    if (provider === "cohere") return Boolean(env.COHERE_API_KEY);
+    if (provider === "minimax") return Boolean(env.MINIMAX_API_KEY);
+    return false;
+  }).map(([id, provider, label]) => ({ model_id:id, provider, label }));
+}
+
+export async function onRequestGet({ request, env }) {
+  const user = await getUser(request, env);
+  if (!user) return json({ error: "Não autenticado." }, 401);
+  const limited = await rateLimit(request, env, "learning-recommend:" + user.id, 30, 60);
+  if (!limited.ok) return json({ error: "Limite de consultas atingido." }, 429);
+  const url = new URL(request.url);
+  const query = String(url.searchParams.get("q") || "").trim();
+  if (!query || query.length > 12000) return json({ error: "Informe q com uma tarefa entre 1 e 12.000 caracteres." }, 400);
+  if (!env.DB) return json({ error: "D1 não está disponível." }, 503);
+  try {
+    const result = await recommendModel({ db:env.DB, query, availableModels:availableModels(env) });
+    return json({ ...result, mode:"recommendation_only", dispatchChanged:false });
+  } catch (error) {
+    console.error("[ALFRED_LEARNING_RECOMMEND]", String(error?.message || error).slice(0,300));
+    return json({ error:"Falha ao calcular recomendação." }, 500);
+  }
+}

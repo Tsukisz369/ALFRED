@@ -5,6 +5,7 @@ import { executarFerramentaAlfred } from "./assistant-tools.js";
 import { resumirResultadoFerramenta } from "../_tool-audit.js";
 import { recuperarContextoMKQA } from "../_qa-context.js";
 import { buildExecutionIdentityResponse } from "../_execution-report.js";
+import { summarizeTraceInput, recordTrace } from "../_learning.js";
 /**
  * Alfred — Worker Backend (Cloudflare Pages Functions)
  * Arquivo: functions/api/chat.js
@@ -469,6 +470,21 @@ async function handleChatRequest(context, requestAudit = {}) {
 
   const effectiveModel = result.model || model;
   const lastUserMessage = [...messages].reverse().find(message => message?.role === "user")?.content || "";
+  // Trace sem conteúdo de conversa: somente métricas técnicas agregáveis.
+  if (env.DB) {
+    const traceTask = summarizeTraceInput(lastUserMessage);
+    try {
+      await recordTrace(env.DB, {
+        provider,
+        model_id: String(effectiveModel || model),
+        task_type: traceTask.task_type,
+        latency_ms: Date.now() - Number(requestAudit.startedAt || Date.now()),
+        success: true,
+      });
+    } catch (traceError) {
+      console.warn("[ALFRED_LEARNING_TRACE]", String(traceError?.message || traceError).slice(0, 240));
+    }
+  }
   const executionIdentity = buildExecutionIdentityResponse(lastUserMessage, provider, effectiveModel);
   marcarFase("resposta_concluida", { provider, model: effectiveModel });
   return new Response(JSON.stringify({
