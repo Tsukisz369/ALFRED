@@ -1,6 +1,6 @@
 [package]
 name = "alfred-desktop"
-version = "1.0.0"
+version = "0.1.0-beta.1"
 description = "ALFRED — Web-first desktop client"
 authors = ["Kim Pierre"]
 edition = "2021"
