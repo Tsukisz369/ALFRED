@@ -49,3 +49,8 @@ test("a linha do tempo recebe auditoria real do backend e mostra detalhes de fal
   assert.match(api, /audit: \{[\s\S]*datasets: requestAudit\.datasets/);
   assert.match(api, /phase: requestAudit\.phase/);
 });
+
+test("continuação de resposta não referencia o indicador fora do escopo", () => {
+  assert.match(backend, /onStage\(\{ title:"Continuando resposta"/);
+  assert.doesNotMatch(backend, /\belPensando\b/);
+});
