@@ -1,4 +1,4 @@
-name: Release ALFRED for Windows
+name: Release Atlas AI for Windows
 
 on:
   push:
@@ -11,6 +11,10 @@ permissions:
 jobs:
   windows-release:
     runs-on: windows-latest
+    env:
+      TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+      TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+      TAURI_SIGNING_PUBLIC_KEY: ${{ vars.TAURI_SIGNING_PUBLIC_KEY }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -18,21 +22,33 @@ jobs:
           node-version: 22
       - name: Install Rust
         uses: dtolnay/rust-toolchain@stable
+      - name: Require updater signing material
+        shell: pwsh
+        run: |
+          if ([string]::IsNullOrWhiteSpace($env:TAURI_SIGNING_PUBLIC_KEY)) { throw "Set repository variable TAURI_SIGNING_PUBLIC_KEY before publishing a release." }
+          if ([string]::IsNullOrWhiteSpace($env:TAURI_SIGNING_PRIVATE_KEY)) { throw "Set repository secret TAURI_SIGNING_PRIVATE_KEY before publishing a release." }
+          $configPath = "src-tauri/tauri.conf.json"
+          $config = Get-Content $configPath -Raw | ConvertFrom-Json
+          $config.plugins.updater.pubkey = $env:TAURI_SIGNING_PUBLIC_KEY
+          $config.bundle.createUpdaterArtifacts = $true
+          $config | ConvertTo-Json -Depth 100 | Set-Content $configPath -Encoding utf8
       - name: Install dependencies
         run: npm install --ignore-scripts --no-audit --no-fund
-      - name: Generate ALFRED app icons
+      - name: Generate Atlas AI app icons
         run: npm run tauri:icon
-      - name: Build Windows installers and publish draft release
+      - name: Build, sign updater bundles and publish draft release
         uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         with:
           tagName: ${{ github.ref_name }}
-          releaseName: "ALFRED ${{ github.ref_name }}"
+          releaseName: "Atlas AI ${{ github.ref_name }}"
           releaseBody: |
-            Windows desktop release for ALFRED.
-            The interface is loaded from the official web deployment; web updates become available after reloading the app.
-            Native binary auto-updates require a separately provisioned Tauri updater signing key and are not enabled in this initial packaging workflow.
+            Atlas AI Windows desktop release.
+            Native updater artifacts are signed with the repository's protected Tauri signing key.
+            Provider credentials and conversations remain local to the user's device.
           releaseDraft: true
           prerelease: ${{ contains(github.ref_name, '-') }}
           args: --bundles nsis,msi
