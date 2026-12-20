@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { PROVIDERS, detectProviderFromKey } from "../src/providers/catalog.js";
-import { discoverModels } from "../src/providers/discovery.js";
+import { PROVIDERS, detectProviderFromKey } from "../public/providers/catalog.js";
+import { discoverModels } from "../public/providers/discovery.js";
 
 test("catalog includes requested hosted and local providers", () => {
   assert.deepEqual(PROVIDERS.map(p=>p.id), ["gemini","groq","openrouter","cohere","mistral","ollama","lmstudio"]);
