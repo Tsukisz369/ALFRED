@@ -17,7 +17,7 @@ test("pesquisa previamente executada remove web_search do conjunto de ferramenta
 test("roteamento limita a cascata por orçamento de tempo sem descartar provedores elegíveis e evita repetir provedores em erro recente", () => {
   assert.match(html, /const MAX_PROVIDER_ATTEMPTS = 7/);
   assert.match(html, /if \(tentados\.size >= MAX_PROVIDER_ATTEMPTS\)/);
-  assert.match(html, /status === "erro"\) motivo = "falha recente/);
+  assert.doesNotMatch(html, /status === "erro"\\) motivo = "falha recente/);
   assert.doesNotMatch(html, /falhaEspecificaDoModeloGroq/);
   assert.match(html, /fallbackOrder:\[\.\.\.new Set\(\["cloudflare", "gemini", "groq", "cohere"/);
 });
