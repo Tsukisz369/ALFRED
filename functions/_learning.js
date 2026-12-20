@@ -120,7 +120,8 @@ export async function recommendModel({ db, query, availableModels = [], userId =
     readQuality(db, task, candidates).catch(() => []),
     readUserFeedback(db, userId, task, candidates).catch(() => []),
   ]);
-  const totalHealthSamples = health.reduce((sum,row)=>sum+Number(row.samples||0),0);\n  const byId = new Map(health.map(row => [row.model_id, row]));
+  const totalHealthSamples = health.reduce((sum,row)=>sum+Number(row.samples||0),0);
+  const byId = new Map(health.map(row => [row.model_id, row]));
   const qualityById = new Map(feedback.map(row => [row.model_id, row]));
   const personalById = new Map(personalFeedback.map(row => [row.model, row]));
   const ranked = candidates.map((id, index) => {
@@ -145,9 +146,10 @@ export async function recommendModel({ db, query, availableModels = [], userId =
     const personalSignal = personalObservations >= 5
       ? clamp((personalPositive - personalNegative - personalCorrections * 0.65) / (personalObservations + 4), -1, 1) * 0.06
       : 0;
+    const explorationBonus = samples ? Math.sqrt(2 * Math.log(totalHealthSamples + 1) / samples) * 0.035 : 0.07;
     const score = successRate * 0.42 + quality * 0.32 +
       (1 - clamp(latency / 60000, 0, 1)) * 0.14 +
-      (samples >= MIN_SAMPLES ? 0.25 : 0) + feedbackSignal + personalSignal - index * 0.012;
+      (samples >= MIN_SAMPLES ? 0.25 : 0) + feedbackSignal + personalSignal + explorationBonus - index * 0.012;
     return { model_id:id, score:Number(score.toFixed(4)), samples,
       success_rate:Number(successRate.toFixed(3)), avg_latency_ms:Math.round(latency),
       feedback_observations:observations, feedback_signal:Number(feedbackSignal.toFixed(4)),
