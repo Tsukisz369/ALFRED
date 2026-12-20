@@ -12,7 +12,7 @@ test("Amazon Ergo está disponível no catálogo manual do OpenRouter", () => {
 });
 
 test("roteamento automático prioriza Ergo para tarefas de engenharia de software", () => {
-  assert.match(html, /const trabalhoAgente = \/\\\\b\(/);
+  assert.ok(html.includes(String.raw`const trabalhoAgente = /\b(código`));
   assert.match(html, /const ordem = trabalhoAgente \? \[\["openrouter", "openrouter-ergo"\]/);
   assert.match(html, /"revisão de código"/);
   assert.match(html, /"agente de código"/);
