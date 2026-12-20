@@ -1,0 +1,46 @@
+/* ALFRED EVOLUTION — Fluent materials + Material 3 + Apple HIG */
+:root{
+ --surface-base:#0d0e12;--surface-container-low:#12141a;--surface-container:#191c24;
+ --surface-container-high:#222631;--outline-variant:rgba(226,230,242,.11);
+ --fluent-acrylic:rgba(22,24,30,.76);--alfred-accent:#8b79df;
+ --alfred-ease:cubic-bezier(.22,1,.36,1);
+ --bg-0:#0d0e12;--bg-1:#12141a;--bg-2:#191c24;--bg-3:#222631;--bg-4:#2a2f3b;
+ --alfred-bg:var(--surface-base);--alfred-surface:var(--surface-container-low);--alfred-surface-2:var(--surface-container);
+ --borda:var(--outline-variant);--borda-hover:rgba(226,230,242,.2);
+ --roxo:#8b79df;--roxo-lt:#b8aaf7;--roxo-dk:#6d5bc0;
+}
+html,body{background:radial-gradient(ellipse at 15% 0%,rgba(92,78,145,.10),transparent 42%),radial-gradient(ellipse at 100% 90%,rgba(48,72,105,.08),transparent 40%),var(--surface-base)!important}
+#app,.barra-lateral,.area-chat,.mensagens,.boas-vindas{background-color:transparent!important}
+#app .barra-lateral{background:linear-gradient(145deg,rgba(25,27,35,.96),rgba(15,17,23,.96))!important;backdrop-filter:blur(24px) saturate(140%)}
+#app .barra-topo,#app .area-input,#app .composer,#app .composer-inner,#app .menu-modelos .painel-menu,
+#container-toast .toast,.menu-mais-recursos,.painel-menu{background:var(--fluent-acrylic)!important;backdrop-filter:blur(24px) saturate(140%);-webkit-backdrop-filter:blur(24px) saturate(140%);border:1px solid rgba(255,255,255,.08)!important;box-shadow:0 14px 40px rgba(0,0,0,.22),inset 0 1px rgba(255,255,255,.035)}
+#app .area-input{border-radius:22px!important}
+#app .envoltorio-input{background:transparent!important}
+#app .item-historico{border-color:transparent!important;background:transparent!important}
+#app .item-historico:hover,#app .item-historico.ativo{background:rgba(255,255,255,.055)!important;border-color:transparent!important}
+#app .btn-enviar{background:#7668c8!important;border-color:#8b7bdd!important}
+#app .btn-icone,#app .btn-voz{background:rgba(255,255,255,.055)!important;border-color:rgba(255,255,255,.09)!important;color:#e7e3f4!important}
+#app .opcao-modelo.selecionado{background:rgba(139,121,223,.15)!important;border-color:rgba(170,155,240,.28)!important}
+#learning-recommendation[hidden]{display:none!important}
+.learning-recommendation{background:rgba(24,26,34,.76)!important;border:1px solid rgba(255,255,255,.08)!important;backdrop-filter:blur(20px) saturate(135%);border-radius:16px!important;box-shadow:0 8px 26px rgba(0,0,0,.16)!important}
+html,body,*{scrollbar-width:thin;scrollbar-color:transparent transparent}
+*:hover{scrollbar-color:rgba(190,190,205,.24) transparent}
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-thumb{background:transparent;border-radius:999px}
+*:hover::-webkit-scrollbar-thumb{background:rgba(190,190,205,.24)}
+button,.btn,a,.item-historico{transition:background-color .18s var(--alfred-ease),border-color .18s var(--alfred-ease),color .18s var(--alfred-ease),transform .18s var(--alfred-ease)}
+:where(button,.btn,a,[role=button]):focus-visible{outline:2px solid rgba(184,170,247,.78)!important;outline-offset:2px}
+:where(.modal-github,.modal-perfil,.modal,.dialog-overlay)::before{background:rgba(0,0,0,.55);backdrop-filter:blur(4px)}
+/* Settings and intelligence cards */
+body:has(>main) main{max-width:1040px!important}
+body:has(>main) .panel,body:has(>main) .item,body:has(>main) .provider{
+ background:linear-gradient(145deg,rgba(27,30,39,.94),rgba(18,20,27,.94))!important;
+ border:1px solid var(--outline-variant)!important;border-radius:16px!important;
+ box-shadow:0 8px 28px rgba(0,0,0,.12)!important
+}
+body:has(>main) .item:hover,body:has(>main) .provider:hover{background:var(--surface-container-high)!important;border-color:rgba(190,180,230,.22)!important}
+body:has(>main) .primary,body:has(>main) .btn.primary{background:#7668c8!important;border-color:#8b7bdd!important}
+body:has(>main) .action,body:has(>main) .back{background:rgba(255,255,255,.035)!important;border:1px solid var(--outline-variant)!important;color:#ded8f6!important;border-radius:999px!important}
+body:has(>main) p,body:has(>main) .muted{color:rgba(242,239,249,.66)!important}
+@media(max-width:640px){#app .area-input{border-radius:18px!important}body:has(>main) main{padding-inline:16px!important}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
