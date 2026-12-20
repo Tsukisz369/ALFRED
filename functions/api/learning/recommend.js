@@ -1,5 +1,5 @@
-import { json, getUser, rateLimit } from "../_auth.js";
-import { recommendModel } from "../_learning.js";
+import { json, getUser, rateLimit } from "../../_auth.js";
+import { recommendModel } from "../../_learning.js";
 
 const MODELS = [
   ["cloudflare:cloudflare-glm47", "cloudflare", "GLM-4.7 Flash"],
