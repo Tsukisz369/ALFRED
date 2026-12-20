@@ -1,18 +1,18 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-20T19:57:55.653Z",
+  "generatedAt": "2026-12-20T20:00:49.258Z",
   "environment": {
     "node": "v22.24.0",
     "platform": "linux",
     "arch": "x64"
   },
-  "commit": "1a1e4c740d81179b766fc53f0b8c2b5085129b4f",
+  "commit": "7b3d0988408e326cb462b97fb6714be969b730d7",
   "datasetVersion": 1,
   "governanceVersion": "1.0.0",
   "metrics": {
     "coreLatencyMs": {
-      "p50": 0.193,
-      "p95": 0.8144,
+      "p50": 0.2611,
+      "p95": 1.8023,
       "samples": 125,
       "iterationsPerCase": 25,
       "warmupPerCase": 10
