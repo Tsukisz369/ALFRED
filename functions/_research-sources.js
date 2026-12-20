@@ -58,12 +58,12 @@ async function institutionalRepositorySearch(query, domain, label) {
   url.search = new URLSearchParams({ q: "site:" + domain + " " + query, kl: "br-pt" });
   const response = await fetch(url, {
     headers: { "User-Agent": "Mozilla/5.0 (compatible; AlfredAssistant/1.0)", Accept: "text/html" },
-    signal: AbortSignal.timeout(6500),
+    signal: AbortSignal.timeout(4500),
   });
   if (!response.ok) throw new Error("HTTP " + response.status);
   const parsed = parseDuckDuckGoResults(await response.text(), query, 4);
   return parsed.map(item => ({
-    ...result(item.title, item.snippet, item.url, label, "scholarly"),
+    ...result(item.title, item.snippet, item.url, label, "scholarly", { institution: label }),
     relevance: item.relevance,
     coverage: item.coverage,
   })).filter(Boolean);
@@ -86,26 +86,36 @@ async function crossref(query) {
     const year = item.published?.["date-parts"]?.[0]?.[0] || item.created?.["date-parts"]?.[0]?.[0] || null;
     const doi = item.DOI || null;
     const journal = item["container-title"]?.[0] || null;
-    const snippet = [authors.join(", "), year, journal].filter(Boolean).join(" · ") || clean(item.abstract || "", 700);
+    const snippet = [clean(item.abstract || "", 700), authors.join(", "), year, journal].filter(Boolean).join(" · ");
     return result(item.title?.[0], snippet, item.URL || (doi ? "https://doi.org/" + doi : ""), "Crossref", "scholarly", { authors, year, doi, journal, recordType: item.type || null });
   }).filter(Boolean);
 }
 
-async function openAlex(query) {
+async function reconstructOpenAlexAbstract(index) {
+  if (!index || typeof index !== "object") return "";
+  const words = [];
+  for (const [word, positions] of Object.entries(index)) {
+    for (const position of Array.isArray(positions) ? positions : []) words[position] = word;
+  }
+  return words.filter(Boolean).join(" ");
+}
+
+function openAlex(query) {
   const url = new URL("https://api.openalex.org/works");
-  url.search = new URLSearchParams({ search:query, "per-page":"3", select:"id,display_name,publication_year,doi,authorships,primary_location" });
+  url.search = new URLSearchParams({ search:query, "per-page":"3", select:"id,display_name,publication_year,doi,authorships,primary_location,abstract_inverted_index" });
   const data = await requestJson(url);
   return (data.results || []).map(item => {
     const authors = (item.authorships || []).slice(0, 8).map(a => a.author?.display_name).filter(Boolean);
     const journal = item.primary_location?.source?.display_name || null;
-    return result(item.display_name, [authors.join(", "), item.publication_year, journal].filter(Boolean).join(" · "), item.doi || item.primary_location?.landing_page_url || item.id, "OpenAlex", "scholarly", { authors, year: item.publication_year || null, doi: item.doi ? item.doi.replace(/^https?:\/\/doi.org\//i, "") : null, journal });
+    const abstract = clean(reconstructOpenAlexAbstract(item.abstract_inverted_index), 700);
+    return result(item.display_name, [abstract, authors.join(", "), item.publication_year, journal].filter(Boolean).join(" · "), item.doi || item.primary_location?.landing_page_url || item.id, "OpenAlex", "scholarly", { authors, year: item.publication_year || null, doi: item.doi ? item.doi.replace(/^https?:\/\/doi.org\//i, "") : null, journal });
   }).filter(Boolean);
 }
 
 async function arxiv(query) {
   const url = new URL("https://export.arxiv.org/api/query");
   url.search = new URLSearchParams({ search_query:"all:" + query, start:"0", max_results:"3", sortBy:"relevance" });
-  const response = await fetch(url, { headers:{ "User-Agent":USER_AGENT, Accept:"application/atom+xml" }, signal:AbortSignal.timeout(6500) });
+  const response = await fetch(url, { headers:{ "User-Agent":USER_AGENT, Accept:"application/atom+xml" }, signal:AbortSignal.timeout(4500) });
   if (!response.ok) throw new Error("HTTP " + response.status);
   const xml = await response.text();
   return [...xml.matchAll(/<entry>([\s\S]*?)<\/entry>/g)].map(match => {
