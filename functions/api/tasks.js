@@ -54,7 +54,11 @@ async function handleAgentTaskPost(body,request,env,user){
  }
  if(action!=="agent_run")return json({error:"Ação de agente desconhecida."},400);
  const stranded=task.steps.find(s=>s.status==="running");
- if(stranded){stranded.status="needs_reconciliation";stranded.error="Execução interrompida após iniciar; reconcilie o efeito externo antes de repetir.";task.status="needs_reconciliation";await saveAgentTask(env.DB,task);return json({task:exposeAgentTask(task),error:"Repetição bloqueada para evitar duplicidade."},409);}
+ if(stranded){
+  const age=Date.now()-Date.parse(stranded.startedAt||0);
+  if(Number.isFinite(age)&&age>=0&&age<180000)return json({task:exposeAgentTask(task),error:"Etapa ainda está em execução; aguarde antes de solicitar retomada."},409);
+  stranded.status="needs_reconciliation";stranded.error="Execução interrompida ou sem confirmação após iniciar; reconcilie o estado externo antes de repetir.";task.status="needs_reconciliation";await saveAgentTask(env.DB,task);return json({task:exposeAgentTask(task),error:"Repetição bloqueada para evitar duplicidade."},409);
+ }
  const ready=getReadySteps(task);
  if(!ready.length){task.status=refreshTaskState(task);await saveAgentTask(env.DB,task);return json({task:exposeAgentTask(task)});}
  const step=ready[0];
