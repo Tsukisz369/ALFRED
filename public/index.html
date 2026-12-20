@@ -2340,7 +2340,7 @@ async function enviarMensagem(texto) {
     estado.modeloSelecionado = pref;
 
     const infoModelo = imagem
-      ? { provider:"gemini", model:"gemini-3.1-flash-lite", nivelComplexidade:"alta", fallbackOrder:["gemini"] }
+      ? { provider:"gemini", model:"gemini-3.5-flash-lite", nivelComplexidade:"alta", fallbackOrder:["gemini"] }
       : modo === "imagem"
         ? { provider:"cloudflare-ai", model:"FLUX.1 schnell", nivelComplexidade:"baixa", fallbackOrder:[] }
         : selecionarModelo(modo, pref, texto);
@@ -2465,7 +2465,7 @@ async function enviarMensagem(texto) {
         ].filter(Boolean).join(", ");
         registrarEventoProcessamento(
           "Diagnóstico da análise visual",
-          "Gemini " + (d.model || "modelo não informado") + ". Tempo até os headers do Gemini: " + ms(t.providerMs) + "; leitura do retorno: " + ms(t.parseMs) + "; total no servidor: " + ms(t.totalMs) + ". Imagem: " + Math.round(Number(t.imageBytes || 0) / 1024) + " KB. " + (tokenInfo ? "Tokens: " + tokenInfo + "." : "O provedor não informou a divisão de tokens.") + (d.finishReason ? " Finalização: " + d.finishReason + "." : ""),
+          "Gemini " + (d.model || "modelo não informado") + ". Tempo até os headers do Gemini: " + ms(t.providerMs) + "; leitura do retorno: " + ms(t.parseMs) + "; total no servidor: " + ms(t.totalMs) + ". Imagem: " + Math.round(Number(t.imageBytes || 0) / 1024) + " KB. " + (tokenInfo ? "Tokens: " + tokenInfo + "." : "O provedor não informou a divisão de tokens.") + (d.finishReason ? " Finalização: " + d.finishReason + "." : "") + (d.responseId ? " ID de resposta: " + String(d.responseId).slice(0,100) + "." : "") + (t.serverTiming ? " Server-Timing: " + String(t.serverTiming).slice(0,300) + "." : "") + (t.upstreamStatus ? " HTTP upstream: " + t.upstreamStatus + "." : ""),
           "info"
         );
       }
