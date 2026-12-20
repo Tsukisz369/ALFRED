@@ -43,7 +43,8 @@ async function runScheduled(env, now = new Date()) {
   for (const task of due.results || []) {
     if (!TYPES.has(task.task_type)) continue;
     const eventId = crypto.randomUUID();
-    const oneShot = task.cadence === "once";\n    const following = oneShot ? iso : next(task.cadence,now.getTime());
+    const oneShot = task.cadence === "once";
+    const following = oneShot ? iso : next(task.cadence,now.getTime());
     try {
       // Claim atomically so overlapping Cron invocations cannot duplicate an event.
       const claim = await env.DB.prepare("UPDATE alfred_tasks SET last_run_at=?,next_run_at=?,active=CASE WHEN ? THEN 0 ELSE active END,updated_at=? WHERE id=? AND user_id=? AND active=1 AND next_run_at<=?")
