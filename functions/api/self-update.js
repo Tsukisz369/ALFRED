@@ -29,6 +29,14 @@ function validPath(path){return typeof path==="string"&&path.length>0&&path.leng
 export async function onRequestGet({request,env}) {
   const user=await getUser(request,env);if(!user)return json({error:"Não autenticado."},401);
   const limit=await rateLimit(request,env,"self-update-read:"+user.id,30,60);if(!limit.ok)return json({error:"Limite de consultas ao painel atingido."},429);
+  const url=new URL(request.url);
+  if(url.searchParams.get("context")==="1"){
+    const [preferences,memories]=await Promise.all([
+      env.DB.prepare("SELECT tone,detail_level,initiative,humor FROM alfred_social_preferences WHERE user_id=?").bind(user.id).first().catch(()=>null),
+      env.DB.prepare("SELECT category,content,confidence,updated_at FROM alfred_memories WHERE user_id=? AND status='active' AND (lower(category) LIKE '%prefer%' OR lower(category) LIKE '%project%' OR lower(content) LIKE '%código%' OR lower(content) LIKE '%codigo%' OR lower(content) LIKE '%design%' OR lower(content) LIKE '%programa%') ORDER BY confidence DESC,updated_at DESC LIMIT 12").bind(user.id).all().catch(()=>({results:[]}))
+    ]);
+    return json({preferences:preferences||null,codeMemories:(memories.results||[]).map(row=>({category:row.category,content:row.content,confidence:row.confidence,updated_at:row.updated_at}))});
+  }
   const cfg=config(env),health={github:{configured:cfg.github,connected:false,error:null},cloudflare:{configured:cfg.cloudflare,connected:false,error:null},missing:cfg.missing,project:env.CLOUDFLARE_PAGES_PROJECT||null,repository:OWNER+"/"+REPO,deployments:[],pullRequests:[],history:[]};
   const tasks=[];
   if(cfg.github)tasks.push((async()=>{try{const [repo,prs,commits,issues]=await Promise.all([github("/repos/"+OWNER+"/"+REPO,env.GITHUB_TOKEN),github("/repos/"+OWNER+"/"+REPO+"/pulls?state=open&per_page=30",env.GITHUB_TOKEN),github("/repos/"+OWNER+"/"+REPO+"/commits?per_page=8",env.GITHUB_TOKEN),github("/repos/"+OWNER+"/"+REPO+"/issues?state=open&per_page=8",env.GITHUB_TOKEN)]);health.github.connected=!!repo.permissions?.push;health.github.defaultBranch=repo.default_branch;health.recentCommits=(commits||[]).map(x=>({sha:x.sha,message:x.commit?.message?.split("\n")[0],url:x.html_url,created_at:x.commit?.author?.date}));health.recentIssues=(issues||[]).filter(x=>!x.pull_request).map(x=>({number:x.number,title:x.title,url:x.html_url,state:x.state}));health.pullRequests=prs.filter(p=>p.user?.login?.toLowerCase().includes("alfred")||p.head?.ref?.startsWith("self-update/")).map(p=>({number:p.number,title:p.title,url:p.html_url,branch:p.head.ref,state:p.state}));}catch(e){health.github.error=clean(e.message,240);}})());
