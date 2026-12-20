@@ -1,7 +1,7 @@
 [package]
-name = "alfred-desktop"
+name = "atlas-ai-desktop"
 version = "0.1.0"
-description = "ALFRED — Web-first desktop client"
+description = "Atlas AI — local-first desktop client"
 authors = ["Kim Pierre"]
 edition = "2021"
 
