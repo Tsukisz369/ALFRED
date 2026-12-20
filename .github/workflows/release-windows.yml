@@ -20,6 +20,8 @@ jobs:
         uses: dtolnay/rust-toolchain@stable
       - name: Install dependencies
         run: npm install --ignore-scripts --no-audit --no-fund
+      - name: Generate ALFRED app icons
+        run: npm run tauri:icon
       - name: Build Windows installers and publish draft release
         uses: tauri-apps/tauri-action@v0
         env:
