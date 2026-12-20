@@ -50,6 +50,6 @@ test("recalcula estado sem declarar sucesso prematuro",()=>{
 test("instruções do coordenador exigem evidência e aprovação",()=>{
   const prompt=buildCoordinatorInstructions();
   assert.match(prompt,/evidence/i);
-  assert.match(prompt,/aprovação/i);
+  assert.match(prompt,/approval/i);
   assert.match(prompt,/needs_reconciliation/);
 });
