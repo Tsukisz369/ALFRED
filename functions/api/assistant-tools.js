@@ -6,7 +6,7 @@ import { onRequestGet as corpusGet } from "./corpus.js";
 import { onRequestGet as homeGet, onRequestPost as homePost } from "./home.js";
 import { assessToolRisk } from "../_governance.js";
 import { getUser } from "../_auth.js";
-import { validateTaskPlan, summarizeTask, getReadySteps, refreshTaskState, READ_ONLY_TOOLS, APPROVAL_TOOLS } from "../_agent-orchestrator.js";
+import { validateTaskPlan, summarizeTask, getReadySteps, refreshTaskState, READ_ONLY_TOOLS, APPROVAL_TOOLS, storedTaskCheckpoint } from "../_agent-orchestrator.js";
 import { onRequestGet as gmailGet, onRequestPost as gmailPost } from "./gmail.js";
 import { onRequestGet as youtubeGet } from "./youtube.js";
 
@@ -127,7 +127,7 @@ export async function executarFerramentaAlfred(name, args = {}, context) {
       await context.env.DB.prepare("UPDATE alfred_agent_tasks SET status=?,plan_json=?,updated_at=? WHERE id=? AND user_id=?").bind(task.status,JSON.stringify({version:task.version,steps:task.steps}),new Date().toISOString(),task.id,actor.id).run();
       return {...summarizeTask(task),approvalRequired:{stepId:step.id,tool:step.tool,title:step.title},message:"Aguardando confirmação explícita para esta ação externa."};
     }
-    const expected=String(row.plan_json); // exact persisted checkpoint, including a pending approval transition
+    const expected=storedTaskCheckpoint(row); // exact persisted checkpoint, before in-memory approval transitions
     if(step.requiresApproval)step.approvedAt=new Date().toISOString();
     step.status="running";step.startedAt=new Date().toISOString();step.attempts+=1;task.status="running";
     const running=JSON.stringify({version:task.version,steps:task.steps});
