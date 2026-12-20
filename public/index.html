@@ -2876,7 +2876,7 @@ async function chamarBackend(mensagens, infoModelo, contextoBusca, opcoes = {}) 
     };
     let motivoFim = dados.finishReason || dados.finish_reason || null;
     for (let parte = 0; !pedidoIdentidadeExecucao && parte < 3 && respostaFoiCortada(motivoFim, textoResposta); parte++) {
-      atualizarPensando(elPensando, "A resposta ficou extensa; continuando do ponto em que parou…");
+      onStage({ title:"Continuando resposta", detail:"A resposta ficou extensa; continuando do ponto em que parou…" });
       const historicoContinuacao = [
         ...mensagens,
         { role: "assistant", content: textoResposta },
