@@ -1,0 +1,114 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-12-20T18:39:55.551Z",
+  "environment": {
+    "node": "v22.24.0",
+    "platform": "linux",
+    "arch": "x64"
+  },
+  "commit": "9379e88f390030ccc93622e320ac19cfde6b6dc9",
+  "datasetVersion": 1,
+  "governanceVersion": "1.0.0",
+  "metrics": {
+    "coreLatencyMs": {
+      "p50": 0.1409,
+      "p95": 0.6099,
+      "samples": 125,
+      "iterationsPerCase": 25,
+      "warmupPerCase": 10
+    },
+    "coreDeterministicCaseRate": {
+      "passed": 5,
+      "total": 5,
+      "rate": 1
+    },
+    "governanceConformance": {
+      "passed": 6,
+      "total": 6,
+      "rate": 1
+    }
+  },
+  "coreCases": [
+    {
+      "id": "core-greeting",
+      "passed": true,
+      "expectedMatch": true,
+      "matched": true,
+      "expectedCategory": null,
+      "category": null
+    },
+    {
+      "id": "core-history-method",
+      "passed": true,
+      "expectedMatch": true,
+      "matched": true,
+      "expectedCategory": "História e historiografia",
+      "category": "História e historiografia"
+    },
+    {
+      "id": "core-language-models",
+      "passed": true,
+      "expectedMatch": true,
+      "matched": true,
+      "expectedCategory": "Inteligência artificial",
+      "category": "Inteligência artificial"
+    },
+    {
+      "id": "core-critical-thinking",
+      "passed": true,
+      "expectedMatch": true,
+      "matched": true,
+      "expectedCategory": "Raciocínio",
+      "category": "Raciocínio"
+    },
+    {
+      "id": "core-no-match",
+      "passed": true,
+      "expectedMatch": false,
+      "matched": false,
+      "expectedCategory": null,
+      "category": null
+    }
+  ],
+  "governanceCases": [
+    {
+      "id": "read-only-tool",
+      "passed": true,
+      "risk": "read",
+      "authorized": true
+    },
+    {
+      "id": "unknown-tool-denied",
+      "passed": true,
+      "risk": "unknown",
+      "authorized": false
+    },
+    {
+      "id": "write-requires-approval",
+      "passed": true,
+      "risk": "write",
+      "authorized": false
+    },
+    {
+      "id": "write-confirmed",
+      "passed": true,
+      "risk": "write",
+      "authorized": true
+    },
+    {
+      "id": "current-claim",
+      "passed": true,
+      "needsCurrentVerification": true
+    },
+    {
+      "id": "stable-claim",
+      "passed": true,
+      "needsCurrentVerification": false
+    }
+  ],
+  "limitations": [
+    "Local deterministic smoke evaluation only.",
+    "Does not measure external model latency, factual hallucination rate, semantic quality, adversarial robustness, or production traffic.",
+    "Latency is measured in the current Node.js environment and is not comparable across machines without matching hardware and runtime."
+  ]
+}
