@@ -2,7 +2,7 @@ import { json, getUser, rateLimit } from "../_auth.js";
 import { searchWeb } from "../_web-search.js";
 import { searchResearchSources } from "../_research-sources.js";
 
-const STOPWORDS = new Set(["que","como","qual","quais","quem","quando","onde","para","por","com","uma","uns","das","dos","de","da","do","em","no","na","nos","nas","e","ou","a","o","as","os","um","sobre","the","and","for","with","from","into","about","pesquise","pesquisar","pesquisa","fontes","fonte","academica","academicas","academico","academicos","artigo","artigos","estudo","estudos","trabalho","trabalhos","bibliografia","referencias","referencia","encontre","buscar","busque","liste","indique","priorize","diretamente","abordem","formas","regime","apresente","autoria","ano","instituicao","periodico","doi","endereco","verificavel","explique","pertinencia","cada"]);
+const STOPWORDS = new Set(["que","como","qual","quais","quem","quando","onde","para","por","com","uma","uns","das","dos","de","da","do","em","no","na","nos","nas","e","ou","a","o","as","os","um","sobre","the","and","for","with","from","into","about","pesquise","pesquisar","pesquisa","fontes","fonte","academica","academicas","academico","academicos","artigo","artigos","estudo","estudos","trabalho","trabalhos","bibliografia","referencias","referencia","encontre","buscar","busque","liste","indique","priorize","diretamente","abordem","formas","regime","apresente","autoria","ano","instituicao","periodico","doi","endereco","verificavel","explique","pertinencia","cada","tese","teses","dissertacao","dissertacoes"]);
 
 function normalize(value) {
   return String(value || "").replace(/milirar/gi, "militar").toLocaleLowerCase("pt-BR").normalize("NFD")
