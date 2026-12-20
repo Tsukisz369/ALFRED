@@ -29,7 +29,7 @@ test("frontend fast path bypasses memory, local knowledge, web research and ense
   const source = await readFile(new URL("../public/index.html", import.meta.url), "utf8");
   assert.match(source, /const mensagemTrivial = !imagem && !modo && ehMensagemTrivial\(texto\)/);
   assert.match(source, /if \(!mensagemTrivial && !imagem && !\["imagem","github","conselho","busca","navegador"\]/);
-  assert.match(source, /!mensagemTrivial && pref === "auto"/);
+  assert.match(source, /!mensagemTrivial && \(perfilCognitivo === "ensemble" \|\| \(pref === "auto"/);
   assert.match(source, /mensagensParaResposta = mensagemTrivial/);
 });
 
