@@ -19,8 +19,8 @@ test("backend fast path trims history, skips MKQA and disables tool execution", 
   const source = await readFile(new URL("../functions/api/chat.js", import.meta.url), "utf8");
   assert.match(source, /mensagensParaProvedor = mensagemTrivial/);
   assert.match(source, /skipped_trivial_message/);
-  assert.match(source, /toolContext: mensagemTrivial \? null/);
-  assert.match(source, /tools: mensagemTrivial \? \[\]/);
+  assert.match(source, /toolContext: ferramentasDesativadas \? null/);
+  assert.match(source, /tools: ferramentasDesativadas \? \[\]/);
   assert.match(source, /const systemPromptEfetivo = mensagemTrivial/);
   assert.match(source, /reservarCotaGroq\(env\.DB, model, mensagensParaProvedor/);
 });
