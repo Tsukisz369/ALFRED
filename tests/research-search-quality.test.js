@@ -1,0 +1,79 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { searchResearchSources } from "../functions/_research-sources.js";
+import { isRelevantResearchResult, mergeResults } from "../functions/api/search.js";
+
+const QUERY = "Pesquise fontes academicas sobre a resistência a ditadura milirar";
+
+test("normaliza erro de digitação e não penaliza palavras de comando em pesquisa acadêmica", () => {
+  const result = {
+    title: "Fontes sobre organizações de resistência à ditadura civil-militar no Brasil",
+    snippet: "Artigo acadêmico que discute documentos e possibilidades de investigação.",
+    url: "https://example.org/artigo",
+    source: "Periódico acadêmico",
+    kind: "scholarly"
+  };
+  assert.equal(isRelevantResearchResult(QUERY, result), true);
+  assert.equal(isRelevantResearchResult(QUERY, { ...result, kind: "encyclopedia" }), false);
+});
+
+test("prioriza resultados acadêmicos e remove resultados genéricos da lista final", () => {
+  const scholarly = {
+    title: "Resistência à ditadura militar no Brasil: organizações e fontes",
+    snippet: "Estudo historiográfico sobre a resistência política.",
+    url: "https://example.org/scholarly",
+    source: "Crossref", kind: "scholarly"
+  };
+  const encyclopedia = {
+    title: "Ditadura militar no Brasil",
+    snippet: "Resumo enciclopédico.",
+    url: "https://example.org/wiki",
+    source: "Wikipedia", kind: "encyclopedia"
+  };
+  const merged = mergeResults([encyclopedia], [scholarly], QUERY);
+  assert.equal(merged.length, 1);
+  assert.equal(merged[0].url, scholarly.url);
+});
+
+test("pesquisa acadêmica expande consultas e consulta índices/repositórios acadêmicos", async () => {
+  const original = globalThis.fetch;
+  const urls = [];
+  globalThis.fetch = async input => {
+    const url = String(input);
+    urls.push(url);
+    if (url.includes("api.crossref.org")) {
+      return new Response(JSON.stringify({ message: { items: [{
+        title: ["Resistência à ditadura militar no Brasil: fontes e organizações"],
+        URL: "https://doi.org/10.1000/resistencia",
+        author: [{ given: "Ana", family: "Silva" }],
+        published: { "date-parts": [[2020]] }
+      }] } }), { status: 200 });
+    }
+    if (url.includes("api.openalex.org")) {
+      return new Response(JSON.stringify({ results: [{
+        display_name: "Organizações de resistência à ditadura militar brasileira",
+        doi: "https://doi.org/10.1000/openalex",
+        authorships: []
+      }] }), { status: 200 });
+    }
+    if (url.includes("html.duckduckgo.com")) {
+      const domain = new URL(url).searchParams.get("q").match(/site:([^ ]+)/)?.[1] || "periodicos.example.org";
+      const title = "Resistência à ditadura militar no Brasil: estudo e documentação";
+      return new Response('<a class="result__a" href="https://' + domain + '/artigo">' + title + '</a><div class="result__snippet">Pesquisa historiográfica sobre organizações de resistência.</div>', { status: 200 });
+    }
+    throw new Error("URL inesperada: " + url);
+  };
+  try {
+    const result = await searchResearchSources(QUERY);
+    assert.equal(result.academic, true);
+    assert.ok(result.queries.some(q => q.includes("resistencia ditadura militar")));
+    assert.ok(result.engines.find(item => item.name === "Crossref").count > 0);
+    assert.ok(result.engines.find(item => item.name === "OpenAlex").count > 0);
+    assert.ok(result.engines.find(item => item.name === "SciELO").count > 0);
+    assert.ok(urls.filter(url => url.includes("api.crossref.org")).length >= 2);
+    assert.ok(urls.filter(url => url.includes("api.openalex.org")).length >= 2);
+    assert.ok(result.results.every(item => item.kind === "scholarly"));
+  } finally {
+    globalThis.fetch = original;
+  }
+});

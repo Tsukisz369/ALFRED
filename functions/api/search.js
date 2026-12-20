@@ -2,12 +2,16 @@ import { json, getUser, rateLimit } from "../_auth.js";
 import { searchWeb } from "../_web-search.js";
 import { searchResearchSources } from "../_research-sources.js";
 
-const STOPWORDS = new Set(["que","como","qual","quais","quem","quando","onde","para","por","com","uma","uns","das","dos","de","da","do","em","no","na","nos","nas","e","ou","a","o","as","os","um","sobre","the","and","for","with","from","into","about"]);
+const STOPWORDS = new Set(["que","como","qual","quais","quem","quando","onde","para","por","com","uma","uns","das","dos","de","da","do","em","no","na","nos","nas","e","ou","a","o","as","os","um","sobre","the","and","for","with","from","into","about","pesquise","pesquisar","pesquisa","fontes","fonte","academica","academicas","academico","academicos","artigo","artigos","estudo","estudos","trabalho","trabalhos","bibliografia","referencias","referencia","encontre","buscar","busque","liste","indique"]);
 
 function normalize(value) {
-  return String(value || "").toLocaleLowerCase("pt-BR").normalize("NFD")
+  return String(value || "").replace(/milirar/gi, "militar").toLocaleLowerCase("pt-BR").normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9 ]/g, " ")
     .replace(/\s+/g, " ").trim();
+}
+
+function isAcademicQuery(query) {
+  return /\b(pesquis|fontes?|academ|artigos?|estudos?|bibliografia|referencias|teses?|dissertacoes?|historiograf|producao cientifica)\b/.test(normalize(query));
 }
 
 function queryTerms(query) {
@@ -24,9 +28,10 @@ export function rankResearchResult(query, item) {
   const titleMatches = terms.filter(term => (" " + title + " ").includes(" " + term + " ")).length;
   const coverage = matchedTerms.length / terms.length;
   const relevance = (titleMatches * 3 + (matchedTerms.length - titleMatches)) / (terms.length * 3);
+  const scholarlyBoost = item?.kind === "scholarly" ? 0.12 : 0;
   return {
     ...item,
-    relevance: Number(relevance.toFixed(3)),
+    relevance: Number(Math.min(1, relevance + scholarlyBoost).toFixed(3)),
     coverage: Number(coverage.toFixed(3)),
     titleMatches,
     matchedTerms,
@@ -37,6 +42,8 @@ export function isRelevantResearchResult(query, item) {
   const ranked = rankResearchResult(query, item);
   const terms = queryTerms(query);
   if (!terms.length) return false;
+  const academic = isAcademicQuery(query);
+  if (academic && item?.kind !== "scholarly") return false;
 
   // Consultas sobre uma instituição precisam mencionar a própria instituição,
   // não apenas palavras genéricas como "universidade", "pesquisa" ou "acadêmico".
@@ -47,8 +54,8 @@ export function isRelevantResearchResult(query, item) {
   }
 
   const isInstitutionQuery = normalizedQuery.includes("uneb") || normalizedQuery.includes("universidade do estado da bahia");
-  const minimumCoverage = isInstitutionQuery ? 0.34 : terms.length === 1 ? 1 : 0.5;
-  return ranked.coverage >= minimumCoverage && ranked.titleMatches >= 1;
+  const minimumCoverage = academic || isInstitutionQuery ? 0.34 : terms.length === 1 ? 1 : 0.5;
+  return ranked.coverage >= minimumCoverage && (ranked.titleMatches >= 1 || (academic && ranked.coverage >= 0.67));
 }
 
 export function mergeResults(primary, research, query) {
