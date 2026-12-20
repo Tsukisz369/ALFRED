@@ -34,6 +34,26 @@ jobs:
         run: npm run tauri:icon
       - name: Compile Windows installers
         run: npx tauri build --bundles nsis,msi
+      - name: MSI install and uninstall smoke test
+        shell: pwsh
+        run: |
+          $msi = Get-ChildItem src-tauri/target/release/bundle/msi/*.msi | Select-Object -First 1
+          if (-not $msi) { throw "MSI installer not found." }
+          $install = Start-Process msiexec.exe -ArgumentList @("/i", "`"$($msi.FullName)`"", "/qn", "/norestart") -Wait -PassThru
+          if ($install.ExitCode -notin @(0, 3010)) { throw "MSI installation failed with exit code $($install.ExitCode)." }
+          $uninstallRoots = @(
+            "HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*",
+            "HKLM:\Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*",
+            "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*"
+          )
+          $entry = Get-ItemProperty $uninstallRoots -ErrorAction SilentlyContinue | Where-Object { $_.DisplayName -like "ALFRED*" } | Select-Object -First 1
+          if (-not $entry) { throw "ALFRED was not registered after MSI installation." }
+          Write-Host "Installed product: $($entry.DisplayName)"
+          $uninstall = Start-Process msiexec.exe -ArgumentList @("/x", "`"$($msi.FullName)`"", "/qn", "/norestart") -Wait -PassThru
+          if ($uninstall.ExitCode -notin @(0, 3010)) { throw "MSI uninstall failed with exit code $($uninstall.ExitCode)." }
+          $remaining = Get-ItemProperty $uninstallRoots -ErrorAction SilentlyContinue | Where-Object { $_.DisplayName -like "ALFRED*" }
+          if ($remaining) { throw "ALFRED uninstall left an installed product registration." }
+          Write-Host "MSI install/uninstall smoke test passed."
       - name: Generate installer checksums and report signature status
         shell: pwsh
         run: |
