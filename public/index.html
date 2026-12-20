@@ -1035,6 +1035,7 @@ html,body,#app,.corpo-app,.area-chat,.mensagens,.barra-lateral,.barra-topo,
   <link rel="stylesheet" href="/design-system.css?v=8">
   <link rel="stylesheet" href="/theme.css?v=6">
   <link rel="stylesheet" href="/platform-design.css?v=1">
+  <link rel="stylesheet" href="/alfred-evolution.css?v=1">
 
 <style>.btn-live-screen.ativo{color:#052e1a!important;background:#86efac!important;border-radius:10px!important}.btn-live-screen{border:1px solid transparent!important}</style>
 </head>
@@ -2795,7 +2796,7 @@ async function respostaDeContingencia(mensagens, contextoAdicional = "") {
     if (r.ok && data.text) return { text:data.text, model:data.mode || "alfred-offline", sources:Array.isArray(data.sources)?data.sources:[] };
   } catch {}
   const local = globalThis.ALFRED_CORE?.answer(pergunta);
-  if (local?.matched) return {text:local.text,model:"alfred-core",provider:"alfred-core",sources:[],offlineFallback:true};
+  if (local?.matched) { toast("Provedores online indisponíveis. Resposta entregue pelo Alfred Core · Offline.", "info"); return {text:local.text,model:"alfred-core",provider:"alfred-core",sources:[],offlineFallback:true}; }
   return { text:"Os provedores de IA estão indisponíveis e não encontrei uma resposta suficientemente confiável na base local. Não vou inventar uma resposta. Tente novamente quando a conexão voltar ou selecione Alfred Core para consultar manualmente o acervo offline.", model:"alfred-offline" };
 }
 
@@ -4917,6 +4918,7 @@ if (document.body) observadorIcones.observe(document.body,{childList:true,subtre
 <script src="/learning-recommendation.js?v=2" defer></script>
 <script src="/navigation.js"></script>
 <script src="/clippy.js"></script>
-<script src="/alfred-core.js?v=1"></script>
+<script src="/alfred-core.js?v=2"></script>
+<script src="/alfred-evolution.js?v=1"></script>
 </body>
 </html>
