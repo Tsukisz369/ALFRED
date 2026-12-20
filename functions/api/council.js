@@ -8,6 +8,8 @@ export async function onRequestPost({ request, env }) {
   if (!sameOrigin(request)) return json({ error:"Origem não autorizada." },403);
   const user = await getUser(request, env);
   if (!user) return json({ error:"Não autenticado." },401);
+  const rate = await rateLimit(request, env, `council:${user.id}`, 8, 60);
+  if (!rate.ok) return json({ error:"Limite de auditorias atingido. Aguarde um minuto." },429);
   let body;
   try { body = await request.json(); }
   catch { return json({ error:"Body JSON inválido." },400); }
@@ -21,11 +23,7 @@ export async function onRequestPost({ request, env }) {
   if (!question.trim() || question.length > 12000 || !primaryResponse.trim() || primaryResponse.length > 18000) {
     return json({ error:"Pergunta ou resposta primária ausente, vazia ou acima do limite." },400);
   }
-  if (!verifierProvider || body.verifierAvailable === false) {
-    const rate = await rateLimit(request, env, `council:${user.id}`, 8, 60);
-    if (!rate.ok) return json({ error:"Limite de auditorias atingido. Aguarde um minuto." },429);
-    return json(councilFallback(null));
-  }
+  if (!verifierProvider || body.verifierAvailable === false) return json(councilFallback(null));
   if (!VERIFIERS.has(verifierProvider) || !verifierModel || verifierModel.length > 160) {
     return json(councilFallback(verifierProvider));
   }
