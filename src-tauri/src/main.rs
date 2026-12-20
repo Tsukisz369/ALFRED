@@ -26,6 +26,8 @@ fn run() {
     let handler_shortcut = alt_space.clone();
 
     tauri::Builder::default()
+        .plugin(tauri_plugin_http::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(
             tauri_plugin_global_shortcut::Builder::new()
                 .with_handler(move |app, shortcut, event| {
@@ -36,7 +38,7 @@ fn run() {
                 .build(),
         )
         .setup(move |app| {
-            let open = MenuItem::with_id(app, "open", "Abrir Alfred", true, None::<&str>)?;
+            let open = MenuItem::with_id(app, "open", "Abrir Atlas AI", true, None::<&str>)?;
             let reload = MenuItem::with_id(app, "reload", "Recarregar interface", true, None::<&str>)?;
             let quit = MenuItem::with_id(app, "quit", "Sair", true, None::<&str>)?;
             let menu = Menu::with_items(app, &[&open, &reload, &quit])?;
@@ -75,7 +77,7 @@ fn run() {
             }
         })
         .run(tauri::generate_context!())
-        .expect("falha ao iniciar ALFRED Desktop");
+        .expect("falha ao iniciar Atlas AI Desktop");
 }
 
 fn main() {
