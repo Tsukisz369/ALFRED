@@ -4950,17 +4950,22 @@ if (document.body) observadorIcones.observe(document.body,{childList:true,subtre
 <script type="module">
 import { createKeyVault } from "/key-vault.js";
 window.alfredByokReady = (async () => {
-  const vault = createKeyVault();
-  window.alfredByokGetKey = async provider => {
-    if (!await vault.hasKey(provider)) return null;
-    if (!vault.isUnlocked()) {
-      const passphrase = window.prompt("O cofre BYOK possui uma chave para este provedor. Digite sua senha local para desbloqueá-lo. A senha não será enviada ao servidor.");
-      if (!passphrase) throw new Error("Cofre BYOK bloqueado. A solicitação não foi enviada.");
-      await vault.unlock(passphrase);
-    }
-    return vault.getKey(provider);
-  };
-  window.alfredByokVault = vault;
+  try {
+    const vault = createKeyVault();
+    window.alfredByokGetKey = async provider => {
+      if (!await vault.hasKey(provider)) return null;
+      if (!vault.isUnlocked()) {
+        const passphrase = window.prompt("O cofre BYOK possui uma chave para este provedor. Digite sua senha local para desbloqueá-lo. A senha não será enviada ao servidor.");
+        if (!passphrase) throw new Error("Cofre BYOK bloqueado. A solicitação não foi enviada.");
+        await vault.unlock(passphrase);
+      }
+      return vault.getKey(provider);
+    };
+    window.alfredByokVault = vault;
+  } catch {
+    window.alfredByokVault = null;
+    window.alfredByokGetKey = async () => null;
+  }
 })();
 
 // In the Tauri shell, check the deployed Pages commit and refresh only while
