@@ -85,8 +85,8 @@ test("Alfred integra Antigravity e descobre dinamicamente modelos Groq", () => {
   assert.match(html, /fetch\("\/api\/models\/groq"/);
   assert.match(html, /function renderizarOpcoesModelos\(\)/);
   assert.match(html, /modelosGroqTentados/);
-  assert.match(html, /const MAX_PROVIDER_ATTEMPTS = 2/);
+  assert.match(html, /const MAX_PROVIDER_ATTEMPTS = 7/);
   assert.doesNotMatch(html, /falhaEspecificaDoModeloGroq/);
-  assert.match(html, /provider === "antigravity" \? 18000 : 22000/);
+  assert.match(html, /provider === "antigravity" \? 15000 : 18000/);
   assert.match(html, /proximoProviderFallback/);
 });

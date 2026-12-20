@@ -156,7 +156,7 @@ test("chat exibe e persiste o uso real das ferramentas do Gemini no resumo opera
   assert.match(page, /github_security_scan: "Auditar código do GitHub"/);
   assert.match(page, /title: ferramenta\.ok \? "Ferramenta consultada" : "Falha na ferramenta"/);
   assert.match(page, /toolCalls:dadosMsg\.toolCalls/);
-  assert.match(page, /provider === "antigravity" \? 18000 : 22000/);
+  assert.match(page, /provider === "antigravity" \? 15000 : 18000/);
 });
 
 

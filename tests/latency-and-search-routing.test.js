@@ -14,16 +14,20 @@ test("pesquisa previamente executada remove web_search do conjunto de ferramenta
   assert.ok(semBuscaDuplicada.some(tool => tool.name === "context7_query_docs"));
 });
 
-test("roteamento limita a cascata a dois provedores e evita repetir provedores em erro recente", () => {
-  assert.match(html, /const MAX_PROVIDER_ATTEMPTS = 2/);
+test("roteamento limita a cascata por orçamento de tempo sem descartar provedores elegíveis e preserva alternativas após falhas transitórias", () => {
+  assert.match(html, /const MAX_PROVIDER_ATTEMPTS = 7/);
   assert.match(html, /if \(tentados\.size >= MAX_PROVIDER_ATTEMPTS\)/);
-  assert.match(html, /status === "erro"\) motivo = "falha recente/);
+  assert.match(html, /const PROVIDER_CHAIN_BUDGET_MS = 40000/);
+  assert.match(html, /const deadlineAt = Number\.isFinite\(opcoes\.deadlineAt\)/);
+  assert.match(html, /deadlineAt - Date\.now\(\)/);
+  assert.match(html, /return chamarBackend\(mensagens, proximoModelo, contextoBusca, \{ permitirFallback, tentados, fallbackOrder, onStage, deadlineAt \}\)/);
+  assert.doesNotMatch(html, /status === "erro"\) motivo = "falha recente/);
   assert.doesNotMatch(html, /falhaEspecificaDoModeloGroq/);
   assert.match(html, /fallbackOrder:\[\.\.\.new Set\(\["cloudflare", "gemini", "groq", "cohere"/);
 });
 
 test("timeouts de provedor não permitem uma única tentativa bloquear o chat por 45–90 segundos", () => {
-  assert.match(html, /AbortSignal\.timeout\(provider === "antigravity" \? 18000 : 22000\)/);
+  assert.match(html, /provider === "antigravity" \? 15000 : 18000/);
   assert.match(backend, /AbortSignal\.timeout\(20000\)/);
   assert.match(backend, /AbortSignal\.timeout\(18000\)/);
   assert.doesNotMatch(html, /AbortSignal\.timeout\(provider === "gemini" \? 90000/);
