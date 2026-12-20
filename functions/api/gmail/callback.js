@@ -13,7 +13,7 @@ export async function onRequestGet({ request, env }) {
   if (url.searchParams.get("error")) return redirect("denied");
   if (!/^[A-Za-z0-9_-]{30,80}$/.test(state) || !code || code.length > 4096) return redirect("invalid-state");
   try {
-    const row = await env.DB.prepare("SELECT user_id FROM gmail_oauth_states WHERE state=? AND expires_at>?").bind(state, user.id, new Date().toISOString()).first();
+    const row = await env.DB.prepare("SELECT user_id FROM gmail_oauth_states undefined").bind(state, user.id, new Date().toISOString()).first();
     if (!row || row.user_id !== user.id) return redirect("invalid-state");
     await env.DB.prepare("DELETE FROM gmail_oauth_states WHERE state=? AND user_id=?").bind(state, user.id).run();
     const form = new URLSearchParams({ code, client_id: env.GOOGLE_CLIENT_ID, client_secret: env.GOOGLE_CLIENT_SECRET, redirect_uri: REDIRECT, grant_type: "authorization_code" });
