@@ -76,7 +76,7 @@ Open https://alfred.kimpierre.com.br and sign in. The hosted instance is maintai
 
 The BYOK header takes precedence over the server environment secret for the selected supported provider. The application code does not intentionally store the header in D1/KV or write it to application logs. This is not zero-knowledge against the server: the Worker must see the credential in memory to forward the request. Read [the BYOK threat model](docs/SECURITY_BYOK.md).
 
-### 3. Self-host on Cloudflare Pages + D1
+### 3. Self-host on Cloudflare Pages + D1 — follow the detailed [self-host guide](docs/SELF_HOST_CLOUDFLARE.md)
 
 The deployment configuration is project-specific and must be reviewed before production use.
 
