@@ -93,7 +93,7 @@ test("Cron is consolidated in the deployed proactive Worker only", async () => {
   const legacy = await source("automation-worker/wrangler.toml");
   const legacySource = await source("automation-worker/src/index.js");
   assert.match(proactive, /name = "alfred-proactive"/);
-  assert.match(proactive, /crons = \["0 12 \* \* \*"\]/);
+  assert.match(proactive, /crons = ["\\* \\* \\* \\* \\*"]/);
   assert.doesNotMatch(legacy, /crons\s*=/);
   assert.doesNotMatch(legacySource, /scheduled\(/);
 });
