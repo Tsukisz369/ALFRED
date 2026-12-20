@@ -32,3 +32,11 @@ test("frontend fast path bypasses memory, local knowledge, web research and ense
   assert.match(source, /!mensagemTrivial && pref === "auto"/);
   assert.match(source, /mensagensParaResposta = mensagemTrivial/);
 });
+
+test("trace de provedor distingue total, tokens de entrada e tokens de saída quando disponíveis", async () => {
+  const source = await readFile(new URL("../public/index.html", import.meta.url), "utf8");
+  assert.match(source, /const usoTokens = dados\.usage \|\| \{\}/);
+  assert.match(source, /usoTokens\.promptTokens/);
+  assert.match(source, /usoTokens\.completionTokens/);
+  assert.match(source, /tokens informados:/);
+});
