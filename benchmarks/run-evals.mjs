@@ -45,7 +45,7 @@ const result = {
   governanceVersion:GOVERNANCE_VERSION,
   metrics:{
     coreLatencyMs:{p50:Number(percentile(sorted,.50)?.toFixed(4)),p95:Number(percentile(sorted,.95)?.toFixed(4)),samples:samples.length,iterationsPerCase:25,warmupPerCase:10},
-    coreDeterministicAccuracy:{passed:corePassed,total:coreOutcomes.length,rate:corePassed/coreOutcomes.length},
+    coreDeterministicCaseRate:{passed:corePassed,total:coreOutcomes.length,rate:corePassed/coreOutcomes.length},
     governanceConformance:{passed:governancePassed,total:governanceOutcomes.length,rate:governancePassed/governanceOutcomes.length}
   },
   coreCases:coreOutcomes,
@@ -66,7 +66,7 @@ const markdown=[
   "|---|---:|",
   "| Alfred Core latency p50 (25 calls/case) | "+result.metrics.coreLatencyMs.p50+" ms |",
   "| Alfred Core latency p95 (25 calls/case) | "+result.metrics.coreLatencyMs.p95+" ms |",
-  "| Alfred Core deterministic cases | "+corePassed+"/"+coreOutcomes.length+" ("+pct(result.metrics.coreDeterministicAccuracy.rate)+") |",
+  "| Alfred Core deterministic cases | "+corePassed+"/"+coreOutcomes.length+" ("+pct(result.metrics.coreDeterministicCaseRate.rate)+") |",
   "| Governance helper conformance | "+governancePassed+"/"+governanceOutcomes.length+" ("+pct(result.metrics.governanceConformance.rate)+") |",
   "",
   "Environment: "+result.environment.node+" · "+result.environment.platform+" · "+result.environment.arch,
