@@ -76,7 +76,10 @@ export async function onRequestPost({request,env}) {
       ]);
       const cf=cfg.cloudflare?await cloudflare("/accounts/"+env.CLOUDFLARE_ACCOUNT_ID+"/pages/projects/"+env.CLOUDFLARE_PAGES_PROJECT+"/deployments?per_page=30",env.CLOUDFLARE_API_TOKEN).catch(()=>[]):[];
       const preview=(cf||[]).find(d=>d.environment==="preview"&&d.deployment_trigger?.metadata?.commit_hash===pr.head.sha);
+      if(preview)await env.DB.prepare("UPDATE alfred_self_updates SET preview_url=?,deployment_id=?,status=?,updated_at=? WHERE user_id=? AND pr_number=?").bind(preview.url,preview.id,preview.latest_stage?.status==="success"?"preview_ready":"preview_building",new Date().toISOString(),user.id,number).run().catch(()=>{});
       const failed=(checks.check_runs||[]).filter(x=>x.status==="completed"&&x.conclusion!=="success");
+      const failedRuns=(runs.workflow_runs||[]).filter(x=>x.conclusion==="failure").slice(0,5);
+      const failureJobs=await Promise.all(failedRuns.map(async run=>{try{const data=await github("/repos/"+OWNER+"/"+REPO+"/actions/runs/"+run.id+"/jobs?per_page=50",env.GITHUB_TOKEN);return {run:run.name,runUrl:run.html_url,jobs:(data.jobs||[]).map(job=>({name:job.name,conclusion:job.conclusion,html_url:job.html_url,steps:(job.steps||[]).filter(step=>step.conclusion==="failure").map(step=>({name:step.name,conclusion:step.conclusion}))}))};}catch{return {run:run.name,runUrl:run.html_url,jobs:[],error:"Permissão Actions: read necessária."};}}));
       return json({pr:{number:pr.number,url:pr.html_url,branch:pr.head.ref,sha:pr.head.sha,state:pr.state},checks:checks.check_runs||[],combinedStatus:status.state,workflowRuns:(runs.workflow_runs||[]).map(x=>({id:x.id,name:x.name,status:x.status,conclusion:x.conclusion,html_url:x.html_url})),failureJobs,preview:preview?{id:preview.id,url:preview.url,status:preview.latest_stage?.status,stage:preview.latest_stage?.name}:null,criticalFailures:failed.length,mergeReady:status.state==="success"&&failed.length===0&&(checks.check_runs||[]).every(x=>x.status==="completed"&&x.conclusion==="success")});
     }
     if(action==="deployment_logs"){
