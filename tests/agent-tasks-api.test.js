@@ -13,9 +13,9 @@ function mockDb(){
   };
  }};
 }
-function makeContext(body,origin="https://alfred.example"){
+function makeContext(body,requestOrigin="https://alfred.example",originHeader=requestOrigin){
  const DB=mockDb();
- const request=new Request(origin+"/api/tasks",{method:"POST",headers:{Origin:origin,Cookie:"alfred_session="+"a".repeat(64),"Content-Type":"application/json"},body:JSON.stringify(body)});
+ const request=new Request(requestOrigin+"/api/tasks",{method:"POST",headers:{Origin:originHeader,Cookie:"alfred_session="+"a".repeat(64),"Content-Type":"application/json"},body:JSON.stringify(body)});
  return {context:{request,env:{DB}},DB};
 }
 test("agent task API persists an authenticated, validated plan",async()=>{
@@ -34,7 +34,7 @@ test("agent task API rejects arbitrary executable tools",async()=>{
  assert.equal(DB.inserts.length,0);
 });
 test("agent task API rejects cross-origin writes",async()=>{
- const {context,DB}=makeContext({action:"agent_create",goal:"Pesquisar",steps:[{id:"s",tool:"web_search",args:{query:"abc"}}]},"https://evil.example");
+ const {context,DB}=makeContext({action:"agent_create",goal:"Pesquisar",steps:[{id:"s",tool:"web_search",args:{query:"abc"}}]},"https://alfred.example","https://evil.example");
  const response=await onRequestPost(context);
  assert.equal(response.status,403);
  assert.equal(DB.inserts.length,0);
