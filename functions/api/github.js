@@ -76,17 +76,20 @@ export async function onRequestGet({request,env}) {
       const ref=String(url.searchParams.get("ref")||requestedBranch).slice(0,200);
       const commit=await githubFetch(repoApi(row,"/commits/"+encodeURIComponent(ref)),token);
       const sha=commit.sha;
-      const [checks,status,runs]=await Promise.all([
+      const [checksResult,statusResult,runsResult]=await Promise.allSettled([
         githubFetch(repoApi(row,"/commits/"+sha+"/check-runs?per_page=100"),token),
         githubFetch(repoApi(row,"/commits/"+sha+"/status"),token),
         githubFetch(repoApi(row,"/actions/runs?head_sha="+encodeURIComponent(sha)+"&per_page=8"),token)
       ]);
-      const recent=(runs.workflow_runs||[]).slice(0,5);
+      if(checksResult.status!=="fulfilled"||statusResult.status!=="fulfilled")throw new Error("GitHub não permitiu consultar os checks deste commit.");
+      const checks=checksResult.value,status=statusResult.value;
+      const actionsUnavailable=runsResult.status!=="fulfilled";
+      const recent=actionsUnavailable?[]:(runsResult.value.workflow_runs||[]).slice(0,5);
       const jobs=await Promise.all(recent.map(async run=>{
         try{const payload=await githubFetch(repoApi(row,"/actions/runs/"+run.id+"/jobs?per_page=30"),token);return {runId:run.id,name:run.name,status:run.status,conclusion:run.conclusion,jobs:(payload.jobs||[]).map(job=>({name:job.name,status:job.status,conclusion:job.conclusion,steps:(job.steps||[]).map(step=>({name:step.name,status:step.status,conclusion:step.conclusion}))}))};}
         catch(error){return {runId:run.id,name:run.name,status:run.status,conclusion:run.conclusion,error:String(error.message||error).slice(0,180)};}
       }));
-      return json({repository:row.repo_owner+"/"+row.repo_name,ref,sha,checks:(checks.check_runs||[]).map(x=>({name:x.name,status:x.status,conclusion:x.conclusion,detailsUrl:x.html_url,summary:String(x.output?.summary||"").slice(0,1200)})),combinedStatus:status.state,statuses:(status.statuses||[]).map(x=>({context:x.context,state:x.state,description:x.description,targetUrl:x.target_url})),workflowRuns:jobs});
+      return json({repository:row.repo_owner+"/"+row.repo_name,ref,sha,checks:(checks.check_runs||[]).map(x=>({name:x.name,status:x.status,conclusion:x.conclusion,detailsUrl:x.html_url,summary:String(x.output?.summary||"").slice(0,1200)})),combinedStatus:status.state,statuses:(status.statuses||[]).map(x=>({context:x.context,state:x.state,description:x.description,targetUrl:x.target_url})),workflowRuns:jobs,actionsUnavailable,actionsError:actionsUnavailable?String(runsResult.reason?.message||"Permissão Actions: read necessária.").slice(0,240):null});
     }
     if(url.searchParams.get("compare")==="1"){
       const base=String(url.searchParams.get("base")||""),head=String(url.searchParams.get("head")||"");
@@ -141,7 +144,7 @@ export async function onRequestGet({request,env}) {
       return json({repository:row.repo_owner+"/"+row.repo_name,branch:requestedBranch,files});
     }
     const path=url.searchParams.get("path");
-    if(!path)return json({connected:true,configured:true,repository:row.repo_owner+"/"+row.repo_name,branch:row.default_branch});
+    if(!path)return json({connected:true,configured:true,repository:row.repo_owner+"/"+row.repo_name,branch:requestedBranch});
     if(!validPath(path))return json({error:"Caminho de arquivo inválido."},400);
     return json({file:{...(await readRepoFile(row,token,path,requestedBranch)),branch:requestedBranch,repository:row.repo_owner+"/"+row.repo_name}});
   }catch(error){return json({error:"Não foi possível consultar o GitHub.",detail:error.message},502);}
