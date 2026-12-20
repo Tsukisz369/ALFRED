@@ -20,7 +20,7 @@ test("roteamento limita a cascata por orçamento de tempo sem descartar provedor
   assert.match(html, /const PROVIDER_CHAIN_BUDGET_MS = 40000/);
   assert.match(html, /const deadlineAt = Number\.isFinite\(opcoes\.deadlineAt\)/);
   assert.match(html, /deadlineAt - Date\.now\(\)/);
-  assert.match(html, /return chamarBackend\(mensagens, proximoModelo, contextoBusca, \{ permitirFallback, tentados, fallbackOrder, onStage, deadlineAt \}\)/);
+  assert.match(html, /return chamarBackend\(mensagens, proximoModelo, contextoBusca, \{ permitirFallback, tentados, fallbackOrder, onStage, deadlineAt, cognitiveProfile: opcoes\.cognitiveProfile \}\)/);
   assert.doesNotMatch(html, /status === "erro"\) motivo = "falha recente/);
   assert.doesNotMatch(html, /falhaEspecificaDoModeloGroq/);
   assert.match(html, /fallbackOrder:\[\.\.\.new Set\(\["cloudflare", "gemini", "groq", "cohere"/);

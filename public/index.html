@@ -2494,6 +2494,7 @@ async function enviarMensagem(texto) {
         permitirFallback: true,
         tentados: new Set(),
         fallbackOrder: infoModelo.fallbackOrder,
+        cognitiveProfile: perfilCognitivo,
         onStage: etapa => {
           atualizarPensando(elPensando, etapa.title, etapa.detail);
           const titulo = String(etapa?.title || "Etapa do provedor");
@@ -2854,7 +2855,7 @@ async function chamarBackend(mensagens, infoModelo, contextoBusca, opcoes = {}) 
         const proximoModelo = resolverModelo(preferenciaParaProvider(provFallback));
         atualizarBarraStatus(proximoModelo);
         onStage({ title:"Alternativa de provedor", detail:"O limite de " + (PROVIDERS[provider]?.nome || provider) + " foi atingido. Próxima tentativa: " + (PROVIDERS[provFallback]?.nome || provFallback) + " · " + String(proximoModelo.model || "modelo padrão") + "." });
-        return chamarBackend(mensagens, proximoModelo, contextoBusca, { permitirFallback, tentados, fallbackOrder, onStage, deadlineAt });
+        return chamarBackend(mensagens, proximoModelo, contextoBusca, { permitirFallback, tentados, fallbackOrder, onStage, deadlineAt, cognitiveProfile: opcoes.cognitiveProfile });
       }
     }
     return await respostaDeContingencia(mensagens, contextoBusca);
@@ -2896,7 +2897,7 @@ async function chamarBackend(mensagens, infoModelo, contextoBusca, opcoes = {}) 
         language: localStorage.getItem("alfred-language") || "pt-BR",
         forceContext7: /\bcontext7\b/i.test([...mensagens].reverse().find(m => m.role === "user")?.content || ""),
         skipMKQA: tentados.size > 1,
-        cognitiveProfile: perfilCognitivo,
+        cognitiveProfile: opcoes.cognitiveProfile || "auto",
       }),
     });
 
@@ -2982,7 +2983,7 @@ async function chamarBackend(mensagens, infoModelo, contextoBusca, opcoes = {}) 
         const modeloAlternativo = resolverModelo(preferenciaParaProvider(proximo));
         atualizarBarraStatus(modeloAlternativo);
         onStage({ title:"Modelo indisponível", detail:(PROVIDERS[provider]?.nome || provider) + " · " + String(model) + " recusou a solicitação. Próxima tentativa: " + (PROVIDERS[proximo]?.nome || proximo) + " · " + String(modeloAlternativo.model || "modelo padrão") + "." });
-        return chamarBackend(mensagens, modeloAlternativo, contextoBusca, { permitirFallback, tentados, fallbackOrder, onStage, deadlineAt });
+        return chamarBackend(mensagens, modeloAlternativo, contextoBusca, { permitirFallback, tentados, fallbackOrder, onStage, deadlineAt, cognitiveProfile: opcoes.cognitiveProfile });
       }
     }
     if (pedidoJuridico && recusaGenerica) {
@@ -3038,7 +3039,7 @@ async function chamarBackend(mensagens, infoModelo, contextoBusca, opcoes = {}) 
         const proximoModelo = resolverModelo(preferenciaParaProvider(provFallback));
         atualizarBarraStatus(proximoModelo);
         onStage({ title:"Provedor alternativo", detail:(PROVIDERS[provider]?.nome || provider) + " · " + String(model) + " não respondeu. Próxima tentativa: " + (PROVIDERS[provFallback]?.nome || provFallback) + " · " + String(proximoModelo.model || "modelo padrão") + "." });
-        return chamarBackend(mensagens, proximoModelo, contextoBusca, { permitirFallback, tentados, fallbackOrder, onStage, deadlineAt });
+        return chamarBackend(mensagens, proximoModelo, contextoBusca, { permitirFallback, tentados, fallbackOrder, onStage, deadlineAt, cognitiveProfile: opcoes.cognitiveProfile });
       }
     }
 
