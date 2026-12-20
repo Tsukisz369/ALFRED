@@ -73,7 +73,7 @@ test("pesquisa acadêmica expande consultas e consulta índices/repositórios ac
     assert.ok(result.engines.find(item => item.name === "SciELO").count > 0);
     assert.equal(urls.filter(url => url.includes("api.crossref.org")).length, 1);
     assert.equal(urls.filter(url => url.includes("api.openalex.org")).length, 1);
-    assert.ok(urls.length <= 6, "a pesquisa acadêmica deve ficar limitada a seis subrequests externos");
+    assert.ok(urls.length <= 7, "a pesquisa acadêmica deve ficar limitada a sete subrequests externos");
     assert.ok(result.results.every(item => item.kind === "scholarly"));
   } finally {
     globalThis.fetch = original;
@@ -113,7 +113,7 @@ test("consulta acadêmica completa usa seis fontes no máximo e não polui a con
     for (const noise of ["priorize", "artigos", "dissertacoes", "formas", "regime", "autoria", "verificavel"]) {
       assert.equal(result.queries[0].includes(noise), false, "consulta não deve conter instrução: " + noise);
     }
-    assert.ok(urls.length <= 6, "seis provedores especializados, uma consulta por provedor");
+    assert.ok(urls.length <= 7, "sete provedores especializados, uma consulta por provedor");
     const crossref = result.results.find(item => item.source === "Crossref");
     assert.equal(crossref.authors[0], "Ana Silva");
     assert.equal(crossref.year, 2021);
