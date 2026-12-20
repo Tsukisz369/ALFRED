@@ -1,14 +1,14 @@
-# ALFRED — Model-Agnostic Governance and Sovereign AI Interface
+# Atlas AI — Local-First Multi-Provider AI Workspace
 
-**An independent Brazilian software project by Kim Pierre.** ALFRED explores a model-agnostic personal AI interface in which governance, user choice, local fallback, tool permissions and execution checkpoints are designed as application-level components rather than delegated entirely to a model provider.
+**An independent Brazilian software project.** Atlas AI is evolving from ALFRED into a local-first desktop workspace: users connect their own provider accounts, model discovery runs directly from their device, and credentials remain in an encrypted local vault.
 
 > **Project status:** active engineering project; not a stable v1.0 release. Features described below must be distinguished from capabilities that have completed integration tests or production validation. The repository is being prepared for public open-source release; do not treat the current private repository as publicly accessible.
 
 [Português brasileiro](#português-brasileiro) · [Architecture](#architecture) · [Quick start](#quick-start) · [Security](#security-and-threat-model) · [Benchmarks](#reproducible-benchmarks) · [Windows desktop](docs/DESKTOP_WINDOWS.md)
 
-## What ALFRED is
+## What Atlas AI is
 
-ALFRED is a multi-provider assistant application built around a server-side governance layer and a browser-based interface. It is not a foundation model and does not claim consciousness, AGI, or literal technological sovereignty. “Sovereignty” is used in the engineering sense: portability across providers, transparent execution policy, user-controlled credentials, and a local deterministic fallback when generative services are unavailable.
+Atlas AI is a local-first desktop client with a dynamic provider catalog and encrypted BYOK vault. The older ALFRED web application and its Cloudflare backend remain in this repository during a gradual migration; they are not required by the new desktop connection shell. It is not a foundation model and does not claim consciousness, AGI, or literal technological sovereignty. “Sovereignty” is used in the engineering sense: portability across providers, transparent execution policy, user-controlled credentials, and a local deterministic fallback when generative services are unavailable.
 
 ### Core capabilities
 
@@ -18,9 +18,9 @@ ALFRED is a multi-provider assistant application built around a server-side gove
 - **Task coordination:** `functions/_agent-orchestrator.js` validates bounded plans, dependency graphs, tool allowlists, approval states and checkpoints persisted through the task API.
 - **Cross-model Council:** the existing chat flow can collect independent provider analyses and run a critical review before synthesis. Agreement between models is not proof of factual correctness.
 - **BYOK local vault (new):** browser-side AES-GCM encryption in IndexedDB and ephemeral HTTPS header forwarding for Gemini, Groq, OpenRouter, Cohere and MiniMax.
-- **Cloudflare-first deployment:** Pages Functions, D1 and Workers AI provide the hosted application path. External providers may incur their own charges.
+- **Atlas AI local-first desktop:** the Tauri shell bundles its initial interface and connects directly to configured providers. The legacy ALFRED web deployment remains a separate compatibility path.
 
-## Architecture
+## Atlas AI local-first architecture\n\nThe Windows desktop shell opens the bundled `public/atlas-connect.html` interface. Provider discovery is implemented in `public/providers/`; credentials are encrypted locally in IndexedDB through `public/key-vault.js`. The direct discovery path does not route through Cloudflare Pages Functions, Workers or D1. See [the Atlas AI migration and security notes](docs/ATLAS_AI_LOCAL_FIRST.md).\n\nThe current PR is a migration foundation: the legacy chat, task orchestration and governance flows have not all been ported to the local desktop runtime yet.\n\n## Legacy ALFRED web architecture
 
 ```mermaid
 flowchart TD
@@ -106,7 +106,7 @@ The test suite includes existing application tests and the new BYOK vault/proxy 
 
 ALFRED Desktop uses Tauri v2 and loads the hosted web interface in WebView2. Ordinary web UI and backend deployments are served remotely; the app can retrieve them after reloading. Native shell changes require a new installer.
 
-The scaffold includes a tray menu and an Alt+Space global shortcut registration. The desktop shell polls the deployed Pages commit and reloads the remote UI automatically after a new deployment when the window is in the background and idle; the tray also offers a manual reload. Windows NSIS/MSI installers compile successfully in GitHub Actions. CI now performs an MSI install/uninstall smoke test. This does not replace interactive validation on a clean Windows 11 device. The first beta installers are unsigned, and the native signed updater is not enabled until signing credentials are provisioned. See [Windows desktop setup and update model](docs/DESKTOP_WINDOWS.md) and [0.1.0-beta.1 release notes](docs/RELEASE_NOTES_0.1.0-beta.1.md).
+The existing shell includes a tray menu and an Alt+Space global shortcut registration. The new Atlas AI shell starts from bundled assets. Native binary auto-updates still require a provisioned Tauri updater signing key and are not yet enabled. Windows NSIS/MSI installers compile successfully in GitHub Actions. CI now performs an MSI install/uninstall smoke test. This does not replace interactive validation on a clean Windows 11 device. The first beta installers are unsigned, and the native signed updater is not enabled until signing credentials are provisioned. See [Windows desktop setup and update model](docs/DESKTOP_WINDOWS.md) and [0.1.0-beta.1 release notes](docs/RELEASE_NOTES_0.1.0-beta.1.md).
 
 ## Reproducible benchmarks
 
@@ -172,12 +172,12 @@ This project includes an MIT license in [LICENSE](LICENSE). Review third-party d
 
 ## Português brasileiro
 
-O ALFRED é um projeto independente brasileiro que investiga uma interface de IA agnóstica de modelos, com governança no nível da aplicação, escolha de provedores, cofre local de credenciais, fallback determinístico e coordenação de tarefas.
+O Atlas AI é um projeto independente brasileiro em migração para um espaço de IA local-first e agnóstico de provedores. O aplicativo desktop empacota sua interface, descobre modelos diretamente nos provedores e mantém as chaves em cofre criptografado local.
 
 O objetivo técnico é reduzir a dependência cega de um único fornecedor: a política de uso e as permissões ficam na aplicação, enquanto modelos externos são componentes substituíveis. O Alfred Core oferece recuperação determinística offline, mas não é um LLM local. O Conselho compara saídas de modelos, mas consenso não prova verdade.
 
 Para conectar suas chaves, abra **Mais recursos → Cofre de APIs (BYOK)**, crie sua senha local, desbloqueie o cofre e salve as credenciais nos cards dos provedores. As chaves ficam criptografadas no IndexedDB e são encaminhadas ao backend apenas durante as chamadas HTTPS. Isso protege o armazenamento local, mas não constitui arquitetura zero-knowledge contra o servidor.
 
-O aplicativo Windows usa Tauri v2 e carrega a interface hospedada. Atualizações web podem ser obtidas ao recarregar; mudanças no executável exigem nova versão. O atualizador nativo assinado ainda depende da geração e proteção de chaves de assinatura.
+O aplicativo Windows usa Tauri v2 e inicia pela interface local empacotada. O atualizador nativo assinado ainda depende da geração e proteção de chaves de assinatura.
 
 O projeto está em desenvolvimento ativo. Resultados de benchmarks, builds Windows, auditorias de segurança e alegações acadêmicas só serão publicados depois de efetivamente executados e documentados.
