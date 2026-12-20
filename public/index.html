@@ -4039,12 +4039,29 @@ async function transcreverGravacaoChamada() {
     if(chamadaAtiva)setTimeout(iniciarGravacaoChamada,700);
   }
 }
+async function executarComandoVozRapido(fala) {
+  try {
+    const response=await fetch("/api/cognitive",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"classify",text:fala})});
+    if(!response.ok)return false;
+    const data=await response.json(),intent=data.result?.intent;
+    if(intent==="open_developer"){location.href="/configuracoes/desenvolvedor";return true;}
+    if(intent==="open_coding"){location.href="/codex.html";return true;}
+    const screenStatus=document.getElementById("live-screen-status"),screenButton=document.getElementById("btn-live-screen");
+    if(intent==="start_screen"&&screenStatus?.hidden&&screenButton){screenButton.click();return true;}
+    if(intent==="stop_screen"&&screenStatus&&!screenStatus.hidden&&screenButton){screenButton.click();return true;}
+  } catch(error) { console.warn("Roteamento NLU por voz indisponível:",error?.message||error); }
+  return false;
+}
 async function processarFalaChamada(fala) {
   if(!chamadaAtiva)return;
   processandoChamada=true;
   document.getElementById("voice-transcript").textContent="Você: "+fala;
-  definirEstadoChamada("thinking","Alfred está pensando","Preparando uma resposta");
+  definirEstadoChamada("thinking","Alfred está pensando","Identificando intenção e preparando uma resposta");
   try {
+    if(await executarComandoVozRapido(fala)) {
+      if(chamadaAtiva){document.getElementById("voice-transcript").textContent="Comando executado: "+fala;processandoChamada=false;retomarEscutaChamada();}
+      return;
+    }
     const resposta=await enviarMensagem(fala);
     if(!chamadaAtiva)return;
     const texto=String(resposta?.content||"").trim();
