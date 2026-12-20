@@ -1,7 +1,7 @@
 (() => {
   "use strict";
   try { if (localStorage.getItem("alfred-clippy-enabled") !== "true") return; } catch { return; }
-  const host=document.createElement("aside");
+  const host=document.createElement("aside");host.id="alfred-clippy-hint";
   host.setAttribute("role","status");host.setAttribute("aria-live","polite");
   host.style.cssText="position:fixed;z-index:80;right:14px;bottom:88px;max-width:min(340px,calc(100vw - 28px));padding:12px 14px;background:#171320;border:1px solid #57417c;border-radius:12px;color:#eee;box-shadow:0 12px 35px #0008;font:12px/1.5 system-ui,sans-serif";
   const message=document.createElement("span"),close=document.createElement("button");
