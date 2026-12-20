@@ -30,7 +30,7 @@ test("timeouts de provedor não permitem uma única tentativa bloquear o chat po
 });
 
 test("resultados acadêmicos previamente anexados não acionam nova pesquisa do modelo", () => {
-  assert.match(backend, /const pesquisaJaTemResultados = \/RESULTADOS REAIS DA PESQUISA\//);
+  assert.match(backend, /const pesquisaJaTemResultados = pedidoPesquisaAcademica \|\| \/RESULTADOS REAIS DA PESQUISA\//);
   assert.match(backend, /disableWebSearch: pesquisaJaTemResultados/);
   assert.match(backend, /ferramentasDisponiveis\(env, \{ disableWebSearch: pesquisaJaTemResultados \}\)/);
 });
