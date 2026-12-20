@@ -2453,7 +2453,23 @@ async function enviarMensagem(texto) {
       const r = await fetch("/api/vision", { method:"POST", credentials:"same-origin", headers:{"Content-Type":"application/json"}, body:JSON.stringify({ prompt:texto, mime_type:imagem.mime, data:payload }) });
       const d = await r.json().catch(()=>({}));
       if (!r.ok) throw new Error(d.error || "Não foi possível analisar a imagem.");
-      resposta = { text:d.text, model:d.model || "Gemini Vision" };
+      if (d.timings) {
+        const t = d.timings;
+        const ms = value => Number.isFinite(Number(value)) ? (Number(value) / 1000).toFixed(2) + " s" : "não informado";
+        const usage = d.usage || {};
+        const tokenInfo = [
+          usage.promptTokenCount != null ? "entrada " + usage.promptTokenCount : null,
+          usage.candidatesTokenCount != null ? "saída " + usage.candidatesTokenCount : null,
+          usage.thoughtsTokenCount != null ? "raciocínio " + usage.thoughtsTokenCount : null,
+          usage.totalTokenCount != null ? "total " + usage.totalTokenCount : null
+        ].filter(Boolean).join(", ");
+        registrarEventoProcessamento(
+          "Diagnóstico da análise visual",
+          "Gemini " + (d.model || "modelo não informado") + ". Tempo até resposta: " + ms(t.providerMs) + "; leitura do retorno: " + ms(t.parseMs) + "; total no servidor: " + ms(t.totalMs) + ". Imagem: " + Math.round(Number(t.imageBytes || 0) / 1024) + " KB. " + (tokenInfo ? "Tokens: " + tokenInfo + "." : "O provedor não informou a divisão de tokens.") + (d.finishReason ? " Finalização: " + d.finishReason + "." : ""),
+          "info"
+        );
+      }
+      resposta = { text:d.text, model:d.model || "Gemini Vision", usage:d.usage || null, visionTimings:d.timings || null };
     } else if (respostaMemoria) {
       resposta = respostaMemoria;
     } else if (modo === "imagem") {
