@@ -23,7 +23,7 @@ test("entity slot extraction asks only for required missing values",()=>{
 test("cognitive profiles are transparent strategies, not consciousness claims",()=>{
   assert.equal(classifyCognitiveProfile("oi","auto").profile,"restricted");
   assert.equal(classifyCognitiveProfile("explique com profundidade a epistemologia da História","reasoning").profile,"reasoning");
-  assert.match(classifyCognitiveProfile("qualquer texto","experimental").description,/não representa consciência/i);
+  assert.match(classifyCognitiveProfile("qualquer texto","experimental").description,/não representa consciência/ii);
   assert.equal(classifyCognitiveProfile("qualquer texto","agi").profile,"experimental");
   assert.match(classifyCognitiveProfile("qualquer texto","divine").label,/metáfora/);
 });
