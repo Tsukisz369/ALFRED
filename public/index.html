@@ -1996,9 +1996,9 @@ function primeiroPresetDisponivel() {
 
 function ehMensagemTrivial(texto) {
   const raw = String(texto || "").trim();
-  if (!raw || raw.length > 64 || /[\\n\\r]/.test(raw)) return false;
-  const normalizado = raw.normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLocaleLowerCase("pt-BR");
-  return /^(?:oi|ola|bom dia|boa tarde|boa noite|e ai|tudo bem|tudo bem\\?|como vai|obrigado|obrigada|muito obrigado|muito obrigada|valeu|agradeco|ate logo|tchau|ate mais)[.!?… ]*$/.test(normalizado);
+  if (!raw || raw.length > 64 || /[\n\r]/.test(raw)) return false;
+  const normalizado = raw.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("pt-BR");
+  return /^(?:oi|ola|bom dia|boa tarde|boa noite|e ai|tudo bem|tudo bem\?|como vai|obrigado|obrigada|muito obrigado|muito obrigada|valeu|agradeco|ate logo|tchau|ate mais)[.!?… ]*$/.test(normalizado);
 }
 
 function classificarComplexidadePergunta(texto, modo) {
