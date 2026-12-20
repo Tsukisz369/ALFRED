@@ -1,6 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { chatWithProvider } from "../public/providers/chat.js";
+import { buildGovernancePrompt as browserPolicy } from "../public/governance.js";
+import { buildGovernancePrompt as canonicalPolicy } from "../functions/_governance.js";
 const cases=[
  ["gemini","gemini-2.5-flash","AIza-test"],
  ["groq","llama-3.3-70b-versatile","gsk-test"],
@@ -24,4 +26,8 @@ test("all seven providers receive the same Atlas governance policy as system con
   assert.match(systemText,/GOVERNANÇA ALFRED/);
   assert.match(systemText,/Não invente números/);
  }
+});
+
+test("browser policy remains byte-for-byte equivalent to shared governance source",()=>{
+ assert.equal(browserPolicy({task:"regression"}),canonicalPolicy({task:"regression"}));
 });
