@@ -6,7 +6,7 @@ import { onRequestGet as corpusGet } from "./corpus.js";
 import { onRequestGet as homeGet, onRequestPost as homePost } from "./home.js";
 import { assessToolRisk } from "../_governance.js";
 import { getUser } from "../_auth.js";
-import { validateTaskPlan, summarizeTask } from "../_agent-orchestrator.js";
+import { validateTaskPlan, summarizeTask, getReadySteps, refreshTaskState, READ_ONLY_TOOLS, APPROVAL_TOOLS } from "../_agent-orchestrator.js";
 import { onRequestGet as gmailGet, onRequestPost as gmailPost } from "./gmail.js";
 import { onRequestGet as youtubeGet } from "./youtube.js";
 
@@ -93,6 +93,56 @@ export async function executarFerramentaAlfred(name, args = {}, context) {
     await context.env.DB.prepare("INSERT INTO alfred_agent_tasks(id,user_id,goal,status,plan_json,created_at,updated_at) VALUES(?,?,?,?,?,?,?)")
       .bind(id, actor.id, plan.goal, "queued", JSON.stringify({version:plan.version,steps:plan.steps}), now, now).run();
     return { ...summarizeTask(task), steps: plan.steps.map(({id,title,tool,dependsOn,requiresApproval,status})=>({id,title,tool,dependsOn,requiresApproval,status})), nextAction: "O plano foi salvo. Execute cada etapa pela API autenticada /api/tasks usando action=agent_run; etapas com efeitos externos exigem aprovação." };
+  }
+  if (name === "agent_task_run") {
+    const actor = context.user || await getUser(context.request, context.env);
+    if (!actor || !context.env.DB) throw new Error("Sessão autenticada ou D1 indisponível.");
+    const taskId = String(args.task_id || "").trim();
+    if (!taskId || taskId.length > 80) throw new Error("task_id inválido.");
+    const row = await context.env.DB.prepare("SELECT id,user_id,goal,status,plan_json,updated_at FROM alfred_agent_tasks WHERE id=? AND user_id=?").bind(taskId,actor.id).first();
+    if (!row) throw new Error("Tarefa não encontrada.");
+    const plan = JSON.parse(row.plan_json);
+    const task = {id:row.id,userId:actor.id,goal:row.goal,status:row.status,steps:plan.steps,version:plan.version||1,updatedAt:row.updated_at};
+    if (["completed","cancelled","failed","needs_reconciliation"].includes(task.status)) return {...summarizeTask(task),message:"A tarefa não está em estado executável."};
+    const stranded = task.steps.find(step=>step.status==="running");
+    if (stranded) {
+      const age=Date.now()-Date.parse(stranded.startedAt||0);
+      if (Number.isFinite(age)&&age>=0&&age<180000) throw new Error("A etapa ainda está em execução; aguarde.");
+      stranded.status="needs_reconciliation";stranded.error="Execução interrompida; reconcilie o estado antes de repetir.";task.status="needs_reconciliation";
+      await context.env.DB.prepare("UPDATE alfred_agent_tasks SET status=?,plan_json=?,updated_at=? WHERE id=? AND user_id=?").bind(task.status,JSON.stringify({version:task.version,steps:task.steps}),new Date().toISOString(),task.id,actor.id).run();
+      return {...summarizeTask(task),message:"A repetição foi bloqueada; reconciliação necessária."};
+    }
+    const ready=getReadySteps(task);
+    if (!ready.length) { task.status=refreshTaskState(task); return {...summarizeTask(task),message:task.status==="completed"?"Todas as etapas foram concluídas.":"Nenhuma etapa está pronta."}; }
+    const step=ready.find(item=>!args.step_id||item.id===String(args.step_id))||null;
+    if(!step)throw new Error("A etapa solicitada não está pronta.");
+    if(!READ_ONLY_TOOLS.has(step.tool)&&!APPROVAL_TOOLS.has(step.tool))throw new Error("Ferramenta não permitida.");
+    if(step.requiresApproval&&args.confirmed!==true){
+      step.status="waiting_approval";task.status="waiting_approval";
+      await context.env.DB.prepare("UPDATE alfred_agent_tasks SET status=?,plan_json=?,updated_at=? WHERE id=? AND user_id=?").bind(task.status,JSON.stringify({version:task.version,steps:task.steps}),new Date().toISOString(),task.id,actor.id).run();
+      return {...summarizeTask(task),approvalRequired:{stepId:step.id,tool:step.tool,title:step.title},message:"Aguardando confirmação explícita para esta ação externa."};
+    }
+    const expected=JSON.stringify({version:task.version,steps:task.steps});
+    if(step.requiresApproval)step.approvedAt=new Date().toISOString();
+    step.status="running";step.startedAt=new Date().toISOString();step.attempts+=1;task.status="running";
+    const running=JSON.stringify({version:task.version,steps:task.steps});
+    const claim=await context.env.DB.prepare("UPDATE alfred_agent_tasks SET status=?,plan_json=?,updated_at=? WHERE id=? AND user_id=? AND plan_json=?")
+      .bind(task.status,running,new Date().toISOString(),task.id,actor.id,expected).run();
+    if(claim.meta?.changes===0)throw new Error("A tarefa foi atualizada em paralelo; recarregue o estado.");
+    try {
+      const result=await executarFerramentaAlfred(step.tool,{...step.args,...(step.requiresApproval?{confirmed:true}:{})},{...context,user:actor});
+      const serialized=JSON.stringify(result??null);step.result=serialized.length>16000?{truncated:true,excerpt:serialized.slice(0,16000)}:result;
+      if(result&&typeof result==="object"&&result.error){step.status=step.requiresApproval?"needs_reconciliation":"failed";step.error=String(result.error).slice(0,700);}
+      else{step.status="succeeded";step.completedAt=new Date().toISOString();step.error=null;}
+    } catch(error) {
+      step.status=step.requiresApproval?"needs_reconciliation":"failed";step.error=String(error?.message||error).slice(0,700);
+    }
+    task.status=refreshTaskState(task);
+    const finalPlan=JSON.stringify({version:task.version,steps:task.steps});
+    const saved=await context.env.DB.prepare("UPDATE alfred_agent_tasks SET status=?,plan_json=?,updated_at=? WHERE id=? AND user_id=? AND plan_json=?")
+      .bind(task.status,finalPlan,new Date().toISOString(),task.id,actor.id,running).run();
+    if(saved.meta?.changes===0)throw new Error("Checkpoint final conflitou com outra atualização; reconciliação necessária.");
+    return {...summarizeTask(task),executedStep:step.id,stepStatus:step.status,stepResult:step.result,error:step.error||null};
   }
   if (name === "agent_task_status") {
     const actor = context.user || await getUser(context.request, context.env);
