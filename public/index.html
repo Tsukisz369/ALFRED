@@ -2465,7 +2465,7 @@ async function enviarMensagem(texto) {
         ].filter(Boolean).join(", ");
         registrarEventoProcessamento(
           "Diagnóstico da análise visual",
-          "Gemini " + (d.model || "modelo não informado") + ". Tempo até resposta: " + ms(t.providerMs) + "; leitura do retorno: " + ms(t.parseMs) + "; total no servidor: " + ms(t.totalMs) + ". Imagem: " + Math.round(Number(t.imageBytes || 0) / 1024) + " KB. " + (tokenInfo ? "Tokens: " + tokenInfo + "." : "O provedor não informou a divisão de tokens.") + (d.finishReason ? " Finalização: " + d.finishReason + "." : ""),
+          "Gemini " + (d.model || "modelo não informado") + ". Tempo até os headers do Gemini: " + ms(t.providerMs) + "; leitura do retorno: " + ms(t.parseMs) + "; total no servidor: " + ms(t.totalMs) + ". Imagem: " + Math.round(Number(t.imageBytes || 0) / 1024) + " KB. " + (tokenInfo ? "Tokens: " + tokenInfo + "." : "O provedor não informou a divisão de tokens.") + (d.finishReason ? " Finalização: " + d.finishReason + "." : ""),
           "info"
         );
       }
