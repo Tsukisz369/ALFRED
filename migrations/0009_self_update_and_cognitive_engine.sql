@@ -23,6 +23,7 @@ CREATE TABLE IF NOT EXISTS alfred_intents (
   name TEXT NOT NULL,
   description TEXT NOT NULL DEFAULT '',
   response_text TEXT NOT NULL DEFAULT '',
+  slots_json TEXT NOT NULL DEFAULT '[]',
   synonyms_json TEXT NOT NULL DEFAULT '[]',
   enabled INTEGER NOT NULL DEFAULT 1,
   created_at TEXT NOT NULL,
