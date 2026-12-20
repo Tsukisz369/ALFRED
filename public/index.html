@@ -14,7 +14,7 @@
 <link rel="stylesheet" href="/learning-recommendation.css">
 <link rel="icon" href="/icons/alfred.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/icons/alfred.svg">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700&family=Space+Grotesk:wght@300;400;500;600;700&family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
 <style>
 /* ============================================================
    ALFRED — Sistema de Design
@@ -1034,6 +1034,7 @@ html,body,#app,.corpo-app,.area-chat,.mensagens,.barra-lateral,.barra-topo,
 </style>
   <link rel="stylesheet" href="/design-system.css?v=8">
   <link rel="stylesheet" href="/theme.css?v=6">
+  <link rel="stylesheet" href="/platform-design.css?v=1">
 
 <style>.btn-live-screen.ativo{color:#052e1a!important;background:#86efac!important;border-radius:10px!important}.btn-live-screen{border:1px solid transparent!important}</style>
 </head>
@@ -2327,6 +2328,7 @@ async function enviarMensagem(texto) {
   estado.pensando = true;
   const btnEnviar = document.getElementById("btn-enviar");
   if (btnEnviar) btnEnviar.disabled = true;
+  window.dispatchEvent(new CustomEvent("alfred:message-sent"));
   document.getElementById("input-chat").value = "";
   redimensionarTextarea();
   const imagemDataUrl = imagem ? imagem.dataUrl : null;
@@ -3643,6 +3645,12 @@ function carregarConversa(id) {
 }
 
 function novaConversa() {
+  window.dispatchEvent(new CustomEvent("alfred:new-conversation"));
+  const campoMensagem = document.getElementById("input-chat");
+  if (campoMensagem) {
+    campoMensagem.value = "";
+    campoMensagem.dispatchEvent(new Event("input", { bubbles:true }));
+  }
   estado.convAtualId = null;
   estado.tituloRamificacao = null;
   estado.mensagens = [];
@@ -4883,7 +4891,8 @@ if (document.body) observadorIcones.observe(document.body,{childList:true,subtre
 })();
 
 </script>
-<script src="/learning-recommendation.js" defer></script>
+<script src="/platform-design.js?v=1" defer></script>
+<script src="/learning-recommendation.js?v=2" defer></script>
 <script src="/navigation.js"></script>
 <script src="/clippy.js"></script>
 </body>
