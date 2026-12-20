@@ -26,7 +26,7 @@ function renderCard(provider) {
   const input = document.createElement("input"); input.type = "password"; input.autocomplete = "off"; input.placeholder = provider.kind === "local" ? "Chave opcional (se exigida)" : "Cole a chave de API";
   const actions = document.createElement("div");
   const validate = document.createElement("button"); validate.className = "primary"; validate.textContent = "Validar e descobrir modelos";
-  const save = document.createElement("button"); save.textContent = "Salvar chave criptografada";
+  const save = document.createElement("button"); save.textContent = "Salvar chave criptografada"; save.hidden = provider.kind === "local";
   const detect = document.createElement("button"); detect.textContent = "Detectar chave colada";
   const status = document.createElement("div"); status.className = "status"; status.textContent = "Ainda não conectado.";
   const models = document.createElement("div"); models.className = "model-list";
