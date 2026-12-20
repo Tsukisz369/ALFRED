@@ -127,7 +127,7 @@ export async function executarFerramentaAlfred(name, args = {}, context) {
       await context.env.DB.prepare("UPDATE alfred_agent_tasks SET status=?,plan_json=?,updated_at=? WHERE id=? AND user_id=?").bind(task.status,JSON.stringify({version:task.version,steps:task.steps}),new Date().toISOString(),task.id,actor.id).run();
       return {...summarizeTask(task),approvalRequired:{stepId:step.id,tool:step.tool,title:step.title},message:"Aguardando confirmação explícita para esta ação externa."};
     }
-    const expected=JSON.stringify({version:task.version,steps:task.steps});
+    const expected=String(row.plan_json); // exact persisted checkpoint, including a pending approval transition
     if(step.requiresApproval)step.approvedAt=new Date().toISOString();
     step.status="running";step.startedAt=new Date().toISOString();step.attempts+=1;task.status="running";
     const running=JSON.stringify({version:task.version,steps:task.steps});
