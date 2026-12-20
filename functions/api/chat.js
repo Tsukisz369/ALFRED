@@ -411,7 +411,7 @@ async function handleChatRequest(context, requestAudit = {}) {
   const promptPerfilCognitivo = "\\n\\nPERFIL COGNITIVO ATIVO: " + cognitive.label + ". " + cognitive.description + " Use planejamento em etapas, verificação de pré-condições e revisão de consistência quando pertinente; não revele raciocínio interno privado, apresente conclusões e justificativas verificáveis. Perfis experimentais são apenas presets de processamento e não indicam consciência ou inteligência geral.";
   const systemPromptEfetivo = mensagemTrivial
     ? "Você é Alfred, assistente pessoal. Responda de forma breve, natural e cordial à saudação ou ao agradecimento, em português brasileiro." + promptIdioma
-    : String(systemPrompt || "") + contextoMKQA + promptCompletude + promptIdioma + promptFluxoDesenvolvimento + promptContext7Obrigatorio + promptFerramentasCloudflare + promptPerfilCognitivo + buildGovernancePrompt({ task: cognitive.task || cognitive.profile, toolsEnabled: !ferramentasDesativadas });
+    : String(systemPrompt || "") + contextoMKQA + promptCompletude + promptIdioma + promptFluxoDesenvolvimento + promptContext7Obrigatorio + promptFerramentasCloudflare + promptPerfilCognitivo + buildGovernancePrompt({ task: cognitive.task || cognitive.profile, toolsEnabled: !(mensagemTrivial || body.disableTools === true) });
   const ferramentasDesativadas = mensagemTrivial || body.disableTools === true;
   marcarFase("preparacao_do_provedor", { provider, model });
   let groqReservation = null;
