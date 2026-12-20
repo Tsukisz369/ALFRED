@@ -1,6 +1,6 @@
 # Windows desktop client (Tauri v2)
 
-ALFRED Desktop is a Web-first Windows shell. It loads the production application from `https://alfred.kimpierre.com.br`; therefore, changes deployed to Cloudflare Pages become available to the desktop WebView after the user reloads the interface. The tray menu includes a reload command. This does not require downloading a new installer for ordinary web UI or backend changes.
+ALFRED Desktop is a Web-first Windows shell. It loads the production application from `https://alfred.kimpierre.com.br`; therefore, changes deployed to Cloudflare Pages are detected through the uncached `/api/version` endpoint and the WebView reloads automatically when the window is in the background and idle. The tray menu also includes a manual reload command. This does not require downloading a new installer for ordinary web UI or backend changes.
 
 ## Current scaffold
 
