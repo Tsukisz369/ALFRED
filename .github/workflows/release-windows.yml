@@ -37,7 +37,7 @@ jobs:
       - name: Generate Atlas AI app icons
         run: npm run tauri:icon
       - name: Build, sign updater bundles and publish draft release
-        uses: tauri-apps/tauri-action@v0
+        uses: tauri-apps/tauri-action@v1
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
