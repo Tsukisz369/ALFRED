@@ -1,0 +1,11 @@
+name = "alfred-proactive"
+main = "src/index.js"
+compatibility_date = "2026-11-21"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "alfred-db"
+database_id = "99a7f057-9064-4685-9100-f49ca4b67edd"
+
+[triggers]
+crons = ["0 12 * * *"]

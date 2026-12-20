@@ -2448,6 +2448,10 @@ async function enviarMensagem(texto) {
       resposta = await gerarRespostaImagem(texto);
     } else if (modo === "conselho") {
       resposta = await consultarConselho(estado.mensagens, contextoBusca, infoModelo);
+    } else if (pref === "auto" && deveAtivarEnsembleAuto(texto, infoModelo, modo, pesquisaObrigatoria, exigeFerramenta)) {
+      atualizarPensando(elPensando, "Tarefa complexa: ativando análises independentes e revisão cruzada…");
+      registrarEventoProcessamento("Ensemble adaptativo", "Ativado pelo modo Auto devido à complexidade estimada; orçamento máximo de 52 segundos.", "info");
+      resposta = await consultarConselho(estado.mensagens, contextoBusca, infoModelo);
     } else {
       resposta = await chamarBackend(estado.mensagens, infoModelo, contextoBusca, {
         permitirFallback: true,
@@ -2531,6 +2535,11 @@ async function enviarMensagem(texto) {
     adicionarMensagem({ ...dadosMsg, _index: estado.mensagens.length - 1 });
     // A resposta já está visível; gravações independentes seguem em segundo plano.
     agendarSalvamentoConversa(texto);
+    if (!imagem && !respostaMemoria) {
+      fetch("/api/memory/learn", {method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({user_text:texto})})
+        .then(r=>r.ok?r.json():null).then(d=>{if(d?.stored)registrarEventoProcessamento("Memória automática",d.deduplicated?"Confirmação reforçou uma memória existente.":"Preferência ou decisão explicitamente formulada foi registrada.", "ok");})
+        .catch(error=>console.warn("Aprendizagem de memória indisponível:",error?.message||error));
+    }
     if (!imagem && !respostaMemoria && !pedeIdentidadeExecucao(texto) && !["imagem","github","conselho","busca","navegador"].includes(modo)) {
       salvarRespostaArmazenada(texto, resposta.text, modeloFinal, dadosMsg.sources);
     }
@@ -2615,27 +2624,39 @@ async function proximoProviderFallback(tentados, fallbackOrder = [], onStage = (
 async function consultarConselho(mensagens, contexto, modeloSintese) {
   const candidatos = ["cloudflare", "gemini", "groq", "openrouter", "cohere"];
   const disponiveis = candidatos.filter(p => estado.statusApis[p] === "ativo" && !atingiuLimite(p));
-  if (disponiveis.length < 2) {
-    return { text: "O Conselho de IAs precisa de pelo menos dois provedores gratuitos ativos. No momento, só encontrei " + disponiveis.length + ". Você ainda pode conversar normalmente com o Alfred usando a seleção automática.", model: modeloSintese.model };
-  }
-  const selecionados = disponiveis.slice(0, 4);
-  toast("Consultando " + selecionados.length + " IAs em paralelo…", "info");
+  if (disponiveis.length < 2) return { text: "O Conselho de IAs precisa de pelo menos dois provedores gratuitos ativos. No momento, só encontrei " + disponiveis.length + ". Você ainda pode conversar normalmente com o Alfred usando a seleção automática.", model: modeloSintese.model };
+  const selecionados = disponiveis.slice(0, 3);
+  const deadlineAt = Date.now() + 52000;
+  toast("Análises independentes em paralelo…", "info");
   const respostas = await Promise.allSettled(selecionados.map(async provider => {
     const info = resolverModelo(preferenciaParaProvider(provider));
-    const result = await chamarBackend(mensagens, info, contexto, { permitirFallback: false, tentados: new Set() });
-    if (!result?.text || /não foi possível concluir a consulta|atingiu o limite diário/i.test(result.text)) throw new Error("Provedor não respondeu de forma válida.");
-    return { provider, model: info.model, text: result.text };
+    const result = await chamarBackend(mensagens, info, contexto, { permitirFallback:false, tentados:new Set(), deadlineAt });
+    if (!result?.text || /não foi possível concluir a consulta|atingiu o limite diário/i.test(result.text)) throw new Error("Resposta inválida.");
+    return { provider, model:info.model, text:String(result.text).slice(0,9000) };
   }));
-  const validas = respostas.map((r,i) => r.status === "fulfilled" ? r.value : ({ provider: selecionados[i], error: String(r.reason?.message || "falha") }));
-  const boas = validas.filter(x => x.text);
-  if (!boas.length) return { text: "Nenhum dos provedores do Conselho conseguiu responder. Verifique as chaves e os limites das APIs.", model: modeloSintese.model };
-  const relatorio = validas.map(x => x.text
-    ? "MODELO " + (PROVIDERS[x.provider]?.nome || x.provider) + " (" + x.model + "):\n" + x.text
-    : "MODELO " + (PROVIDERS[x.provider]?.nome || x.provider) + ": indisponível (" + x.error + ")"
-  ).join("\n\n---\n\n");
-  const instrucao = "Você é o coordenador do Conselho de IAs do Alfred. Compare as respostas abaixo. Identifique convergências, divergências e erros aparentes. Não trate maioria como prova; não invente verificação. Se houver divergência factual, explique o que precisa de fonte independente. Dê uma síntese útil e indique quais modelos responderam.\n\n" + relatorio;
-  const sintese = await chamarBackend(mensagens, modeloSintese, (contexto ? contexto + "\n\n" : "") + instrucao, { permitirFallback: true, tentados: new Set() });
-  return { ...sintese, text: "## Conselho de IAs\n\n" + sintese.text + "\n\n---\n**Consultados:** " + boas.map(x => PROVIDERS[x.provider]?.nome || x.provider).join(", ") + (validas.length > boas.length ? "\n**Indisponíveis:** " + validas.filter(x=>!x.text).map(x=>PROVIDERS[x.provider]?.nome || x.provider).join(", ") : "") };
+  const validas = respostas.map((r,i) => r.status === "fulfilled" ? r.value : ({provider:selecionados[i],error:String(r.reason?.message||"falha")}));
+  const boas = validas.filter(x=>x.text);
+  if (!boas.length) return {text:"Nenhum provedor do Conselho conseguiu responder. Verifique as chaves e os limites das APIs.",model:modeloSintese.model};
+  const relatorio = boas.map(x=>"ANÁLISE "+(PROVIDERS[x.provider]?.nome||x.provider)+" ("+x.model+"):\n"+x.text).join("\n\n---\n\n");
+  let critica = "Revisão cruzada não executada: tempo restante insuficiente.";
+  const revisor = disponiveis.find(p=>!boas.some(x=>x.provider===p)) || boas[0].provider;
+  if (Date.now() < deadlineAt - 12000) {
+    try {
+      const reviewModel = resolverModelo(preferenciaParaProvider(revisor));
+      const review = await chamarBackend([{role:"user",content:"Faça uma revisão crítica concisa das análises abaixo para responder à pergunta original. Liste apenas: (1) pontos de convergência, (2) divergências concretas, (3) afirmações sem sustentação ou possíveis erros, (4) o que exige verificação externa. Não revele raciocínio privado passo a passo. Não trate maioria como prova.\n\nPERGUNTA ORIGINAL:\n"+(mensagens.filter(m=>m.role==="user").slice(-1)[0]?.content||"") +"\n\nANÁLISES:\n"+relatorio}],reviewModel,"",{permitirFallback:false,tentados:new Set(),deadlineAt});
+      if(review?.text) critica=String(review.text).slice(0,6500);
+    } catch(error) { critica="Revisão cruzada indisponível: "+String(error?.message||error).slice(0,180); }
+  }
+  const instrucao = "Você é o sintetizador do Conselho de IAs. Produza uma resposta final clara, útil e proporcional. Considere as análises independentes e a revisão crítica. Separe consenso de divergência, não invente checagens nem fontes, não use votação como prova e sinalize incertezas relevantes. Não exponha raciocínio privado passo a passo; apresente somente conclusões e justificativas verificáveis.\n\nANÁLISES INDEPENDENTES:\n"+relatorio+"\n\nREVISÃO CRUZADA:\n"+critica;
+  const sintese = await chamarBackend(mensagens,modeloSintese,(contexto?contexto+"\n\n":"")+instrucao,{permitirFallback:true,tentados:new Set(),deadlineAt});
+  return {...sintese,text:"## Conselho de IAs\n\n"+sintese.text+"\n\n---\n**Análises independentes:** "+boas.map(x=>PROVIDERS[x.provider]?.nome||x.provider).join(", ")+"\n**Revisão cruzada:** "+(critica.startsWith("Revisão cruzada indisponível")||critica.startsWith("Revisão cruzada não")?"não concluída":"concluída")};
+}
+function deveAtivarEnsembleAuto(texto, infoModelo, modo, pesquisaObrigatoria, exigeFerramenta) {
+  if (modo !== "chat" || pesquisaObrigatoria || exigeFerramenta || infoModelo?.nivelComplexidade !== "alta") return false;
+  const q=String(texto||"");
+  const marcadores=/(compare|comparar|avalie|analise criticamente|elabore uma estratégia|planejamento complexo|prós e contras|argumente|problematize|sintetize|múltiplas etapas|multifatorial|em profundidade|pesquise|proponha uma arquitetura)/i.test(q);
+  const subquestoes=(q.match(/[?;]|\b(?:além disso|por outro lado|em seguida|também|primeiro|segundo|terceiro)\b/gi)||[]).length;
+  return q.length>=420 || (marcadores && q.length>=180) || subquestoes>=4;
 }
 
 async function buscarRespostaMemoriaLocal(pergunta) {
@@ -3233,10 +3254,21 @@ function avaliarResposta(indice, avaliacao, botaoLike, botaoDislike) {
   botaoDislike.title = valor === "dislike" ? "Avaliação negativa registrada nesta sessão" : "Não gostei da resposta";
   if (valor) {
     const mensagem = estado.mensagens[indice] || {};
+    const model = String(mensagem.model || "modelo não informado").slice(0,100);
+    const pergunta = estado.mensagens[Math.max(0,indice-1)]?.content || "";
+    const task_type = /c[oó]digo|bug|api|worker|javascript|python|sql/i.test(pergunta) ? "coding"
+      : /pesquis|fontes|artigos?|teses?|disserta[cç][oõ]es|refer[eê]ncias/i.test(pergunta) ? "research"
+      : /traduza|tradu[cç][aã]o/i.test(pergunta) ? "translation"
+      : /escreva|redija|poema|carta|roteiro|legenda/i.test(pergunta) ? "creative"
+      : /compare|analise|avalie|estrat[eé]gia|explique/i.test(pergunta) ? "reasoning" : "general";
     fetch("/api/memory", {
       method:"POST", credentials:"same-origin", headers:{"Content-Type":"application/json"},
-      body:JSON.stringify({action:"feedback",rating:valor,model:String(mensagem.model || "modelo não informado").slice(0,100),context_label:"Resposta avaliada no chat"})
+      body:JSON.stringify({action:"feedback",rating:valor,model,context_label:"Resposta avaliada no chat"})
     }).catch(error => console.warn("Feedback não persistido:", error?.message || error));
+    fetch("/api/learning/quality", {
+      method:"POST", credentials:"same-origin", headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({rating:valor,model,provider:String(mensagem.provider || "").slice(0,40),task_type})
+    }).catch(error => console.warn("Sinal de qualidade não persistido:", error?.message || error));
   }
   toast(valor ? "Obrigado pelo feedback. Ele foi associado à sua conta." : "Avaliação desfeita.", "info");
 }
