@@ -1,4 +1,4 @@
-import { json, getUser, rateLimit } from "../../_auth.js";
+import { json, getUser, rateLimit, sameOrigin } from "../../_auth.js";
 import { recommendModel } from "../../_learning.js";
 
 const MODELS = [
@@ -60,6 +60,7 @@ export async function onRequestGet({ request, env }) {
 }
 
 export async function onRequestPost({ request, env }) {
+  if (!sameOrigin(request)) return json({ error:"Origem não autorizada." }, 403);
   let body;
   try {
     body = await request.json();
