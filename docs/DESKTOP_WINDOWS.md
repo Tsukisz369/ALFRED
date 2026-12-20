@@ -39,4 +39,4 @@ Official reference: https://v2.tauri.app/plugin/updater/
 
 The desktop app loads a remote production origin. Keep the remote capability restricted to that exact origin, avoid granting shell/filesystem permissions without a concrete feature, and keep Tauri IPC disabled for arbitrary external origins. A remote web deployment can change what the WebView renders; protect the deployment pipeline and domain account accordingly.
 
-The current scaffold has not yet been compiled or interactively validated on Windows. The shortcut may conflict with Windows' built-in Alt+Space system-menu shortcut; verify it on the target OS before describing it as reliable.
+The NSIS and MSI installers have compiled successfully on a Windows GitHub Actions runner. CI now performs an MSI install/uninstall smoke test and reports Authenticode status and SHA-256 checksums. This does not replace interactive validation on a clean Windows 11 device. The shortcut may conflict with Windows' built-in Alt+Space system-menu shortcut; verify it on the target OS before describing it as reliable.
