@@ -462,15 +462,15 @@ async function handleChatRequest(context, requestAudit = {}) {
     } else if (provider === "groq") {
       // Compatibilidade com verificações legadas de despacho: callGroq(KEYS.groq, model, messages, systemPromptEfetivo, groqReservation?.maxOutputTokens || outputLimit, { request, env })
       // Em execução, o contexto só é habilitado quando a reserva autoriza function calling.
-      result = await callGroq(KEYS.groq, model, mensagensParaProvedor, systemPromptEfetivo, groqReservation?.maxOutputTokens || outputLimit, mensagemTrivial ? null : (groqReservation?.toolCalling ? { request, env, forceContext7, disableWebSearch: pesquisaJaTemResultados } : null));
+      result = await callGroq(KEYS.groq, model, mensagensParaProvedor, systemPromptEfetivo, groqReservation?.maxOutputTokens || outputLimit, ferramentasDesativadas ? null : (groqReservation?.toolCalling ? { request, env, forceContext7, disableWebSearch: pesquisaJaTemResultados } : null));
     } else if (provider === "openrouter") {
-      result = await callOpenRouter(KEYS.openrouter, model, mensagensParaProvedor, systemPromptEfetivo, outputLimit, mensagemTrivial ? null : { request, env, forceContext7, disableWebSearch: pesquisaJaTemResultados });
+      result = await callOpenRouter(KEYS.openrouter, model, mensagensParaProvedor, systemPromptEfetivo, outputLimit, ferramentasDesativadas ? null : { request, env, forceContext7, disableWebSearch: pesquisaJaTemResultados });
     } else if (provider === "minimax") {
       result = await callMiniMax(KEYS.minimax, model, mensagensParaProvedor, systemPromptEfetivo, outputLimit);
     } else if (provider === "cohere") {
       result = await callCohere(KEYS.cohere, model, mensagensParaProvedor, systemPromptEfetivo, outputLimit);
     } else if (provider === "omniroute") {
-      result = await callOmniRoute(KEYS.omniroute, model, mensagensParaProvedor, systemPromptEfetivo, outputLimit, mensagemTrivial ? null : { request, env, forceContext7, disableWebSearch: pesquisaJaTemResultados });
+      result = await callOmniRoute(KEYS.omniroute, model, mensagensParaProvedor, systemPromptEfetivo, outputLimit, ferramentasDesativadas ? null : { request, env, forceContext7, disableWebSearch: pesquisaJaTemResultados });
     } else if (provider === "openai_compatible") {
       const base = new URL(env.ALFRED_OPENAI_COMPATIBLE_BASE_URL);
       const endpoint = base.toString().replace(/\/+$/, "") + (base.pathname.replace(/\/+$/, "").endsWith("/v1") ? "/chat/completions" : "/v1/chat/completions");
@@ -480,7 +480,7 @@ async function handleChatRequest(context, requestAudit = {}) {
         messages: mensagensParaProvedor,
         system: systemPromptEfetivo,
         maxOutputTokens: outputLimit,
-        toolContext: mensagemTrivial ? null : { request, env, forceContext7, disableWebSearch: pesquisaJaTemResultados },
+        toolContext: ferramentasDesativadas ? null : { request, env, forceContext7, disableWebSearch: pesquisaJaTemResultados },
         endpoint,
         headers: { Authorization: "Bearer " + KEYS.openai_compatible },
       });
