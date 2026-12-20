@@ -1,8 +1,17 @@
 import { json, sameOrigin, getUser, rateLimit } from "../_auth.js";
 
 const MODELS = new Set(["gemini-3.1-flash-lite","gemini-3.8-flash","gemini-3.5-flash-lite"]);
+const DEFAULT_MODEL = "gemini-3.1-flash-lite";
+
+function buildVisionInstructions(prompt) {
+  const screenTask = /\b(tela|interface|screenshot|captura|print|janela|site|p[aá]gina|aplicativo|app|navegador)\b/i.test(prompt);
+  const base = "Você é Alfred, assistente visual. Analise somente o que estiver visualmente sustentado pela imagem. Diferencie fatos observáveis de hipóteses, declare incertezas e não invente texto ilegível. Não identifique pessoas reais nem infira atributos sensíveis.";
+  if (!screenTask) return base + " Responda diretamente ao pedido, priorizando os elementos relevantes em vez de fazer uma descrição genérica e exaustiva.";
+  return base + " O usuário pediu análise de uma tela ou interface. Priorize: (1) o que a tela mostra e em que estado está; (2) elementos ou problemas realmente visíveis; (3) o que pode ser concluído e o que não pode; (4) a ação prática mais útil. Não gaste espaço enumerando elementos decorativos ou toda a estrutura da página. Se o pedido for amplo, faça uma análise objetiva e acionável.";
+}
 
 export async function onRequestPost({request,env}) {
+  const startedAt = Date.now();
   if (!sameOrigin(request)) return json({ error: "Origem não permitida." }, 403);
   const user = await getUser(request, env);
   if (!user) return json({ error: "Não autenticado." }, 401);
@@ -12,28 +21,56 @@ export async function onRequestPost({request,env}) {
   let body;
   try { body = await request.json(); } catch { return json({ error: "Pedido inválido." }, 400); }
   const prompt = String(body.prompt || "Descreva a imagem com precisão.").trim().slice(0, 3000);
-  const model = MODELS.has(body.model) ? body.model : "gemini-3.1-flash-lite";
+  const model = MODELS.has(body.model) ? body.model : DEFAULT_MODEL;
   const mime = String(body.mime_type || "");
   const data = String(body.data || "");
   if (!["image/jpeg","image/png","image/webp"].includes(mime)) return json({ error: "Formato aceito: JPEG, PNG ou WebP." }, 400);
   if (!/^[A-Za-z0-9+/]+=*$/.test(data) || data.length < 100 || data.length > 5600000) return json({ error: "Imagem ausente ou maior que aproximadamente 4 MB." }, 413);
+
+  const requestPreparedAt = Date.now();
   try {
     const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${env.GEMINI_API_KEY}`, {
       method: "POST", signal: AbortSignal.timeout(45000),
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        systemInstruction: { parts: [{ text: "Você é Alfred. Analise somente o que estiver visualmente sustentado pela imagem. Descreva incertezas; não identifique pessoas reais nem infira atributos sensíveis. Não invente texto ilegível." }] },
+        systemInstruction: { parts: [{ text: buildVisionInstructions(prompt) }] },
         contents: [{ role: "user", parts: [{ text: prompt }, { inline_data: { mime_type: mime, data } }] }],
-        generationConfig: { maxOutputTokens: 1800, temperature: 0.2 }
+        generationConfig: {
+          maxOutputTokens: /\b(tela|interface|screenshot|captura|print|janela|site|p[aá]gina|aplicativo|app|navegador)\b/i.test(prompt) ? 1400 : 1000,
+          temperature: 0.2,
+          thinkingConfig: { thinkingLevel: "MINIMAL" }
+        }
       })
     });
+    const providerMs = Date.now() - requestPreparedAt;
     const result = await response.json();
-    if (!response.ok) return json({ error: result.error?.message || `Gemini respondeu HTTP ${response.status}` }, response.status === 429 ? 429 : 502);
+    const parseMs = Math.max(0, Date.now() - requestPreparedAt - providerMs);
+    const timings = {
+      providerMs,
+      parseMs,
+      totalMs: Date.now() - startedAt,
+      imageBytes: Math.round(data.length * 3 / 4),
+      imageMime: mime
+    };
+    if (!response.ok) return json({ error: result.error?.message || `Gemini respondeu HTTP ${response.status}`, model, timings }, response.status === 429 ? 429 : 502);
     const text = result.candidates?.[0]?.content?.parts?.map(p => p.text || "").join("").trim();
-    if (!text) return json({ error: "O modelo não retornou uma análise utilizável." }, 502);
-    return json({ ok: true, text, model, usage: result.usageMetadata || null, image_stored: false });
+    if (!text) return json({ error: "O modelo não retornou uma análise utilizável.", model, timings, finishReason: result.candidates?.[0]?.finishReason || null }, 502);
+    return json({
+      ok: true,
+      text,
+      model,
+      usage: result.usageMetadata || null,
+      finishReason: result.candidates?.[0]?.finishReason || null,
+      timings: { ...timings, totalMs: Date.now() - startedAt },
+      image_stored: false
+    });
   } catch (error) {
-    return json({ error: "Falha ao analisar a imagem.", detail: String(error?.message || error).slice(0, 300) }, 502);
+    return json({
+      error: "Falha ao analisar a imagem.",
+      detail: String(error?.message || error).slice(0, 300),
+      model,
+      timings: { totalMs: Date.now() - startedAt, providerMs: Date.now() - requestPreparedAt }
+    }, 502);
   }
 }
 export async function onRequestOptions() { return new Response(null, { status: 204 }); }
