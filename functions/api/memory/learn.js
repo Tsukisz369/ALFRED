@@ -16,7 +16,7 @@ export async function onRequestPost({request,env}) {
   if(!source || source.length>1200 || BLOCKED.test(source) || !EXPLICIT.test(source)) return json({ok:true,stored:false,reason:"not_explicit_or_sensitive"});
   const content=source.replace(EXPLICIT,"").trim().replace(/[.!?]+$/,"").slice(0,500);
   const words=norm(content).split(" ").filter(w=>w.length>2&&!STOP.has(w));
-  if(content.length<12 || words.length<3 || /\b(?:hoje|agora|amanha|ontem|talvez|acho que)\b/i.test(content)) return json({ok:true,stored:false,reason:"low_durability"});
+  if(content.length<12 || words.length<2 || /\b(?:hoje|agora|amanha|ontem|talvez|acho que)\b/i.test(content)) return json({ok:true,stored:false,reason:"low_durability"});
   const category=/\b(prefiro|prefer[eê]ncia)\b/i.test(source)?"preference":/\b(objetivo)\b/i.test(source)?"goal":/\b(projeto)\b/i.test(source)?"project":"decision";
   const now=new Date().toISOString(), normalized=norm(content);
   const candidates=await env.DB.prepare("SELECT id,content,confidence FROM alfred_memories WHERE user_id=? AND status='active' AND category=? ORDER BY updated_at DESC LIMIT 100").bind(user.id,category).all();
