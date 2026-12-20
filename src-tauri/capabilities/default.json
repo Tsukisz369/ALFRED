@@ -1,21 +1,43 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "ALFRED remote production origin permissions",
+  "description": "Atlas AI local desktop permissions; provider HTTP is allowlisted below.",
   "windows": [
     "main"
   ],
-  "remote": {
-    "urls": [
-      "https://alfred.kimpierre.com.br/**"
-    ]
-  },
   "permissions": [
     "core:default",
     "core:window:allow-show",
     "core:window:allow-hide",
     "core:window:allow-set-focus",
     "global-shortcut:allow-register",
-    "global-shortcut:allow-is-registered"
+    "global-shortcut:allow-is-registered",
+    {
+      "identifier": "http:default",
+      "allow": [
+        {
+          "url": "https://generativelanguage.googleapis.com/**"
+        },
+        {
+          "url": "https://api.groq.com/**"
+        },
+        {
+          "url": "https://openrouter.ai/**"
+        },
+        {
+          "url": "https://api.cohere.com/**"
+        },
+        {
+          "url": "https://api.mistral.ai/**"
+        },
+        {
+          "url": "http://localhost:*"
+        },
+        {
+          "url": "http://127.0.0.1:*"
+        }
+      ]
+    },
+    "updater:default"
   ]
 }
