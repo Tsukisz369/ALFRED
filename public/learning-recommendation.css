@@ -1,0 +1,31 @@
+/* OpenJarvis Learning Engine — recommendation surface */
+.learning-recommendation{
+  width:min(820px,100%);margin:8px auto 0;padding:10px 12px;
+  display:flex;align-items:center;gap:11px;
+  border:1px solid rgba(139,92,246,.28);border-radius:13px;
+  background:linear-gradient(110deg,rgba(124,58,237,.10),rgba(34,197,94,.035));
+  box-shadow:0 5px 20px rgba(0,0,0,.16);min-width:0;
+}
+.learning-recommendation[hidden]{display:none!important}
+.learning-rec-indicator{width:8px;height:8px;flex:0 0 8px;border-radius:50%;background:#8b5cf6;box-shadow:0 0 10px rgba(139,92,246,.5)}
+.learning-recommendation[data-state="loading"] .learning-rec-indicator{animation:pulso 1s ease-in-out infinite}
+.learning-recommendation[data-state="ready"] .learning-rec-indicator,
+.learning-recommendation[data-state="applied"] .learning-rec-indicator{background:#22c55e;box-shadow:0 0 10px rgba(34,197,94,.5)}
+.learning-recommendation[data-state="error"] .learning-rec-indicator{background:#ef4444;box-shadow:0 0 10px rgba(239,68,68,.4)}
+.learning-rec-copy{flex:1;min-width:0}
+.learning-rec-heading{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.learning-rec-heading strong{font-size:11px;font-weight:700;letter-spacing:.04em;color:var(--fg-1)}
+.learning-rec-heading span{font-size:10px;color:var(--fg-3);font-family:var(--fonte-mono)}
+.learning-rec-copy p{margin:2px 0 0;font-size:11px;line-height:1.45;color:var(--fg-2);overflow-wrap:anywhere}
+#learning-rec-apply{flex:0 0 auto;border:1px solid rgba(139,92,246,.35);border-radius:9px;padding:7px 10px;background:rgba(124,58,237,.14);color:var(--fg-0);font:600 11px var(--fonte-corpo);cursor:pointer;transition:background .15s,border-color .15s}
+#learning-rec-apply:hover:not(:disabled){background:rgba(124,58,237,.26);border-color:rgba(167,139,250,.7)}
+#learning-rec-apply:disabled{opacity:.42;cursor:default}
+@media(max-width:640px){
+ .learning-recommendation{gap:8px;padding:9px 10px;margin-top:7px;align-items:flex-start}
+ .learning-rec-heading{gap:5px}
+ .learning-rec-heading strong{font-size:10px}
+ .learning-rec-heading span{font-size:9px}
+ .learning-rec-copy p{font-size:10px}
+ #learning-rec-apply{padding:7px 8px;font-size:10px;align-self:center}
+}
+@media(prefers-reduced-motion:reduce){.learning-recommendation *{animation:none!important;transition:none!important}}
