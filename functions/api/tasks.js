@@ -18,10 +18,14 @@ function exposeAgentTask(task){
 async function loadAgentTask(db,id,userId){
  const row=await db.prepare("SELECT * FROM alfred_agent_tasks WHERE id=? AND user_id=?").bind(id,userId).first();return decodeAgentTask(row);
 }
-async function saveAgentTask(db,task){
+async function saveAgentTask(db,task,expectedPlanJson=null){
  const now=new Date().toISOString();task.updatedAt=now;
- await db.prepare("UPDATE alfred_agent_tasks SET status=?,plan_json=?,updated_at=? WHERE id=? AND user_id=?")
- .bind(task.status,JSON.stringify({version:task.version,steps:task.steps}),now,task.id,task.userId).run();
+ const nextPlan=JSON.stringify({version:task.version,steps:task.steps});
+ const statement=expectedPlanJson===null
+  ? db.prepare("UPDATE alfred_agent_tasks SET status=?,plan_json=?,updated_at=? WHERE id=? AND user_id=?").bind(task.status,nextPlan,now,task.id,task.userId)
+  : db.prepare("UPDATE alfred_agent_tasks SET status=?,plan_json=?,updated_at=? WHERE id=? AND user_id=? AND plan_json=?").bind(task.status,nextPlan,now,task.id,task.userId,expectedPlanJson);
+ const result=await statement.run();
+ if(expectedPlanJson!==null&&result.meta?.changes===0)throw new Error("Conflito de concorrência: outra solicitação alterou esta etapa. Recarregue a tarefa.");
 }
 async function handleAgentTaskGet(request,env,user){
  await ensureAgentTasks(env.DB);const id=new URL(request.url).searchParams.get("agent_id");
@@ -57,13 +61,15 @@ async function handleAgentTaskPost(body,request,env,user){
  if(step.requiresApproval&&!step.approvedAt){step.status="waiting_approval";task.status="waiting_approval";await saveAgentTask(env.DB,task);return json({task:exposeAgentTask(task),approvalRequired:{stepId:step.id,tool:step.tool,title:step.title}},202);}
  if(!READ_ONLY_TOOLS.has(step.tool)&&!APPROVAL_TOOLS.has(step.tool))return json({error:"Ferramenta não autorizada."},403);
  if(step.requiresApproval&&!assessToolRisk(step.tool,{...step.args,confirmed:true}).authorized)return json({error:"Governança recusou a operação."},403);
- step.status="running";step.startedAt=new Date().toISOString();step.attempts+=1;task.status="running";await saveAgentTask(env.DB,task);
+ const expectedPlan=JSON.stringify({version:task.version,steps:task.steps});
+ step.status="running";step.startedAt=new Date().toISOString();step.attempts+=1;task.status="running";await saveAgentTask(env.DB,task,expectedPlan);
+ const runningCheckpoint=JSON.stringify({version:task.version,steps:task.steps});
  try{
   const result=await executarFerramentaAlfred(step.tool,{...step.args,...(step.requiresApproval?{confirmed:true}:{})},{request,env,user});
   const serialized=JSON.stringify(result??null);step.result=serialized.length>16000?{truncated:true,excerpt:serialized.slice(0,16000)}:result;
   step.status="succeeded";step.completedAt=new Date().toISOString();step.error=null;
  }catch(error){step.error=String(error?.message||error).slice(0,700);step.status=step.requiresApproval?"needs_reconciliation":"failed";}
- task.status=refreshTaskState(task);await saveAgentTask(env.DB,task);
+ task.status=refreshTaskState(task);await saveAgentTask(env.DB,task,runningCheckpoint);
  return json({task:exposeAgentTask(task),executedStep:step.id,stepSucceeded:step.status==="succeeded"});
 }
 const TYPES=new Set(["reminder","weekly_review","integration_audit","knowledge_review","project_checkpoint","memory_maintenance"]);
