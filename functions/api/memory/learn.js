@@ -1,7 +1,7 @@
 import { json, getUser, rateLimit, sameOrigin } from "../../_auth.js";
 
 const BLOCKED = /\b(sa[uú]de|doen[cç]a|diagn[oó]stico|medicamento|rem[eé]dio|relig[iã]o|igreja|partido|elei[cç][aã]o|pol[ií]tica|sexualidade|orienta[cç][aã]o sexual|vida sexual|ra[cç]a|etnia|origem racial|processo criminal|antecedente criminal|senha|token|cpf|rg)\b/i;
-const EXPLICIT = /^(?:lembre-se|lembre|guarde|registre|minha prefer[eê]ncia [eé]|eu prefiro|meu objetivo [eé]|meu projeto [eé]|decidi que)\s*[:,-]?\s*/i;
+const EXPLICIT = /^(?:minha prefer[eê]ncia [eé]|eu prefiro|meu objetivo [eé]|meu projeto [eé]|decidi que)\s*[:,-]?\s*/i;
 const STOP = new Set(["lembre-se","lembre","guarde","registre","minha","preferencia","eu","prefiro","meu","objetivo","projeto","decidi","que","para","com","uma","sobre","isso","esta","esse"]);
 const norm = s => String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("pt-BR").replace(/[^a-z0-9 ]/g," ").replace(/\s+/g," ").trim();
 
