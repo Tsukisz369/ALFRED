@@ -1,15 +1,39 @@
 const TYPES = new Set(["weekly_review","integration_audit","knowledge_review","project_checkpoint","memory_maintenance"]);
 const DAY = 86400000;
 function next(cadence, now) { return new Date(now + (cadence === "daily" ? DAY : 7 * DAY)).toISOString(); }
-function message(type,title) {
-  const labels = {
-    weekly_review: "Revisão periódica: reúna pendências e decisões recentes da sua conta. Nenhuma mensagem privada foi enviada para serviços externos.",
-    integration_audit: "Auditoria agendada: verifique integrações conectadas, permissões e falhas recentes antes de qualquer alteração.",
-    knowledge_review: "Revisão de conhecimento: identifique referências pendentes de verificação e informações que podem estar desatualizadas.",
-    project_checkpoint: "Ponto de controle: revise tarefas e marcos do projeto, destacando itens atrasados sem executar alterações.",
-    memory_maintenance: "Manutenção da memória: revise duplicatas e registros antigos manualmente; esta rotina não apaga memórias automaticamente."
-  };
-  return labels[type] || ("Lembrete agendado: " + title);
+async function buildTaskDetail(env, task, now) {
+  const iso = now.toISOString();
+  const weekAgo = new Date(now.getTime() - 7 * DAY).toISOString();
+  const fortnightAgo = new Date(now.getTime() - 14 * DAY).toISOString();
+  if (task.task_type === "weekly_review") {
+    const [events,tasks] = await Promise.all([
+      env.DB.prepare("SELECT event_type,title,created_at FROM alfred_events WHERE user_id=? AND created_at>=? ORDER BY created_at DESC LIMIT 8").bind(task.user_id,weekAgo).all(),
+      env.DB.prepare("SELECT COUNT(*) AS total FROM alfred_tasks WHERE user_id=? AND active=1").bind(task.user_id).first()
+    ]);
+    const recent=(events.results||[]).map(e=>e.title+" ("+e.event_type+")").join("; ");
+    return "Resumo real dos últimos 7 dias: "+(events.results||[]).length+" eventos recentes e "+Number(tasks?.total||0)+" tarefas recorrentes ativas."+ (recent?" Eventos: "+recent: " Nenhum evento foi registrado no período.")+" Nenhum conteúdo de conversa foi consultado.";
+  }
+  if (task.task_type === "integration_audit") {
+    const rows=await env.DB.prepare("SELECT event_type,title,created_at FROM alfred_events WHERE user_id=? AND created_at>=? AND event_type IN ('error','deployment','test') ORDER BY created_at DESC LIMIT 10").bind(task.user_id,fortnightAgo).all();
+    const items=rows.results||[], errors=items.filter(x=>x.event_type==="error");
+    return "Auditoria do registro operacional dos últimos 14 dias: "+errors.length+" eventos classificados como erro, "+items.filter(x=>x.event_type==="deployment").length+" implantações registradas e "+items.filter(x=>x.event_type==="test").length+" avaliações/testes registrados."+(items.length?" Registros recentes: "+items.map(x=>x.event_type+": "+x.title).join("; "):" Nenhum evento operacional desse tipo foi registrado.")+" Isso não comprova a saúde de integrações que não emitiram eventos.";
+  }
+  if (task.task_type === "knowledge_review") {
+    const rows=await env.DB.prepare("SELECT question,source_title,status FROM knowledge_entries WHERE (owner_id=? OR owner_id IS NULL) AND status='pending' ORDER BY created_at DESC LIMIT 10").bind(task.user_id).all();
+    const items=rows.results||[];
+    return "Revisão da base de conhecimento: "+items.length+" referências pendentes visíveis nesta consulta."+(items.length?" Itens: "+items.map(x=>(x.source_title||"Sem título")+": "+x.question).join("; "):" Não foram encontrados itens pendentes.")+" Itens compartilhados podem ser revisados por outros responsáveis; nenhum status foi alterado.";
+  }
+  if (task.task_type === "project_checkpoint") {
+    const rows=await env.DB.prepare("SELECT title,task_type,next_run_at FROM alfred_tasks WHERE user_id=? AND active=1 ORDER BY next_run_at ASC LIMIT 20").bind(task.user_id).all();
+    const items=rows.results||[], overdue=items.filter(x=>x.next_run_at<=iso);
+    return "Ponto de controle: "+items.length+" tarefas recorrentes ativas, das quais "+overdue.length+" estão vencidas neste momento."+(items.length?" Próximas/vencidas: "+items.slice(0,8).map(x=>x.title+" ("+x.task_type+", "+x.next_run_at+")").join("; "):" Nenhuma tarefa recorrente ativa.")+" Nenhuma tarefa foi desativada ou modificada por esta revisão.";
+  }
+  if (task.task_type === "memory_maintenance") {
+    const row=await env.DB.prepare("SELECT COUNT(*) AS total FROM alfred_memories WHERE user_id=? AND status='active'").bind(task.user_id).first();
+    const categories=await env.DB.prepare("SELECT category,COUNT(*) AS total FROM alfred_memories WHERE user_id=? AND status='active' GROUP BY category ORDER BY total DESC").bind(task.user_id).all();
+    return "Inventário de memória: "+Number(row?.total||0)+" registros ativos."+(categories.results?.length?" Distribuição: "+categories.results.map(x=>x.category+"="+x.total).join(", "):" Nenhuma memória ativa.")+" Esta rotina apenas informa; não apaga, reescreve nem combina memórias.";
+  }
+  return "Tarefa agendada executada sem uma rotina de resumo específica.";
 }
 async function runScheduled(env, now = new Date()) {
   const iso = now.toISOString();
@@ -26,7 +50,7 @@ async function runScheduled(env, now = new Date()) {
       if (!Number(claim.meta?.changes || 0)) continue;
       try {
         await env.DB.prepare("INSERT INTO alfred_events(id,user_id,event_type,title,detail,source,created_at) VALUES(?,?,?,?,?,?,?)")
-          .bind(eventId,task.user_id,"task","Alfred — " + task.title,message(task.task_type,task.title),"scheduled-worker",iso).run();
+          .bind(eventId,task.user_id,"task","Alfred — " + task.title,await buildTaskDetail(env,task,now),"scheduled-worker",iso).run();
         processed++;
       } catch (error) {
         await env.DB.prepare("UPDATE alfred_tasks SET last_run_at=NULL,next_run_at=?,updated_at=? WHERE id=? AND user_id=? AND last_run_at=?")
