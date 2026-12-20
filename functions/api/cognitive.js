@@ -32,7 +32,7 @@ export async function onRequestPost({request,env}) {
       const result=await classifyIntent(env.DB,user.id,text);
       const profile=classifyCognitiveProfile(text,body.profile);
       const required=Array.isArray(result.slots)?result.slots.filter(slot=>allowedSlots.has(slot)): [];
-      const extracted=extractMissingSlots(required,result.entities||{},body.knownSlots||{});
+      const extracted=extractMissingSlots(required,result.entities||{},safeSlots(body.knownSlots));
       return json({result:{...result,...extracted},profile});
     }
     if(action==="train"){
@@ -55,7 +55,7 @@ export async function onRequestPost({request,env}) {
       const intent=await env.DB.prepare("SELECT id,slots_json FROM alfred_intents WHERE id=? AND user_id=?").bind(intentId,user.id).first();
       if(!intent)return json({error:"Intenção não encontrada."},404);
       const existing=await env.DB.prepare("SELECT slots_json FROM alfred_dialogue_states WHERE user_id=? AND session_key=?").bind(user.id,session).first();
-      const merged={...(JSON.parse(existing?.slots_json||"{}")),...(body.slots||{})};
+      const merged={...safeSlots(JSON.parse(existing?.slots_json||"{}")),...safeSlots(body.slots)};
       const extracted=extractMissingSlots(JSON.parse(intent.slots_json||"[]"),body.entities||{},merged);
       const now=new Date().toISOString();
       await env.DB.prepare(`INSERT INTO alfred_dialogue_states(user_id,session_key,intent_id,slots_json,missing_slots_json,state,updated_at)
