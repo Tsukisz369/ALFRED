@@ -742,7 +742,7 @@ async function callGemini(key, model, messages, system, maxOutputTokens = 1800, 
     role: m.role === "assistant" ? "model" : "user",
     parts: [{ text: m.content }],
   }));
-  const url = "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent?key=" + encodeURIComponent(key);
+  const url = "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent";
   const toolCalls = [];
   const executedToolKeys = new Set();
   let totalTokens = 0;
@@ -756,7 +756,7 @@ async function callGemini(key, model, messages, system, maxOutputTokens = 1800, 
     const r = await fetch(url, {
       method: "POST",
       signal: AbortSignal.timeout(20000),
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", "x-goog-api-key": key },
       body: JSON.stringify({
         contents: history,
         systemInstruction: systemWithTools ? { parts: [{ text: systemWithTools }] } : undefined,
