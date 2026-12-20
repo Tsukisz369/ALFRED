@@ -106,7 +106,7 @@ The test suite includes existing application tests and the new BYOK vault/proxy 
 
 ALFRED Desktop uses Tauri v2 and loads the hosted web interface in WebView2. Ordinary web UI and backend deployments are served remotely; the app can retrieve them after reloading. Native shell changes require a new installer.
 
-The scaffold includes a tray menu and an Alt+Space global shortcut registration. The desktop shell polls the deployed Pages commit and reloads the remote UI automatically after a new deployment when the window is in the background and idle; the tray also offers a manual reload. Windows NSIS/MSI installers compile successfully in GitHub Actions. CI now performs an MSI install/uninstall smoke test. This does not replace interactive validation on a clean Windows 11 device. The first beta installers are unsigned, and the native signed updater is not enabled until signing credentials are provisioned. See [Windows desktop setup and update model](docs/DESKTOP_WINDOWS.md).
+The scaffold includes a tray menu and an Alt+Space global shortcut registration. The desktop shell polls the deployed Pages commit and reloads the remote UI automatically after a new deployment when the window is in the background and idle; the tray also offers a manual reload. Windows NSIS/MSI installers compile successfully in GitHub Actions. CI now performs an MSI install/uninstall smoke test. This does not replace interactive validation on a clean Windows 11 device. The first beta installers are unsigned, and the native signed updater is not enabled until signing credentials are provisioned. See [Windows desktop setup and update model](docs/DESKTOP_WINDOWS.md) and [0.1.0-beta.1 release notes](docs/RELEASE_NOTES_0.1.0-beta.1.md).
 
 ## Reproducible benchmarks
 
