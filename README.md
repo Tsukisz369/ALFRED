@@ -106,3 +106,14 @@ A integração limita o token a um repositório, mas a permissão Contents: Read
 - As respostas faladas usam Gemini 3.1 Flash TTS via Workers AI. Se a síntese do servidor falhar, o navegador tenta SpeechSynthesis como alternativa.
 - As rotas `/api/voice/transcribe` e `/api/voice/speak` exigem sessão, verificam origem e aplicam limite de chamadas por usuário.
 - A utilização dos modelos de áudio pode consumir a franquia e gerar cobrança conforme a tabela vigente da Cloudflare. O recurso requer permissão de microfone e suporte a captura de áudio no navegador.
+
+
+## Camada de governança e integridade
+
+- Cada solicitação generativa recebe uma política comum, independente do provedor, em `functions/_governance.js`.
+- A política estabelece hierarquia de instruções, resistência a prompt injection, proveniência, integridade factual, tratamento de incerteza, limites de autonomia e engenharia multiplataforma.
+- Alegações atuais, previsões, afirmações sobre AGI/ASI e alegações controversas devem ser verificadas, definidas e atribuídas conforme o tipo de afirmação. O classificador é heurístico e não substitui pesquisa nem julgamento contextual.
+- Ferramentas de leitura são separadas de ações externas. Criação de rascunhos Gmail e controle de dispositivos exigem o campo `confirmed: true`, além de solicitação explícita do usuário. Ferramentas desconhecidas são negadas por padrão.
+- Fallback não deve violar orçamento, privacidade, preferência de modelo ou exigências de capacidade. O Alfred não deve alegar consciência, soberania literal ou autoaperfeiçoamento recursivo.
+- A portabilidade de engenharia exige identificar o ambiente antes de fornecer comandos e não pressupor PowerShell, Bash ou shell POSIX.
+- Testes da política ficam em `tests/governance.test.js`. A camada orienta o comportamento dos modelos; ela não constitui, sozinha, prova formal de segurança nem garante que um modelo seguirá todas as instruções.

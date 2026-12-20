@@ -4,6 +4,7 @@ import { onRequestGet as searchGet } from "./search.js";
 import { onRequestGet as qaGet } from "./qa.js";
 import { onRequestGet as corpusGet } from "./corpus.js";
 import { onRequestGet as homeGet, onRequestPost as homePost } from "./home.js";
+import { assessToolRisk } from "../_governance.js";
 import { onRequestGet as gmailGet, onRequestPost as gmailPost } from "./gmail.js";
 import { onRequestGet as youtubeGet } from "./youtube.js";
 
@@ -100,6 +101,8 @@ export async function executarFerramentaAlfred(name, args = {}, context) {
     return callAccountGet(gmailGet, "/api/gmail?action=search&q=" + encodeURIComponent(query), context);
   }
   if (name === "gmail_create_draft") {
+    const authorization = assessToolRisk(name, args);
+    if (!authorization.authorized) throw new Error("A criação de rascunho Gmail exige autorização explícita: confirme a criação do rascunho antes de prosseguir.");
     const to = String(args.to || "").trim().slice(0, 320);
     const subject = String(args.subject || "").trim().slice(0, 300);
     const text = String(args.text || "").slice(0, 20000);
@@ -126,6 +129,8 @@ export async function executarFerramentaAlfred(name, args = {}, context) {
     if (!/^(media_player|remote|light|switch)\\.[a-z0-9_]+$/.test(entityId) || entityId.split(".")[0] !== service.split(".")[0]) {
       throw new Error("Entidade incompatível com o serviço solicitado.");
     }
+    const authorization = assessToolRisk(name, args);
+    if (!authorization.authorized) throw new Error("O controle de dispositivos exige confirmação explícita para esta ação exata.");
     const body = { action: "call", service, entity_id: entityId, confirmed: args.confirmed === true };
     if (service === "media_player.volume_set") {
       const volume = Number(args.volume_level);

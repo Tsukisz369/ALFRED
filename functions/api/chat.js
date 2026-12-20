@@ -8,6 +8,7 @@ import { buildExecutionIdentityResponse } from "../_execution-report.js";
 import { summarizeTraceInput, recordTrace } from "../_learning.js";
 import { isTrivialConversationMessage } from "../_trivial-message.js";
 import { classifyIntent, classifyCognitiveProfile } from "../_cognitive-engine.js";
+import { buildGovernancePrompt } from "../_governance.js";
 /**
  * Alfred — Worker Backend (Cloudflare Pages Functions)
  * Arquivo: functions/api/chat.js
@@ -410,7 +411,7 @@ async function handleChatRequest(context, requestAudit = {}) {
   const promptPerfilCognitivo = "\\n\\nPERFIL COGNITIVO ATIVO: " + cognitive.label + ". " + cognitive.description + " Use planejamento em etapas, verificação de pré-condições e revisão de consistência quando pertinente; não revele raciocínio interno privado, apresente conclusões e justificativas verificáveis. Perfis experimentais são apenas presets de processamento e não indicam consciência ou inteligência geral.";
   const systemPromptEfetivo = mensagemTrivial
     ? "Você é Alfred, assistente pessoal. Responda de forma breve, natural e cordial à saudação ou ao agradecimento, em português brasileiro." + promptIdioma
-    : String(systemPrompt || "") + contextoMKQA + promptCompletude + promptIdioma + promptFluxoDesenvolvimento + promptContext7Obrigatorio + promptFerramentasCloudflare + promptPerfilCognitivo;
+    : String(systemPrompt || "") + contextoMKQA + promptCompletude + promptIdioma + promptFluxoDesenvolvimento + promptContext7Obrigatorio + promptFerramentasCloudflare + promptPerfilCognitivo + buildGovernancePrompt({ task: cognitive.task || cognitive.profile, toolsEnabled: !(mensagemTrivial || body.disableTools === true) });
   const ferramentasDesativadas = mensagemTrivial || body.disableTools === true;
   marcarFase("preparacao_do_provedor", { provider, model });
   let groqReservation = null;
@@ -722,11 +723,11 @@ export const GEMINI_ACCOUNT_TOOLS = Object.freeze([
   { name: "qa_dataset_search", description: "Consulta exemplos de perguntas e respostas importados de MKQA e Natural Questions. Usa fallback OR para não perder registros por acentos ou termos ausentes e, quando a cota gratuita permite, embeddings multilíngues BGE-M3 para ordenar semanticamente os candidatos. Retorna fontes e licenças; informe language ou dataset apenas quando quiser restringir.", parameters: { type: "OBJECT", properties: { query: { type: "STRING" }, language: { type: "STRING", description: "Idioma ISO, ou auto para todos os idiomas." }, dataset: { type: "STRING", description: "all, mkqa ou natural-questions." } }, required: ["query"] } },
   { name: "library_catalog_search", description: "Localiza coleções e fontes de obras de filosofia, história, religião e literatura no catálogo humanístico do Alfred.", parameters: { type: "OBJECT", properties: { query: { type: "STRING", description: "Autor, tradição, obra ou tema." } }, required: ["query"] } },
   { name: "gmail_search", description: "Pesquisa mensagens na conta Gmail conectada e retorna assunto, remetente, data e snippet. Somente leitura.", parameters: { type: "OBJECT", properties: { query: { type: "STRING", description: "Consulta Gmail, por exemplo from:contato assunto." } }, required: ["query"] } },
-  { name: "gmail_create_draft", description: "Cria um rascunho Gmail sem enviar a mensagem. Exige destinatário, assunto e corpo.", parameters: { type: "OBJECT", properties: { to: { type: "STRING" }, subject: { type: "STRING" }, text: { type: "STRING" } }, required: ["to", "subject", "text"] } },
+  { name: "gmail_create_draft", description: "Cria um rascunho Gmail sem enviar a mensagem. Exige destinatário, assunto e corpo.", parameters: { type: "OBJECT", properties: { to: { type: "STRING" }, subject: { type: "STRING" }, text: { type: "STRING" }, confirmed: { type: "BOOLEAN", description: "true somente quando a pessoa pediu explicitamente a criação deste rascunho." } }, required: ["to", "subject", "text", "confirmed"] } },
   { name: "youtube_search", description: "Pesquisa vídeos no YouTube e retorna metadados públicos como título, canal, data, duração e visualizações.", parameters: { type: "OBJECT", properties: { query: { type: "STRING" } }, required: ["query"] } },
   { name: "youtube_get_transcript", description: "Obtém legendas públicas acessíveis de um vídeo YouTube quando disponíveis.", parameters: { type: "OBJECT", properties: { video_id: { type: "STRING" } }, required: ["video_id"] } },
   { name: "home_list_devices", description: "Lista dispositivos e entidades disponíveis na integração Home Assistant conectada a esta conta.", parameters: { type: "OBJECT", properties: {} } },
-  { name: "home_control_device", description: "Controla uma entidade permitida do Home Assistant, como Chromecast, media player, Smart TV, luz ou switch. Desligar exige confirmação explícita do usuário para o dispositivo e a ação exatos.", parameters: { type: "OBJECT", properties: { entity_id: { type: "STRING" }, service: { type: "STRING" }, volume_level: { type: "NUMBER" }, source: { type: "STRING" }, confirmed: { type: "BOOLEAN", description: "true somente após pedido explícito ou confirmação inequívoca do usuário para esta ação exata." } }, required: ["entity_id", "service"] } },
+  { name: "home_control_device", description: "Controla uma entidade permitida do Home Assistant. Toda ação que altera um dispositivo exige autorização explícita da pessoa usuária para a ação exata; consultas de estado usam home_list_devices.", parameters: { type: "OBJECT", properties: { entity_id: { type: "STRING" }, service: { type: "STRING" }, volume_level: { type: "NUMBER" }, source: { type: "STRING" }, confirmed: { type: "BOOLEAN", description: "true somente quando a pessoa pediu explicitamente esta ação exata nesta conversa." } }, required: ["entity_id", "service", "confirmed"] } },
 ]);
 
 async function callGemini(key, model, messages, system, maxOutputTokens = 1800, toolContext = null) {
