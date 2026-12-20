@@ -1,8 +1,8 @@
 const PROVIDERS = Object.freeze(["gemini", "groq", "openrouter", "cohere", "minimax", "mistral", "ollama", "lmstudio"]);
-const DB_NAME = "atlas-ai-key-vault";
+const DB_NAME = "alfred-key-vault";
 const DB_VERSION = 1;
 const ITERATIONS = 310000;
-const VERIFIER = "ATLAS_AI_LOCAL_VAULT_V1";
+const VERIFIER = "ALFRED_LOCAL_VAULT_V1";
 
 function bytesToBase64(bytes) {
   let binary = "";
