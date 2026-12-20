@@ -71,6 +71,22 @@ async function readQuality(db, task, candidates) {
   return rows.results || [];
 }
 
+async function readUserFeedback(db, userId, task, candidates) {
+  if (!db || !userId || !candidates.length) return [];
+  const placeholders = candidates.map(() => "?").join(",");
+  const rows = await db.prepare(`
+    SELECT model,
+      SUM(CASE WHEN rating='like' THEN 1 ELSE 0 END) AS positive_count,
+      SUM(CASE WHEN rating='dislike' THEN 1 ELSE 0 END) AS negative_count,
+      SUM(CASE WHEN rating='correction' THEN 1 ELSE 0 END) AS correction_count
+    FROM alfred_feedback
+    WHERE user_id=? AND context_label=? AND model IN (${placeholders})
+      AND created_at >= datetime('now', '-90 days')
+    GROUP BY model
+  `).bind(userId, task, ...candidates).all();
+  return rows.results || [];
+}
+
 async function readHealth(db, task, candidates) {
   if (!db || !candidates.length) return [];
   const placeholders = candidates.map(() => "?").join(",");
@@ -88,7 +104,7 @@ async function readHealth(db, task, candidates) {
   return rows.results || [];
 }
 
-export async function recommendModel({ db, query, availableModels = [] }) {
+export async function recommendModel({ db, query, availableModels = [], userId = null }) {
   const normalized = String(query || "").trim().slice(0, MAX_QUERY_CHARS);
   const task = classifyTask(normalized);
   const complexity = estimateComplexity(normalized);
@@ -99,12 +115,14 @@ export async function recommendModel({ db, query, availableModels = [] }) {
       reason: "Nenhum modelo configurado está disponível neste ambiente.",
     };
   }
-  const [health, feedback] = await Promise.all([
+  const [health, feedback, personalFeedback] = await Promise.all([
     readHealth(db, task, candidates).catch(() => []),
     readQuality(db, task, candidates).catch(() => []),
+    readUserFeedback(db, userId, task, candidates).catch(() => []),
   ]);
   const byId = new Map(health.map(row => [row.model_id, row]));
   const qualityById = new Map(feedback.map(row => [row.model_id, row]));
+  const personalById = new Map(personalFeedback.map(row => [row.model, row]));
   const ranked = candidates.map((id, index) => {
     const row = byId.get(id);
     const samples = Number(row?.samples || 0);
@@ -114,17 +132,26 @@ export async function recommendModel({ db, query, availableModels = [] }) {
     const q = qualityById.get(id);
     const positive = Number(q?.positive_count || 0), negative = Number(q?.negative_count || 0), corrections = Number(q?.correction_count || 0);
     const observations = positive + negative + corrections;
-    // Bayesian smoothing: one isolated click cannot dominate routing. Feedback
-    // contributes only after five observations for this model/task pair.
+    const personal = personalById.get(id);
+    const personalPositive = Number(personal?.positive_count || 0);
+    const personalNegative = Number(personal?.negative_count || 0);
+    const personalCorrections = Number(personal?.correction_count || 0);
+    const personalObservations = personalPositive + personalNegative + personalCorrections;
+    // Bayesian smoothing: neither one aggregate rating nor one user's isolated
+    // feedback can dominate routing. Personal signal is bounded and needs 5 samples.
     const feedbackSignal = observations >= 5
       ? clamp((positive - negative - corrections * 0.65) / (observations + 4), -1, 1) * 0.12
       : 0;
+    const personalSignal = personalObservations >= 5
+      ? clamp((personalPositive - personalNegative - personalCorrections * 0.65) / (personalObservations + 4), -1, 1) * 0.06
+      : 0;
     const score = successRate * 0.42 + quality * 0.32 +
       (1 - clamp(latency / 60000, 0, 1)) * 0.14 +
-      (samples >= MIN_SAMPLES ? 0.25 : 0) + feedbackSignal - index * 0.012;
+      (samples >= MIN_SAMPLES ? 0.25 : 0) + feedbackSignal + personalSignal - index * 0.012;
     return { model_id:id, score:Number(score.toFixed(4)), samples,
       success_rate:Number(successRate.toFixed(3)), avg_latency_ms:Math.round(latency),
-      feedback_observations:observations, feedback_signal:Number(feedbackSignal.toFixed(4)) };
+      feedback_observations:observations, feedback_signal:Number(feedbackSignal.toFixed(4)),
+      personal_feedback_observations:personalObservations, personal_feedback_signal:Number(personalSignal.toFixed(4)) };
   }).sort((a,b)=>b.score-a.score);
   return {
     version:VERSION, task, complexity, recommended:ranked[0]?.model_id || null,
