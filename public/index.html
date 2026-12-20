@@ -3682,12 +3682,44 @@ function atualizarImagemPendente() {
   if (!estado.imagemPendente) { box.hidden=true; img.removeAttribute("src"); nome.textContent=""; return; }
   box.hidden=false; img.src=estado.imagemPendente.previewUrl; nome.textContent=estado.imagemPendente.file.name;
 }
+async function anexarImagemAoChat(file) {
+  if (!file) return false;
+  if (!["image/jpeg","image/png","image/webp"].includes(file.type)) { toast("Use uma imagem JPEG, PNG ou WebP.", "erro"); return false; }
+  if (file.size > 4 * 1024 * 1024) { toast("A imagem deve ter até 4 MB. Se for um print, tente copiá-lo novamente em PNG.", "erro"); return false; }
+  try {
+    const dataUrl = await new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result || ""));
+      reader.onerror = () => reject(new Error("Não foi possível ler a imagem."));
+      reader.readAsDataURL(file);
+    });
+    if (!dataUrl.startsWith("data:" + file.type + ";base64,")) throw new Error("Formato de imagem inválido.");
+    if (estado.imagemPendente?.previewUrl) URL.revokeObjectURL(estado.imagemPendente.previewUrl);
+    const nome = file.name || ("imagem-colada-" + Date.now() + (file.type === "image/png" ? ".png" : file.type === "image/webp" ? ".webp" : ".jpg"));
+    const imagem = new File([file], nome, { type: file.type, lastModified: file.lastModified || Date.now() });
+    estado.imagemPendente = { file: imagem, dataUrl, mime: file.type, previewUrl: URL.createObjectURL(imagem) };
+    atualizarImagemPendente();
+    document.getElementById("input-chat").focus();
+    toast("Imagem anexada. Escreva uma pergunta ou envie diretamente.", "sucesso");
+    return true;
+  } catch (error) { toast(error?.message || "Não foi possível anexar a imagem.", "erro"); return false; }
+}
 document.getElementById("btn-camera").addEventListener("click",()=>document.getElementById("input-imagem").click());
-document.getElementById("input-imagem").addEventListener("change",event=>{
-  const file=event.target.files?.[0]; event.target.value=""; if(!file)return;
-  if(!["image/jpeg","image/png","image/webp"].includes(file.type)){toast("Use uma foto em JPEG, PNG ou WebP.","erro");return;}
-  if(file.size>4*1024*1024){toast("A imagem deve ter até 4 MB.","erro");return;}
-  const reader=new FileReader(); reader.onload=()=>{if(estado.imagemPendente?.previewUrl)URL.revokeObjectURL(estado.imagemPendente.previewUrl);estado.imagemPendente={file,dataUrl:String(reader.result),mime:file.type,previewUrl:URL.createObjectURL(file)};atualizarImagemPendente();document.getElementById("input-chat").focus();}; reader.onerror=()=>toast("Não foi possível ler a imagem.","erro"); reader.readAsDataURL(file);
+document.getElementById("input-imagem").addEventListener("change",async event=>{
+  const file=event.target.files?.[0]; event.target.value=""; if(file) await anexarImagemAoChat(file);
+});
+// Ctrl+V / Cmd+V: anexa imagens copiadas sem abrir o seletor de arquivos.
+// Colagens de texto e campos de formulário continuam com o comportamento normal.
+document.addEventListener("paste", async event => {
+  if (!estado.logado || estado.pensando || !event.clipboardData) return;
+  const target = event.target;
+  if (target && (target.isContentEditable || /^(INPUT|SELECT|BUTTON)$/i.test(target.tagName || ""))) return;
+  const items = Array.from(event.clipboardData.items || []);
+  const imageItem = items.find(item => item.kind === "file" && /^image\/(jpeg|png|webp)$/i.test(item.type || ""));
+  const file = imageItem?.getAsFile?.() || Array.from(event.clipboardData.files || []).find(item => /^image\/(jpeg|png|webp)$/i.test(item.type || ""));
+  if (!file) return;
+  event.preventDefault();
+  await anexarImagemAoChat(file);
 });
 document.getElementById("remover-imagem").addEventListener("click",()=>{if(estado.imagemPendente?.previewUrl)URL.revokeObjectURL(estado.imagemPendente.previewUrl);estado.imagemPendente=null;atualizarImagemPendente();});
 const campoMensagem = document.getElementById("input-chat");
