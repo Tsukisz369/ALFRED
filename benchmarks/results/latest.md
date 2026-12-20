@@ -1,16 +1,16 @@
 # ALFRED reproducible smoke benchmark
 
-Generated: 2026-12-20T19:57:55.653Z
+Generated: 2026-12-20T20:00:49.258Z
 
 | Metric | Result |
 |---|---:|
-| Alfred Core latency p50 (125 individual calls) | 0.193 ms |
-| Alfred Core latency p95 (125 individual calls) | 0.8144 ms |
+| Alfred Core latency p50 (125 individual calls) | 0.2611 ms |
+| Alfred Core latency p95 (125 individual calls) | 1.8023 ms |
 | Alfred Core deterministic cases | 5/5 (100.00%) |
 | Governance helper conformance | 6/6 (100.00%) |
 
 Environment: Node.js v22.24.0 · Linux · x64
-Commit: 1a1e4c740d81179b766fc53f0b8c2b5085129b4f
+Commit: 7b3d0988408e326cb462b97fb6714be969b730d7
 
 ## Core case outcomes
 
