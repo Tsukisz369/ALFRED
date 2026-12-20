@@ -112,6 +112,11 @@ export async function executarFerramentaAlfred(name, args = {}, context) {
       await context.env.DB.prepare("UPDATE alfred_agent_tasks SET status=?,plan_json=?,updated_at=? WHERE id=? AND user_id=?").bind(task.status,JSON.stringify({version:task.version,steps:task.steps}),new Date().toISOString(),task.id,actor.id).run();
       return {...summarizeTask(task),message:"A repetição foi bloqueada; reconciliação necessária."};
     }
+    const waiting=task.steps.find(item=>item.status==="waiting_approval");
+    if(waiting){
+      if(args.step_id!==waiting.id||args.confirmed!==true)return {...summarizeTask(task),approvalRequired:{stepId:waiting.id,tool:waiting.tool,title:waiting.title},message:"Aguardando confirmação explícita para esta ação externa."};
+      waiting.status="pending";
+    }
     const ready=getReadySteps(task);
     if (!ready.length) { task.status=refreshTaskState(task); return {...summarizeTask(task),message:task.status==="completed"?"Todas as etapas foram concluídas.":"Nenhuma etapa está pronta."}; }
     const step=ready.find(item=>!args.step_id||item.id===String(args.step_id))||null;
