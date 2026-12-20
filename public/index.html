@@ -2526,6 +2526,17 @@ async function enviarMensagem(texto) {
     const provedorFinal = resposta.provider || infoModelo.provider || (resposta.fromAnswerCache ? "memória de respostas" : "não identificado");
     const nomeProvedorFinal = PROVIDERS[provedorFinal]?.nome || provedorFinal;
     const etapasPensamento = [...(elPensando?._thinkingTrace || [])];
+    // Calcula o intervalo entre marcos reais do fluxo sem atribuir duração fictícia
+    // a eventos sintéticos ou a ferramentas cujo executor não forneceu timing próprio.
+    const traceFinishedAt = Date.now();
+    const eventosCronometrados = etapasPensamento
+      .map((etapa, index) => ({ etapa, index, timestamp: Number(etapa.timestamp) }))
+      .filter(item => Number.isFinite(item.timestamp));
+    for (let i = 0; i < eventosCronometrados.length; i++) {
+      const atual = eventosCronometrados[i];
+      const proximo = eventosCronometrados[i + 1];
+      atual.etapa.durationMs = Math.max(0, Math.min(600000, (proximo?.timestamp ?? traceFinishedAt) - atual.timestamp));
+    }
     const ferramentasExecutadas = Array.isArray(resposta.toolCalls) ? resposta.toolCalls : [];
     const rotulosFerramentas = {
       github_list_files: "Listar arquivos do GitHub",
@@ -2559,8 +2570,8 @@ async function enviarMensagem(texto) {
       provider: provedorFinal,
       sources: Array.isArray(resposta.sources) && resposta.sources.length ? resposta.sources : resultadosBusca,
       image: resposta.image || null,
-      timestamp: Date.now(),
-      thinkingDurationMs: Date.now() - (elPensando?._pensandoStartedAt || Date.now()),
+      timestamp: traceFinishedAt,
+      thinkingDurationMs: Math.max(0, traceFinishedAt - (elPensando?._pensandoStartedAt || traceFinishedAt)),
       thinkingTrace: etapasPensamento,
       toolCalls: ferramentasExecutadas,
       githubPatch: modo === "github" && estado.githubArquivo ? { path:estado.githubArquivo.path, sha:estado.githubArquivo.sha, request:texto, replaceMode:Boolean(estado.githubArquivo.replaceMode), originalContent:estado.githubArquivo.sourceContent, selectedContent:estado.githubArquivo.aiContent } : null,
@@ -3082,7 +3093,11 @@ function adicionarMensagem(msg) {
   if (eAlfred && msg.thinkingTrace?.length) {
     const ms = Math.max(0, Number(msg.thinkingDurationMs || 0));
     const tempo = ms < 1000 ? "menos de 1 s" : (ms / 1000).toFixed(1).replace(".", ",") + " s";
-    pensamentoHTML = '<details class="resumo-pensamento"><summary><i data-lucide="brain"></i><span>Processado em ' + tempo + '</span><i data-lucide="chevron-right" class="seta-pensamento"></i></summary><div class="etapas-pensamento">' + msg.thinkingTrace.map((etapa,i) => '<div class="etapa-pensamento"><span class="marcador-etapa">' + (i+1) + '</span><div><strong>' + escaparHtml(etapa.title) + '</strong>' + (etapa.detail ? '<small>' + escaparHtml(etapa.detail) + '</small>' : "") + '</div></div>').join("") + '</div></details>';
+    pensamentoHTML = '<details class="resumo-pensamento"><summary><i data-lucide="brain"></i><span>Processado em ' + tempo + '</span><i data-lucide="chevron-right" class="seta-pensamento"></i></summary><div class="etapas-pensamento">' + msg.thinkingTrace.map((etapa,i) => {
+      const duracaoMs = Number(etapa.durationMs);
+      const duracao = Number.isFinite(duracaoMs) ? (duracaoMs < 1000 ? "menos de 1 s" : (duracaoMs / 1000).toFixed(1).replace(".", ",") + " s") : "";
+      return '<div class="etapa-pensamento"><span class="marcador-etapa">' + (i+1) + '</span><div><strong>' + escaparHtml(etapa.title) + (duracao ? ' · ' + duracao : '') + '</strong>' + (etapa.detail ? '<small>' + escaparHtml(etapa.detail) + '</small>' : "") + '</div></div>';
+    }).join("") + '</div></details>';
   }
 
   if (msg.sources?.length) {
