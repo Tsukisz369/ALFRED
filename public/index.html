@@ -1799,7 +1799,7 @@ function renderizarOpcoesModelos() {
   const select = document.getElementById("select-modelo");
   if (!menu || !select) return;
   const atual = select.value || estado.modeloSelecionado || "auto";
-  const opcoes = [{ value: "auto", label: "Automático", detail: "O Alfred escolhe o melhor modelo disponível." }];
+  const opcoes = [{ value: "auto", label: "Automático", detail: "O Alfred escolhe o melhor modelo disponível." }, { value:"alfred-core", label:"Alfred Core · Offline", detail:"81 artigos editoriais embarcados · sem internet, API ou tokens." }];
   const grupos = [];
   for (const [provider, config] of Object.entries(PROVIDERS)) {
     if (provider === "omniroute" && !omnirouteDisponivel) continue;
@@ -1832,6 +1832,9 @@ function renderizarOpcoesModelos() {
   };
   const fragment=document.createDocumentFragment();
   const auto=document.createElement("div"); auto.className="grupo-modelo-auto"; auto.append(criarOpcao(opcoes[0])); fragment.append(auto);
+  const coreGroup=document.createElement("section"); coreGroup.className="grupo-modelo";
+  const coreHeading=document.createElement("div"); coreHeading.className="grupo-modelo-cabecalho"; coreHeading.textContent="Modo local"; coreGroup.append(coreHeading);
+  coreGroup.append(criarOpcao(opcoes.find(item=>item.value==="alfred-core"))); fragment.append(coreGroup);
   for (const grupo of grupos) {
     const section=document.createElement("section"); section.className="grupo-modelo";
     const heading=document.createElement("div"); heading.className="grupo-modelo-cabecalho";
@@ -2350,6 +2353,20 @@ async function enviarMensagem(texto) {
     const pref = selectModeloEl ? selectModeloEl.value : estado.modeloSelecionado;
     estado.modeloSelecionado = pref;
 
+    if (!imagem && pref === "alfred-core" && modo !== "imagem") {
+      atualizarBarraStatus({provider:"alfred-core",model:"Alfred Core"});
+      atualizarPensando(elPensando,"Consultando o conhecimento local…","Execução determinística no dispositivo; nenhuma conexão ou API é necessária.");
+      const local = globalThis.ALFRED_CORE?.answer(texto);
+      const resultado = local?.text || "O Alfred Core não foi carregado nesta instalação. Reconecte-se para atualizar o aplicativo e armazenar o módulo offline.";
+      const data = {role:"assistant",content:resultado,model:"alfred-core",provider:"alfred-core",sources:[],timestamp:Date.now(),thinkingDurationMs:Date.now()-(elPensando?._pensandoStartedAt||Date.now()),thinkingTrace:[{title:"Modo local selecionado",detail:"Alfred Core · "+String(globalThis.ALFRED_CORE?.count||0)+" artigos embarcados."},{title:local?.matched?"Correspondência encontrada":"Sem correspondência confiável",detail:local?.title||"Nenhuma resposta foi fabricada."},{title:"Resposta entregue",detail:"Processamento concluído sem chamada de rede."}]};
+      estado.mensagens.push({role:"assistant",content:resultado,model:"alfred-core",provider:"alfred-core",timestamp:data.timestamp});
+      adicionarMensagem({...data,_index:estado.mensagens.length-1});
+      if(elPensando)elPensando.classList.add("processamento-concluido");
+      agendarSalvamentoConversa(texto);
+      registrarEventoProcessamento("Alfred Core concluído", "Resposta local; sem provedor externo.", "ok");
+      return data;
+    }
+
     const infoModelo = imagem
       ? { provider:"gemini", model:"gemini-3.5-flash-lite", nivelComplexidade:"alta", fallbackOrder:["gemini"] }
       : modo === "imagem"
@@ -2777,7 +2794,9 @@ async function respostaDeContingencia(mensagens, contextoAdicional = "") {
     const data = await r.json();
     if (r.ok && data.text) return { text:data.text, model:data.mode || "alfred-offline", sources:Array.isArray(data.sources)?data.sources:[] };
   } catch {}
-  return { text:"Os provedores de IA estão indisponíveis e o modo de contingência também não conseguiu responder. Não vou inventar uma resposta. Tente novamente em instantes.", model:"alfred-offline" };
+  const local = globalThis.ALFRED_CORE?.answer(pergunta);
+  if (local?.matched) return {text:local.text,model:"alfred-core",provider:"alfred-core",sources:[],offlineFallback:true};
+  return { text:"Os provedores de IA estão indisponíveis e não encontrei uma resposta suficientemente confiável na base local. Não vou inventar uma resposta. Tente novamente quando a conexão voltar ou selecione Alfred Core para consultar manualmente o acervo offline.", model:"alfred-offline" };
 }
 
 async function obterAutoconhecimento() {
@@ -3675,7 +3694,7 @@ function nomeAmigavelModelo(modelo) {
 }
 function atualizarBarraStatus(info) {
   const el = document.getElementById("status-modelo");
-  if (el) el.textContent = PROVIDERS[info.provider]?.nome || nomeAmigavelModelo(info.model);
+  if (el) el.textContent = info.provider === "alfred-core" ? "Alfred Core · Offline" : (PROVIDERS[info.provider]?.nome || nomeAmigavelModelo(info.model));
 }
 
 function toast(msg, tipo="info") {
@@ -3795,7 +3814,10 @@ document.getElementById("btn-enviar").addEventListener("click", () =>
 
 document.getElementById("select-modelo").addEventListener("change", (e) => {
   estado.modeloSelecionado = e.target.value;
-  if (e.target.value === "auto") {
+  if (e.target.value === "alfred-core") {
+    const el = document.getElementById("status-modelo");
+    if (el) el.textContent = "Alfred Core · Offline";
+  } else if (e.target.value === "auto") {
     const el = document.getElementById("status-modelo");
     if (el) el.textContent = "— Seleção automática —";
   } else {
@@ -3808,7 +3830,7 @@ function atualizarSeletorModelo(valor) {
   select.value=valor;
   estado.modeloSelecionado=valor;
   const opcao=select.options[select.selectedIndex];
-  const labels={"auto":"Auto","cloudflare-glm47":"Cloudflare GLM","cloudflare-gemma4":"Cloudflare Gemma 4","gemini-flash":"Gemini","gemini-lite":"Lite","gemini-lite-35":"Lite 3.5","antigravity-hydrogen":"Antigravity","antigravity-carbon":"Antigravity Carbon","antigravity-argon":"Antigravity Argon","antigravity-neon":"Antigravity Neon","groq-llama":"Qwen","groq-gemma":"GPT-OSS 20B","groq-mistral":"GPT-OSS 120B","openrouter-free":"OpenRouter","cohere-r7b":"Cohere","minimax":"MiniMax"};
+  const labels={"alfred-core":"Alfred Core","auto":"Auto","cloudflare-glm47":"Cloudflare GLM","cloudflare-gemma4":"Cloudflare Gemma 4","gemini-flash":"Gemini","gemini-lite":"Lite","gemini-lite-35":"Lite 3.5","antigravity-hydrogen":"Antigravity","antigravity-carbon":"Antigravity Carbon","antigravity-argon":"Antigravity Argon","antigravity-neon":"Antigravity Neon","groq-llama":"Qwen","groq-gemma":"GPT-OSS 20B","groq-mistral":"GPT-OSS 120B","openrouter-free":"OpenRouter","cohere-r7b":"Cohere","minimax":"MiniMax"};
   const labelsCloudflare={"cloudflare-glm47":"Cloudflare GLM-4.7","cloudflare-gemma4":"Cloudflare Gemma 4 26B","cloudflare-gptoss20b":"Cloudflare GPT-OSS 20B","cloudflare-granite4":"Cloudflare Granite 4.0","cloudflare-phonellm":"Cloudflare PhoneLLM Mini"};
   const label=labels[valor]||labelsCloudflare[valor]||(opcao?.textContent||"Modelo").replace(/\s*\(.+\)$/,"");
   const trigger=document.getElementById("modelo-atual");
@@ -4895,5 +4917,6 @@ if (document.body) observadorIcones.observe(document.body,{childList:true,subtre
 <script src="/learning-recommendation.js?v=2" defer></script>
 <script src="/navigation.js"></script>
 <script src="/clippy.js"></script>
+<script src="/alfred-core.js?v=1"></script>
 </body>
 </html>
