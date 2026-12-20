@@ -351,6 +351,11 @@ document.addEventListener("keydown", event => {
   if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") { event.preventDefault(); $("search").focus(); $("search").select(); }
   if ((event.ctrlKey || event.metaKey) && event.key === "Enter") { event.preventDefault(); generate(); }
 });
+const queryParams = new URLSearchParams(location.search);
+const requestedBranch = queryParams.get("branch");
+const requestedPrompt = queryParams.get("prompt");
+if (requestedBranch && /^[A-Za-z0-9._/-]{1,180}$/.test(requestedBranch) && !requestedBranch.includes("..")) state.branch = requestedBranch;
+if (requestedPrompt) $("task").value = requestedPrompt.slice(0,12000);
 (async () => {
   try { const config = await api("/api/config"); renderProviders(config); await refreshAll(); await loadSessions(); }
   catch (error) { $("connection").textContent = "Falha de conexão"; status(error.message, "error"); }
