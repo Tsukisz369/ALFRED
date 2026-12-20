@@ -33,7 +33,7 @@ export function classifyBuiltInIntent(text) {
     ["help",/^(ajuda|socorro|o que voce faz|como voce pode ajudar)[?!.]*$/],
     ["open_developer",/\b(abrir|ir para|acessar)\b.*\b(desenvolvedor|codex)\b/],
     ["open_coding",/\b(abrir|ir para|acessar)\b.*\b(programacao|codigo)\b/],
-    ["stop_screen",/\b(parar|encerrar|desligar)\b.*\b(compartilhamento|tela)\b/],
+    ["stop_screen",/\b(parar|pare|encerrar|encerre|desligar)\b.*\b(compartilhamento|tela)\b/],
     ["start_screen",/\b(iniciar|comecar|compartilhar)\b.*\b(tela|screen)\b/],
     ["create_reminder",/\b(lembrete|me lembre|lembrar)\b/],
     ["email_summary",/\b(resumir|resumo|buscar|procurar)\b.*\b(emails?|gmail|mensagens)\b/],
