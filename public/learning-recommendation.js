@@ -24,6 +24,7 @@
     "groq:openai/gpt-oss-120b": { preset:"groq-mistral", label:"Groq · GPT-OSS 120B" },
     "groq:allam-2-7b": { preset:"groq-allam", label:"Groq · Allam 2 7B" },
     "groq:qwen/qwen3.8-27b": { preset:"groq-llama", label:"Groq · Qwen 3.8 27B" },
+    "openrouter:amazon/ergo-1.0": { preset:"openrouter-ergo", label:"Amazon · Ergo 1.0" },
     "openrouter:openrouter/free": { preset:"openrouter-free", label:"OpenRouter · Free" },
     "cohere:command-r7b-12-2024": { preset:"cohere-r7b", label:"Cohere · Command R7B" },
     "minimax:MiniMax-Text-01": { preset:"minimax", label:"MiniMax · Text-01" }
@@ -138,10 +139,16 @@
       ensureOption(model.preset, model.label);
       const complexity = Number.isFinite(Number(result.complexity)) ? result.complexity : "—";
       const empirical = (result.candidates || []).some(item => item.model_id === result.recommended && Number(item.samples) >= 3);
+      const evidence = empirical ? "apoiada pelo histórico (mínimo de 3 execuções)" : "heurística inicial; ainda sem amostra suficiente";
+      const selectedPreset = document.getElementById("select-modelo")?.value;
+      if (selectedPreset === model.preset) {
+        setState("ready","Modelo atual já é a recomendação",
+          taskLabels[result.task] + " · complexidade " + complexity + "/8 · " + model.label + " · " + evidence + ". Nenhuma troca é necessária.");
+        return;
+      }
       setState("ready","Sugestão disponível",
         taskLabels[result.task] + " · complexidade " + complexity + "/8 · " + model.label +
-        (empirical ? " · apoiada pelo histórico" : " · avaliação heurística inicial") +
-        ". O modelo só muda se você clicar em “Usar sugestão”.",
+        " · " + evidence + ". O modelo só muda se você clicar em “Usar sugestão”.",
         { ...model, task:result.task, recommended:result.recommended });
     } catch (error) {
       if (error?.name !== "AbortError" && query === latestQuery) {
