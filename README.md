@@ -133,7 +133,7 @@ The script writes machine-readable and Markdown reports to `benchmarks/results/`
 - Governance is policy guidance and deterministic tool-risk checks, not a formal proof that every model response is safe or true.
 - Model consensus does not replace primary sources or independent factual verification.
 
-Report security issues privately to the repository owner; do not publish live credentials or exploit details in public issues.
+Report security issues privately to the repository owner; do not publish live credentials or exploit details in public issues. Before changing repository visibility, complete the [public release readiness checklist](docs/PUBLIC_RELEASE_CHECKLIST.md).
 
 ## Limitations known
 
