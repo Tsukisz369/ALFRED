@@ -4,6 +4,7 @@ import { onRequestGet as searchGet } from "./search.js";
 import { onRequestGet as qaGet } from "./qa.js";
 import { onRequestGet as corpusGet } from "./corpus.js";
 import { onRequestGet as homeGet, onRequestPost as homePost } from "./home.js";
+import { assessToolRisk } from "../_governance.js";
 import { onRequestGet as gmailGet, onRequestPost as gmailPost } from "./gmail.js";
 import { onRequestGet as youtubeGet } from "./youtube.js";
 
@@ -100,6 +101,8 @@ export async function executarFerramentaAlfred(name, args = {}, context) {
     return callAccountGet(gmailGet, "/api/gmail?action=search&q=" + encodeURIComponent(query), context);
   }
   if (name === "gmail_create_draft") {
+    const authorization = assessToolRisk(name, args);
+    if (!authorization.authorized) throw new Error("A criação de rascunho Gmail exige autorização explícita: confirme a criação do rascunho antes de prosseguir.");
     const to = String(args.to || "").trim().slice(0, 320);
     const subject = String(args.subject || "").trim().slice(0, 300);
     const text = String(args.text || "").slice(0, 20000);
@@ -120,6 +123,8 @@ export async function executarFerramentaAlfred(name, args = {}, context) {
     return callAccountGet(homeGet, "/api/home?action=entities", context);
   }
   if (name === "home_control_device") {
+    const authorization = assessToolRisk(name, args);
+    if (!authorization.authorized) throw new Error("O controle de dispositivos exige confirmação explícita para esta ação exata.");
     const service = String(args.service || "");
     const entityId = String(args.entity_id || "");
     if (!HOME_SERVICES.has(service)) throw new Error("Serviço doméstico não permitido.");
