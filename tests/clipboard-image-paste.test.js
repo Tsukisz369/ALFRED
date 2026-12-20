@@ -7,7 +7,7 @@ test("chat accepts pasted clipboard images without opening the file picker", asy
   assert.match(source, /document\.addEventListener\("paste"/);
   assert.match(source, /event\.clipboardData\.items/);
   assert.match(source, /item\.kind === "file"/);
-  assert.match(source, /getAsFile\\?\\.\\(\\)/);
+  assert.match(source, /getAsFile\?\.\(\)/);
   assert.match(source, /await anexarImagemAoChat\(file\)/);
   assert.match(source, /event\.preventDefault\(\)/);
 });
