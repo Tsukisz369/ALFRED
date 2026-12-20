@@ -157,7 +157,7 @@ export async function onRequestPost({request,env}) {
   if(!env.GITHUB_TOKEN_ENCRYPTION_KEY)return json({error:"Configure GITHUB_TOKEN_ENCRYPTION_KEY no Cloudflare para habilitar a integração."},503);
   let body;try{body=await request.json();}catch{return json({error:"Dados inválidos."},400);}
   if(body.action==="create_pr"){
-    const rate=await rateLimit(request,env,"github-pr:"+user.id,5,3600);if(!rate.ok)return json({error:"Limite de criação de PR atingido."},429);
+    const prRate=await rateLimit(request,env,"github-pr:"+user.id,5,3600);if(!prRate.ok)return json({error:"Limite de criação de PR atingido."},429);
     if(!env.GITHUB_TOKEN_ENCRYPTION_KEY)return json({error:"Integração GitHub não configurada."},503);
     try{
       const row=await getConnection(env.DB,user.id);if(!row)return json({error:"GitHub não conectado."},404);
