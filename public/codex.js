@@ -1,7 +1,7 @@
 (() => {
 "use strict";
 const $ = id => document.getElementById(id);
-const state = { tree: [], files: new Map(), tabs: [], active: "", repository: "", branch: "main", defaultBranch: "main", history: [], sessionId: crypto.randomUUID(), lastPrompt: "", pr: null, configured: {} };
+const state = { tree: [], files: new Map(), tabs: [], active: "", repository: "", branch: "main", defaultBranch: "main", history: [], sessionId: crypto.randomUUID(), lastPrompt: "", pr: null, configured: {}, selfUpdateMode: false };
 const MODELS = {
   groq: [["openai/gpt-oss-120b","GPT-OSS 120B"],["openai/gpt-oss-20b","GPT-OSS 20B"],["qwen/qwen3.8-27b","Qwen 27B"]],
   gemini: [["gemini-3.8-flash","Gemini 3.8 Flash"],["gemini-3.5-flash-lite","Gemini 3.5 Flash-Lite"]],
@@ -287,11 +287,16 @@ async function approve() {
   const button = $("approve"); button.disabled = true;
   try {
     const updatingSelfUpdate = state.branch.startsWith("self-update/") && Number(state.pr?.number) > 0;
+    const creatingSelfUpdate = state.selfUpdateMode && !updatingSelfUpdate;
+    const filesPayload = changed.map(file => ({path:file.path,sha:file.sha,isNew:file.isNew,content:file.changed}));
+    const summary = "Proposta gerada e revisada no Alfred Codex.\\n\\nTarefa: " + state.lastPrompt.slice(0,2500) + "\\n\\nValidação estática local: " + changed.map(file => file.path + " — " + validateFile(file).message).join("; ");
     const payload = updatingSelfUpdate
-      ? { action: "update_pr", prNumber: state.pr.number, branch: state.branch, message: title, summary: "Correção proposta no Alfred Codex.\n\nTarefa: " + state.lastPrompt.slice(0,2500) + "\n\nValidação estática local: " + changed.map(file => file.path + " — " + validateFile(file).message).join("; "), files: changed.map(file => ({path:file.path,sha:file.sha,isNew:file.isNew,content:file.changed})) }
-      : { action: "create_pr", base: state.branch, branch: "alfred/codex/" + new Date().toISOString().slice(0, 10) + "/" + crypto.randomUUID().slice(0, 8), title, message: title, body: "Proposta gerada e revisada no Alfred Codex.\n\nTarefa: " + state.lastPrompt.slice(0, 2500) + "\n\nValidação estática local: " + changed.map(file => file.path + " — " + validateFile(file).message).join("; "), files: changed.map(file => ({path:file.path,sha:file.sha,isNew:file.isNew,content:file.changed})) };
-    const data = await api(updatingSelfUpdate ? "/api/self-update" : "/api/github", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
-    state.pr = data.pullRequest; if (data.branch) state.branch = data.branch; await loadBranches(); $("branch").value = state.branch;
+      ? { action:"update_pr",prNumber:state.pr.number,branch:state.branch,message:title,summary,files:filesPayload }
+      : creatingSelfUpdate
+        ? { action:"create_pr",slug:title,title,message:title,summary,files:filesPayload }
+        : { action:"create_pr",base:state.branch,branch:"alfred/codex/"+new Date().toISOString().slice(0,10)+"/"+crypto.randomUUID().slice(0,8),title,message:title,body:summary,files:filesPayload };
+    const data = await api(updatingSelfUpdate || creatingSelfUpdate ? "/api/self-update" : "/api/github", { method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload) });
+    state.pr = data.pullRequest; state.selfUpdateMode = false; if (data.branch) state.branch = data.branch; await loadBranches(); $("branch").value = state.branch;
     await loadTree(); status("Pull request criada: #" + data.pullRequest.number + " · " + data.pullRequest.url, "success");
     await loadChecks(state.branch); saveSession();
   } catch (error) { status("Não foi possível criar a PR: " + error.message, "error"); }
@@ -358,6 +363,7 @@ if (requestedBranch && /^[A-Za-z0-9._/-]{1,180}$/.test(requestedBranch) && !requ
 if (requestedPrompt) $("task").value = requestedPrompt.slice(0,12000);
 const requestedPrNumber = Number(queryParams.get("prNumber"));
 if (requestedPrNumber > 0) state.pr = { number: requestedPrNumber };
+state.selfUpdateMode = queryParams.get("selfUpdate") === "1";
 (async () => {
   try { const config = await api("/api/config"); renderProviders(config); await refreshAll(); await loadSessions(); }
   catch (error) { $("connection").textContent = "Falha de conexão"; status(error.message, "error"); }
