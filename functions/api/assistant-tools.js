@@ -5,6 +5,7 @@ import { onRequestGet as qaGet } from "./qa.js";
 import { onRequestGet as corpusGet } from "./corpus.js";
 import { onRequestGet as homeGet, onRequestPost as homePost } from "./home.js";
 import { assessToolRisk } from "../_governance.js";
+import { validateTaskPlan, summarizeTask } from "../_agent-orchestrator.js";
 import { onRequestGet as gmailGet, onRequestPost as gmailPost } from "./gmail.js";
 import { onRequestGet as youtubeGet } from "./youtube.js";
 
@@ -77,6 +78,29 @@ const HOME_SERVICES = new Set([
 export async function executarFerramentaAlfred(name, args = {}, context) {
   if (!context?.request || !context?.env) throw new Error("Contexto autenticado indisponível.");
   if (!args || typeof args !== "object" || Array.isArray(args)) throw new Error("Argumentos da ferramenta inválidos.");
+  if (name === "agent_task_create") {
+    const plan = validateTaskPlan(args);
+    if (!context.env.DB) throw new Error("D1 indisponível para salvar o plano.");
+    await context.env.DB.prepare(`CREATE TABLE IF NOT EXISTS alfred_agent_tasks (
+      id TEXT PRIMARY KEY, user_id TEXT NOT NULL, goal TEXT NOT NULL, status TEXT NOT NULL,
+      plan_json TEXT NOT NULL, created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )`).run();
+    const id = crypto.randomUUID(), now = new Date().toISOString();
+    const task = { id, goal: plan.goal, status: "queued", steps: plan.steps, updatedAt: now };
+    await context.env.DB.prepare("INSERT INTO alfred_agent_tasks(id,user_id,goal,status,plan_json,created_at,updated_at) VALUES(?,?,?,?,?,?,?)")
+      .bind(id, context.user.id, plan.goal, "queued", JSON.stringify({version:plan.version,steps:plan.steps}), now, now).run();
+    return { ...summarizeTask(task), steps: plan.steps.map(({id,title,tool,dependsOn,requiresApproval,status})=>({id,title,tool,dependsOn,requiresApproval,status})), nextAction: "O plano foi salvo. Execute cada etapa pela API autenticada /api/tasks usando action=agent_run; etapas com efeitos externos exigem aprovação." };
+  }
+  if (name === "agent_task_status") {
+    const id = String(args.task_id || "").trim();
+    if (!id || id.length > 80 || !context.env.DB) throw new Error("ID de tarefa inválido ou D1 indisponível.");
+    const row = await context.env.DB.prepare("SELECT id,user_id,goal,status,plan_json,updated_at FROM alfred_agent_tasks WHERE id=? AND user_id=?").bind(id,context.user.id).first();
+    if (!row) throw new Error("Tarefa não encontrada.");
+    const plan = JSON.parse(row.plan_json);
+    const task = {id:row.id,goal:row.goal,status:row.status,steps:plan.steps,updatedAt:row.updated_at};
+    return {...summarizeTask(task),steps:plan.steps.map(({id,title,tool,status,error,attempts})=>({id,title,tool,status,error,attempts}))};
+  }
+
 
   if (name === "web_search") {
     const query = String(args.query || "").trim().slice(0, 300);
