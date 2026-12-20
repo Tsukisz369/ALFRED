@@ -17,6 +17,7 @@ Prerequisites: Windows 10/11, Rust stable with the MSVC toolchain, Microsoft C++
 
 ```powershell
 npm install
+npm run tauri:icon
 npm run tauri build
 ```
 
