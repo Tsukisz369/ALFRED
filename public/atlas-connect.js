@@ -37,14 +37,14 @@ function renderCard(provider) {
   const status = document.createElement("div"); status.className = "status"; status.textContent = "Ainda não conectado.";
   const models = document.createElement("div"); models.className = "model-list";
   actions.append(validate, save, ...(provider.keyPrefixRegex ? [detect] : []));
-  save.addEventListener("click", async()=>{try{if(provider.kind==="remote" && !input.value.trim())throw new Error("Informe a chave.");if(!vault.isUnlocked())throw new Error("Desbloqueie o cofre local antes de salvar.");await vault.saveKey(provider.id,input.value.trim() || "local-no-key");status.className="status ok";status.textContent="Credencial criptografada e salva neste dispositivo.";}catch(e){status.textContent=e.message;}});
+  save.addEventListener("click", async()=>{try{if(provider.kind==="remote" && !input.value.trim())throw new Error("Informe a chave.");if(!vault.isUnlocked())throw new Error("Desbloqueie o cofre local antes de salvar.");await vault.saveKey(provider.id,input.value.trim());input.value="";status.className="status ok";status.textContent="Credencial criptografada e salva neste dispositivo.";}catch(e){status.textContent=e.message;}});
   validate.addEventListener("click", async () => {
     validate.disabled = true; status.textContent = "Consultando o provedor diretamente…";
     try {
       if(provider.kind==="remote" && !input.value.trim()) throw new Error("Informe a chave de API.");
       const found = await discoverModels(provider.id, input.value.trim());
       state.set(provider.id, found); renderModels();
-      if(provider.kind==="remote" && vault.isUnlocked()) await vault.saveKey(provider.id,input.value.trim());
+      if(provider.kind==="remote" && vault.isUnlocked()) { await vault.saveKey(provider.id,input.value.trim()); input.value=""; }
       status.className = "status ok"; status.textContent = `${found.length} modelos encontrados e adicionados à lista.`;
       models.textContent = found.map(m => m.name + (m.contextWindow ? " · " + m.contextWindow.toLocaleString("pt-BR") + " tokens" : "")).join("\n");
       const cache = Object.fromEntries(state); localStorage.setItem(storageName, JSON.stringify(cache));
