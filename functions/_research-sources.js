@@ -1,7 +1,7 @@
 import { parseDuckDuckGoResults } from "./_web-search.js";
 
 const USER_AGENT = "AlfredResearch/1.0 (+https://alfred.kimpierre.com.br)";
-const STOP = new Set(["que","como","qual","quais","quem","quando","onde","para","por","com","uma","uns","das","dos","de","da","do","em","no","na","nos","nas","e","ou","a","o","as","os","um","ser","foi","sao","sobre"]);
+const STOP = new Set(["que","como","qual","quais","quem","quando","onde","para","por","com","uma","uns","das","dos","de","da","do","em","no","na","nos","nas","e","ou","a","o","as","os","um","ser","foi","sao","sobre","pesquise","pesquisar","pesquisa","fontes","fonte","academica","academicas","academico","academicos","artigo","artigos","estudo","estudos","trabalho","trabalhos","bibliografia","referencias","referencia","encontre","buscar","busque","liste","indique"]);
 
 function clean(value, limit = 700) {
   return String(value || "").replace(/<[^>]*>/g, " ").replace(/&nbsp;/gi, " ")
@@ -9,10 +9,39 @@ function clean(value, limit = 700) {
     .replace(/\s+/g, " ").trim().slice(0, limit);
 }
 
+function normalizeResearchQuery(query) {
+  return clean(query, 400).replace(/milirar/gi, "militar").replace(/ditadura\s+civil\s+militar/gi, "ditadura militar");
+}
+
 function termsOf(query) {
-  return String(query || "").toLocaleLowerCase("pt-BR").normalize("NFD")
+  return normalizeResearchQuery(query).toLocaleLowerCase("pt-BR").normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "").split(/[^a-z0-9]+/)
     .filter(term => term.length > 2 && !STOP.has(term)).slice(0, 10);
+}
+
+function isAcademicResearchQuery(query) {
+  const normalized = normalizeResearchQuery(query).toLocaleLowerCase("pt-BR").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  return /\b(pesquis|fontes?|academ|artigos?|estudos?|bibliografia|referencias|teses?|dissertacoes?|historiograf|producao cientifica)\b/.test(normalized);
+}
+
+function academicQueryVariants(query) {
+  const core = termsOf(query).join(" ");
+  if (!core) return [];
+  const variants = [
+    core,
+    core + " Brasil",
+    core + " organizações movimentos resistência ditadura civil militar Brasil",
+    core + " pesquisa historiográfica artigo científico"
+  ];
+  if (/\bbahia\b/i.test(normalizeResearchQuery(query))) {
+    variants.push(core + " Bahia Recôncavo sertão resistência ditadura militar");
+  }
+  return [...new Set(variants)].slice(0, 4);
+}
+
+async function collectVariants(queries, fn) {
+  const settled = await Promise.allSettled(queries.map(query => fn(query)));
+  return settled.flatMap(item => item.status === "fulfilled" && Array.isArray(item.value) ? item.value : []);
 }
 
 async function requestJson(url, options = {}) {
@@ -126,18 +155,33 @@ async function tavily(query, env) {
 }
 
 export async function searchResearchSources(query, env = {}) {
-  const cleanQuery = clean(query, 400);
-  if (termsOf(cleanQuery).length === 0) return { results:[], engines:[], attempted:0 };
-  const tasks = [
+  const cleanQuery = normalizeResearchQuery(query);
+  const terms = termsOf(cleanQuery);
+  if (terms.length === 0) return { results:[], engines:[], attempted:0 };
+  const academic = isAcademicResearchQuery(query);
+  const variants = academic ? academicQueryVariants(cleanQuery) : [cleanQuery];
+  const institutional = [
+    ["Saber Aberto · UNEB","saberaberto.uneb.br","Saber Aberto · UNEB"],
+    ["Repositório Institucional UFBA","repositorio.ufba.br","Repositório Institucional UFBA"],
+    ["Teses e Dissertações USP","teses.usp.br","Biblioteca Digital de Teses e Dissertações · USP"],
+    ["BDTD · IBICT","bdtd.ibict.br","Biblioteca Digital de Teses e Dissertações · IBICT"],
+    ["SciELO","scielo.br","SciELO"],
+    ["DOAJ","doaj.org","Directory of Open Access Journals"],
+    ["Periódicos UFBA","periodicos.ufba.br","Periódicos UFBA"],
+    ["Revistas USP","revistas.usp.br","Revistas USP"],
+  ];
+  const tasks = academic ? [
+    ["Crossref",true,()=>collectVariants(variants, crossref)],
+    ["OpenAlex",true,()=>collectVariants(variants, openAlex)],
+    ...institutional.map(([name,domain,label])=>[name,true,()=>collectVariants(variants.slice(0,3),q=>institutionalRepositorySearch(q,domain,label))]),
+    ["Google Programmable Search",Boolean(env.GOOGLE_SEARCH_API_KEY&&env.GOOGLE_SEARCH_ENGINE_ID),()=>collectVariants(variants.slice(0,2),q=>googleCse(q,env))],
+    ["Brave Search",Boolean(env.BRAVE_SEARCH_API_KEY),()=>collectVariants(variants.slice(0,2),q=>brave(q,env))],
+    ["Tavily",Boolean(env.TAVILY_API_KEY),()=>collectVariants(variants.slice(0,2),q=>tavily(q,env))],
+  ] : [
     ["Wikipedia",true,()=>wikipedia(cleanQuery)],
     ["Crossref",true,()=>crossref(cleanQuery)],
     ["OpenAlex",true,()=>openAlex(cleanQuery)],
-    ["Saber Aberto · UNEB",true,()=>institutionalRepositorySearch(cleanQuery,"saberaberto.uneb.br","Saber Aberto · UNEB")],
-    ["Repositório Institucional UFBA",true,()=>institutionalRepositorySearch(cleanQuery,"repositorio.ufba.br","Repositório Institucional UFBA")],
-    ["Teses e Dissertações USP",true,()=>institutionalRepositorySearch(cleanQuery,"teses.usp.br","Biblioteca Digital de Teses e Dissertações · USP")],
-    ["BDTD · IBICT",true,()=>institutionalRepositorySearch(cleanQuery,"bdtd.ibict.br","Biblioteca Digital de Teses e Dissertações · IBICT")],
-    ["SciELO",true,()=>institutionalRepositorySearch(cleanQuery,"scielo.br","SciELO")],
-    ["DOAJ",true,()=>institutionalRepositorySearch(cleanQuery,"doaj.org","Directory of Open Access Journals")],
+    ...institutional.slice(0,6).map(([name,domain,label])=>[name,true,()=>institutionalRepositorySearch(cleanQuery,domain,label)]),
     ["arXiv",true,()=>arxiv(cleanQuery)],
     ["GitHub",true,()=>github(cleanQuery)],
     ["Hugging Face",true,()=>huggingFace(cleanQuery)],
@@ -159,5 +203,5 @@ export async function searchResearchSources(query, env = {}) {
       seen.add(entry.url);results.push(entry);
     }
   }
-  return {results:results.slice(0,18),engines,attempted:tasks.length};
+  return {results:results.slice(0,24),engines,attempted:tasks.length,academic,queries:academic?variants:undefined};
 }
