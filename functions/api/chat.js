@@ -299,17 +299,17 @@ async function handleChatRequest(context, requestAudit = {}) {
   };
 
   if (!Object.prototype.hasOwnProperty.call(KEYS, provider)) return json({ error: "Provedor desconhecido." }, 400);
-  if (body.cognitiveProfile !== "restricted" && provider === "cloudflare" && (!env.AI || typeof env.AI.run !== "function")) return json({ error: "Workers AI não está vinculado ao ambiente Cloudflare deste deployment." }, 503);
+  if (!["restricted","domain_restricted"].includes(body.cognitiveProfile) && provider === "cloudflare" && (!env.AI || typeof env.AI.run !== "function")) return json({ error: "Workers AI não está vinculado ao ambiente Cloudflare deste deployment." }, 503);
   if (provider === "cloudflare") {
     try { resolverModeloCloudflare(model); }
     catch (error) { return json({ error: error.message }, 400); }
   }
-  if (body.cognitiveProfile !== "restricted" && provider !== "cloudflare" && !KEYS[provider]) return json({ error: `A chave do provedor ${provider} não foi configurada no Cloudflare.` }, 503);
-  if (body.cognitiveProfile !== "restricted" && provider === "omniroute") {
+  if (!["restricted","domain_restricted"].includes(body.cognitiveProfile) && provider !== "cloudflare" && !KEYS[provider]) return json({ error: `A chave do provedor ${provider} não foi configurada no Cloudflare.` }, 503);
+  if (!["restricted","domain_restricted"].includes(body.cognitiveProfile) && provider === "omniroute") {
     try { normalizarBaseOmniRoute(env.OMNIROUTE_BASE_URL); }
     catch (error) { return json({ error: error.message }, 503); }
   }
-  if (body.cognitiveProfile !== "restricted" && provider === "openai_compatible") {
+  if (!["restricted","domain_restricted"].includes(body.cognitiveProfile) && provider === "openai_compatible") {
     if (!env.ALFRED_OPENAI_COMPATIBLE_API_KEY || !env.ALFRED_OPENAI_COMPATIBLE_BASE_URL || !env.ALFRED_OPENAI_COMPATIBLE_MODEL) return json({ error: "Configure ALFRED_OPENAI_COMPATIBLE_BASE_URL, ALFRED_OPENAI_COMPATIBLE_API_KEY e ALFRED_OPENAI_COMPATIBLE_MODEL no Cloudflare." }, 503);
     try { const base = new URL(env.ALFRED_OPENAI_COMPATIBLE_BASE_URL); if (base.protocol !== "https:" || base.username || base.password || base.search || base.hash) throw new Error(); }
     catch { return json({ error: "A URL do provedor OpenAI-compatible deve ser HTTPS e não pode conter credenciais." }, 400); }
