@@ -39,9 +39,9 @@ Os modelos candidatos são filtrados pelas credenciais/bindings presentes no amb
 1. A migration `0006_openjarvis_learning.sql` foi aplicada ao D1 `alfred-db`.
 2. Preview e produção usam atualmente o mesmo binding D1; portanto, a migration é aplicada uma única vez à base compartilhada.
 3. O Pages de produção foi implantado a partir da branch `main`.
-4. Validar o endpoint autenticado `GET /api/learning/recommend?q=...` com uma sessão real.
+4. O composer consulta `POST /api/learning/recommend` após uma pausa na digitação; o texto vai no corpo JSON, não na URL. O endpoint exige sessão, origem same-origin e limita a frequência.
 5. Comparar recomendações com a seleção manual antes de considerar qualquer roteamento automático.
 
 ## Testes
 
-Execute `node --test tests/learning.test.js`. A suíte cobre classificação, complexidade, filtragem por tarefa, ranking baseado em histórico, ausência de provedores e privacidade dos traces. Testes autenticados de ponta a ponta com sessão real exigem uma sessão do usuário e não devem usar ou expor tokens em logs.
+Execute `node --test tests/learning.test.js`. A suíte cobre classificação, complexidade, filtragem por tarefa, ranking baseado em histórico, ausência de provedores e privacidade dos traces. A interface exibe a sugestão no item Auto, sem alterar a escolha nem o despacho do modelo. Testes autenticados de ponta a ponta com sessão real exigem uma sessão do usuário e não devem usar ou expor tokens em logs.
