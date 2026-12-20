@@ -4973,7 +4973,7 @@ if (window.__TAURI__) {
     window.addEventListener(eventName, activity, { passive:true });
   }
   async function checkDeployedRelease() {
-    if (document.visibilityState !== "hidden" || Date.now() - lastActivity < 120000) return;
+    if (knownRelease && (document.visibilityState !== "hidden" || Date.now() - lastActivity < 120000)) return;
     try {
       const response = await fetch("/api/version", { cache:"no-store", credentials:"same-origin" });
       if (!response.ok) return;
