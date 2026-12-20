@@ -65,7 +65,7 @@ test("Codex diferencia editor GitHub de terminal Linux real", async () => {
   assert.match(page, /exige o plano Workers Paid/);
   assert.match(page, /dash\.cloudflare\.com\/\?to=\/\:account\/workers\/plans/);
   const codex = await read("../public/codex.html");
-  assert.match(codex, /workspace de engenharia|Espaço de programação/i);
+  assert.match(codex, /Workspace GitHub/);
   assert.match(codex, /Aprovar|criar branch|pull request/i);
 });
 
