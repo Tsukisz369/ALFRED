@@ -124,7 +124,7 @@ test("argumentos de ferramentas aceitam apenas objetos JSON válidos", () => {
 
 test("Groq e OpenRouter recebem contexto autenticado e executam retorno de ferramentas em loop limitado", () => {
   assert.match(chatSource, /callGroq\(KEYS\.groq, model, messages, systemPromptEfetivo, groqReservation\?\.maxOutputTokens \|\| outputLimit, groqReservation\?\.toolCalling \? \{ request, env, forceContext7, disableWebSearch: pesquisaJaTemResultados \} : null\)/);
-  assert.match(chatSource, /callOpenRouter\(KEYS\.openrouter, model, messages, systemPromptEfetivo, outputLimit, \{ request, env, forceContext7 \}\)/);
+  assert.match(chatSource, /callOpenRouter\(KEYS\.openrouter, model, messages, systemPromptEfetivo, outputLimit, \{ request, env, forceContext7, disableWebSearch: pesquisaJaTemResultados \}\)/);
   assert.match(chatSource, /: "auto"/);
   assert.match(chatSource, /parallel_tool_calls: false/);
   assert.match(chatSource, /message\.tool_calls/);
