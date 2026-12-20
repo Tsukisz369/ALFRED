@@ -89,6 +89,7 @@ test("consulta acadêmica completa usa seis fontes no máximo e não polui a con
     if (url.includes("api.crossref.org")) {
       return new Response(JSON.stringify({ message: { items: [{
         title: ["Organizações de resistência à ditadura militar no Brasil"],
+        abstract: "<jats:p>Organizações e movimentos de oposição à ditadura militar brasileira.</jats:p>",
         URL: "https://doi.org/10.1000/academic",
         DOI: "10.1000/academic",
         author: [{ given: "Ana", family: "Silva" }],
@@ -119,6 +120,7 @@ test("consulta acadêmica completa usa seis fontes no máximo e não polui a con
     assert.equal(crossref.year, 2021);
     assert.equal(crossref.doi, "10.1000/academic");
     assert.equal(crossref.journal, "Revista de História");
+    assert.match(crossref.snippet, /movimentos de oposição à ditadura militar brasileira/i);
   } finally {
     globalThis.fetch = original;
   }
