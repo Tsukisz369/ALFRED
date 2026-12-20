@@ -1,5 +1,5 @@
 import {json,getUser,rateLimit,sameOrigin} from "../../_auth.js";
-const TASKS=new Set(["general","research","coding","reasoning","writing","math","tools"]);
+const TASKS=new Set(["general","research","coding","reasoning","creative","translation"]);
 export async function onRequestPost({request,env}){
  if(!sameOrigin(request))return json({error:"Origem não permitida."},403);
  const user=await getUser(request,env); if(!user)return json({error:"Não autenticado."},401);
