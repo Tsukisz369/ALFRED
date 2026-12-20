@@ -180,14 +180,20 @@ export function normalizarRespostaCloudflare(data) {
 export function normalizarMensagemCloudflare(message) {
   const role = ["system", "user", "assistant", "tool"].includes(message?.role) ? message.role : "user";
   const raw = message?.content;
-  const content = typeof raw === "string"
-    ? raw
-    : Array.isArray(raw)
-      ? raw.map(part => typeof part === "string" ? part : typeof part?.text === "string" ? part.text : "").filter(Boolean).join("\n")
-      : raw == null && role === "assistant" && Array.isArray(message?.tool_calls)
-        ? null
-        : raw == null ? "" : JSON.stringify(raw);
-  const normalized = { role, content };
+  const extractText = value => {
+    if (typeof value === "string") return value;
+    if (Array.isArray(value)) return value.map(extractText).filter(Boolean).join("\n");
+    if (value && typeof value === "object") {
+      if (typeof value.text === "string") return value.text;
+      if (typeof value.content === "string") return value.content;
+    }
+    return "";
+  };
+  // Workers AI schemas for chat models require content:string. In particular,
+  // assistant tool-call messages may return content:null and some models return
+  // text parts as arrays; neither representation can be sent back verbatim.
+  const content = raw == null ? "" : extractText(raw);
+  const normalized = { role, content: String(content).slice(0, 30000) };
   if (role === "assistant" && Array.isArray(message?.tool_calls)) normalized.tool_calls = message.tool_calls;
   if (role === "tool") {
     if (message?.tool_call_id != null) normalized.tool_call_id = String(message.tool_call_id).slice(0, 200);
@@ -322,11 +328,11 @@ export async function callCloudflareWorkersAI({
         };
       }
 
-      history.push(choice.message || {
+      history.push(normalizarMensagemCloudflare(choice.message || {
         role: "assistant",
-        content: normalized.text || null,
+        content: normalized.text || "",
         tool_calls: normalized.toolCalls,
-      });
+      }));
       for (const call of normalized.toolCalls) {
         const name = String(call?.function?.name || call?.name || "");
         let resultData;
