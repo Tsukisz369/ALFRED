@@ -1,10 +1,11 @@
-const TYPES = new Set(["weekly_review","integration_audit","knowledge_review","project_checkpoint","memory_maintenance"]);
+const TYPES = new Set(["reminder","weekly_review","integration_audit","knowledge_review","project_checkpoint","memory_maintenance"]);
 const DAY = 86400000;
 function next(cadence, now) { return new Date(now + (cadence === "daily" ? DAY : 7 * DAY)).toISOString(); }
 async function buildTaskDetail(env, task, now) {
   const iso = now.toISOString();
   const weekAgo = new Date(now.getTime() - 7 * DAY).toISOString();
   const fortnightAgo = new Date(now.getTime() - 14 * DAY).toISOString();
+  if (task.task_type === "reminder") return "Lembrete agendado: " + task.title + ". O evento foi registrado na sua linha do tempo do Alfred.";
   if (task.task_type === "weekly_review") {
     const [events,tasks] = await Promise.all([
       env.DB.prepare("SELECT event_type,title,created_at FROM alfred_events WHERE user_id=? AND created_at>=? ORDER BY created_at DESC LIMIT 8").bind(task.user_id,weekAgo).all(),
@@ -42,11 +43,11 @@ async function runScheduled(env, now = new Date()) {
   for (const task of due.results || []) {
     if (!TYPES.has(task.task_type)) continue;
     const eventId = crypto.randomUUID();
-    const following = next(task.cadence,now.getTime());
+    const oneShot = task.cadence === "once";\n    const following = oneShot ? iso : next(task.cadence,now.getTime());
     try {
       // Claim atomically so overlapping Cron invocations cannot duplicate an event.
-      const claim = await env.DB.prepare("UPDATE alfred_tasks SET last_run_at=?,next_run_at=?,updated_at=? WHERE id=? AND user_id=? AND active=1 AND next_run_at<=?")
-        .bind(iso,following,iso,task.id,task.user_id,iso).run();
+      const claim = await env.DB.prepare("UPDATE alfred_tasks SET last_run_at=?,next_run_at=?,active=CASE WHEN ? THEN 0 ELSE active END,updated_at=? WHERE id=? AND user_id=? AND active=1 AND next_run_at<=?")
+        .bind(iso,following,oneShot?1:0,iso,task.id,task.user_id,iso).run();
       if (!Number(claim.meta?.changes || 0)) continue;
       try {
         await env.DB.prepare("INSERT INTO alfred_events(id,user_id,event_type,title,detail,source,created_at) VALUES(?,?,?,?,?,?,?)")
