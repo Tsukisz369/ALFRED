@@ -1,4 +1,5 @@
 import { getProvider } from "./catalog.js";
+import { httpRequest } from "../net/http-client.js";
 
 function normalizeModels(providerId, payload) {
   const rows = providerId === "gemini" ? (payload.models || [])
@@ -23,8 +24,7 @@ function normalizeModels(providerId, payload) {
  */
 export async function discoverModels(providerId, apiKey = "", options = {}) {
   const provider = getProvider(providerId);
-  const fetchImpl = options.fetch || globalThis.fetch;
-  if (typeof fetchImpl !== "function") throw new Error("Fetch indisponível.");
+  const fetchImpl = options.request || ((url, init) => httpRequest(url, init, options));
   if (provider.kind === "remote" && (!apiKey || typeof apiKey !== "string")) throw new Error("Informe uma chave de API válida.");
   const headers = { Accept: "application/json" };
   if (providerId === "gemini") headers["x-goog-api-key"] = apiKey;
