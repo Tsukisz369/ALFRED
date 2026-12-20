@@ -44,8 +44,11 @@ function createIndexedDbStorage(indexedDB) {
     return new Promise((resolve, reject) => {
       const transaction = connection.transaction(storeName, mode);
       const req = action(transaction.objectStore(storeName));
-      req.onsuccess = () => resolve(req.result);
+      let result;
+      req.onsuccess = () => { result = req.result; };
       req.onerror = () => reject(req.error || new Error("Falha ao acessar o cofre local."));
+      transaction.oncomplete = () => resolve(result);
+      transaction.onerror = () => reject(transaction.error || new Error("Falha na transação do cofre local."));
       transaction.onabort = () => reject(transaction.error || new Error("Transação do cofre cancelada."));
     });
   }
