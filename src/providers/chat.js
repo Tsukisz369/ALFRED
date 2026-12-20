@@ -1,4 +1,6 @@
 import { getProvider } from "./catalog.js";
+import { httpRequest } from "../net/http-client.js";
+import { buildGovernancePrompt } from "./governance.js";
 
 function endpointFor(providerId, modelId) {
   const provider = getProvider(providerId);
@@ -11,22 +13,22 @@ function endpointFor(providerId, modelId) {
 
 export async function chatWithProvider(providerId, modelId, messages, apiKey = "", options = {}) {
   const provider = getProvider(providerId);
-  const fetchImpl = options.fetch || globalThis.fetch;
-  if (typeof fetchImpl !== "function") throw new Error("Fetch indisponível.");
+  const fetchImpl = options.request || ((url, init) => httpRequest(url, init, options));
   if (!Array.isArray(messages) || !messages.length) throw new Error("A conversa está vazia.");
   if (provider.kind === "remote" && (!apiKey || typeof apiKey !== "string")) throw new Error("Desbloqueie o cofre e conecte uma chave válida.");
   const headers = { "Content-Type": "application/json", Accept: "application/json" };
   if (providerId === "gemini") headers["x-goog-api-key"] = apiKey;
   else if (provider.kind === "remote" || (providerId === "lmstudio" && apiKey)) headers.Authorization = "Bearer " + apiKey;
+  const governedMessages = [{ role:"system", content: buildGovernancePrompt({ task: options.task || "conversa geral", toolsEnabled:false }) }, ...messages.filter(m=>m.role!=="system"), ...messages.filter(m=>m.role==="system")];
   let body;
   if (providerId === "gemini") {
     const system = messages.filter(m => m.role === "system").map(m => String(m.content)).join("\n");
-    body = { contents: messages.filter(m => m.role !== "system").map(m => ({ role: m.role === "assistant" ? "model" : "user", parts: [{ text: String(m.content) }] })) };
+    body = { contents: governedMessages.filter(m => m.role !== "system").map(m => ({ role: m.role === "assistant" ? "model" : "user", parts: [{ text: String(m.content) }] })) };
     if (system) body.systemInstruction = { parts: [{ text: system }] };
   } else if (providerId === "ollama") {
-    body = { model: modelId, messages: messages.map(m => ({ role: m.role, content: String(m.content) })), stream: false };
+    body = { model: modelId, messages: governedMessages.map(m => ({ role: m.role, content: String(m.content) })), stream: false };
   } else if (providerId === "cohere") {
-    body = { model: modelId, messages: messages.map(m => ({ role: m.role === "assistant" ? "assistant" : m.role === "system" ? "system" : "user", content: String(m.content) })) };
+    body = { model: modelId, messages: governedMessages.map(m => ({ role: m.role === "assistant" ? "assistant" : m.role === "system" ? "system" : "user", content: String(m.content) })) };
   } else {
     body = { model: modelId, messages: messages.map(m => ({ role: m.role, content: String(m.content) })), stream: false };
   }
