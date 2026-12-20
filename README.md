@@ -121,12 +121,12 @@ The script writes machine-readable and Markdown reports to `benchmarks/results/`
 - deterministic retrieval/rule-case hit rate against the project-authored dataset;
 - conformance of governance helper outputs against expected policy cases.
 
-Latest successful run (2026-12-20, merge commit `0be8aeffb9d82b3d72b40f0d0295e2bfd35a61b9`, Node.js v22.24.0, Linux x64):
+Latest successful run (2026-12-20, merge commit `1a1e4c740d81179b766fc53f0b8c2b5085129b4f`, Node.js v22.24.0, Linux x64):
 
 | Metric | Observed result |
 |---|---:|
-| Alfred Core latency p50 (125 individual calls) | 0.4677 ms |
-| Alfred Core latency p95 (125 individual calls) | 1.3538 ms |
+| Alfred Core latency p50 (125 individual calls) | 0.193 ms |
+| Alfred Core latency p95 (125 individual calls) | 0.8144 ms |
 | Deterministic Core cases | 5/5 (100.00%) |
 | Governance helper conformance cases | 6/6 (100.00%) |
 
