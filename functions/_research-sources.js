@@ -1,7 +1,7 @@
 import { parseDuckDuckGoResults } from "./_web-search.js";
 
 const USER_AGENT = "AlfredResearch/1.0 (+https://alfred.kimpierre.com.br)";
-const STOP = new Set(["que","como","qual","quais","quem","quando","onde","para","por","com","uma","uns","das","dos","de","da","do","em","no","na","nos","nas","e","ou","a","o","as","os","um","ser","foi","sao","sobre","pesquise","pesquisar","pesquisa","fontes","fonte","academica","academicas","academico","academicos","artigo","artigos","estudo","estudos","trabalho","trabalhos","bibliografia","referencias","referencia","encontre","buscar","busque","liste","indique","priorize","diretamente","abordem","formas","regime","apresente","autoria","ano","instituicao","periodico","doi","endereco","verificavel","explique","pertinencia","cada"]);
+const STOP = new Set(["que","como","qual","quais","quem","quando","onde","para","por","com","uma","uns","das","dos","de","da","do","em","no","na","nos","nas","e","ou","a","o","as","os","um","ser","foi","sao","sobre","pesquise","pesquisar","pesquisa","fontes","fonte","academica","academicas","academico","academicos","artigo","artigos","estudo","estudos","trabalho","trabalhos","bibliografia","referencias","referencia","encontre","buscar","busque","liste","indique","priorize","diretamente","abordem","formas","regime","apresente","autoria","ano","instituicao","periodico","doi","endereco","verificavel","explique","pertinencia","cada","tese","teses","dissertacao","dissertacoes","trabalho","trabalhos"]);
 
 function clean(value, limit = 700) {
   return String(value || "").replace(/<[^>]*>/g, " ").replace(/&nbsp;/gi, " ")
