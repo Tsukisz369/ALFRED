@@ -114,13 +114,13 @@ body{font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
   background:var(--md-surface-container)!important;box-shadow:none!important;
 }
 .learning-rec-indicator{background:var(--md-primary)!important;box-shadow:none!important}
-.learning-rec-heading strong{font:600 12px/1.35 inherit!important;color:var(--md-on-surface)!important;letter-spacing:0!important}
-.learning-rec-heading span{font:500 11px/1.35 inherit!important;color:var(--md-on-surface-muted)!important}
+.learning-rec-heading strong{font-family:inherit!important;font-size:12px!important;line-height:1.35!important;font-weight:600!important;color:var(--md-on-surface)!important;letter-spacing:0!important}
+.learning-rec-heading span{font-family:inherit!important;font-size:11px!important;line-height:1.35!important;font-weight:500!important;color:var(--md-on-surface-muted)!important}
 .learning-rec-copy p{font-size:12px!important;color:var(--md-on-surface-muted)!important}
 #learning-rec-apply{
   min-height:38px;padding:8px 14px!important;border-radius:999px!important;
   background:var(--md-primary)!important;border:1px solid var(--md-primary)!important;
-  color:var(--md-on-primary)!important;font:600 12px inherit!important;
+  color:var(--md-on-primary)!important;font-family:inherit!important;font-size:12px!important;font-weight:600!important;
 }
 #learning-rec-apply:disabled{display:none!important}
 @media(min-width:900px){
