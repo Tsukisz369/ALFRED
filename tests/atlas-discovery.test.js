@@ -39,3 +39,18 @@ test("local providers can discover without an API key", async () => {
   const models = await discoverModels("ollama","",{fetch:async()=>({ok:true,json:async()=>({models:[{name:"qwen3:8b"}]})})});
   assert.equal(models[0].id,"qwen3:8b");
 });
+
+test("does not put API keys in URL or request body", async () => {
+  const secret = "sk-or-v1-super-secret-test";
+  await discoverModels("openrouter", secret, { fetch: async (url, init) => {
+    assert.equal(String(url).includes(secret), false);
+    assert.equal(init.body, undefined);
+    assert.equal(init.headers.Authorization, "Bearer " + secret);
+    return {ok:true,json:async()=>({data:[{id:"openai/gpt-test"}]})};
+  }});
+});
+
+test("unknown context windows remain null, not zero", async () => {
+  const models = await discoverModels("groq", "gsk-test", {fetch:async()=>({ok:true,json:async()=>({data:[{id:"model-without-context"}]})})});
+  assert.equal(models[0].contextWindow, null);
+});
