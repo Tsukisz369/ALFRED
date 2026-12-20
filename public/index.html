@@ -2970,11 +2970,16 @@ async function chamarBackend(mensagens, infoModelo, contextoBusca, opcoes = {}) 
         model: "alfred-orientacao-juridica-geral",
       };
     }
-    const tokensRecebidos = dados.tokens ?? dados.usage?.total_tokens;
+    const usoTokens = dados.usage || {};
+    const tokensRecebidos = usoTokens.totalTokens ?? dados.tokens ?? usoTokens.total_tokens;
+    const detalhesTokens = [
+      usoTokens.promptTokens != null ? "entrada: " + String(usoTokens.promptTokens) : "",
+      usoTokens.completionTokens != null ? "saída: " + String(usoTokens.completionTokens) : "",
+    ].filter(Boolean);
     registrarUso(provider, tokensRecebidos, textoEntrada, textoResposta);
     const filaRoteamento = [...new Set([...fallbackOrder, "cloudflare", "omniroute", "gemini", "antigravity", "groq", "openrouter", "cohere", "minimax"])];
     const naoTentadosAposSucesso = filaRoteamento.filter(nome => !tentados.has(nome)).map(nome => PROVIDERS[nome]?.nome || nome);
-    onStage({ title:"Tentativa bem-sucedida", detail:(PROVIDERS[provider]?.nome || provider) + " respondeu usando " + String(dados.model || model) + (tokensRecebidos ? "; tokens: " + String(tokensRecebidos) : "") + ". A cadeia foi encerrada após o sucesso; não testados depois disso: " + (naoTentadosAposSucesso.length ? naoTentadosAposSucesso.join(", ") : "nenhum") + "." });
+    onStage({ title:"Tentativa bem-sucedida", detail:(PROVIDERS[provider]?.nome || provider) + " respondeu usando " + String(dados.model || model) + (tokensRecebidos ? "; tokens informados: " + String(tokensRecebidos) + (detalhesTokens.length ? " (" + detalhesTokens.join(", ") + ")" : "") : "") + ". A cadeia foi encerrada após o sucesso; não testados depois disso: " + (naoTentadosAposSucesso.length ? naoTentadosAposSucesso.join(", ") : "nenhum") + "." });
     atualizarStatusApi(provider, atingiuLimite(provider) ? "limitado" : "ativo", "");
 
     return {
