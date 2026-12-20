@@ -58,6 +58,35 @@ const IDIOMAS_RESPOSTA = Object.freeze({
 export const MAX_TOOL_ROUNDS = 8;
 export const MAX_TOOL_CALLS_PER_TURN = 12;
 
+function canonicalToolValue(value) {
+  if (Array.isArray(value)) return value.map(canonicalToolValue);
+  if (value && typeof value === "object") {
+    return Object.fromEntries(Object.keys(value).sort().map(key => [key, canonicalToolValue(value[key])]));
+  }
+  return value;
+}
+
+export function fingerprintToolCall(name, args) {
+  return String(name || "unknown") + ":" + JSON.stringify(canonicalToolValue(args ?? {}));
+}
+
+export function serializeToolResult(result, maxChars = 4000) {
+  let serialized;
+  try {
+    serialized = JSON.stringify(result ?? null);
+    if (typeof serialized !== "string") serialized = "null";
+  } catch {
+    serialized = JSON.stringify({ error: "A ferramenta retornou um resultado não serializável." });
+  }
+  const limit = Math.max(512, Number(maxChars) || 4000);
+  if (serialized.length <= limit) return serialized;
+  return JSON.stringify({
+    truncated: true,
+    note: "Resultado reduzido para caber no contexto do modelo.",
+    excerpt: serialized.slice(0, limit - 180),
+  });
+}
+
 export function erroDoProvedor(provider, model, status, data) {
   const detail = data?.error?.message || data?.message || data?.error?.status_msg ||
     data?.base_resp?.status_msg || data?.error || "O provedor recusou a solicitação sem informar detalhes.";
@@ -619,6 +648,7 @@ async function callGemini(key, model, messages, system, maxOutputTokens = 1800, 
   }));
   const url = "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent?key=" + encodeURIComponent(key);
   const toolCalls = [];
+  const executedToolKeys = new Set();
   let totalTokens = 0;
   let finalFinishReason = null;
   const context7Ativo = Boolean(String(toolContext?.env?.CONTEXT7_API_KEY || "").trim());
@@ -815,17 +845,20 @@ async function callOpenAICompatibleWithTools({
       } else {
         try {
           args = parsearArgumentosFerramenta(call?.function?.arguments || "{}");
-          result = await executarFerramentaAlfred(name, args, toolContext);
-          ok = true;
+          const fingerprint = fingerprintToolCall(name, args);
+          if (executedToolKeys.has(fingerprint)) {
+            result = { error: "Chamada duplicada bloqueada: esta ferramenta já foi executada com os mesmos argumentos nesta mensagem." };
+          } else {
+            executedToolKeys.add(fingerprint);
+            result = await executarFerramentaAlfred(name, args, toolContext);
+            ok = true;
+          }
         } catch (error) {
           result = { error: String(error?.message || error).slice(0, 500) };
         }
       }
       toolCalls.push({ name: name || "ferramenta_desconhecida", ok, summary: resumirResultadoFerramenta(name, result, args) });
-      let serialized = JSON.stringify(result);
-      if (serialized.length > maxToolResultChars) {
-        serialized = JSON.stringify({ truncated: true, note: "Resultado reduzido para caber no contexto do modelo.", excerpt: serialized.slice(0, maxToolResultChars - 500) });
-      }
+      const serialized = serializeToolResult(result, maxToolResultChars);
       history.push({
         role: "tool",
         tool_call_id: String(call?.id || ("alfred-tool-" + toolCalls.length)).slice(0, 200),
