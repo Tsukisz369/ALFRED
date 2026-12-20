@@ -75,10 +75,26 @@ export function extractMissingSlots(required,entities,known={}) {
 }
 export function classifyCognitiveProfile(text,requested="auto") {
   const q=String(text||"");const simple=q.length<100&&!/[\n{};]|\b(analise|compare|pesquise|implemente|arquitetura|projeto)\b/i.test(q);
-  const profile=["restricted","contextual","reasoning","ensemble","experimental"].includes(requested)?requested:(simple?"restricted":q.length>1800?"reasoning":"contextual");
+  const experimentalPresets={
+    human_level:{profile:"experimental",label:"Human-level-inspired · experimental"},
+    agi:{profile:"experimental",label:"AGI · perfil experimental"},
+    superintelligence:{profile:"experimental",label:"Superinteligência · perfil experimental"},
+    self_reflective:{profile:"experimental",label:"Autorrevisão · sem autoconsciência subjetiva"},
+    transcendent:{profile:"experimental",label:"Transcendente · perfil abstrato experimental"},
+    cosmic:{profile:"experimental",label:"Cósmico · perfil abstrato experimental"},
+    divine:{profile:"experimental",label:"Divino · metáfora de profundidade, não capacidade"},
+  };
+  const preset=experimentalPresets[requested]||null;
+  const profile=preset?.profile||({domain_restricted:"restricted",general:"contextual"}[requested]||(["restricted","contextual","reasoning","ensemble","experimental"].includes(requested)?requested:(simple?"restricted":q.length>1800?"reasoning":"contextual")));
   const labels={restricted:"Restrito / Algorítmico",contextual:"Contextual / Generativo",reasoning:"Raciocínio / Estratégico",ensemble:"Ensemble / Conselho",experimental:"Meta-perfil experimental"};
-  const description={restricted:"Regras, NLU e ML leve; usa zero LLM quando uma regra resolve.",contextual:"Um modelo generativo com contexto pertinente.",reasoning:"Planejamento, pré-condições e verificação; não expõe cadeia privada de pensamento.",ensemble:"Modelos independentes, crítica de divergências e síntese.",experimental:"Preset de profundidade analítica e abstração; não representa consciência, AGI ou superinteligência."};
-  return {profile,label:labels[profile],description:description[profile],simple};
+  const descriptions={
+    restricted:"Regras, NLU e ML leve; usa zero LLM quando uma regra resolve.",
+    contextual:"Um modelo generativo com contexto pertinente e ferramentas autorizadas.",
+    reasoning:"Planejamento em etapas, pré-condições e verificação de resultados; não expõe cadeia privada de pensamento.",
+    ensemble:"Modelos independentes, crítica de divergências e síntese consolidada.",
+    experimental:"Preset de profundidade analítica, abstração sistêmica e horizonte de planejamento. Não representa consciência, AGI, superinteligência ou capacidade transcendente/cósmica/divina."
+  };
+  return {profile,preset:requested,label:preset?.label||labels[profile],description:descriptions[profile],simple};
 }
 export function scoreBandit(rows=[],exploration=1.4) {
   const total=rows.reduce((sum,row)=>sum+Number(row.samples||0),0);
