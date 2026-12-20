@@ -76,7 +76,7 @@ test("todas as páginas HTML públicas recebem as versões atuais dos recursos g
     assert.ok(html.includes('href="/theme.css?v=6"') || html.includes('href="/theme.css?v=5"') || html.includes('href="/theme.css?v=4"'), file + " sem tema atualizado");
     assert.ok(html.includes('src="/theme.js?v=2"'), file + " sem script de tema v2");
     assert.ok(html.includes('src="/i18n.js?v=6"'), file + " sem tradutor v6");
-    assert.ok(/href="\\/design-system\\.css\\?v=[89]"/.test(html), file + " sem design system v8");
+    assert.ok(html.includes('href="/design-system.css?v=8"') || html.includes('href="/design-system.css?v=9"'), file + " sem design system atualizado");
   }
 });
 
@@ -103,6 +103,6 @@ test("todas as páginas carregam as versões atuais dos estilos e do tradutor", 
     assert.ok(/theme\.css\?v=[456]/.test(html), file + " sem tema atualizado");
     assert.ok(html.includes("theme.js?v=2"), file + " sem script de tema v2");
     assert.ok(html.includes("i18n.js?v=6"), file + " sem tradutor v6");
-    assert.ok(/design-system\\.css\\?v=[89]/.test(html), file + " sem design system v8");
+    assert.ok(html.includes("design-system.css?v=8") || html.includes("design-system.css?v=9"), file + " sem design system atualizado");
   }
 });
