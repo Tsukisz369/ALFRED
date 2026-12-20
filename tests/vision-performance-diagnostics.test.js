@@ -32,7 +32,7 @@ test("vision API returns sanitized timing, image size, finish reason and provide
 test("chat processing trace displays visual latency and only provider-reported token fields", async () => {
   const source = await readFile(new URL("../public/index.html", import.meta.url), "utf8");
   assert.match(source, /Diagnóstico da análise visual/);
-  assert.match(source, /Tempo até resposta/);
+  assert.match(source, /Tempo até os headers do Gemini/);
   assert.match(source, /usage\.promptTokenCount/);
   assert.match(source, /usage\.candidatesTokenCount/);
   assert.match(source, /O provedor não informou a divisão de tokens/);
