@@ -1,6 +1,7 @@
 import { json, sameOrigin, getUser, rateLimit } from "../_auth.js";
 import { classifyIntent, classifyCognitiveProfile, extractMissingSlots, scoreBandit } from "../_cognitive-engine.js";
 const allowedSlots=new Set(["date","time","value","file","repository","url"]);
+function safeSlots(value){if(!value||typeof value!=="object"||Array.isArray(value))return {};return Object.fromEntries(Object.entries(value).filter(([key,val])=>allowedSlots.has(key)&&typeof val==="string").slice(0,10).map(([key,val])=>[key,String(val).slice(0,300)]));}
 const clean=(value,max=200)=>String(value??"").trim().slice(0,max);
 export async function onRequestGet({request,env}) {
   const user=await getUser(request,env);if(!user)return json({error:"Não autenticado."},401);
