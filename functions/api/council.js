@@ -25,9 +25,13 @@ export async function onRequestPost({ request, env }) {
   if (verifierProvider === primaryProvider) return json(councilFallback(verifierProvider));
 
   const prompt = buildCouncilAuditPrompt({ question, primaryResponse, primaryProvider });
+  const forwardedHeaders = new Headers(request.headers);
+  forwardedHeaders.delete("content-length");
+  forwardedHeaders.delete("transfer-encoding");
+  forwardedHeaders.set("content-type","application/json");
   const forwarded = new Request(request.url, {
     method:"POST",
-    headers:request.headers,
+    headers:forwardedHeaders,
     body:JSON.stringify({
       messages:[{role:"user",content:prompt}],
       provider:verifierProvider,
