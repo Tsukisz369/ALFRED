@@ -78,7 +78,13 @@
   }
 
   input.addEventListener("input", () => {
+    latestQuery = String(input.value || "").trim();
     clearTimeout(timer);
+    if (latestQuery.length < 8) {
+      controller?.abort();
+      reset();
+      return;
+    }
     timer = setTimeout(recommend, 900);
   });
 
