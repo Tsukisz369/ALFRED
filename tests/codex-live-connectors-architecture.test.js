@@ -13,8 +13,8 @@ test("Codex GitHub writes are branch/PR-only and branch scoped", async () => {
   assert.match(github, /"\/git\/refs"/);
   assert.match(github, /"\/pulls"/);
   assert.match(github, /Gravações diretas em branches padrão foram desativadas/);
-  assert.match(github, /branches===\\"1\\"/);
-  assert.match(github, /checks===\\"1\\"/);
+  assert.match(github, /searchParams\.get\("branches"\)==="1"/);
+  assert.match(github, /searchParams\.get\("checks"\)==="1"/);
 });
 
 test("Codex sessions are authenticated and isolated by session owner", async () => {
@@ -32,7 +32,7 @@ test("Codex UI includes real review, diff, branch, checks and keyboard flows", a
   const js = await source("public/codex.js");
   for (const id of ["approve", "reject", "regenerate", "undo", "checks", "branch", "search", "sessions"]) assert.match(html, new RegExp('id="' + id + '"'));
   assert.match(js, /action: "create_pr"/);
-  assert.match(js, /Ctrl/);
+  assert.match(js, /ctrlKey/);
   assert.match(js, /api\/learning\/recommend/);
   assert.match(js, /@\\(/);
   assert.match(js, /DOMParser/);
