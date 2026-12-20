@@ -6,7 +6,7 @@ test("visual analysis uses the low-latency Gemini vision configuration", async (
   const source = await readFile(new URL("../functions/api/vision.js", import.meta.url), "utf8");
   assert.match(source, /gemini-3\.5-flash-lite/);
   assert.match(source, /thinkingConfig:\s*\{\s*thinkingLevel:\s*"MINIMAL"/);
-  assert.match(source, /maxOutputTokens:\s*\/.*\?\s*1400\s*:\s*1000/s);
+  assert.match(source, /maxOutputTokens:\s*\/.*\?\s*800\s*:\s*600/s);
   assert.match(source, /AbortSignal\.timeout\(45000\)/);
 });
 
