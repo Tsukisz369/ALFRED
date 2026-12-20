@@ -2700,7 +2700,7 @@ async function consultarConselho(mensagens, contexto, modeloSintese) {
   const candidatos = ["cloudflare", "gemini", "groq", "openrouter", "cohere"];
   const disponiveis = candidatos.filter(p => estado.statusApis[p] === "ativo" && !atingiuLimite(p));
   if (disponiveis.length < 2) return { text: "O Conselho de IAs precisa de pelo menos dois provedores gratuitos ativos. No momento, só encontrei " + disponiveis.length + ". Você ainda pode conversar normalmente com o Alfred usando a seleção automática.", model: modeloSintese.model };
-  const selecionados = disponiveis.slice(0, 3);
+  const selecionados = disponiveis.slice(0, disponiveis.length >= 3 ? 2 : 1);
   const deadlineAt = Date.now() + 52000;
   toast("Análises independentes em paralelo…", "info");
   const respostas = await Promise.allSettled(selecionados.map(async provider => {
