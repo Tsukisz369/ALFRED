@@ -2968,12 +2968,12 @@ async function chamarBackend(mensagens, infoModelo, contextoBusca, opcoes = {}) 
     }
 
     if (permitirFallback) {
-      const provFallback = await proximoProviderFallback(tentados, fallbackOrder, onStage);
+      const provFallback = await proximoProviderFallback(tentados, fallbackOrder, onStage, deadlineAt);
       if (provFallback) {
         const proximoModelo = resolverModelo(preferenciaParaProvider(provFallback));
         atualizarBarraStatus(proximoModelo);
         onStage({ title:"Provedor alternativo", detail:(PROVIDERS[provider]?.nome || provider) + " · " + String(model) + " não respondeu. Próxima tentativa: " + (PROVIDERS[provFallback]?.nome || provFallback) + " · " + String(proximoModelo.model || "modelo padrão") + "." });
-        return chamarBackend(mensagens, proximoModelo, contextoBusca, { permitirFallback, tentados, fallbackOrder, onStage });
+        return chamarBackend(mensagens, proximoModelo, contextoBusca, { permitirFallback, tentados, fallbackOrder, onStage, deadlineAt });
       }
     }
 
