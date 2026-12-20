@@ -286,12 +286,12 @@ async function approve() {
   if (!title) return;
   const button = $("approve"); button.disabled = true;
   try {
-    const data = await api("/api/github", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({
-      action: "create_pr", base: state.branch, branch: "alfred/codex/" + new Date().toISOString().slice(0, 10) + "/" + crypto.randomUUID().slice(0, 8),
-      title, message: title, body: "Proposta gerada e revisada no Alfred Codex.\n\nTarefa: " + state.lastPrompt.slice(0, 2500) + "\n\nValidação estática local: " + changed.map(file => file.path + " — " + validateFile(file).message).join("; "),
-      files: changed.map(file => ({ path: file.path, sha: file.sha, isNew: file.isNew, content: file.changed }))
-    }) });
-    state.pr = data.pullRequest; state.branch = data.branch; await loadBranches(); $("branch").value = state.branch;
+    const updatingSelfUpdate = state.branch.startsWith("self-update/") && Number(state.pr?.number) > 0;
+    const payload = updatingSelfUpdate
+      ? { action: "update_pr", prNumber: state.pr.number, branch: state.branch, message: title, summary: "Correção proposta no Alfred Codex.\n\nTarefa: " + state.lastPrompt.slice(0,2500) + "\n\nValidação estática local: " + changed.map(file => file.path + " — " + validateFile(file).message).join("; "), files: changed.map(file => ({path:file.path,sha:file.sha,isNew:file.isNew,content:file.changed})) }
+      : { action: "create_pr", base: state.branch, branch: "alfred/codex/" + new Date().toISOString().slice(0, 10) + "/" + crypto.randomUUID().slice(0, 8), title, message: title, body: "Proposta gerada e revisada no Alfred Codex.\n\nTarefa: " + state.lastPrompt.slice(0, 2500) + "\n\nValidação estática local: " + changed.map(file => file.path + " — " + validateFile(file).message).join("; "), files: changed.map(file => ({path:file.path,sha:file.sha,isNew:file.isNew,content:file.changed})) };
+    const data = await api(updatingSelfUpdate ? "/api/self-update" : "/api/github", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
+    state.pr = data.pullRequest; if (data.branch) state.branch = data.branch; await loadBranches(); $("branch").value = state.branch;
     await loadTree(); status("Pull request criada: #" + data.pullRequest.number + " · " + data.pullRequest.url, "success");
     await loadChecks(state.branch); saveSession();
   } catch (error) { status("Não foi possível criar a PR: " + error.message, "error"); }
@@ -356,6 +356,8 @@ const requestedBranch = queryParams.get("branch");
 const requestedPrompt = queryParams.get("prompt");
 if (requestedBranch && /^[A-Za-z0-9._/-]{1,180}$/.test(requestedBranch) && !requestedBranch.includes("..")) state.branch = requestedBranch;
 if (requestedPrompt) $("task").value = requestedPrompt.slice(0,12000);
+const requestedPrNumber = Number(queryParams.get("prNumber"));
+if (requestedPrNumber > 0) state.pr = { number: requestedPrNumber };
 (async () => {
   try { const config = await api("/api/config"); renderProviders(config); await refreshAll(); await loadSessions(); }
   catch (error) { $("connection").textContent = "Falha de conexão"; status(error.message, "error"); }
