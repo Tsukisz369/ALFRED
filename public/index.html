@@ -1899,7 +1899,7 @@ async function verificarApi(nome) {
 
   try {
     await window.alfredByokReady;
-    const byokKey = await window.alfredByokGetKey(provider);
+    const byokKey = await window.alfredByokGetKey?.(provider);
     const chatHeaders = { "Content-Type": "application/json" };
     if (byokKey) chatHeaders["X-Alfred-Provider-Key"] = byokKey;
     const r = await fetch("/api/chat", {
