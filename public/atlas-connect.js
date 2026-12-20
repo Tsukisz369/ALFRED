@@ -155,7 +155,7 @@ chatSend.addEventListener("click", async()=>{
 });
 
 async function checkAtlasUpdates() {
-  if (!globalThis.__TAURI_INTERNALS__) return;
+  if (!globalThis.__TAURI_INTERNALS__ || import.meta.env.VITE_ATLAS_UPDATER_ENABLED !== "true") return;
   try {
     const updater = await import("@tauri-apps/plugin-updater");
     const process = await import("@tauri-apps/plugin-process");
