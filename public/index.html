@@ -2577,7 +2577,7 @@ async function proximoProviderFallback(tentados, fallbackOrder = [], onStage = (
   }
   // Registra também os provedores ignorados, para que o histórico mostre se
   // foram tentados, já tinham sido tentados ou não estavam aptos/configurados.
-  const prioridade = [...new Set([...fallbackOrder, "cloudflare", "omniroute", "gemini", "antigravity", "groq", "openrouter", "cohere", "minimax"])];
+  const prioridade = [...new Set([...fallbackOrder, "cloudflare", "gemini", "groq", "cohere", "openrouter", "minimax", "antigravity", "omniroute"])];
   const ignorados = [];
   for (const nome of prioridade) {
     const status = estado.statusApis[nome];
