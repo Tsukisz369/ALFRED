@@ -157,6 +157,22 @@
     }
   }
 
+  function resetRecommendation() {
+    clearTimeout(timer);
+    controller?.abort();
+    controller = null;
+    latestQuery = "";
+    currentSuggestion = null;
+    ui.hidden = true;
+    setState("idle", "Aguardando sua mensagem", "A recomendação aparecerá aqui enquanto você escreve.");
+  }
+
+  window.addEventListener("alfred:new-conversation", resetRecommendation);
+  window.addEventListener("alfred:message-sent", resetRecommendation);
+  window.addEventListener("pageshow", () => {
+    if (!String(input.value || "").trim()) resetRecommendation();
+  });
+
   input.addEventListener("input", () => {
     latestQuery = String(input.value || "").trim();
     clearTimeout(timer);
