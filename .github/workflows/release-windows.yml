@@ -34,5 +34,5 @@ jobs:
             The interface is loaded from the official web deployment; web updates become available after reloading the app.
             Native binary auto-updates require a separately provisioned Tauri updater signing key and are not enabled in this initial packaging workflow.
           releaseDraft: true
-          prerelease: false
+          prerelease: ${{ contains(github.ref_name, '-') }}
           args: --bundles nsis,msi
