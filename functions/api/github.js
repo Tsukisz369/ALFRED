@@ -66,6 +66,28 @@ export async function onRequestGet({request,env}) {
     const row=await getConnection(env.DB,user.id); if(!row)return json({connected:false,configured:true});
     const url=new URL(request.url);
     const token=await decryptToken(row,env);
+    const requestedBranch=String(url.searchParams.get("branch")||row.default_branch);
+    if(!/^[A-Za-z0-9._/-]{1,200}$/.test(requestedBranch)||requestedBranch.includes("..")||requestedBranch.includes("//"))return json({error:"Branch inválida."},400);
+    if(url.searchParams.get("branches")==="1"){
+      const result=await githubFetch(repoApi(row,"/branches?per_page=100"),token);
+      return json({connected:true,repository:row.repo_owner+"/"+row.repo_name,defaultBranch:row.default_branch,branches:(Array.isArray(result)?result:[]).map(item=>({name:item.name,sha:item.commit?.sha,protected:Boolean(item.protected)}))});
+    }
+    if(url.searchParams.get("checks")==="1"){
+      const ref=String(url.searchParams.get("ref")||requestedBranch).slice(0,200);
+      const commit=await githubFetch(repoApi(row,"/commits/"+encodeURIComponent(ref)),token);
+      const sha=commit.sha;
+      const [checks,status,runs]=await Promise.all([
+        githubFetch(repoApi(row,"/commits/"+sha+"/check-runs?per_page=100"),token),
+        githubFetch(repoApi(row,"/commits/"+sha+"/status"),token),
+        githubFetch(repoApi(row,"/actions/runs?head_sha="+encodeURIComponent(sha)+"&per_page=8"),token)
+      ]);
+      const recent=(runs.workflow_runs||[]).slice(0,5);
+      const jobs=await Promise.all(recent.map(async run=>{
+        try{const payload=await githubFetch(repoApi(row,"/actions/runs/"+run.id+"/jobs?per_page=30"),token);return {runId:run.id,name:run.name,status:run.status,conclusion:run.conclusion,jobs:(payload.jobs||[]).map(job=>({name:job.name,status:job.status,conclusion:job.conclusion,steps:(job.steps||[]).map(step=>({name:step.name,status:step.status,conclusion:step.conclusion}))}))};}
+        catch(error){return {runId:run.id,name:run.name,status:run.status,conclusion:run.conclusion,error:String(error.message||error).slice(0,180)};}
+      }));
+      return json({repository:row.repo_owner+"/"+row.repo_name,ref,sha,checks:(checks.check_runs||[]).map(x=>({name:x.name,status:x.status,conclusion:x.conclusion,detailsUrl:x.html_url,summary:String(x.output?.summary||"").slice(0,1200)})),combinedStatus:status.state,statuses:(status.statuses||[]).map(x=>({context:x.context,state:x.state,description:x.description,targetUrl:x.target_url})),workflowRuns:jobs});
+    }
     if(url.searchParams.get("compare")==="1"){
       const base=String(url.searchParams.get("base")||""),head=String(url.searchParams.get("head")||"");
       if(!/^[a-f0-9]{7,40}$/i.test(base)||!/^[a-f0-9]{7,40}$/i.test(head))return json({error:"Informe dois SHAs válidos para comparar."},400);
@@ -103,25 +125,25 @@ export async function onRequestGet({request,env}) {
       });
     }
     if(url.searchParams.get("tree")==="1"){
-      const ref=await githubFetch(repoApi(row,"/git/ref/heads/"+encodeURIComponent(row.default_branch)),token);
+      const ref=await githubFetch(repoApi(row,"/git/ref/heads/"+encodeURIComponent(requestedBranch)),token);
       const tree=await githubFetch(repoApi(row,"/git/trees/"+ref.object.sha+"?recursive=1"),token);
       const allowed=/\.(js|mjs|cjs|ts|tsx|jsx|json|md|mdx|css|html|py|sql|toml|ya?ml|sh|txt)$/i;
       const files=(tree.tree||[]).filter(item=>item.type==="blob"&&allowed.test(item.path)&&Number(item.size||0)<=300000)
         .slice(0,1200).map(item=>({path:item.path,sha:item.sha,size:item.size}));
-      return json({connected:true,repository:row.repo_owner+"/"+row.repo_name,branch:row.default_branch,commit:ref.object.sha,files,truncated:Boolean(tree.truncated)||(tree.tree||[]).length>1200});
+      return json({connected:true,repository:row.repo_owner+"/"+row.repo_name,branch:requestedBranch,defaultBranch:row.default_branch,commit:ref.object.sha,files,truncated:Boolean(tree.truncated)||(tree.tree||[]).length>1200});
     }
     if(url.searchParams.get("files")==="1"){
       const paths=url.searchParams.getAll("path");
       if(!paths.length||paths.length>10||paths.some(p=>!validPath(p)))return json({error:"Informe de 1 a 10 caminhos válidos."},400);
-      const files=await Promise.all(paths.map(p=>readRepoFile(row,token,p)));
+      const files=await Promise.all(paths.map(p=>readRepoFile(row,token,p,requestedBranch)));
       const total=files.reduce((sum,f)=>sum+f.content.length,0);
       if(total>120000)return json({error:"O conjunto selecionado ultrapassa 120 KB. Selecione menos arquivos."},413);
-      return json({repository:row.repo_owner+"/"+row.repo_name,branch:row.default_branch,files});
+      return json({repository:row.repo_owner+"/"+row.repo_name,branch:requestedBranch,files});
     }
     const path=url.searchParams.get("path");
     if(!path)return json({connected:true,configured:true,repository:row.repo_owner+"/"+row.repo_name,branch:row.default_branch});
     if(!validPath(path))return json({error:"Caminho de arquivo inválido."},400);
-    return json({file:{...(await readRepoFile(row,token,path)),branch:row.default_branch,repository:row.repo_owner+"/"+row.repo_name}});
+    return json({file:{...(await readRepoFile(row,token,path,requestedBranch)),branch:requestedBranch,repository:row.repo_owner+"/"+row.repo_name}});
   }catch(error){return json({error:"Não foi possível consultar o GitHub.",detail:error.message},502);}
 }
 
