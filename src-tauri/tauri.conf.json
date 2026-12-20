@@ -1,55 +1,29 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "ALFRED",
-  "version": "0.1.0",
-  "identifier": "br.com.kimpierre.alfred",
-  "build": {
-    "frontendDist": "https://alfred.kimpierre.com.br"
-  },
+  "productName": "Atlas AI",
+  "version": "0.2.0",
+  "identifier": "br.com.kimpierre.atlasai",
+  "build": { "frontendDist": "../public" },
   "app": {
     "withGlobalTauri": true,
-    "windows": [
-      {
-        "label": "main",
-        "title": "ALFRED",
-        "url": "https://alfred.kimpierre.com.br",
-        "width": 1280,
-        "height": 840,
-        "minWidth": 800,
-        "minHeight": 600,
-        "center": true,
-        "transparent": true,
-        "windowEffects": {
-          "effects": [
-            "mica",
-            "acrylic"
-          ]
-        }
-      }
-    ],
-    "security": {
-      "csp": null,
-      "capabilities": [
-        "default"
-      ]
-    }
+    "windows": [{
+      "label": "main",
+      "title": "Atlas AI",
+      "url": "atlas-connect.html",
+      "width": 1280,
+      "height": 840,
+      "minWidth": 800,
+      "minHeight": 600,
+      "center": true,
+      "transparent": true,
+      "windowEffects": { "effects": ["mica", "acrylic"] }
+    }],
+    "security": { "csp": "default-src 'self' asset: http://asset.localhost; connect-src 'self' https: http://127.0.0.1:11434 http://127.0.0.1:1234; img-src 'self' asset: data:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com" }
   },
   "bundle": {
     "active": true,
-    "targets": [
-      "nsis",
-      "msi"
-    ],
-    "windows": {
-      "webviewInstallMode": {
-        "type": "downloadBootstrapper"
-      }
-    },
-    "icon": [
-      "icons/32x32.png",
-      "icons/128x128.png",
-      "icons/128x128@2x.png",
-      "icons/icon.ico"
-    ]
+    "targets": ["nsis","msi"],
+    "windows": { "webviewInstallMode": { "type": "downloadBootstrapper" } },
+    "icon": ["icons/32x32.png","icons/128x128.png","icons/128x128@2x.png","icons/icon.ico"]
   }
 }
