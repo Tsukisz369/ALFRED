@@ -40,6 +40,7 @@ const result = {
   schemaVersion:1,
   generatedAt:new Date().toISOString(),
   environment:{ node:process.version, platform:process.platform, arch:process.arch },
+  commit:process.env.GITHUB_SHA || null,
   datasetVersion:dataset.version,
   governanceVersion:GOVERNANCE_VERSION,
   metrics:{
@@ -69,6 +70,7 @@ const markdown=[
   "| Governance helper conformance | "+governancePassed+"/"+governanceOutcomes.length+" ("+pct(result.metrics.governanceConformance.rate)+") |",
   "",
   "Environment: "+result.environment.node+" · "+result.environment.platform+" · "+result.environment.arch,
+  "Commit: "+(result.commit || "not provided"),
   "",
   "## Core case outcomes",
   "",
