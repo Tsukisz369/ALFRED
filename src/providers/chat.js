@@ -22,7 +22,7 @@ export async function chatWithProvider(providerId, modelId, messages, apiKey = "
   const governedMessages = [{ role:"system", content: buildGovernancePrompt({ task: options.task || "conversa geral", toolsEnabled:false }) }, ...messages.filter(m=>m.role!=="system"), ...messages.filter(m=>m.role==="system")];
   let body;
   if (providerId === "gemini") {
-    const system = messages.filter(m => m.role === "system").map(m => String(m.content)).join("\n");
+    const system = governedMessages.filter(m => m.role === "system").map(m => String(m.content)).join("\n");
     body = { contents: governedMessages.filter(m => m.role !== "system").map(m => ({ role: m.role === "assistant" ? "model" : "user", parts: [{ text: String(m.content) }] })) };
     if (system) body.systemInstruction = { parts: [{ text: system }] };
   } else if (providerId === "ollama") {
@@ -30,7 +30,7 @@ export async function chatWithProvider(providerId, modelId, messages, apiKey = "
   } else if (providerId === "cohere") {
     body = { model: modelId, messages: governedMessages.map(m => ({ role: m.role === "assistant" ? "assistant" : m.role === "system" ? "system" : "user", content: String(m.content) })) };
   } else {
-    body = { model: modelId, messages: messages.map(m => ({ role: m.role, content: String(m.content) })), stream: false };
+    body = { model: modelId, messages: governedMessages.map(m => ({ role: m.role, content: String(m.content) })), stream: false };
   }
   const response = await fetchImpl(endpointFor(providerId, modelId), { method: "POST", headers, body: JSON.stringify(body), signal: options.signal });
   if (!response.ok) {
