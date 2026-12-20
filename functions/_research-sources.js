@@ -100,7 +100,7 @@ function reconstructOpenAlexAbstract(index) {
   return words.filter(Boolean).join(" ");
 }
 
-function openAlex(query) {
+async function openAlex(query) {
   const url = new URL("https://api.openalex.org/works");
   url.search = new URLSearchParams({ search:query, "per-page":"3", select:"id,display_name,publication_year,doi,authorships,primary_location,abstract_inverted_index" });
   const data = await requestJson(url);
