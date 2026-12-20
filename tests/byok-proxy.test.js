@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { resolveProviderCredential, BYOK_HEADER_NAME } from "../functions/_byok.js";
 
 function requestWithKey(value) {
-  return { headers: new Headers(value == null ? {} : { [BYOK_HEADER_NAME]: value }) };
+  return { headers: { get: name => name.toLowerCase() === BYOK_HEADER_NAME.toLowerCase() ? value : null } };
 }
 
 test("client BYOK key takes precedence over environment secret without mutating env", () => {
