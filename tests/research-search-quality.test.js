@@ -80,31 +80,40 @@ test("pesquisa acadêmica expande consultas e consulta índices/repositórios ac
   }
 });
 
-test("consulta acadêmica completa usa seis fontes no máximo e não polui a consulta com instruções", async () => {
+test("consulta acadêmica completa usa sete fontes, no máximo seis conexões simultâneas e não polui a consulta", async () => {
   const original = globalThis.fetch;
   const urls = [];
+  let active = 0;
+  let maxActive = 0;
   globalThis.fetch = async input => {
     const url = String(input);
     urls.push(url);
-    if (url.includes("api.crossref.org")) {
-      return new Response(JSON.stringify({ message: { items: [{
-        title: ["Organizações de resistência à ditadura militar no Brasil"],
-        abstract: "<jats:p>Organizações e movimentos de oposição à ditadura militar brasileira.</jats:p>",
-        URL: "https://doi.org/10.1000/academic",
-        DOI: "10.1000/academic",
-        author: [{ given: "Ana", family: "Silva" }],
-        published: { "date-parts": [[2021]] },
-        "container-title": ["Revista de História"]
-      }] } }), { status: 200 });
+    active++;
+    maxActive = Math.max(maxActive, active);
+    try {
+      await new Promise(resolve => setTimeout(resolve, 8));
+      if (url.includes("api.crossref.org")) {
+        return new Response(JSON.stringify({ message: { items: [{
+          title: ["Organizações de resistência à ditadura militar no Brasil"],
+          abstract: "<jats:p>Organizações e movimentos de oposição à ditadura militar brasileira.</jats:p>",
+          URL: "https://doi.org/10.1000/academic",
+          DOI: "10.1000/academic",
+          author: [{ given: "Ana", family: "Silva" }],
+          published: { "date-parts": [[2021]] },
+          "container-title": ["Revista de História"]
+        }] } }), { status: 200 });
+      }
+      if (url.includes("api.openalex.org")) {
+        return new Response(JSON.stringify({ results: [] }), { status: 200 });
+      }
+      if (url.includes("html.duckduckgo.com")) {
+        const domain = new URL(url).searchParams.get("q").match(/site:([^ ]+)/)?.[1] || "example.org";
+        return new Response('<a class="result__a" href="https://' + domain + '/resistencia">Organizações de resistência à ditadura militar no Brasil</a><div class="result__snippet">Movimentos de oposição ao regime militar brasileiro.</div>', { status: 200 });
+      }
+      throw new Error("URL inesperada: " + url);
+    } finally {
+      active--;
     }
-    if (url.includes("api.openalex.org")) {
-      return new Response(JSON.stringify({ results: [] }), { status: 200 });
-    }
-    if (url.includes("html.duckduckgo.com")) {
-      const domain = new URL(url).searchParams.get("q").match(/site:([^ ]+)/)?.[1] || "example.org";
-      return new Response('<a class="result__a" href="https://' + domain + '/resistencia">Organizações de resistência à ditadura militar no Brasil</a><div class="result__snippet">Movimentos de oposição ao regime militar brasileiro.</div>', { status: 200 });
-    }
-    throw new Error("URL inesperada: " + url);
   };
   try {
     const result = await searchResearchSources(ACADEMIC_QUERY);
@@ -114,7 +123,8 @@ test("consulta acadêmica completa usa seis fontes no máximo e não polui a con
     for (const noise of ["priorize", "artigos", "dissertacoes", "formas", "regime", "autoria", "verificavel"]) {
       assert.equal(result.queries[0].includes(noise), false, "consulta não deve conter instrução: " + noise);
     }
-    assert.ok(urls.length <= 7, "sete provedores especializados, uma consulta por provedor");
+    assert.equal(urls.length, 7, "sete fontes especializadas, uma consulta por fonte");
+    assert.ok(maxActive <= 6, "não ultrapassa o limite de seis conexões simultâneas");
     const crossref = result.results.find(item => item.source === "Crossref");
     assert.equal(crossref.authors[0], "Ana Silva");
     assert.equal(crossref.year, 2021);
