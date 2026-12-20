@@ -106,7 +106,7 @@ The test suite includes existing application tests and the new BYOK vault/proxy 
 
 ALFRED Desktop uses Tauri v2 and loads the hosted web interface in WebView2. Ordinary web UI and backend deployments are served remotely; the app can retrieve them after reloading. Native shell changes require a new installer.
 
-The scaffold includes a tray menu and an Alt+Space global shortcut registration. The Windows build has not yet been validated on a clean Windows machine. The native signed updater is not enabled until the project owner provisions a Tauri signing keypair. See [Windows desktop setup and update model](docs/DESKTOP_WINDOWS.md).
+The scaffold includes a tray menu and an Alt+Space global shortcut registration. The desktop shell polls the deployed Pages commit and reloads the remote UI automatically after a new deployment when the window is in the background and idle; the tray also offers a manual reload. The Windows build has not yet been validated on a clean Windows machine. The native signed updater is not enabled until the project owner provisions a Tauri signing keypair. See [Windows desktop setup and update model](docs/DESKTOP_WINDOWS.md).
 
 ## Reproducible benchmarks
 
