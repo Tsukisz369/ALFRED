@@ -21,7 +21,7 @@ test("all seven providers receive the same Atlas governance policy as system con
   let payload;
   await chatWithProvider(provider,model,[{role:"user",content:"Responda com precisão."}],key,{fetch:async(_url,init)=>{payload=JSON.parse(init.body);return {ok:true,json:async()=>response(provider)};}});
   const systemText=provider==="gemini"?payload.systemInstruction.parts.map(p=>p.text).join("\n"):payload.messages.filter(m=>m.role==="system").map(m=>m.content).join("\n");
-  assert.match(systemText,/GOVERNANÇA ATLAS/);
-  assert.match(systemText,/Nunca invente/);
+  assert.match(systemText,/GOVERNANÇA ALFRED/);
+  assert.match(systemText,/Não invente números/);
  }
 });
