@@ -65,6 +65,32 @@ export async function onRequestPost({request,env}) {
       const id=crypto.randomUUID();await record(env.DB,user.id,{id,branch,pr_url:pr.html_url,pr_number:pr.number,status:"pr_open",summary:clean(body.summary,2000)});
       return json({ok:true,id,branch,commit:commit.sha,pullRequest:{number:pr.number,url:pr.html_url},previewUrl:null,previewPending:true});
     }
+    if(action==="update_pr"){
+      if(!cfg.github)return json({error:"GITHUB_TOKEN não configurado."},503);
+      const number=Number(body.prNumber),targetBranch=clean(body.branch,180),files=body.files;
+      if(!Number.isInteger(number)||number<1||!/^self-update\\/[0-9]+-[a-z0-9-]+$/.test(targetBranch))return json({error:"PR ou branch self-update inválida."},400);
+      if(!Array.isArray(files)||!files.length||files.length>25)return json({error:"Envie de 1 a 25 arquivos revisados."},400);
+      const pr=await github("/repos/"+OWNER+"/"+REPO+"/pulls/"+number,env.GITHUB_TOKEN);
+      if(pr.state!=="open"||pr.head.ref!==targetBranch||pr.base.ref!==BASE)return json({error:"A branch não pertence à PR aberta informada."},409);
+      const ref=await github("/repos/"+OWNER+"/"+REPO+"/git/ref/heads/"+encodeURIComponent(targetBranch),env.GITHUB_TOKEN),parentSha=ref.object.sha;
+      const parent=await github("/repos/"+OWNER+"/"+REPO+"/git/commits/"+parentSha,env.GITHUB_TOKEN);
+      const seen=new Set();let total=0;
+      for(const file of files){
+        if(!file||!validPath(file.path)||typeof file.content!=="string"||file.content.length>250000||seen.has(file.path))return json({error:"Arquivo inválido ou duplicado."},400);
+        seen.add(file.path);total+=file.content.length;
+        if(total>700000)return json({error:"A proposta excede 700 KB."},413);
+        const current=await github("/repos/"+OWNER+"/"+REPO+"/contents/"+file.path.split("/").map(encodeURIComponent).join("/")+"?ref="+encodeURIComponent(targetBranch),env.GITHUB_TOKEN).catch(()=>null);
+        if(file.isNew){if(current)return json({error:"O arquivo já existe na branch: "+file.path},409);}
+        else if(!current||current.sha!==file.sha)return json({error:"O arquivo mudou desde a revisão: "+file.path},409);
+      }
+      const tree=await github("/repos/"+OWNER+"/"+REPO+"/git/trees",env.GITHUB_TOKEN,{method:"POST",body:JSON.stringify({base_tree:parent.tree.sha,tree:files.map(file=>({path:file.path,mode:"100644",type:"blob",content:file.content}))})});
+      const title=clean(body.message||"Alfred: corrigir falha de CI",160);
+      const commit=await github("/repos/"+OWNER+"/"+REPO+"/git/commits",env.GITHUB_TOKEN,{method:"POST",body:JSON.stringify({message:title,tree:tree.sha,parents:[parentSha]})});
+      await github("/repos/"+OWNER+"/"+REPO+"/git/refs/heads/"+encodeURIComponent(targetBranch),env.GITHUB_TOKEN,{method:"PATCH",body:JSON.stringify({sha:commit.sha,force:false})});
+      const updated=await github("/repos/"+OWNER+"/"+REPO+"/pulls/"+number,env.GITHUB_TOKEN,{method:"PATCH",body:JSON.stringify({body:clean(body.summary||pr.body,6000)})});
+      await env.DB.prepare("UPDATE alfred_self_updates SET status='repair_pushed',summary=?,updated_at=? WHERE user_id=? AND pr_number=?").bind(clean(body.summary||title,2000),new Date().toISOString(),user.id,number).run().catch(()=>{});
+      return json({ok:true,branch:targetBranch,commit:commit.sha,pullRequest:{number:updated.number,url:updated.html_url},files:files.map(f=>f.path)});
+    }
     if(action==="status"){
       if(!cfg.github)return json({error:"GITHUB_TOKEN não configurado."},503);
       const number=Number(body.prNumber);if(!Number.isInteger(number)||number<1)return json({error:"Número de PR inválido."},400);
