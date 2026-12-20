@@ -12,8 +12,8 @@
     "tauri:icon": "tauri icon public/icons/alfred.svg --output src-tauri/icons"
   },
   "devDependencies": {
-    "wrangler": "^4.0.0",
-    "@tauri-apps/cli": "^2.0.0"
+    "wrangler": "4.176.0",
+    "@tauri-apps/cli": "2.13.1"
   },
   "type": "module"
 }
