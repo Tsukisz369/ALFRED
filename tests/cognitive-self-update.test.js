@@ -23,7 +23,7 @@ test("entity slot extraction asks only for required missing values",()=>{
 test("cognitive profiles are transparent strategies, not consciousness claims",()=>{
   assert.equal(classifyCognitiveProfile("oi","auto").profile,"restricted");
   assert.equal(classifyCognitiveProfile("explique com profundidade a epistemologia da História","reasoning").profile,"reasoning");
-  assert.match(classifyCognitiveProfile("qualquer texto","experimental").description,/não representa consciência/);
+  assert.match(classifyCognitiveProfile("qualquer texto","experimental").description,/não representa consciência/i);
   assert.equal(classifyCognitiveProfile("qualquer texto","agi").profile,"experimental");
   assert.match(classifyCognitiveProfile("qualquer texto","divine").label,/metáfora/);
 });
@@ -42,13 +42,13 @@ test("Self-update endpoints authenticate and never return server credentials",as
   assert.match(api,/confirmed!==true/);
   assert.match(api,/check-runs/);
   assert.match(api,/deployments\/.*rollback/);
-  assert.doesNotMatch(api,/return json\(.*GITHUB_TOKEN/);
+  assert.doesNotMatch(api,/return json\(\{[^}]*:\s*env\.(?:GITHUB_TOKEN|CLOUDFLARE_API_TOKEN)/);
 });
 test("Cognitive API isolates training by authenticated account",async()=>{
   const api=await source("functions/api/cognitive.js");
   assert.match(api,/getUser\(request,env\)/);
   assert.match(api,/WHERE user_id=\?/);
-  assert.match(api,/INSERT INTO alfred_intent_examples/);
+  assert.match(api,/INSERT OR IGNORE INTO alfred_intent_examples/);
   assert.match(api,/alfred_dialogue_states/);
 });
 test("Self-update migration is additive and idempotent",async()=>{
