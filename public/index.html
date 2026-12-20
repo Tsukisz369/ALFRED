@@ -1258,6 +1258,7 @@ html,body,#app,.corpo-app,.area-chat,.mensagens,.barra-lateral,.barra-topo,
                   <button type="button" class="opcao-modelo" data-modelo="minimax">MiniMax Text-01</button>
                 </div>
               </details>
+              <select id="alfred-cognitive-profile" aria-label="Perfil cognitivo" title="Perfil cognitivo" style="max-width:145px;min-width:0;height:34px;border:1px solid var(--borda);border-radius:18px;background:var(--bg-2);color:var(--fg-2);padding:0 8px;font-size:11px"><option value="auto">Cognição · Auto</option><option value="restricted">Restrito / Algorítmico</option><option value="contextual">Contextual / Generativo</option><option value="reasoning">Raciocínio / Estratégico</option><option value="ensemble">Ensemble / Conselho</option><option value="experimental">Meta-perfil experimental</option></select>
               <button class="btn-voz btn-live-screen" id="btn-live-screen" type="button" title="Compartilhar tela" aria-label="Compartilhar tela"><i data-lucide="monitor-up" aria-hidden="true"></i></button>
               <button class="btn-voz" id="btn-microfone" title="Ditado por voz" aria-label="Ditado por voz"><i data-lucide="mic" aria-hidden="true"></i></button>
               <button class="btn-enviar" id="btn-enviar" title="Enviar mensagem" aria-label="Enviar mensagem"><i data-lucide="arrow-up" aria-hidden="true"></i></button>
@@ -2338,6 +2339,7 @@ async function enviarMensagem(texto) {
     const pedidoImagem = !imagem && ehPedidoDeGeracaoDeImagem(texto);
     const modo = imagem ? "visao" : (estado.modoAtivo === "imagem" || pedidoImagem ? "imagem" : estado.modoAtivo);
     const mensagemTrivial = !imagem && !modo && ehMensagemTrivial(texto);
+    const perfilCognitivo = document.getElementById("alfred-cognitive-profile")?.value || "auto";
     const selectModeloEl = document.getElementById("select-modelo");
     const pref = selectModeloEl ? selectModeloEl.value : estado.modeloSelecionado;
     estado.modeloSelecionado = pref;
@@ -2479,7 +2481,7 @@ async function enviarMensagem(texto) {
       resposta = await gerarRespostaImagem(texto);
     } else if (modo === "conselho") {
       resposta = await consultarConselho(estado.mensagens, contextoBusca, infoModelo);
-    } else if (!mensagemTrivial && pref === "auto" && deveAtivarEnsembleAuto(texto, infoModelo, modo, pesquisaObrigatoria, exigeFerramenta)) {
+    } else if (!mensagemTrivial && (perfilCognitivo === "ensemble" || (pref === "auto" && deveAtivarEnsembleAuto(texto, infoModelo, modo, pesquisaObrigatoria, exigeFerramenta)))) {
       atualizarPensando(elPensando, "Tarefa complexa: ativando análises independentes e revisão cruzada…");
       registrarEventoProcessamento("Ensemble adaptativo", "Ativado pelo modo Auto devido à complexidade estimada; orçamento máximo de 52 segundos.", "info");
       resposta = await consultarConselho(estado.mensagens, contextoBusca, infoModelo);
@@ -2890,6 +2892,7 @@ async function chamarBackend(mensagens, infoModelo, contextoBusca, opcoes = {}) 
         language: localStorage.getItem("alfred-language") || "pt-BR",
         forceContext7: /\bcontext7\b/i.test([...mensagens].reverse().find(m => m.role === "user")?.content || ""),
         skipMKQA: tentados.size > 1,
+        cognitiveProfile: perfilCognitivo,
       }),
     });
 
