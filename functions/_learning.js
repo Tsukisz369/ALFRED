@@ -60,6 +60,17 @@ function getCandidates(task, complexity, available) {
   return [...new Set([...preferred, ...complexityFloor, ...ids])].filter(id => ids.includes(id));
 }
 
+async function readQuality(db, task, candidates) {
+  if (!db || !candidates.length) return [];
+  const placeholders = candidates.map(() => "?").join(",");
+  const rows = await db.prepare(`
+    SELECT model_id, positive_count, negative_count, correction_count
+    FROM alfred_model_quality
+    WHERE task_type = ? AND model_id IN (${placeholders})
+  `).bind(task, ...candidates).all();
+  return rows.results || [];
+}
+
 async function readHealth(db, task, candidates) {
   if (!db || !candidates.length) return [];
   const placeholders = candidates.map(() => "?").join(",");
@@ -88,19 +99,32 @@ export async function recommendModel({ db, query, availableModels = [] }) {
       reason: "Nenhum modelo configurado está disponível neste ambiente.",
     };
   }
-  const health = await readHealth(db, task, candidates).catch(() => []);
+  const [health, feedback] = await Promise.all([
+    readHealth(db, task, candidates).catch(() => []),
+    readQuality(db, task, candidates).catch(() => []),
+  ]);
   const byId = new Map(health.map(row => [row.model_id, row]));
+  const qualityById = new Map(feedback.map(row => [row.model_id, row]));
   const ranked = candidates.map((id, index) => {
     const row = byId.get(id);
     const samples = Number(row?.samples || 0);
     const successRate = samples ? Number(row.successes || 0) / samples : 0.92;
     const quality = row?.avg_quality == null ? 0.75 : Number(row.avg_quality) / 5;
     const latency = row?.avg_latency_ms == null ? 8000 : Number(row.avg_latency_ms);
+    const q = qualityById.get(id);
+    const positive = Number(q?.positive_count || 0), negative = Number(q?.negative_count || 0), corrections = Number(q?.correction_count || 0);
+    const observations = positive + negative + corrections;
+    // Bayesian smoothing: one isolated click cannot dominate routing. Feedback
+    // contributes only after five observations for this model/task pair.
+    const feedbackSignal = observations >= 5
+      ? clamp((positive - negative - corrections * 0.65) / (observations + 4), -1, 1) * 0.12
+      : 0;
     const score = successRate * 0.42 + quality * 0.32 +
       (1 - clamp(latency / 60000, 0, 1)) * 0.14 +
-      (samples >= MIN_SAMPLES ? 0.25 : 0) - index * 0.012;
+      (samples >= MIN_SAMPLES ? 0.25 : 0) + feedbackSignal - index * 0.012;
     return { model_id:id, score:Number(score.toFixed(4)), samples,
-      success_rate:Number(successRate.toFixed(3)), avg_latency_ms:Math.round(latency) };
+      success_rate:Number(successRate.toFixed(3)), avg_latency_ms:Math.round(latency),
+      feedback_observations:observations, feedback_signal:Number(feedbackSignal.toFixed(4)) };
   }).sort((a,b)=>b.score-a.score);
   return {
     version:VERSION, task, complexity, recommended:ranked[0]?.model_id || null,
