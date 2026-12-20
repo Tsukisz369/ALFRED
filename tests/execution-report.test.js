@@ -64,7 +64,7 @@ test("perguntas sobre provedor e modelo efetivos ignoram caches e usam metadados
   assert.ok(ui.includes("function pedeIdentidadeExecucao(texto)"));
   assert.ok(ui.includes("|| pedeIdentidadeExecucao(texto);"));
   assert.ok(ui.includes("const exigeFerramenta = exigeExecucaoFerramenta(texto);"));
-  assert.ok(ui.includes("const cacheElegivel = !imagem && !exigeFerramenta"));
+  assert.ok(ui.includes("const cacheElegivel = !mensagemTrivial && !imagem && !exigeFerramenta"));
   assert.ok(ui.includes("const pedidoIdentidadeExecucao = pedeIdentidadeExecucao(perguntaAtual);"));
   assert.ok(ui.includes("const metadadosExecucao = dados.execution || {};"));
   assert.ok(ui.includes("dados.provider || provider"));

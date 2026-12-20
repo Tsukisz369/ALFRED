@@ -1994,6 +1994,13 @@ function primeiroPresetDisponivel() {
   return { provider: "groq", model: "", preset: "auto" };
 }
 
+function ehMensagemTrivial(texto) {
+  const raw = String(texto || "").trim();
+  if (!raw || raw.length > 64 || /[\n\r]/.test(raw)) return false;
+  const normalizado = raw.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("pt-BR");
+  return /^(?:oi|ola|bom dia|boa tarde|boa noite|e ai|tudo bem|tudo bem\?|como vai|obrigado|obrigada|muito obrigado|muito obrigada|valeu|agradeco|ate logo|tchau|ate mais)[.!?… ]*$/.test(normalizado);
+}
+
 function classificarComplexidadePergunta(texto, modo) {
   const t = String(texto || "").trim();
   if (modo === "visao" || modo === "github" || modo === "conselho" || modo === "dados") return "alta";
@@ -2327,6 +2334,7 @@ async function enviarMensagem(texto) {
   try {
     const pedidoImagem = !imagem && ehPedidoDeGeracaoDeImagem(texto);
     const modo = imagem ? "visao" : (estado.modoAtivo === "imagem" || pedidoImagem ? "imagem" : estado.modoAtivo);
+    const mensagemTrivial = !imagem && !modo && ehMensagemTrivial(texto);
     const selectModeloEl = document.getElementById("select-modelo");
     const pref = selectModeloEl ? selectModeloEl.value : estado.modeloSelecionado;
     estado.modeloSelecionado = pref;
@@ -2351,7 +2359,7 @@ async function enviarMensagem(texto) {
     let respostaMemoria = null;
     const modosSemCache = ["imagem","github","conselho","busca","navegador"];
     const exigeFerramenta = exigeExecucaoFerramenta(texto);
-    const cacheElegivel = !imagem && !exigeFerramenta && !modosSemCache.includes(modo) && !pareceFactual(texto)
+    const cacheElegivel = !mensagemTrivial && !imagem && !exigeFerramenta && !modosSemCache.includes(modo) && !pareceFactual(texto)
       && !/^(?:alfred[, ]+)?(?:lembre-se|lembre|guarde|memorize)\b/i.test(texto);
     if (cacheElegivel) {
       atualizarPensando(elPensando, "Consultando respostas anteriores da sua conta…");
@@ -2361,7 +2369,7 @@ async function enviarMensagem(texto) {
 
     const pesquisaObrigatoria = !imagem && !respostaMemoria && (modo === "busca" || (modo !== "imagem" && modo !== "github" && modo !== "conselho" && modo !== "navegador" && pareceFactual(texto) && !pareceMatematica(texto)));
     const pesquisaAcademica = /\\b(fontes?\\s+academ|artigos?\\s+academ|pesquis[ae]r?\\s+fontes|bibliografia|teses?|dissertacoes?)\\b/i.test(texto);
-    if (!imagem && !["imagem","github","conselho","busca","navegador"].includes(modo) && !respostaMemoria) {
+    if (!mensagemTrivial && !imagem && !["imagem","github","conselho","busca","navegador"].includes(modo) && !respostaMemoria) {
       atualizarPensando(elPensando, pesquisaObrigatoria
         ? "Estou organizando o contexto enquanto consulto fontes e memória em paralelo…"
         : "Estou cruzando a memória pessoal e a base de conhecimento…");
@@ -2383,6 +2391,10 @@ async function enviarMensagem(texto) {
       if (contextoConhecimento) contextoBusca += (contextoBusca ? "\n\n" : "") + contextoConhecimento;
       if (contextoDatasets) contextoBusca += (contextoBusca ? "\n\n" : "") + contextoDatasets;
       resultadosBusca = (buscaParalela || []).slice(0, pesquisaAcademica ? 8 : 3);
+    }
+
+    if (mensagemTrivial) {
+      registrarEventoProcessamento("Fast path conversacional", "Saudação ou agradecimento: sem recuperação de memória pessoal, base local, datasets, pesquisa web, perfil ou ensemble.", "ok");
     }
 
     if (modo === "navegador") {
@@ -2448,12 +2460,13 @@ async function enviarMensagem(texto) {
       resposta = await gerarRespostaImagem(texto);
     } else if (modo === "conselho") {
       resposta = await consultarConselho(estado.mensagens, contextoBusca, infoModelo);
-    } else if (pref === "auto" && deveAtivarEnsembleAuto(texto, infoModelo, modo, pesquisaObrigatoria, exigeFerramenta)) {
+    } else if (!mensagemTrivial && pref === "auto" && deveAtivarEnsembleAuto(texto, infoModelo, modo, pesquisaObrigatoria, exigeFerramenta)) {
       atualizarPensando(elPensando, "Tarefa complexa: ativando análises independentes e revisão cruzada…");
       registrarEventoProcessamento("Ensemble adaptativo", "Ativado pelo modo Auto devido à complexidade estimada; orçamento máximo de 52 segundos.", "info");
       resposta = await consultarConselho(estado.mensagens, contextoBusca, infoModelo);
     } else {
-      resposta = await chamarBackend(estado.mensagens, infoModelo, contextoBusca, {
+      const mensagensParaResposta = mensagemTrivial ? [{ role:"user", content:texto }] : estado.mensagens;
+      resposta = await chamarBackend(mensagensParaResposta, infoModelo, contextoBusca, {
         permitirFallback: true,
         tentados: new Set(),
         fallbackOrder: infoModelo.fallbackOrder,
@@ -2535,12 +2548,12 @@ async function enviarMensagem(texto) {
     adicionarMensagem({ ...dadosMsg, _index: estado.mensagens.length - 1 });
     // A resposta já está visível; gravações independentes seguem em segundo plano.
     agendarSalvamentoConversa(texto);
-    if (!imagem && !respostaMemoria) {
+    if (!imagem && !mensagemTrivial && !respostaMemoria) {
       fetch("/api/memory/learn", {method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({user_text:texto})})
         .then(r=>r.ok?r.json():null).then(d=>{if(d?.stored)registrarEventoProcessamento("Memória automática",d.deduplicated?"Confirmação reforçou uma memória existente.":"Preferência ou decisão explicitamente formulada foi registrada.", "ok");})
         .catch(error=>console.warn("Aprendizagem de memória indisponível:",error?.message||error));
     }
-    if (!imagem && !respostaMemoria && !pedeIdentidadeExecucao(texto) && !["imagem","github","conselho","busca","navegador"].includes(modo)) {
+    if (!imagem && !mensagemTrivial && !respostaMemoria && !pedeIdentidadeExecucao(texto) && !["imagem","github","conselho","busca","navegador"].includes(modo)) {
       salvarRespostaArmazenada(texto, resposta.text, modeloFinal, dadosMsg.sources);
     }
     registrarEventoOperacional("interaction", "Conversa concluída", "Modo: " + (modo || "chat") + "; modelo: " + String(modeloFinal || "não informado").slice(0,100) + ". O conteúdo da conversa não foi copiado para a linha do tempo.")
