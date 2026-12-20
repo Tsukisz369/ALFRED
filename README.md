@@ -121,7 +121,16 @@ The script writes machine-readable and Markdown reports to `benchmarks/results/`
 - deterministic retrieval/rule-case hit rate against the project-authored dataset;
 - conformance of governance helper outputs against expected policy cases.
 
-**No benchmark numbers are published in this README yet.** They will be added only after a successful run on a recorded environment. These smoke evaluations do not measure factual hallucination rate, model intelligence, semantic quality, adversarial robustness, or production latency. Do not compare results from different machines as if they were controlled experiments.
+Latest successful run (2026-12-20, commit `9379e88f390030ccc93622e320ac19cfde6b6dc9`, Node.js v22.24.0, Linux x64):
+
+| Metric | Observed result |
+|---|---:|
+| Alfred Core latency p50 (125 individual calls) | 0.1409 ms |
+| Alfred Core latency p95 (125 individual calls) | 0.6099 ms |
+| Deterministic Core cases | 5/5 (100.00%) |
+| Governance helper conformance cases | 6/6 (100.00%) |
+
+The full per-case results are committed in [`benchmarks/results/latest.md`](benchmarks/results/latest.md) and [`benchmarks/results/latest.json`](benchmarks/results/latest.json). These smoke evaluations do not measure factual hallucination rate, model intelligence, semantic quality, adversarial robustness, or production latency. Do not compare results from different machines as if they were controlled experiments.
 
 ## Security and threat model
 
