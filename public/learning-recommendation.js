@@ -78,6 +78,13 @@
         menu.removeAttribute("open");
       });
     }
+    const select = document.getElementById("select-modelo");
+    if (select && !Array.from(select.options).some(item => item.value === preset)) {
+      const selectOption = document.createElement("option");
+      selectOption.value = preset;
+      selectOption.textContent = label;
+      select.appendChild(selectOption);
+    }
     return option;
   }
 
