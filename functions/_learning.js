@@ -120,7 +120,7 @@ export async function recommendModel({ db, query, availableModels = [], userId =
     readQuality(db, task, candidates).catch(() => []),
     readUserFeedback(db, userId, task, candidates).catch(() => []),
   ]);
-  const byId = new Map(health.map(row => [row.model_id, row]));
+  const totalHealthSamples = health.reduce((sum,row)=>sum+Number(row.samples||0),0);\n  const byId = new Map(health.map(row => [row.model_id, row]));
   const qualityById = new Map(feedback.map(row => [row.model_id, row]));
   const personalById = new Map(personalFeedback.map(row => [row.model, row]));
   const ranked = candidates.map((id, index) => {
@@ -151,7 +151,7 @@ export async function recommendModel({ db, query, availableModels = [], userId =
     return { model_id:id, score:Number(score.toFixed(4)), samples,
       success_rate:Number(successRate.toFixed(3)), avg_latency_ms:Math.round(latency),
       feedback_observations:observations, feedback_signal:Number(feedbackSignal.toFixed(4)),
-      personal_feedback_observations:personalObservations, personal_feedback_signal:Number(personalSignal.toFixed(4)) };
+      personal_feedback_observations:personalObservations, personal_feedback_signal:Number(personalSignal.toFixed(4)), exploration_bonus:Number(explorationBonus.toFixed(4)) };
   }).sort((a,b)=>b.score-a.score);
   return {
     version:VERSION, task, complexity, recommended:ranked[0]?.model_id || null,
