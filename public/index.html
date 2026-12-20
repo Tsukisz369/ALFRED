@@ -2713,14 +2713,36 @@ async function consultarConselho(mensagens, contexto, modeloSintese) {
   const boas = validas.filter(x=>x.text);
   if (!boas.length) return {text:"Nenhum provedor do Conselho conseguiu responder. Verifique as chaves e os limites das APIs.",model:modeloSintese.model};
   const relatorio = boas.map(x=>"ANÁLISE "+(PROVIDERS[x.provider]?.nome||x.provider)+" ("+x.model+"):\n"+x.text).join("\n\n---\n\n");
-  let critica = "Revisão cruzada não executada: tempo restante insuficiente.";
-  const revisor = disponiveis.find(p=>!boas.some(x=>x.provider===p)) || boas[0].provider;
-  if (Date.now() < deadlineAt - 12000) {
+  let critica = "Revisão cruzada não concluída: tempo restante insuficiente.";
+  const revisor = disponiveis.find(p=>!boas.some(x=>x.provider===p));
+  if (revisor && Date.now() < deadlineAt - 12000) {
     try {
+      await window.alfredByokReady;
       const reviewModel = resolverModelo(preferenciaParaProvider(revisor));
-      const review = await chamarBackend([{role:"user",content:"Faça uma revisão crítica concisa das análises abaixo para responder à pergunta original. Liste apenas: (1) pontos de convergência, (2) divergências concretas, (3) afirmações sem sustentação ou possíveis erros, (4) o que exige verificação externa. Não revele raciocínio privado passo a passo. Não trate maioria como prova.\n\nPERGUNTA ORIGINAL:\n"+(mensagens.filter(m=>m.role==="user").slice(-1)[0]?.content||"") +"\n\nANÁLISES:\n"+relatorio}],reviewModel,"",{permitirFallback:false,tentados:new Set(),deadlineAt});
-      if(review?.text) critica=String(review.text).slice(0,6500);
+      const reviewHeaders = { "Content-Type":"application/json" };
+      const reviewKey = await window.alfredByokGetKey(revisor);
+      if (reviewKey) reviewHeaders["X-Alfred-Provider-Key"] = reviewKey;
+      const reviewResponse = await fetch("/api/council", {
+        method:"POST", credentials:"same-origin", headers:reviewHeaders,
+        signal:AbortSignal.timeout(Math.min(18000,Math.max(1000,deadlineAt-Date.now()))),
+        body:JSON.stringify({
+          primaryProvider:boas[0].provider,
+          question:mensagens.filter(m=>m.role==="user").slice(-1)[0]?.content||"",
+          primaryResponse:relatorio.slice(0,18000),
+          verifierProvider:revisor,
+          verifierModel:reviewModel.model
+        })
+      });
+      const audit = await reviewResponse.json();
+      if (!reviewResponse.ok) throw new Error(audit.error || "Falha HTTP "+reviewResponse.status);
+      critica = [
+        "Auditoria estruturada: "+audit.status,
+        "Variação de confiança: "+Number(audit.confidenceDelta||0),
+        ...(Array.isArray(audit.issues)?audit.issues.map(issue=>"["+String(issue.severity||"medium")+"] "+String(issue.message||"")+(issue.evidence?" — "+String(issue.evidence):"")):[])
+      ].join("\n");
     } catch(error) { critica="Revisão cruzada indisponível: "+String(error?.message||error).slice(0,180); }
+  } else if (!revisor) {
+    critica = "Revisão cruzada não concluída: nenhum provedor independente adicional está disponível.";
   }
   const instrucao = "Você é o sintetizador do Conselho de IAs. Produza uma resposta final clara, útil e proporcional. Considere as análises independentes e a revisão crítica. Separe consenso de divergência, não invente checagens nem fontes, não use votação como prova e sinalize incertezas relevantes. Não exponha raciocínio privado passo a passo; apresente somente conclusões e justificativas verificáveis.\n\nANÁLISES INDEPENDENTES:\n"+relatorio+"\n\nREVISÃO CRUZADA:\n"+critica;
   const sintese = await chamarBackend(mensagens,modeloSintese,(contexto?contexto+"\n\n":"")+instrucao,{permitirFallback:true,tentados:new Set(),deadlineAt});
