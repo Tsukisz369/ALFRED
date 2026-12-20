@@ -1,8 +1,8 @@
-const PROVIDERS = Object.freeze(["gemini", "groq", "openrouter", "cohere", "minimax"]);
-const DB_NAME = "alfred-key-vault";
+const PROVIDERS = Object.freeze(["gemini", "groq", "openrouter", "cohere", "minimax", "mistral", "ollama", "lmstudio"]);
+const DB_NAME = "atlas-ai-key-vault";
 const DB_VERSION = 1;
 const ITERATIONS = 310000;
-const VERIFIER = "ALFRED_LOCAL_VAULT_V1";
+const VERIFIER = "ATLAS_AI_LOCAL_VAULT_V1";
 
 function bytesToBase64(bytes) {
   let binary = "";
@@ -110,7 +110,7 @@ export function createKeyVault(options = {}) {
       if (await storage.get("meta", "salt")) throw new Error("O cofre já foi inicializado. Use unlock().");
       const salt = cryptoApi.getRandomValues(new Uint8Array(16));
       const key = await derive(passphrase, salt);
-      const verifier = await encrypt(VERIFIER, key, "alfred-vault-verifier");
+      const verifier = await encrypt(VERIFIER, key, "atlas-vault-verifier");
       await storage.put("meta", "salt", bytesToBase64(salt));
       await storage.put("meta", "verifier", verifier);
       encryptionKey = key;
