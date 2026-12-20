@@ -123,14 +123,14 @@ export async function executarFerramentaAlfred(name, args = {}, context) {
     return callAccountGet(homeGet, "/api/home?action=entities", context);
   }
   if (name === "home_control_device") {
-    const authorization = assessToolRisk(name, args);
-    if (!authorization.authorized) throw new Error("O controle de dispositivos exige confirmação explícita para esta ação exata.");
     const service = String(args.service || "");
     const entityId = String(args.entity_id || "");
     if (!HOME_SERVICES.has(service)) throw new Error("Serviço doméstico não permitido.");
     if (!/^(media_player|remote|light|switch)\\.[a-z0-9_]+$/.test(entityId) || entityId.split(".")[0] !== service.split(".")[0]) {
       throw new Error("Entidade incompatível com o serviço solicitado.");
     }
+    const authorization = assessToolRisk(name, args);
+    if (!authorization.authorized) throw new Error("O controle de dispositivos exige confirmação explícita para esta ação exata.");
     const body = { action: "call", service, entity_id: entityId, confirmed: args.confirmed === true };
     if (service === "media_player.volume_set") {
       const volume = Number(args.volume_level);
