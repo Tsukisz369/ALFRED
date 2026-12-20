@@ -232,6 +232,31 @@ export function extrairCabecalhosLimiteGroq(headers) {
   };
 }
 
+async function callOpenAICompatible(baseUrl, token, model, messages, systemPrompt, maxOutputTokens) {
+  let base;
+  try { base = new URL(String(baseUrl || "")); } catch { throw new Error("ALFRED_OPENAI_COMPATIBLE_BASE_URL inválida."); }
+  if (base.protocol !== "https:" || base.username || base.password || base.search || base.hash) throw new Error("O provedor OpenAI-compatible exige uma URL HTTPS válida, sem credenciais embutidas.");
+  const endpoint = base.toString().replace(/\/+$/, "") + (base.pathname.replace(/\/+$/, "").endsWith("/v1") ? "/chat/completions" : "/v1/chat/completions");
+  const history = [];
+  if (systemPrompt) history.push({ role: "system", content: String(systemPrompt).slice(0, 30000) });
+  for (const item of messages) history.push({ role: item.role, content: item.content });
+  const response = await fetch(endpoint, {
+    method: "POST", signal: AbortSignal.timeout(18000),
+    headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
+    body: JSON.stringify({ model, messages: history, max_tokens: Math.max(128, Math.min(10000, Number(maxOutputTokens) || 1800)), temperature: 0.2 })
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    const error = new Error(String(data.error?.message || data.message || "Provedor OpenAI-compatible respondeu HTTP " + response.status).slice(0, 600));
+    error.provider = "openai_compatible"; error.model = model; error.upstreamStatus = response.status;
+    throw error;
+  }
+  const text = data.choices?.[0]?.message?.content;
+  if (typeof text !== "string" || !text.trim()) throw new Error("O provedor OpenAI-compatible não retornou texto.");
+  const usage = data.usage || {};
+  return { text: text.trim(), model: data.model || model, tokens: Number(usage.total_tokens || 0), usage };
+}
+
 async function handleChatRequest(context, requestAudit = {}) {
   const { request, env } = context;
   const marcarFase = (phase, extra = {}) => Object.assign(requestAudit, { phase, ...extra });
@@ -269,6 +294,7 @@ async function handleChatRequest(context, requestAudit = {}) {
     cohere: env.COHERE_API_KEY,
     cloudflare: env.AI,
     omniroute: env.OMNIROUTE_API_KEY,
+    openai_compatible: env.ALFRED_OPENAI_COMPATIBLE_API_KEY,
   };
 
   if (!Object.prototype.hasOwnProperty.call(KEYS, provider)) return json({ error: "Provedor desconhecido." }, 400);
@@ -281,6 +307,11 @@ async function handleChatRequest(context, requestAudit = {}) {
   if (provider === "omniroute") {
     try { normalizarBaseOmniRoute(env.OMNIROUTE_BASE_URL); }
     catch (error) { return json({ error: error.message }, 503); }
+  }
+  if (provider === "openai_compatible") {
+    if (!env.ALFRED_OPENAI_COMPATIBLE_API_KEY || !env.ALFRED_OPENAI_COMPATIBLE_BASE_URL || !env.ALFRED_OPENAI_COMPATIBLE_MODEL) return json({ error: "Configure ALFRED_OPENAI_COMPATIBLE_BASE_URL, ALFRED_OPENAI_COMPATIBLE_API_KEY e ALFRED_OPENAI_COMPATIBLE_MODEL no Cloudflare." }, 503);
+    try { const base = new URL(env.ALFRED_OPENAI_COMPATIBLE_BASE_URL); if (base.protocol !== "https:" || base.username || base.password || base.search || base.hash) throw new Error(); }
+    catch { return json({ error: "A URL do provedor OpenAI-compatible deve ser HTTPS e não pode conter credenciais." }, 400); }
   }
   if (!Array.isArray(messages) || messages.length > 100 || messages.some(m => !m || !["user", "assistant"].includes(m.role) || typeof m.content !== "string" || m.content.length > 30000)) return json({ error: "Histórico de mensagens inválido." }, 400);
 
@@ -439,6 +470,8 @@ async function handleChatRequest(context, requestAudit = {}) {
       result = await callCohere(KEYS.cohere, model, mensagensParaProvedor, systemPromptEfetivo, outputLimit);
     } else if (provider === "omniroute") {
       result = await callOmniRoute(KEYS.omniroute, model, mensagensParaProvedor, systemPromptEfetivo, outputLimit, mensagemTrivial ? null : { request, env, forceContext7, disableWebSearch: pesquisaJaTemResultados });
+    } else if (provider === "openai_compatible") {
+      result = await callOpenAICompatible(env.ALFRED_OPENAI_COMPATIBLE_BASE_URL, KEYS.openai_compatible, env.ALFRED_OPENAI_COMPATIBLE_MODEL || model, mensagensParaProvedor, systemPromptEfetivo, outputLimit);
     } else if (provider === "cloudflare") {
       result = await callCloudflareWorkersAI({
         AI: env.AI,
