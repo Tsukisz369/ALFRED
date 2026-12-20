@@ -134,7 +134,7 @@ The full per-case results are committed in [`benchmarks/results/latest.md`](benc
 
 ## Security and threat model
 
-See [SECURITY.md](SECURITY.md) for the vulnerability disclosure policy.
+See [SECURITY.md](SECURITY.md) for the vulnerability disclosure policy, [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) for community standards, and [SUPPORT.md](SUPPORT.md) for support channels.
 
 - Local vault encryption protects stored credentials at rest. PBKDF2 derives an AES-256-GCM key from a user passphrase; the passphrase is not persisted.
 - An unlocked browser session, XSS, malicious extensions, compromised OS/browser, or a compromised deployment can still expose keys.
