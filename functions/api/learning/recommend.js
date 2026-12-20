@@ -24,7 +24,7 @@ const MODELS = [
 ];
 
 function availableModels(env) {
-  return MODELS.filter(([id, provider]) => {
+  return MODELS.filter(([, provider]) => {
     if (provider === "cloudflare") return Boolean(env.AI && env.DB);
     if (provider === "gemini" || provider === "antigravity") return Boolean(env.GEMINI_API_KEY);
     if (provider === "groq") return Boolean(env.GROQ_API_KEY);
@@ -32,23 +32,39 @@ function availableModels(env) {
     if (provider === "cohere") return Boolean(env.COHERE_API_KEY);
     if (provider === "minimax") return Boolean(env.MINIMAX_API_KEY);
     return false;
-  }).map(([id, provider, label]) => ({ model_id:id, provider, label }));
+  }).map(([model_id, provider, label]) => ({ model_id, provider, label }));
 }
 
-export async function onRequestGet({ request, env }) {
+async function handleRecommendation(request, env, query) {
   const user = await getUser(request, env);
   if (!user) return json({ error: "Não autenticado." }, 401);
   const limited = await rateLimit(request, env, "learning-recommend:" + user.id, 30, 60);
   if (!limited.ok) return json({ error: "Limite de consultas atingido." }, 429);
-  const url = new URL(request.url);
-  const query = String(url.searchParams.get("q") || "").trim();
-  if (!query || query.length > 12000) return json({ error: "Informe q com uma tarefa entre 1 e 12.000 caracteres." }, 400);
+  const normalized = String(query || "").trim();
+  if (!normalized || normalized.length > 12000) {
+    return json({ error: "Informe uma tarefa entre 1 e 12.000 caracteres." }, 400);
+  }
   if (!env.DB) return json({ error: "D1 não está disponível." }, 503);
   try {
-    const result = await recommendModel({ db:env.DB, query, availableModels:availableModels(env) });
+    const result = await recommendModel({ db:env.DB, query:normalized, availableModels:availableModels(env) });
     return json({ ...result, mode:"recommendation_only", dispatchChanged:false });
   } catch (error) {
     console.error("[ALFRED_LEARNING_RECOMMEND]", String(error?.message || error).slice(0,300));
     return json({ error:"Falha ao calcular recomendação." }, 500);
   }
+}
+
+export async function onRequestGet({ request, env }) {
+  const url = new URL(request.url);
+  return handleRecommendation(request, env, url.searchParams.get("q"));
+}
+
+export async function onRequestPost({ request, env }) {
+  let body;
+  try {
+    body = await request.json();
+  } catch {
+    return json({ error:"JSON inválido." }, 400);
+  }
+  return handleRecommendation(request, env, body?.q);
 }
