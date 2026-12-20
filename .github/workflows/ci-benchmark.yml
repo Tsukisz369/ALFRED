@@ -35,4 +35,5 @@ jobs:
           path: |
             benchmarks/results/latest.json
             benchmarks/results/latest.md
+            package-lock.json
           if-no-files-found: error
