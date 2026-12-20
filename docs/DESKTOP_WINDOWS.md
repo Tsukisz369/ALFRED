@@ -1,5 +1,7 @@
 # Windows desktop client (Tauri v2)
 
+**Current packaging target:** `0.1.0-beta.1`. The first CI-produced installers are unsigned; Windows SmartScreen may show an unknown publisher warning. Do not distribute them as trusted stable releases. CI publishes SHA-256 checksums and reports Authenticode status. A production release requires a verified code-signing certificate and a tested installation/upgrade on Windows 11.
+
 ALFRED Desktop is a Web-first Windows shell. It loads the production application from `https://alfred.kimpierre.com.br`; therefore, changes deployed to Cloudflare Pages are detected through the uncached `/api/version` endpoint and the WebView reloads automatically when the window is in the background and idle. The tray menu also includes a manual reload command. This does not require downloading a new installer for ordinary web UI or backend changes.
 
 ## Current scaffold
