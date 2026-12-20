@@ -14,7 +14,7 @@ function clamp(value, min, max) {
 function classifyTask(query) {
   const q = String(query || "").toLowerCase();
   const rules = [
-    ["coding", /\b(c[oó]digo|programa|debug|bug|typescript|javascript|python|api|worker|sql|regex|reposit[oó]rio|implementa|refatora)\b/],
+    ["coding", /\b(c[oó]digo|programa|debug|bug|typescript|javascript|python|api|worker|sql|regex|reposit[oó]rio|implementa|refatora|arquitetura de software|arquitetura de sistemas|arquitetura de aplica[cç][oõ]es|aplica[cç][aã]o multimodelo|multimodelo|multi-?modelo|roteamento inteligente|roteador|fallback autom[aá]tico|chamada de ferramentas|tool calling|agente de software|estrutur\w* uma aplica[cç][aã]o)\b/],
     ["research", /\b(pesquis|fontes|refer[eê]ncias|cita[cç][oõ]es|artigo|acad[eê]mic|estudo|evid[eê]ncia|atualizado|not[ií]cia)\b/],
     ["reasoning", /\b(compare|comparar|avalie|analise|analisar|por qu[eê]|explique|demonstre|prove|estrat[eé]gia|planejamento)\b/],
     ["creative", /\b(escreva|redija|crie|poema|hist[oó]ria|roteiro|ideias|legenda|carta)\b/],
@@ -36,13 +36,25 @@ function estimateComplexity(query) {
   if (/[\x60{};]|function\s+\w+|class\s+\w+|SELECT\s+/i.test(text)) score++;
   if (/fontes|refer[eê]ncias|cita[cç][oõ]es|pesquise|atualizado|artigo/i.test(text)) score++;
   if (/passo a passo|em profundidade|exaustiv|detalhad|completo|na íntegra/i.test(text)) score++;
+  // Sinais semânticos leves para pedidos curtos de arquitetura: comprimento isolado
+  // não deve confundir uma especificação técnica com uma pergunta trivial.
+  if (/arquitetura|estrutur\w*|desenhe|projete|sistema distribu[ií]do|aplica[cç][aã]o/i.test(text)) score += 2;
+  const componentesTecnicos = [
+    /multimodelo|multi-?modelo|m[uú]ltiplos modelos/i,
+    /roteamento|roteador|sele[cç][aã]o de modelos/i,
+    /ferramentas|tool calling|fun[cç][oõ]es/i,
+    /fallback|retentativa|failover/i,
+    /observabilidade|telemetria|lat[eê]ncia|custo/i,
+  ].filter(pattern => pattern.test(text)).length;
+  if (componentesTecnicos >= 2) score++;
+  if (componentesTecnicos >= 4) score++;
   return clamp(score, 0, 8);
 }
 
 function getCandidates(task, complexity, available) {
   const ids = available.map(item => item.model_id);
   const preferred = task === "coding"
-    ? ["groq:openai/gpt-oss-120b", "gemini:gemini-3.8-flash", "cloudflare:cloudflare-gptoss20b", "groq:openai/gpt-oss-20b"]
+    ? ["openrouter:amazon/ergo-1.0", "groq:openai/gpt-oss-120b", "gemini:gemini-3.8-flash", "cloudflare:cloudflare-gptoss20b", "groq:openai/gpt-oss-20b"]
     : task === "research"
       ? ["gemini:gemini-3.8-flash", "groq:openai/gpt-oss-120b", "openrouter:openrouter/free", "cloudflare:cloudflare-glm47"]
       : task === "reasoning"
@@ -91,15 +103,15 @@ async function readHealth(db, task, candidates) {
   if (!db || !candidates.length) return [];
   const placeholders = candidates.map(() => "?").join(",");
   const rows = await db.prepare(`
-    SELECT model_id, COUNT(*) AS samples,
+    SELECT provider || ':' || model_id AS model_id, COUNT(*) AS samples,
       AVG(latency_ms) AS avg_latency_ms,
       SUM(CASE WHEN success = 1 THEN 1 ELSE 0 END) AS successes,
       AVG(quality_score) AS avg_quality
     FROM alfred_learning_traces
     WHERE task_type = ?
-      AND model_id IN (${placeholders})
+      AND (provider || ':' || model_id) IN (${placeholders})
       AND created_at >= datetime('now', '-30 days')
-    GROUP BY model_id
+    GROUP BY provider, model_id
   `).bind(task, ...candidates).all();
   return rows.results || [];
 }
@@ -168,8 +180,9 @@ export async function recordTrace(db, trace = {}) {
   if (!db) return false;
   const types = new Set(["general","coding","research","reasoning","creative","translation"]);
   const task = types.has(trace.task_type) ? trace.task_type : "general";
-  const model = String(trace.model_id || "").slice(0,160);
   const provider = String(trace.provider || "").slice(0,40);
+  const rawModel = String(trace.model_id || "").slice(0,160);
+  const model = rawModel.startsWith(provider + ":") ? rawModel.slice(provider.length + 1) : rawModel;
   const latency = clamp(trace.latency_ms,0,600000);
   const quality = trace.quality_score == null ? null : clamp(trace.quality_score,1,5);
   const success = trace.success === false ? 0 : 1;
