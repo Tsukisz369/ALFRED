@@ -110,7 +110,7 @@ export function createKeyVault(options = {}) {
       if (await storage.get("meta", "salt")) throw new Error("O cofre já foi inicializado. Use unlock().");
       const salt = cryptoApi.getRandomValues(new Uint8Array(16));
       const key = await derive(passphrase, salt);
-      const verifier = await encrypt(VERIFIER, key, "atlas-vault-verifier");
+      const verifier = await encrypt(VERIFIER, key, "alfred-vault-verifier");
       await storage.put("meta", "salt", bytesToBase64(salt));
       await storage.put("meta", "verifier", verifier);
       encryptionKey = key;
