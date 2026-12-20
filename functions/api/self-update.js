@@ -71,7 +71,7 @@ export async function onRequestPost({request,env}) {
     if(action==="update_pr"){
       if(!cfg.github)return json({error:"GITHUB_TOKEN não configurado."},503);
       const number=Number(body.prNumber),targetBranch=clean(body.branch,180),files=body.files;
-      if(!Number.isInteger(number)||number<1||!/^self-update\\/[0-9]+-[a-z0-9-]+$/.test(targetBranch))return json({error:"PR ou branch self-update inválida."},400);
+      if(!Number.isInteger(number)||number<1||!/^self-update\/[0-9]+-[a-z0-9-]+$/.test(targetBranch))return json({error:"PR ou branch self-update inválida."},400);
       if(!Array.isArray(files)||!files.length||files.length>25)return json({error:"Envie de 1 a 25 arquivos revisados."},400);
       const pr=await github("/repos/"+OWNER+"/"+REPO+"/pulls/"+number,env.GITHUB_TOKEN);
       if(pr.state!=="open"||pr.head.ref!==targetBranch||pr.base.ref!==BASE)return json({error:"A branch não pertence à PR aberta informada."},409);
