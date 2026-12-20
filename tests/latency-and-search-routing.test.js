@@ -14,8 +14,8 @@ test("pesquisa previamente executada remove web_search do conjunto de ferramenta
   assert.ok(semBuscaDuplicada.some(tool => tool.name === "context7_query_docs"));
 });
 
-test("roteamento limita a cascata a dois provedores e evita repetir provedores em erro recente", () => {
-  assert.match(html, /const MAX_PROVIDER_ATTEMPTS = 2/);
+test("roteamento limita a cascata por orçamento de tempo sem descartar provedores elegíveis e evita repetir provedores em erro recente", () => {
+  assert.match(html, /const MAX_PROVIDER_ATTEMPTS = 7/);
   assert.match(html, /if \(tentados\.size >= MAX_PROVIDER_ATTEMPTS\)/);
   assert.match(html, /status === "erro"\) motivo = "falha recente/);
   assert.doesNotMatch(html, /falhaEspecificaDoModeloGroq/);
