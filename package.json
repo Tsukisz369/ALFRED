@@ -7,10 +7,12 @@
     "dev": "wrangler pages dev public",
     "deploy": "wrangler pages deploy public --project-name=alfred",
     "test": "node --test",
-    "benchmark": "node benchmarks/run-evals.mjs"
+    "benchmark": "node benchmarks/run-evals.mjs",
+    "tauri": "tauri"
   },
   "devDependencies": {
-    "wrangler": "^4.0.0"
+    "wrangler": "^4.0.0",
+    "@tauri-apps/cli": "^2.0.0"
   },
   "type": "module"
 }
