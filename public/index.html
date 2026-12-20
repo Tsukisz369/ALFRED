@@ -4078,7 +4078,7 @@ async function processarFalaChamada(fala) {
   definirEstadoChamada("thinking","Alfred está pensando","Identificando intenção e preparando uma resposta");
   try {
     if(await executarComandoVozRapido(fala)) {
-      if(chamadaAtiva){document.getElementById("voice-transcript").textContent="Comando executado: "+fala;processandoChamada=false;retomarEscutaChamada();}
+      if(chamadaAtiva){const quickReply=document.getElementById("voice-transcript").textContent||("Comando executado: "+fala);await reproduzirRespostaChamada(quickReply);}
       return;
     }
     const resposta=await enviarMensagem(fala);
