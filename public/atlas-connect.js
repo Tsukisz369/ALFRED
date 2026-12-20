@@ -2,6 +2,7 @@ import { PROVIDERS, detectProviderFromKey } from "./providers/catalog.js";
 import { createKeyVault } from "./key-vault.js";
 import { discoverModels } from "./providers/discovery.js";
 import { chatWithProvider } from "./providers/chat.js";
+import { createConversationStore } from "./conversation-store.js";
 
 const state = new Map();
 const root = document.querySelector("#providers");
@@ -83,7 +84,40 @@ const chatPrompt = document.querySelector("#chat-prompt");
 const chatSend = document.querySelector("#chat-send");
 const chatStatus = document.querySelector("#chat-status");
 const chatOutput = document.querySelector("#chat-output");
-const conversation = [];
+const historyStore = createConversationStore();
+const topicsRoot = document.querySelector("#topics");
+let activeTopic = null;
+let conversation = [];
+function renderTopics(rows) {
+  topicsRoot.replaceChildren();
+  if (!rows.length) { topicsRoot.textContent = "Nenhuma conversa salva neste dispositivo."; return; }
+  for (const topic of rows) {
+    const row = document.createElement("div"); row.style.display="flex"; row.style.gap="8px"; row.style.alignItems="center"; row.style.margin="6px 0";
+    const open = document.createElement("button"); open.textContent = topic.title || "Nova conversa"; open.style.flex="1";
+    open.addEventListener("click", async () => {
+      activeTopic = await historyStore.get(topic.id);
+      conversation = [...(activeTopic?.messages || [])];
+      chatOutput.textContent = conversation.map(m => (m.role === "user" ? "Você: " : "Atlas AI: ") + m.content).join("\\n\\n");
+      chatStatus.textContent = "Conversa retomada do armazenamento local.";
+    });
+    const remove = document.createElement("button"); remove.textContent = "Excluir";
+    remove.addEventListener("click", async () => {
+      if (!confirm("Excluir este tópico e seu histórico local?")) return;
+      await historyStore.delete(topic.id);
+      if (activeTopic?.id === topic.id) { activeTopic = null; conversation = []; chatOutput.textContent = ""; }
+      await refreshTopics();
+    });
+    row.append(open, remove); topicsRoot.append(row);
+  }
+}
+async function refreshTopics() { renderTopics(await historyStore.list()); }
+async function persistConversation() {
+  if (!activeTopic) activeTopic = { id: crypto.randomUUID(), title: conversation.find(m => m.role === "user")?.content.slice(0,64) || "Nova conversa", messages: [], createdAt: Date.now() };
+  activeTopic.messages = [...conversation]; activeTopic.updatedAt = Date.now();
+  await historyStore.save(activeTopic); await refreshTopics();
+}
+document.querySelector("#new-topic").addEventListener("click", () => { activeTopic = null; conversation = []; chatOutput.textContent = ""; chatStatus.textContent = "Nova conversa local iniciada."; });
+refreshTopics().catch(error => { topicsRoot.textContent = "Histórico local indisponível: " + error.message; });
 chatSend.addEventListener("click", async()=>{
   const prompt = chatPrompt.value.trim();
   if(!prompt) return;
@@ -111,6 +145,7 @@ chatSend.addEventListener("click", async()=>{
       answer = await chatWithProvider(providerId,modelId,conversation,key);
     }
     conversation.push({role:"assistant",content:answer});
+    await persistConversation();
     chatOutput.textContent += "\\n\\nAtlas AI: " + answer;
     chatStatus.textContent = "Resposta recebida.";
   } catch(error) {
@@ -118,3 +153,21 @@ chatSend.addEventListener("click", async()=>{
     chatStatus.textContent = error.message;
   } finally { chatSend.disabled = false; }
 });
+
+async function checkAtlasUpdates() {
+  if (!globalThis.__TAURI_INTERNALS__) return;
+  try {
+    const updater = await import("@tauri-apps/plugin-updater");
+    const process = await import("@tauri-apps/plugin-process");
+    const update = await updater.check();
+    if (!update) return;
+    chatStatus.textContent = "Atualização Atlas AI disponível; instalando com verificação de assinatura…";
+    await update.downloadAndInstall();
+    chatStatus.textContent = "Atualização instalada. Reiniciando Atlas AI…";
+    await process.relaunch();
+  } catch (error) {
+    console.warn("Atlas updater:", error);
+    chatStatus.textContent = "Não foi possível verificar/instalar atualização: " + error.message;
+  }
+}
+checkAtlasUpdates();
