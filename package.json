@@ -1,8 +1,8 @@
 {
-  "name": "alfred-butler",
-  "version": "2.0.0",
+  "name": "atlas-ai-desktop",
+  "version": "0.2.0",
   "private": true,
-  "description": "Alfred multiusuário — Cloudflare Pages Functions + D1",
+  "description": "Atlas AI — local-first, multi-provider desktop AI workspace",
   "scripts": {
     "dev": "wrangler pages dev public",
     "deploy": "wrangler pages deploy public --project-name=alfred",
