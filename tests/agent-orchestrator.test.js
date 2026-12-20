@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   validateTaskPlan, getReadySteps, refreshTaskState, buildCoordinatorInstructions,
-  READ_ONLY_TOOLS, APPROVAL_TOOLS
+  READ_ONLY_TOOLS, APPROVAL_TOOLS, storedTaskCheckpoint
 } from "../functions/_agent-orchestrator.js";
 
 const valid = () => ({goal:"Pesquisar e comparar documentação",steps:[
@@ -52,4 +52,13 @@ test("instruções do coordenador exigem evidência e aprovação",()=>{
   assert.match(prompt,/evidence/i);
   assert.match(prompt,/approval/i);
   assert.match(prompt,/needs_reconciliation/);
+});
+
+test("preserves exact stored checkpoint before an approval transition",()=>{
+ const persisted='{"version":1,"steps":[{"id":"draft","status":"waiting_approval"}]}';
+ const row={plan_json:persisted};
+ const inMemory=JSON.parse(row.plan_json);
+ inMemory.steps[0].status="pending";
+ assert.equal(storedTaskCheckpoint(row),persisted);
+ assert.notEqual(JSON.stringify(inMemory),storedTaskCheckpoint(row));
 });
