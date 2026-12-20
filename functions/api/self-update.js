@@ -8,8 +8,8 @@ async function github(path,token,options={}) {
   if(!r.ok)throw new Error("GitHub API "+r.status+": "+clean(data.message||"falha",220));
   return data;
 }
-async function cloudflare(path,token) {
-  const r=await fetch("https://api.cloudflare.com/client/v4"+path,{headers:{Authorization:"Bearer "+token,Accept:"application/json"},signal:AbortSignal.timeout(12000)});
+async function cloudflare(path,token,options={}) {
+  const r=await fetch("https://api.cloudflare.com/client/v4"+path,{...options,headers:{Authorization:"Bearer "+token,Accept:"application/json"},signal:AbortSignal.timeout(12000)});
   const data=await r.json().catch(()=>({}));
   if(!r.ok||!data.success)throw new Error("Cloudflare API "+r.status+": "+clean(data.errors?.[0]?.message||"falha",220));
   return data.result;
