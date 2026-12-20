@@ -3254,10 +3254,21 @@ function avaliarResposta(indice, avaliacao, botaoLike, botaoDislike) {
   botaoDislike.title = valor === "dislike" ? "Avaliação negativa registrada nesta sessão" : "Não gostei da resposta";
   if (valor) {
     const mensagem = estado.mensagens[indice] || {};
+    const model = String(mensagem.model || "modelo não informado").slice(0,100);
+    const pergunta = estado.mensagens[Math.max(0,indice-1)]?.content || "";
+    const task_type = /c[oó]digo|bug|api|worker|javascript|python|sql/i.test(pergunta) ? "coding"
+      : /pesquis|fontes|artigos?|teses?|disserta[cç][oõ]es|refer[eê]ncias/i.test(pergunta) ? "research"
+      : /traduza|tradu[cç][aã]o/i.test(pergunta) ? "translation"
+      : /escreva|redija|poema|carta|roteiro|legenda/i.test(pergunta) ? "creative"
+      : /compare|analise|avalie|estrat[eé]gia|explique/i.test(pergunta) ? "reasoning" : "general";
     fetch("/api/memory", {
       method:"POST", credentials:"same-origin", headers:{"Content-Type":"application/json"},
-      body:JSON.stringify({action:"feedback",rating:valor,model:String(mensagem.model || "modelo não informado").slice(0,100),context_label:"Resposta avaliada no chat"})
+      body:JSON.stringify({action:"feedback",rating:valor,model,context_label:"Resposta avaliada no chat"})
     }).catch(error => console.warn("Feedback não persistido:", error?.message || error));
+    fetch("/api/learning/quality", {
+      method:"POST", credentials:"same-origin", headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({rating:valor,model,task_type})
+    }).catch(error => console.warn("Sinal de qualidade não persistido:", error?.message || error));
   }
   toast(valor ? "Obrigado pelo feedback. Ele foi associado à sua conta." : "Avaliação desfeita.", "info");
 }
