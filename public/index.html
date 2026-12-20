@@ -2042,6 +2042,7 @@ function selecionarModelo(modo, preferencia, texto = "") {
     return {
       ...escolhido,
       indisponivel,
+      nivelComplexidade: classificarComplexidadePergunta(texto, modo),
       fallbackOrder: [escolhido.provider, "cloudflare", "gemini", "groq", "cohere", "openrouter", "minimax", "antigravity", "omniroute"],
       motivoIndisponibilidade: indisponivel
         ? (estado.erroApis[escolhido.provider] || (statusAtual === "limitado" || atingiuLimite(escolhido.provider) ? "limite diário atingido" : "provedor marcado com erro"))
