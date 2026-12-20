@@ -187,6 +187,7 @@ test("fallback automático não fica preso à Cloudflare e percorre outros prove
   assert.match(html, /fallbackOrder:\[\.\.\.new Set\(\["cloudflare", "omniroute", "gemini", "antigravity", "groq", "openrouter", "cohere", "minimax"\]\)\]/);
   assert.match(html, /const prioridade = \[\.\.\.new Set\(\[\.\.\.fallbackOrder, "cloudflare", "omniroute", "gemini", "antigravity", "groq", "openrouter", "cohere", "minimax"\]\)\]/);
   assert.match(html, /async function proximoProviderFallback\(tentados, fallbackOrder = \[\], onStage = \(\) => \{\}\)/);
+  assert.match(html, /const MAX_PROVIDER_ATTEMPTS = 2/);
   assert.match(html, /title: "Auditoria de roteamento concluída"/);
   assert.match(html, /credenciais\/configuração ausentes/);
   assert.match(html, /OmniRoute não configurado\/indisponível/);
@@ -204,7 +205,7 @@ test("pedidos explícitos Context7 exigem resolver e consultar a documentação 
   const chat = await readFile(new URL("../functions/api/chat.js", import.meta.url), "utf8");
   const cloudflare = await readFile(new URL("../functions/_cloudflare-ai.js", import.meta.url), "utf8");
   assert.match(html, /forceContext7: \/\\bcontext7\\b\/i\.test/);
-  assert.match(chat, /\{ request, env, forceContext7 \}/);
+  assert.match(chat, /\{ request, env, forceContext7, disableWebSearch: pesquisaJaTemResultados \}/);
   assert.match(chat, /round === 0 \? \{ allowedFunctionNames: \["context7_resolve_library"\] \}/);
   assert.match(chat, /round === 1 \? \{ allowedFunctionNames: \["context7_query_docs"\] \}/);
   assert.match(chat, /tool_choice:\s*toolContext\?\.forceContext7 && round === 0/);
