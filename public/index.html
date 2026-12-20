@@ -1035,6 +1035,7 @@ html,body,#app,.corpo-app,.area-chat,.mensagens,.barra-lateral,.barra-topo,
   <link rel="stylesheet" href="/design-system.css?v=8">
   <link rel="stylesheet" href="/theme.css?v=6">
 
+<style>.btn-live-screen.ativo{color:#052e1a!important;background:#86efac!important;border-radius:10px!important}.btn-live-screen{border:1px solid transparent!important}</style>
 </head>
 <body>
 
@@ -1257,6 +1258,7 @@ html,body,#app,.corpo-app,.area-chat,.mensagens,.barra-lateral,.barra-topo,
                   <button type="button" class="opcao-modelo" data-modelo="minimax">MiniMax Text-01</button>
                 </div>
               </details>
+              <button class="btn-voz btn-live-screen" id="btn-live-screen" type="button" title="Compartilhar tela" aria-label="Compartilhar tela"><i data-lucide="monitor-up" aria-hidden="true"></i></button>
               <button class="btn-voz" id="btn-microfone" title="Ditado por voz" aria-label="Ditado por voz"><i data-lucide="mic" aria-hidden="true"></i></button>
               <button class="btn-enviar" id="btn-enviar" title="Enviar mensagem" aria-label="Enviar mensagem"><i data-lucide="arrow-up" aria-hidden="true"></i></button>
             </div>
@@ -1268,6 +1270,7 @@ html,body,#app,.corpo-app,.area-chat,.mensagens,.barra-lateral,.barra-topo,
           </div>
         </div>
         <div id="imagem-pendente" class="imagem-pendente" hidden><img id="imagem-pendente-preview" alt="Prévia da foto anexada"><span id="imagem-pendente-nome"></span><button type="button" id="remover-imagem" title="Remover foto" aria-label="Remover foto">×</button></div>
+        <div id="live-screen-status" hidden role="status" aria-live="polite" style="margin:6px auto 0;max-width:860px;padding:7px 11px;border:1px solid #315b49;border-radius:9px;background:rgba(16,60,42,.22);color:#a7f3d0;font-size:11px">Compartilhamento de tela ativo. O Alfred só envia um quadro quando você enviar uma pergunta.</div>
       </div>
     </div>
   </div>
@@ -4731,6 +4734,94 @@ const observadorIcones = new MutationObserver(registros => {
   if (novosIcones) atualizarIconesLucide();
 });
 if (document.body) observadorIcones.observe(document.body,{childList:true,subtree:true});
+
+/* Live Screen: captura local, compara quadros e só envia imagem junto à próxima pergunta do usuário. */
+(() => {
+  const button=document.getElementById("btn-live-screen");
+  const badge=document.getElementById("live-screen-status");
+  if(!button||!badge)return;
+  let stream=null,video=null,canvas=document.createElement("canvas"),timer=null,lastSamples=null,busy=false;
+  const ctx=canvas.getContext("2d",{willReadFrequently:true});
+  function showActive(active){
+    button.classList.toggle("ativo",active);
+    button.title=active?"Encerrar compartilhamento":"Compartilhar tela";
+    button.setAttribute("aria-label",button.title);
+    button.innerHTML=active?'<i data-lucide="monitor-off" aria-hidden="true"></i>':'<i data-lucide="monitor-up" aria-hidden="true"></i>';
+    badge.hidden=!active;
+    if(typeof atualizarIconesLucide==="function")atualizarIconesLucide();
+  }
+  function samplesFromFrame(){
+    const width=canvas.width,height=canvas.height,data=ctx.getImageData(0,0,width,height).data,samples=[];
+    const cols=24,rows=14;
+    for(let y=0;y<rows;y++)for(let x=0;x<cols;x++){
+      const px=Math.min(width-1,Math.floor((x+.5)*width/cols)),py=Math.min(height-1,Math.floor((y+.5)*height/rows)),i=(py*width+px)*4;
+      samples.push(data[i],data[i+1],data[i+2]);
+    }
+    return samples;
+  }
+  function changedEnough(next){
+    if(!lastSamples)return true;
+    let total=0;for(let i=0;i<next.length;i++)total+=Math.abs(next[i]-lastSamples[i]);
+    return total/(next.length*255)>.035;
+  }
+  function toDataUrl(blob){
+    return new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result||""));reader.onerror=()=>reject(new Error("Falha ao preparar quadro da tela."));reader.readAsDataURL(blob);});
+  }
+  async function captureFrame(force){
+    if(!stream||!video||busy||video.readyState<2)return false;
+    busy=true;
+    try{
+      const sourceW=video.videoWidth||1280,sourceH=video.videoHeight||720,scale=Math.min(1,1280/sourceW,900/sourceH);
+      canvas.width=Math.max(1,Math.round(sourceW*scale));canvas.height=Math.max(1,Math.round(sourceH*scale));
+      ctx.drawImage(video,0,0,canvas.width,canvas.height);
+      const samples=samplesFromFrame();
+      if(!force&&!changedEnough(samples))return false;
+      const blob=await new Promise(resolve=>canvas.toBlob(resolve,"image/jpeg",.68));
+      if(!blob||blob.size>4*1024*1024)throw new Error("O quadro capturado excede o limite de 4 MB.");
+      const file=new File([blob],"live-screen-frame.jpg",{type:"image/jpeg",lastModified:Date.now()});
+      const dataUrl=await toDataUrl(blob);
+      if(estado.imagemPendente?.previewUrl)URL.revokeObjectURL(estado.imagemPendente.previewUrl);
+      estado.imagemPendente={file,dataUrl,mime:"image/jpeg",previewUrl:URL.createObjectURL(file),source:"live-screen"};
+      atualizarImagemPendente();
+      const name=document.getElementById("imagem-pendente-nome");if(name)name.textContent="Tela ao vivo · quadro atualizado";
+      lastSamples=samples;
+      badge.textContent="Tela compartilhada · quadro atualizado. O conteúdo só é enviado quando você fizer uma pergunta.";
+      return true;
+    }catch(error){if(typeof toast==="function")toast(error.message||"Não foi possível capturar a tela.","erro");return false;}
+    finally{busy=false;}
+  }
+  async function stopSharing(){
+    if(timer){clearInterval(timer);timer=null;}
+    if(stream){for(const track of stream.getTracks())track.stop();stream=null;}
+    if(video){video.pause();video.srcObject=null;video.remove();video=null;}
+    lastSamples=null;
+    if(estado.imagemPendente?.source==="live-screen"){
+      if(estado.imagemPendente.previewUrl)URL.revokeObjectURL(estado.imagemPendente.previewUrl);
+      estado.imagemPendente=null;atualizarImagemPendente();
+    }
+    showActive(false);
+  }
+  async function startSharing(){
+    if(!navigator.mediaDevices?.getDisplayMedia){if(typeof toast==="function")toast("Este navegador não oferece compartilhamento de tela.","erro");return;}
+    try{
+      stream=await navigator.mediaDevices.getDisplayMedia({video:{frameRate:{ideal:5,max:8}},audio:false});
+      video=document.createElement("video");video.muted=true;video.playsInline=true;video.srcObject=stream;
+      await video.play();showActive(true);
+      badge.textContent="Tela compartilhada. O Alfred compara quadros localmente e só envia uma captura quando você fizer uma pergunta.";
+      await captureFrame(true);
+      timer=setInterval(()=>captureFrame(false),2400);
+      stream.getVideoTracks()[0].addEventListener("ended",stopSharing,{once:true});
+    }catch(error){await stopSharing();if(error?.name!=="NotAllowedError"&&typeof toast==="function")toast("Não foi possível iniciar o compartilhamento: "+String(error.message||error).slice(0,160),"erro");}
+  }
+  button.addEventListener("click",()=>stream?stopSharing():startSharing());
+  const originalSend=enviarMensagem;
+  enviarMensagem=async function(text){
+    if(stream)await captureFrame(true);
+    return originalSend(text);
+  };
+  window.addEventListener("pagehide",()=>{if(stream)stopSharing();});
+})();
+
 </script>
 <script src="/learning-recommendation.js" defer></script>
 <script src="/navigation.js"></script>
