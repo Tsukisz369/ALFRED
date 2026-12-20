@@ -77,3 +77,26 @@ test("pesquisa acadêmica expande consultas e consulta índices/repositórios ac
     globalThis.fetch = original;
   }
 });
+
+test("rejeita estudo apenas tangencial que não aborda resistência à ditadura", () => {
+  const tangential = {
+    title: "Crimes contra a humanidade no Brasil pós-ditadura militar",
+    snippet: "Dissertação sobre justiça de transição e responsabilização estatal.",
+    url: "https://example.org/pos-ditadura",
+    source: "Repositório universitário",
+    kind: "scholarly"
+  };
+  assert.equal(isRelevantResearchResult(QUERY, tangential), false);
+  assert.equal(mergeResults([], [tangential], QUERY).length, 0);
+});
+
+test("aceita estudo que aborda os dois conceitos centrais, mesmo sem repetir todos os termos", () => {
+  const relevant = {
+    title: "Organizações de resistência durante a ditadura brasileira",
+    snippet: "Pesquisa histórica sobre a oposição ao regime.",
+    url: "https://example.org/resistencia-ditadura",
+    source: "Periódico acadêmico",
+    kind: "scholarly"
+  };
+  assert.equal(isRelevantResearchResult(QUERY, relevant), true);
+});
