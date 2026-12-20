@@ -65,8 +65,8 @@ test("Codex diferencia editor GitHub de terminal Linux real", async () => {
   assert.match(page, /exige o plano Workers Paid/);
   assert.match(page, /dash\.cloudflare\.com\/\?to=\/\:account\/workers\/plans/);
   const codex = await read("../public/codex.html");
-  assert.match(codex, /Espaço de programação/);
-  assert.match(codex, /Revisar e aplicar commit/);
+  assert.match(codex, /Workspace GitHub/);
+  assert.match(codex, /Aprovar|criar branch|pull request/i);
 });
 
 test("chamada usa cérebro e tenta síntese do servidor quando a voz nativa falha", async () => {
@@ -130,7 +130,7 @@ test("ferramentas de conta permanecem somente de leitura e incluem Context7 e sc
   assert.deepEqual(GEMINI_ACCOUNT_TOOLS.map(tool => tool.name), [
     "github_list_files", "github_read_file", "github_review_pr", "drive_list_files", "drive_read_file",
     "context7_resolve_library", "context7_query_docs", "github_security_scan",
-    "web_search", "qa_dataset_search", "library_catalog_search", "home_list_devices", "home_control_device"
+    "web_search", "qa_dataset_search", "library_catalog_search", "gmail_search", "gmail_create_draft", "youtube_search", "youtube_get_transcript", "home_list_devices", "home_control_device"
   ]);
   assert.match(GEMINI_ACCOUNT_TOOLS.find(tool => tool.name === "github_security_scan").description, /Somente leitura/);
   assert.match(GEMINI_ACCOUNT_TOOLS.find(tool => tool.name === "context7_query_docs").description, /documentação/);

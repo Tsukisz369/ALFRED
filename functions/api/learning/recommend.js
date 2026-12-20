@@ -20,7 +20,8 @@ const MODELS = [
   ["groq:qwen/qwen3.8-27b", "groq", "Qwen 3.8 27B"],
   ["openrouter:openrouter/free", "openrouter", "OpenRouter Free"],
   ["cohere:command-r7b-12-2024", "cohere", "Command R7B"],
-  ["minimax:MiniMax-Text-01", "minimax", "MiniMax Text-01"]
+  ["minimax:MiniMax-Text-01", "minimax", "MiniMax Text-01"],
+  ["openai_compatible:configured", "openai_compatible", "Provedor OpenAI-compatible"]
 ];
 
 function availableModels(env) {
@@ -31,6 +32,7 @@ function availableModels(env) {
     if (provider === "openrouter") return Boolean(env.OPENROUTER_API_KEY);
     if (provider === "cohere") return Boolean(env.COHERE_API_KEY);
     if (provider === "minimax") return Boolean(env.MINIMAX_API_KEY);
+    if (provider === "openai_compatible") return Boolean(env.ALFRED_OPENAI_COMPATIBLE_BASE_URL && env.ALFRED_OPENAI_COMPATIBLE_API_KEY && env.ALFRED_OPENAI_COMPATIBLE_MODEL);
     return false;
   }).map(([model_id, provider, label]) => ({ model_id, provider, label }));
 }
@@ -46,7 +48,7 @@ async function handleRecommendation(request, env, query) {
   }
   if (!env.DB) return json({ error: "D1 não está disponível." }, 503);
   try {
-    const result = await recommendModel({ db:env.DB, query:normalized, availableModels:availableModels(env) });
+    const result = await recommendModel({ db:env.DB, query:normalized, availableModels:availableModels(env), userId:user.id });
     return json({ ...result, mode:"recommendation_only", dispatchChanged:false });
   } catch (error) {
     console.error("[ALFRED_LEARNING_RECOMMEND]", String(error?.message || error).slice(0,300));

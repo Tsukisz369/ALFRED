@@ -13,6 +13,7 @@ export async function onRequestGet({ env }) {
       openrouter: Boolean(env.OPENROUTER_API_KEY), minimax: Boolean(env.MINIMAX_API_KEY),
       cohere: Boolean(env.COHERE_API_KEY), cloudflare: Boolean(env.AI && typeof env.AI.run === "function"),
       omniroute: Boolean(env.OMNIROUTE_API_KEY && env.OMNIROUTE_BASE_URL),
+      openai_compatible: Boolean(env.ALFRED_OPENAI_COMPATIBLE_API_KEY && env.ALFRED_OPENAI_COMPATIBLE_BASE_URL && env.ALFRED_OPENAI_COMPATIBLE_MODEL),
     },
     context7Configured: Boolean(env.CONTEXT7_API_KEY),
     context7ApiKeyConfigured: Boolean(env.CONTEXT7_API_KEY),

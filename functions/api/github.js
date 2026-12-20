@@ -33,25 +33,25 @@ async function decryptToken(row, env) {
 function apiHeaders(token) {
   return { "Authorization":"Bearer "+token, "Accept":"application/vnd.github+json", "X-GitHub-Api-Version":"2022-11-28", "User-Agent":"Alfred-Assistant" };
 }
-async function getConnection(db,userId) {
+export async function getConnection(db,userId) {
   await ensureTable(db);
   return db.prepare("SELECT * FROM github_connections WHERE user_id=?").bind(userId).first();
 }
 function validPath(path) {
   return typeof path==="string" && path.length>0 && path.length<=400 && !path.startsWith("/") && !path.split("/").some(p=>p===".."||p==="."||!p);
 }
-async function githubFetch(url,token,options={}) {
+export async function githubFetch(url,token,options={}) {
   const response=await fetch(url,{...options,headers:{...apiHeaders(token),...(options.headers||{})},signal:AbortSignal.timeout(20000)});
   let data={};try{data=await response.json();}catch{}
   if(!response.ok) throw new Error(data.message||"GitHub respondeu HTTP "+response.status);
   return data;
 }
-function repoApi(row, suffix) {
+export function repoApi(row, suffix) {
   return "https://api.github.com/repos/"+encodeURIComponent(row.repo_owner)+"/"+encodeURIComponent(row.repo_name)+suffix;
 }
-async function readRepoFile(row,token,path) {
+export async function readRepoFile(row,token,path,branch=row.default_branch) {
   if(!validPath(path))throw new Error("Caminho inválido: "+path);
-  const data=await githubFetch(repoApi(row,"/contents/"+path.split("/").map(encodeURIComponent).join("/")+"?ref="+encodeURIComponent(row.default_branch)),token);
+  const data=await githubFetch(repoApi(row,"/contents/"+path.split("/").map(encodeURIComponent).join("/")+"?ref="+encodeURIComponent(branch)),token);
   if(Array.isArray(data)||data.type!=="file"||!data.content)throw new Error("O caminho não corresponde a um arquivo de texto: "+path);
   const raw=fromB64(data.content.replace(/\s/g,""));
   if(raw.length>300000)throw new Error("Arquivo acima de 300 KB: "+path);
@@ -66,6 +66,31 @@ export async function onRequestGet({request,env}) {
     const row=await getConnection(env.DB,user.id); if(!row)return json({connected:false,configured:true});
     const url=new URL(request.url);
     const token=await decryptToken(row,env);
+    const requestedBranch=String(url.searchParams.get("branch")||row.default_branch);
+    if(!/^[A-Za-z0-9._/-]{1,200}$/.test(requestedBranch)||requestedBranch.includes("..")||requestedBranch.includes("//"))return json({error:"Branch inválida."},400);
+    if(url.searchParams.get("branches")==="1"){
+      const result=await githubFetch(repoApi(row,"/branches?per_page=100"),token);
+      return json({connected:true,repository:row.repo_owner+"/"+row.repo_name,defaultBranch:row.default_branch,branches:(Array.isArray(result)?result:[]).map(item=>({name:item.name,sha:item.commit?.sha,protected:Boolean(item.protected)}))});
+    }
+    if(url.searchParams.get("checks")==="1"){
+      const ref=String(url.searchParams.get("ref")||requestedBranch).slice(0,200);
+      const commit=await githubFetch(repoApi(row,"/commits/"+encodeURIComponent(ref)),token);
+      const sha=commit.sha;
+      const [checksResult,statusResult,runsResult]=await Promise.allSettled([
+        githubFetch(repoApi(row,"/commits/"+sha+"/check-runs?per_page=100"),token),
+        githubFetch(repoApi(row,"/commits/"+sha+"/status"),token),
+        githubFetch(repoApi(row,"/actions/runs?head_sha="+encodeURIComponent(sha)+"&per_page=8"),token)
+      ]);
+      if(checksResult.status!=="fulfilled"||statusResult.status!=="fulfilled")throw new Error("GitHub não permitiu consultar os checks deste commit.");
+      const checks=checksResult.value,status=statusResult.value;
+      const actionsUnavailable=runsResult.status!=="fulfilled";
+      const recent=actionsUnavailable?[]:(runsResult.value.workflow_runs||[]).slice(0,5);
+      const jobs=await Promise.all(recent.map(async run=>{
+        try{const payload=await githubFetch(repoApi(row,"/actions/runs/"+run.id+"/jobs?per_page=30"),token);return {runId:run.id,name:run.name,status:run.status,conclusion:run.conclusion,jobs:(payload.jobs||[]).map(job=>({name:job.name,status:job.status,conclusion:job.conclusion,steps:(job.steps||[]).map(step=>({name:step.name,status:step.status,conclusion:step.conclusion}))}))};}
+        catch(error){return {runId:run.id,name:run.name,status:run.status,conclusion:run.conclusion,error:String(error.message||error).slice(0,180)};}
+      }));
+      return json({repository:row.repo_owner+"/"+row.repo_name,ref,sha,checks:(checks.check_runs||[]).map(x=>({name:x.name,status:x.status,conclusion:x.conclusion,detailsUrl:x.html_url,summary:String(x.output?.summary||"").slice(0,1200)})),combinedStatus:status.state,statuses:(status.statuses||[]).map(x=>({context:x.context,state:x.state,description:x.description,targetUrl:x.target_url})),workflowRuns:jobs,actionsUnavailable,actionsError:actionsUnavailable?String(runsResult.reason?.message||"Permissão Actions: read necessária.").slice(0,240):null});
+    }
     if(url.searchParams.get("compare")==="1"){
       const base=String(url.searchParams.get("base")||""),head=String(url.searchParams.get("head")||"");
       if(!/^[a-f0-9]{7,40}$/i.test(base)||!/^[a-f0-9]{7,40}$/i.test(head))return json({error:"Informe dois SHAs válidos para comparar."},400);
@@ -103,34 +128,77 @@ export async function onRequestGet({request,env}) {
       });
     }
     if(url.searchParams.get("tree")==="1"){
-      const ref=await githubFetch(repoApi(row,"/git/ref/heads/"+encodeURIComponent(row.default_branch)),token);
+      const ref=await githubFetch(repoApi(row,"/git/ref/heads/"+encodeURIComponent(requestedBranch)),token);
       const tree=await githubFetch(repoApi(row,"/git/trees/"+ref.object.sha+"?recursive=1"),token);
       const allowed=/\.(js|mjs|cjs|ts|tsx|jsx|json|md|mdx|css|html|py|sql|toml|ya?ml|sh|txt)$/i;
       const files=(tree.tree||[]).filter(item=>item.type==="blob"&&allowed.test(item.path)&&Number(item.size||0)<=300000)
         .slice(0,1200).map(item=>({path:item.path,sha:item.sha,size:item.size}));
-      return json({connected:true,repository:row.repo_owner+"/"+row.repo_name,branch:row.default_branch,commit:ref.object.sha,files,truncated:Boolean(tree.truncated)||(tree.tree||[]).length>1200});
+      return json({connected:true,repository:row.repo_owner+"/"+row.repo_name,branch:requestedBranch,defaultBranch:row.default_branch,commit:ref.object.sha,files,truncated:Boolean(tree.truncated)||(tree.tree||[]).length>1200});
     }
     if(url.searchParams.get("files")==="1"){
       const paths=url.searchParams.getAll("path");
       if(!paths.length||paths.length>10||paths.some(p=>!validPath(p)))return json({error:"Informe de 1 a 10 caminhos válidos."},400);
-      const files=await Promise.all(paths.map(p=>readRepoFile(row,token,p)));
+      const files=await Promise.all(paths.map(p=>readRepoFile(row,token,p,requestedBranch)));
       const total=files.reduce((sum,f)=>sum+f.content.length,0);
       if(total>120000)return json({error:"O conjunto selecionado ultrapassa 120 KB. Selecione menos arquivos."},413);
-      return json({repository:row.repo_owner+"/"+row.repo_name,branch:row.default_branch,files});
+      return json({repository:row.repo_owner+"/"+row.repo_name,branch:requestedBranch,files});
     }
     const path=url.searchParams.get("path");
-    if(!path)return json({connected:true,configured:true,repository:row.repo_owner+"/"+row.repo_name,branch:row.default_branch});
+    if(!path)return json({connected:true,configured:true,repository:row.repo_owner+"/"+row.repo_name,branch:requestedBranch});
     if(!validPath(path))return json({error:"Caminho de arquivo inválido."},400);
-    return json({file:{...(await readRepoFile(row,token,path)),branch:row.default_branch,repository:row.repo_owner+"/"+row.repo_name}});
+    return json({file:{...(await readRepoFile(row,token,path,requestedBranch)),branch:requestedBranch,repository:row.repo_owner+"/"+row.repo_name}});
   }catch(error){return json({error:"Não foi possível consultar o GitHub.",detail:error.message},502);}
 }
 
 export async function onRequestPost({request,env}) {
   if(!sameOrigin(request))return json({error:"Origem não permitida."},403);
   const user=await getUser(request,env);if(!user)return json({error:"Não autenticado."},401);
-  const rate=await rateLimit(request,env,`github-connect:${user.id}`,5,3600);if(!rate.ok)return json({error:"Limite de tentativas de conexão GitHub atingido."},429);
   if(!env.GITHUB_TOKEN_ENCRYPTION_KEY)return json({error:"Configure GITHUB_TOKEN_ENCRYPTION_KEY no Cloudflare para habilitar a integração."},503);
   let body;try{body=await request.json();}catch{return json({error:"Dados inválidos."},400);}
+  if(body.action==="create_pr"){
+    const prRate=await rateLimit(request,env,"github-pr:"+user.id,5,3600);if(!prRate.ok)return json({error:"Limite de criação de PR atingido."},429);
+    if(!env.GITHUB_TOKEN_ENCRYPTION_KEY)return json({error:"Integração GitHub não configurada."},503);
+    try{
+      const row=await getConnection(env.DB,user.id);if(!row)return json({error:"GitHub não conectado."},404);
+      const token=await decryptToken(row,env);
+      const files=body.files;
+      if(!Array.isArray(files)||!files.length||files.length>20)return json({error:"Envie de 1 a 20 arquivos revisados."},400);
+      const baseBranch=String(body.base||row.default_branch).slice(0,200);
+      if(!/^[A-Za-z0-9._/-]+$/.test(baseBranch)||baseBranch.includes("..")||baseBranch.includes("//"))return json({error:"Branch base inválida."},400);
+      const baseRef=await githubFetch(repoApi(row,"/git/ref/heads/"+encodeURIComponent(baseBranch)),token);
+      const baseSha=baseRef.object.sha;
+      const baseCommit=await githubFetch(repoApi(row,"/git/commits/"+baseSha),token);
+      const seen=new Set();let total=0;
+      for(const file of files){
+        const isNew=file?.isNew===true;
+        if(!file||!validPath(file.path)||typeof file.content!=="string"||file.content.length>300000||(!isNew&&(!file.sha||typeof file.sha!=="string"))||(isNew&&file.sha))return json({error:"Arquivo, SHA ou conteúdo inválido."},400);
+        if(seen.has(file.path))return json({error:"Caminho duplicado: "+file.path},400);
+        seen.add(file.path);total+=file.content.length;
+        if(total>600000)return json({error:"O conjunto de arquivos excede 600 KB."},413);
+      }
+      const treeNow=await githubFetch(repoApi(row,"/git/trees/"+baseCommit.tree.sha+"?recursive=1"),token);
+      if(treeNow.truncated)return json({error:"A árvore GitHub foi truncada; não é seguro validar os caminhos novos."},409);
+      const existing=new Set((treeNow.tree||[]).filter(x=>x.type==="blob").map(x=>x.path));
+      for(const file of files){
+        if(file.isNew){if(existing.has(file.path))return json({error:"O arquivo já existe: "+file.path},409);}
+        else {const current=await readRepoFile(row,token,file.path,baseBranch);if(current.sha!==file.sha)return json({error:"O arquivo mudou desde a revisão: "+file.path},409);}
+      }
+      const requested=String(body.branch||"").trim();
+      const suffix=crypto.randomUUID().slice(0,8);
+      const branch=(requested||("alfred/"+new Date().toISOString().slice(0,10)+"/"+suffix)).slice(0,180);
+      if(!/^[A-Za-z0-9._/-]+$/.test(branch)||branch.includes("..")||branch.includes("//")||branch===baseBranch)return json({error:"Nome de branch inválido."},400);
+      const tree=await githubFetch(repoApi(row,"/git/trees"),token,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({base_tree:baseCommit.tree.sha,tree:files.map(file=>({path:file.path,mode:"100644",type:"blob",content:file.content}))})});
+      const message=String(body.message||"Alfred: atualização revisada").trim().slice(0,180);
+      const commit=await githubFetch(repoApi(row,"/git/commits"),token,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({message,tree:tree.sha,parents:[baseSha]})});
+      await githubFetch(repoApi(row,"/git/refs"),token,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({ref:"refs/heads/"+branch,sha:commit.sha})});
+      try{
+        const pull=await githubFetch(repoApi(row,"/pulls"),token,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({title:String(body.title||message).slice(0,240),body:String(body.body||"Proposta revisada no Alfred Codex. Validação estática executada no navegador; os checks de CI do GitHub devem confirmar o resultado.").slice(0,5000),head:branch,base:baseBranch})});
+        return json({ok:true,repository:row.repo_owner+"/"+row.repo_name,branch,base:baseBranch,commit:commit.sha,commitUrl:commit.html_url,pullRequest:{number:pull.number,url:pull.html_url,title:pull.title},files:files.map(x=>x.path)});
+      }catch(error){await githubFetch(repoApi(row,"/git/refs/heads/"+encodeURIComponent(branch)),token,{method:"DELETE"}).catch(()=>{});throw error;}
+    }catch(error){return json({error:"Não foi possível criar a branch e a pull request.",detail:String(error.message||error).slice(0,400)},502);}
+  }
+  if(!env.GITHUB_TOKEN_ENCRYPTION_KEY)return json({error:"Configure GITHUB_TOKEN_ENCRYPTION_KEY no Cloudflare para habilitar a integração."},503);
+  const rate=await rateLimit(request,env,"github-connect:"+user.id,5,3600);if(!rate.ok)return json({error:"Limite de tentativas de conexão GitHub atingido."},429);
   const token=String(body.token||"").trim(),owner=String(body.owner||"").trim(),repo=String(body.repo||"").trim();
   if(token.length<20||token.length>500||! /^[A-Za-z0-9-]+$/.test(owner)||! /^[A-Za-z0-9_.-]+$/.test(repo))return json({error:"Informe um token válido e o proprietário/repositório."},400);
   try{
@@ -198,30 +266,7 @@ async function commitFilesAtomically(row,token,files,message) {
 export async function onRequestPut({request,env}) {
   if(!sameOrigin(request))return json({error:"Origem não permitida."},403);
   const user=await getUser(request,env);if(!user)return json({error:"Não autenticado."},401);
-  const rate=await rateLimit(request,env,`github-write:${user.id}`,5,60);if(!rate.ok)return json({error:"Limite de commits GitHub atingido. Aguarde um minuto."},429);
-  if(!env.GITHUB_TOKEN_ENCRYPTION_KEY)return json({error:"Integração GitHub não configurada."},503);
-  let body;try{body=await request.json();}catch{return json({error:"Dados inválidos."},400);}
-  try{
-    const row=await getConnection(env.DB,user.id);if(!row)return json({error:"GitHub não conectado."},404);
-    const token=await decryptToken(row,env);
-    if(Array.isArray(body.files)){
-      const message=String(body.message||"Atualização multi-arquivo revisada pelo Alfred").trim().slice(0,200);
-      const result=await commitFilesAtomically(row,token,body.files,message);
-      return json({ok:true,atomic:true,...result});
-    }
-    const path=String(body.path||""),content=String(body.content??""),sha=String(body.sha||""),message=String(body.message||"Atualização feita pelo Alfred").slice(0,200);
-    if(!validPath(path)||!sha||content.length>300000)return json({error:"Arquivo, SHA ou conteúdo inválido. Limite de 300 KB."},400);
-    const current=await readRepoFile(row,token,path);
-    if(current.sha!==sha)return json({error:"O arquivo mudou no GitHub desde que foi lido. Recarregue antes de gravar."},409);
-    const data=await githubFetch(repoApi(row,"/contents/"+path.split("/").map(encodeURIComponent).join("/")),token,{
-      method:"PUT",headers:{"Content-Type":"application/json"},
-      body:JSON.stringify({message,content:toB64(new TextEncoder().encode(content)),sha,branch:row.default_branch})
-    });
-    return json({ok:true,commit:data.commit?.sha,commitUrl:data.commit?.html_url,fileSha:data.content?.sha,path});
-  }catch(error){
-    const conflict = /mudou no GitHub desde que foi lido/i.test(String(error.message||""));
-    return json({error:"Não foi possível gravar o GitHub.",detail:error.message},conflict?409:502);
-  }
+  return json({error:"Gravações diretas em branches padrão foram desativadas. Use POST /api/github com action=create_pr para criar uma branch e uma pull request revisável."},410);
 }
 
 export async function onRequestDelete({request,env}) {

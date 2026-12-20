@@ -4,6 +4,8 @@ import { onRequestGet as searchGet } from "./search.js";
 import { onRequestGet as qaGet } from "./qa.js";
 import { onRequestGet as corpusGet } from "./corpus.js";
 import { onRequestGet as homeGet, onRequestPost as homePost } from "./home.js";
+import { onRequestGet as gmailGet, onRequestPost as gmailPost } from "./gmail.js";
+import { onRequestGet as youtubeGet } from "./youtube.js";
 
 const MAX_TOOL_OUTPUT = 24000;
 const CODE_EXTENSIONS = /\.(?:js|mjs|cjs|ts|tsx|jsx|py|php|rb|go|rs|java|cs|cpp|c|h|sql|html|vue|svelte)$/i;
@@ -91,6 +93,28 @@ export async function executarFerramentaAlfred(name, args = {}, context) {
     const query = String(args.query || "").trim().slice(0, 300);
     if (query.length < 3) throw new Error("Informe autor, tradição, obra ou tema para pesquisar no catálogo.");
     return callAccountGet(corpusGet, "/api/corpus?q=" + encodeURIComponent(query) + "&limit=8", context);
+  }
+  if (name === "gmail_search") {
+    const query = String(args.query || "").trim().slice(0, 300);
+    if (query.length < 2) throw new Error("Informe uma consulta Gmail com ao menos dois caracteres.");
+    return callAccountGet(gmailGet, "/api/gmail?action=search&q=" + encodeURIComponent(query), context);
+  }
+  if (name === "gmail_create_draft") {
+    const to = String(args.to || "").trim().slice(0, 320);
+    const subject = String(args.subject || "").trim().slice(0, 300);
+    const text = String(args.text || "").slice(0, 20000);
+    if (!to || !subject || !text) throw new Error("Destinatário, assunto e corpo são obrigatórios para criar um rascunho.");
+    return callAccountPost(gmailPost, "/api/gmail", { to, subject, text }, context);
+  }
+  if (name === "youtube_search") {
+    const query = String(args.query || "").trim().slice(0, 180);
+    if (query.length < 2) throw new Error("Informe uma busca do YouTube.");
+    return callAccountGet(youtubeGet, "/api/youtube?q=" + encodeURIComponent(query), context);
+  }
+  if (name === "youtube_get_transcript") {
+    const id = String(args.video_id || "").trim();
+    if (!/^[A-Za-z0-9_-]{11}$/.test(id)) throw new Error("Informe um ID válido de vídeo YouTube.");
+    return callAccountGet(youtubeGet, "/api/youtube?action=transcript&id=" + encodeURIComponent(id), context);
   }
   if (name === "home_list_devices") {
     return callAccountGet(homeGet, "/api/home?action=entities", context);

@@ -12,6 +12,10 @@ class EvolutionSchemaTests(unittest.TestCase):
         self.db.executescript((ROOT / "migrations/0002_evolution.sql").read_text(encoding="utf-8"))
         self.db.executescript((ROOT / "migrations/0003_answer_cache.sql").read_text(encoding="utf-8"))
         self.db.executescript((ROOT / "migrations/0004_groq_usage_windows.sql").read_text(encoding="utf-8"))
+        self.db.executescript((ROOT / "migrations/0005_qa_datasets.sql").read_text(encoding="utf-8"))
+        self.db.executescript((ROOT / "migrations/0006_openjarvis_learning.sql").read_text(encoding="utf-8"))
+        self.db.executescript((ROOT / "migrations/0007_adaptive_learning.sql").read_text(encoding="utf-8"))
+        self.db.executescript((ROOT / "migrations/0008_codex_and_connectors.sql").read_text(encoding="utf-8"))
         self.db.executemany(
             "INSERT INTO users (id,email,name,password_hash,password_salt,created_at) VALUES (?,?,?,?,?,?)",
             [
@@ -27,7 +31,9 @@ class EvolutionSchemaTests(unittest.TestCase):
         expected = {
             "alfred_memories", "alfred_events", "alfred_feedback",
             "alfred_social_preferences", "alfred_tasks", "alfred_eval_runs",
-            "alfred_answer_cache", "alfred_groq_usage_windows",
+            "alfred_answer_cache", "alfred_groq_usage_windows", "alfred_learning_traces",
+            "alfred_model_quality", "qa_examples", "alfred_codex_sessions",
+            "gmail_connections", "gmail_oauth_states",
         }
         actual = {row[0] for row in self.db.execute(
             "SELECT name FROM sqlite_master WHERE type='table'"
@@ -78,6 +84,26 @@ class EvolutionSchemaTests(unittest.TestCase):
         # O contador não tem user_id: todos os usuários compartilham a mesma cota organizacional.
         columns = {r[1] for r in self.db.execute("PRAGMA table_info(alfred_groq_usage_windows)")}
         self.assertNotIn("user_id", columns)
+
+    def test_codex_sessions_are_user_scoped_and_cascade(self):
+        self.db.execute(
+            "INSERT INTO alfred_codex_sessions (id,user_id,repository,branch,history_json,files_json,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?)",
+            ("c1","u1","Tsukisz369/ALFRED","feature/test","[]","[]","2026-12-20T00:00:00Z","2026-12-20T00:00:00Z"),
+        )
+        one = self.db.execute("SELECT repository FROM alfred_codex_sessions WHERE user_id=?",("u1",)).fetchall()
+        two = self.db.execute("SELECT repository FROM alfred_codex_sessions WHERE user_id=?",("u2",)).fetchall()
+        self.assertEqual(one, [("Tsukisz369/ALFRED",)])
+        self.assertEqual(two, [])
+        self.db.execute("DELETE FROM users WHERE id='u1'")
+        self.assertEqual(self.db.execute("SELECT COUNT(*) FROM alfred_codex_sessions WHERE user_id='u1'").fetchone()[0], 0)
+
+    def test_gmail_oauth_state_is_bound_to_user(self):
+        self.db.execute(
+            "INSERT INTO gmail_oauth_states (state,user_id,expires_at) VALUES (?,?,?)",
+            ("one-time-state","u1","2027-01-01T00:00:00Z"),
+        )
+        self.assertEqual(self.db.execute("SELECT user_id FROM gmail_oauth_states WHERE state=?",("one-time-state",)).fetchone(),("u1",))
+        self.assertEqual(self.db.execute("SELECT COUNT(*) FROM gmail_oauth_states WHERE state=? AND user_id=?",("one-time-state","u2")).fetchone()[0],0)
 
     def test_scheduled_tasks_are_per_user(self):
         self.db.execute(

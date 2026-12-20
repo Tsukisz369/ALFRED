@@ -10,6 +10,8 @@
   <article class="connected-card"><div class="connected-head"><strong>Google Drive</strong><span class="connection-state">Verificando…</span></div><p>Biblioteca privada na sua própria conta Google.</p></article>
 </div>
 <p class="connection-help">Os estados abaixo são consultados nas integrações reais do Alfred. O catálogo MCP, por outro lado, apenas descobre servidores e não os instala automaticamente.</p>
+<div class="section-title"><h2>Hub unificado de conectores</h2><span class="muted">Estado real · credenciais mantidas no servidor</span></div>
+<div class="connected-grid" id="connector-registry"><div class="muted">Consultando conectores…</div></div>
 <div class="section-title"><h2>Ferramentas disponíveis</h2><span class="muted">Ações reais nas suas contas conectadas</span></div>
 <div class="toolbox">
  <section class="tool-panel"><h3>Arquivos do GitHub</h3><p class="muted" id="github-tool-status">Consulte a árvore do repositório conectado e abra arquivos de texto.</p>
@@ -20,6 +22,17 @@
  <section class="tool-panel"><h3>Google Drive</h3><p class="muted" id="drive-tool-status">Liste e baixe arquivos da sua Biblioteca Alfred privada.</p>
   <div class="tool-actions"><button id="drive-tool-load" type="button">Listar arquivos</button></div>
   <div class="tool-list" id="drive-tool-list"><span class="muted">Conecte o Google Drive para listar arquivos.</span></div>
+ </section>
+ <section class="tool-panel"><h3>Gmail</h3><p class="muted" id="gmail-status">Pesquisa de mensagens e criação de rascunhos; o Alfred nunca envia e-mails por este conector.</p>
+  <div class="tool-actions"><a class="filter" href="/api/gmail?action=connect" id="gmail-connect">Conectar Gmail</a><input id="gmail-query" type="search" placeholder="Pesquisar mensagens Gmail"></div>
+  <div class="tool-actions"><button id="gmail-search" type="button">Pesquisar e-mails</button></div>
+  <div class="tool-list" id="gmail-results"><span class="muted">Conecte o Gmail para pesquisar.</span></div>
+  <div class="tool-actions"><input id="gmail-to" type="email" placeholder="Destinatário"><input id="gmail-subject" type="text" placeholder="Assunto"></div>
+  <div class="tool-actions"><input id="gmail-body" type="text" placeholder="Conteúdo do rascunho"><button id="gmail-draft" type="button">Salvar rascunho</button></div>
+ </section>
+ <section class="tool-panel"><h3>YouTube</h3><p class="muted" id="youtube-status">Pesquisa, metadados e legendas públicas quando disponíveis.</p>
+  <div class="tool-actions"><input id="youtube-query" type="search" placeholder="Pesquisar vídeos"><button id="youtube-search" type="button">Pesquisar</button></div>
+  <div class="tool-list" id="youtube-results"><span class="muted">Configure YOUTUBE_API_KEY para ativar.</span></div>
  </section>
 </div>
 <div class="section-title"><h2>Ecossistema Google</h2><span class="muted">Serviços que você pode conectar ou abrir</span></div>
@@ -136,6 +149,51 @@ driveLoad.onclick=async()=>{
  catch(e){showToolMessage(driveList,e.message,true);driveStatus.textContent="Google Drive indisponível"}
  finally{driveLoad.disabled=false}
 };
-loadConnections();
+const connectorRegistry=document.getElementById("connector-registry");
+const stateLabels={connected:"Conectado",configured:"Configurado",available:"Disponível",not_connected:"Não conectado",not_configured:"Não configurado"};
+async function loadConnectorRegistry(){
+ try{
+  const response=await fetch("/api/connectors",{credentials:"same-origin",cache:"no-store"}),data=await response.json();
+  if(!response.ok)throw new Error(data.error||"Falha ao consultar conectores");
+  connectorRegistry.replaceChildren();
+  for(const item of data.connectors||[]){
+   const card=node("article","connected-card"),head=node("div","connected-head"),title=node("strong","",item.name),badge=node("span","connection-state "+(["connected","configured","available"].includes(item.status)?"online":"offline"),stateLabels[item.status]||item.status),desc=node("p","",item.credential||"");
+   head.append(title,badge);card.append(head,desc);
+   if(item.id==="gmail"&&item.status!=="connected"&&item.status!=="not_configured"){
+    const actions=node("div","connected-actions"),link=node("a","","Autorizar Gmail");link.href="/api/gmail?action=connect";actions.append(link);card.append(actions);
+   }
+   if(item.id==="github"&&item.status==="not_connected")card.append(node("small","muted","Conecte o repositório pelo menu GitHub no Alfred."));
+   connectorRegistry.append(card);
+  }
+ }catch(error){connectorRegistry.replaceChildren(node("div","tool-error",error.message))}
+}
+const gmailSearch=document.getElementById("gmail-search"),gmailResults=document.getElementById("gmail-results"),gmailStatus=document.getElementById("gmail-status");
+gmailSearch.onclick=async()=>{
+ gmailSearch.disabled=true;showToolMessage(gmailResults,"Pesquisando Gmail…");
+ try{
+  const q=document.getElementById("gmail-query").value.trim(),r=await fetch("/api/gmail?action=search&q="+encodeURIComponent(q),{credentials:"same-origin",cache:"no-store"}),d=await r.json();if(!r.ok)throw new Error(d.error||"Falha na pesquisa Gmail");
+  gmailResults.replaceChildren();for(const item of d.messages||[]){const row=node("div","tool-item"),text=node("span","",(item.subject||"(sem assunto)")+" · "+item.from+" · "+item.snippet);row.append(text);gmailResults.append(row)}
+  if(!d.messages?.length)showToolMessage(gmailResults,"Nenhuma mensagem encontrada.");gmailStatus.textContent=(d.messages||[]).length+" mensagens encontradas. Somente leitura.";
+ }catch(e){showToolMessage(gmailResults,e.message,true);gmailStatus.textContent="Gmail indisponível"}
+ finally{gmailSearch.disabled=false}
+};
+document.getElementById("gmail-draft").onclick=async()=>{
+ const button=document.getElementById("gmail-draft");button.disabled=true;
+ try{
+  const r=await fetch("/api/gmail",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({to:document.getElementById("gmail-to").value,subject:document.getElementById("gmail-subject").value,text:document.getElementById("gmail-body").value})}),d=await r.json();if(!r.ok)throw new Error(d.error||"Falha ao salvar rascunho");gmailStatus.textContent="Rascunho salvo na conta Gmail. Nenhuma mensagem foi enviada.";
+ }catch(e){gmailStatus.textContent=e.message}
+ finally{button.disabled=false}
+};
+const youtubeSearch=document.getElementById("youtube-search"),youtubeResults=document.getElementById("youtube-results"),youtubeStatus=document.getElementById("youtube-status");
+youtubeSearch.onclick=async()=>{
+ youtubeSearch.disabled=true;showToolMessage(youtubeResults,"Pesquisando YouTube…");
+ try{
+  const q=document.getElementById("youtube-query").value.trim(),r=await fetch("/api/youtube?q="+encodeURIComponent(q),{credentials:"same-origin",cache:"no-store"}),d=await r.json();if(!r.ok)throw new Error(d.error||"Falha na pesquisa YouTube");
+  youtubeResults.replaceChildren();for(const item of d.results||[]){const row=node("div","tool-item"),left=node("span","",item.title+" · "+item.channel),link=node("a","","Abrir"),caption=node("button","","Legenda");link.href=item.url;link.target="_blank";link.rel="noopener";caption.onclick=async()=>{caption.disabled=true;try{const x=await fetch("/api/youtube?action=transcript&id="+encodeURIComponent(item.id),{credentials:"same-origin"}),v=await x.json();if(!x.ok)throw new Error(v.error||"Legenda indisponível");youtubeStatus.textContent="Legenda "+v.language+": "+v.transcript.slice(0,1800)+(v.truncated?"…":"")}catch(e){youtubeStatus.textContent=e.message}finally{caption.disabled=false}};row.append(left,link,caption);youtubeResults.append(row)}
+  if(!d.results?.length)showToolMessage(youtubeResults,"Nenhum vídeo encontrado.");youtubeStatus.textContent=(d.results||[]).length+" vídeos encontrados.";
+ }catch(e){showToolMessage(youtubeResults,e.message,true);youtubeStatus.textContent="YouTube indisponível"}
+ finally{youtubeSearch.disabled=false}
+};
+loadConnections();loadConnectorRegistry();
 </script><script src="/theme.js?v=2"></script><script src="/i18n.js?v=6"></script><script src="/navigation.js"></script>
 </body></html>
