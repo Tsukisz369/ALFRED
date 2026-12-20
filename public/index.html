@@ -1375,6 +1375,7 @@ const PROVIDERS = {
   openrouter: {
     nome: "OpenRouter",
     modelos: {
+      "openrouter-ergo": "amazon/ergo-1.0",
       "openrouter-free": "openrouter/free",
     },
     limite_diario_tokens: 180_000,
@@ -1781,6 +1782,7 @@ function rotuloModelo(provider, key, model) {
     "antigravity-flash-38": "Antigravity · Gemini 3.8 Flash", "antigravity-flash-36": "Antigravity · Gemini 3.6 Flash",
     "antigravity-flash-lite": "Antigravity · Gemini 3.5 Flash Lite",
     "groq-gemma": "Groq · GPT-OSS 20B", "groq-allam": "Groq · Allam 2 7B", "groq-mistral": "Groq · GPT-OSS 120B", "groq-llama": "Groq · Qwen 3.8 27B", "groq-safeguard": "Groq · GPT-OSS Safeguard 20B",
+    "openrouter-ergo": "Amazon Ergo 1.0 · agentes e engenharia de software",
     "openrouter-free": "OpenRouter · seleção gratuita",
     "cohere-r7b": "Cohere Command R7B", "minimax": "MiniMax Text-01",
     "cloudflare-glm47": "Cloudflare · GLM-4.7 Flash", "cloudflare-gemma4": "Cloudflare · Gemma 4 26B", "cloudflare-gptoss20b": "Cloudflare · GPT-OSS 20B", "cloudflare-granite4": "Cloudflare · Granite 4.0 H-Micro", "cloudflare-phonellm": "Cloudflare · PhoneLLM Mini",
@@ -2017,14 +2019,15 @@ function classificarComplexidadePergunta(texto, modo) {
 
 function planoModelosAutomatico(texto, modo) {
   const nivel = classificarComplexidadePergunta(texto, modo);
-  const trabalhoAgente = /\\b(código|codigo|programação|programacao|programar|depurar|debug|repositório|repositorio|arquitetura de software|implemente|implementar|construa|construir|teste o projeto|corrija o projeto)\\b/i.test(texto);
+  const trabalhoAgente = /\b(código|codigo|programação|programacao|programar|depurar|debug|depuração|refatorar|refatoração|repositório|repositorio|pull request|code review|revisão de código|arquitetura de software|implemente|implementar|construa|construir|teste o projeto|corrija o projeto|corrigir bug|erro de compilação|stack trace|terminal|agente de código)\b/i.test(texto);
   // A seleção automática considera saúde recente e alterna provedores reais, não apenas modelos do mesmo serviço.
   const planos = {
     baixa: [["cloudflare", "cloudflare-granite4"], ["gemini", "gemini-lite-35"], ["groq", "groq-gemma"], ["cohere", "cohere-r7b"]],
     media: [["cloudflare", "cloudflare-glm47"], ["gemini", "gemini-lite-35"], ["groq", "groq-gemma"], ["cohere", "cohere-r7b"]],
     alta: [["cloudflare", "cloudflare-gptoss20b"], ["gemini", "gemini-flash"], ["groq", "groq-mistral"], ["cohere", "cohere-r7b"]],
   };
-  const candidatos = planos[nivel].map(([provider, preset]) => ({ ...resolverModelo(preset), provider, preset }));
+  const ordem = trabalhoAgente ? [["openrouter", "openrouter-ergo"], ...planos[nivel]] : planos[nivel];
+  const candidatos = ordem.map(([provider, preset]) => ({ ...resolverModelo(preset), provider, preset }));
   const elegivel = candidatos.find(x => estado.statusApis[x.provider] !== "nao_configurado"
     && estado.statusApis[x.provider] !== "erro"
     && estado.statusApis[x.provider] !== "limitado" && !atingiuLimite(x.provider));
@@ -2818,7 +2821,8 @@ async function obterContextoCodigoAlfred(pergunta) {
 
 async function chamarBackend(mensagens, infoModelo, contextoBusca, opcoes = {}) {
   const { provider, model } = infoModelo;
-  const deadlineAt = Number.isFinite(opcoes.deadlineAt) ? opcoes.deadlineAt : Date.now() + PROVIDER_CHAIN_BUDGET_MS;
+  const orcamentoModelo = provider === "openrouter" && model === "amazon/ergo-1.0" ? 90000 : PROVIDER_CHAIN_BUDGET_MS;
+  const deadlineAt = Number.isFinite(opcoes.deadlineAt) ? opcoes.deadlineAt : Date.now() + orcamentoModelo;
   const permitirFallback = Boolean(opcoes.permitirFallback);
   const onStage = typeof opcoes.onStage === "function" ? opcoes.onStage : () => {};
 
@@ -2886,7 +2890,7 @@ async function chamarBackend(mensagens, infoModelo, contextoBusca, opcoes = {}) 
       method: "POST",
       headers: { "Content-Type": "application/json" },
       credentials: "same-origin",
-      signal: AbortSignal.timeout(Math.min(provider === "antigravity" ? 15000 : 18000, Math.max(1000, deadlineAt - Date.now()))),
+      signal: AbortSignal.timeout(Math.min(provider === "antigravity" ? 15000 : provider === "openrouter" && model === "amazon/ergo-1.0" ? 65000 : 18000, Math.max(1000, deadlineAt - Date.now()))),
       body: JSON.stringify({
         messages: mensagens, provider, model, systemPrompt: sistema,
         language: localStorage.getItem("alfred-language") || "pt-BR",
@@ -2958,7 +2962,7 @@ async function chamarBackend(mensagens, infoModelo, contextoBusca, opcoes = {}) 
         method: "POST",
         headers: { "Content-Type": "application/json" },
         credentials: "same-origin",
-        signal: AbortSignal.timeout(Math.min(18000, Math.max(1000, deadlineAt - Date.now()))),
+        signal: AbortSignal.timeout(Math.min(provider === "openrouter" && model === "amazon/ergo-1.0" ? 65000 : 18000, Math.max(1000, deadlineAt - Date.now()))),
         body: JSON.stringify({ messages: historicoContinuacao, provider, model, systemPrompt: sistema, language: localStorage.getItem("alfred-language") || "pt-BR" })
       });
       if (!continuacao.ok) break;
