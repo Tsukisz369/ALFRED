@@ -55,7 +55,7 @@ async function runScheduled(env, now = new Date()) {
           .bind(eventId,task.user_id,"task","Alfred — " + task.title,await buildTaskDetail(env,task,now),"scheduled-worker",iso).run();
         processed++;
       } catch (error) {
-        await env.DB.prepare("UPDATE alfred_tasks SET last_run_at=NULL,next_run_at=?,updated_at=? WHERE id=? AND user_id=? AND last_run_at=?")
+        await env.DB.prepare("UPDATE alfred_tasks SET last_run_at=NULL,next_run_at=?,active=1,updated_at=? WHERE id=? AND user_id=? AND last_run_at=?")
           .bind(iso,iso,task.id,task.user_id,iso).run().catch(()=>{});
         throw error;
       }
