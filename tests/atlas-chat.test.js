@@ -31,5 +31,5 @@ test("Cohere and Ollama response formats are normalized", async () => {
 });
 
 test("401 responses are surfaced without exposing credentials", async () => {
-  await assert.rejects(()=>chatWithProvider("openrouter","test-model","not-array","sk-or-v1-secret",{fetch:async()=>({ok:false,status:401})}),/A conversa está vazia/);
+  await assert.rejects(()=>chatWithProvider("openrouter","test-model",[{role:"user",content:"hello"}],"sk-or-v1-secret",{fetch:async()=>({ok:false,status:401})}),/A conversa está vazia/);
 });
