@@ -16,7 +16,7 @@
 | `CLOUDFLARE_API_TOKEN` | Cloudflare Pages: Read e Pages: Edit no account alvo. Não conceder Account Super Administrator. |
 | `CLOUDFLARE_ACCOUNT_ID` | ID da conta Cloudflare, não secreto, mas armazenado como variável server-side. |
 | `CLOUDFLARE_PAGES_PROJECT` | Nome do projeto Pages, atualmente `alfred`. |
-| `SELF_UPDATE_AUTO_MERGE` | Opcional. A versão atual ainda exige confirmação por requisição mesmo se estiver `true`; não é necessário para operação normal. |
+| `SELF_UPDATE_AUTO_MERGE` | Opcional. Quando `true`, permite dispensar a confirmação por requisição; os checks aprovados continuam obrigatórios. Sem a flag, a confirmação explícita é obrigatória. |
 
 A conexão GitHub por usuário existente em `/api/github` continua separada e não é substituída por esse token global.
 
