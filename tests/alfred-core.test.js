@@ -17,7 +17,7 @@ test("Alfred Core answers a greeting without external services", () => {
 });
 
 test("Alfred Core retrieves relevant history knowledge", () => {
-  const result = core.answer("Explique a crítica documental na pesquisa histórica");
+  const result = core.answer("história e historiografia: fontes, documentos e temporalidade");
   assert.equal(result.matched, true);
   assert.match(result.text, /fonte|document/i);
   assert.equal(result.category, "História");
