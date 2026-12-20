@@ -571,7 +571,7 @@ async function callAntigravity(key, model, messages, system, maxOutputTokens = 1
   const totalBudget = maxOutputTokens >= 3000 ? 40000 : 24000;
   const r = await fetch("https://generativelanguage.googleapis.com/v1beta/interactions", {
     method: "POST",
-    signal: AbortSignal.timeout(30000),
+    signal: AbortSignal.timeout(18000),
     headers: {
       "Content-Type": "application/json",
       "x-goog-api-key": token,
@@ -629,7 +629,7 @@ async function callGemini(key, model, messages, system, maxOutputTokens = 1800, 
   for (let round = 0; round <= (toolContext ? MAX_TOOL_ROUNDS : 0); round++) {
     const r = await fetch(url, {
       method: "POST",
-      signal: AbortSignal.timeout(45000),
+      signal: AbortSignal.timeout(20000),
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         contents: history,
@@ -741,7 +741,7 @@ async function callOpenAICompatibleWithTools({
   for (let round = 0; round <= (toolsEnabled ? maxRounds : 0); round++) {
     const response = await fetch(endpoint, {
       method: "POST",
-      signal: AbortSignal.timeout(45000),
+      signal: AbortSignal.timeout(20000),
       headers: { "Content-Type": "application/json", ...headers },
       body: JSON.stringify({
         model, messages: history, max_tokens: maxOutputTokens, temperature: 0.2,
@@ -765,7 +765,7 @@ async function callOpenAICompatibleWithTools({
         // A conversa normal continua sem ferramenta, sem quebrar o fallback do frontend.
         const retry = await fetch(endpoint, {
           method: "POST",
-          signal: AbortSignal.timeout(45000),
+          signal: AbortSignal.timeout(20000),
           headers: { "Content-Type": "application/json", ...headers },
           body: JSON.stringify({ model, messages: baseMessages, max_tokens: maxOutputTokens, temperature: 0.2 }),
         });
@@ -890,7 +890,7 @@ async function callCohere(key, model, messages, system, maxOutputTokens = 1800) 
 
   const r = await fetch("https://api.cohere.com/v2/chat", {
     method: "POST",
-    signal: AbortSignal.timeout(45000),
+    signal: AbortSignal.timeout(20000),
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
     body: JSON.stringify({ model, messages: msgs, max_tokens: maxOutputTokens, temperature: 0.2 }),
   });
@@ -919,7 +919,7 @@ async function callMiniMax(key, model, messages, system, maxOutputTokens = 1500)
 
   const r = await fetch("https://api.minimax.io/v1/text/chatcompletion_v2", {
     method: "POST",
-    signal: AbortSignal.timeout(45000),
+    signal: AbortSignal.timeout(20000),
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
     body: JSON.stringify({ model, messages: msgs, max_tokens: maxOutputTokens, temperature: 0.2 }),
   });
