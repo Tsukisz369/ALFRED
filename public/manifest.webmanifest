@@ -1,8 +1,8 @@
 {
   "id": "/",
-  "name": "Alfred — Assistente Pessoal",
-  "short_name": "Alfred",
-  "description": "Seu assistente pessoal em um aplicativo web.",
+  "name": "Atlas AI",
+  "short_name": "Atlas AI",
+  "description": "Local-first multi-provider AI workspace",
   "lang": "pt-BR",
   "start_url": "/",
   "scope": "/",
