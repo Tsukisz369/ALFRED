@@ -91,7 +91,7 @@ async function crossref(query) {
   }).filter(Boolean);
 }
 
-async function reconstructOpenAlexAbstract(index) {
+function reconstructOpenAlexAbstract(index) {
   if (!index || typeof index !== "object") return "";
   const words = [];
   for (const [word, positions] of Object.entries(index)) {
