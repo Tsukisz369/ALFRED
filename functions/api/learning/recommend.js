@@ -46,7 +46,7 @@ async function handleRecommendation(request, env, query) {
   }
   if (!env.DB) return json({ error: "D1 não está disponível." }, 503);
   try {
-    const result = await recommendModel({ db:env.DB, query:normalized, availableModels:availableModels(env) });
+    const result = await recommendModel({ db:env.DB, query:normalized, availableModels:availableModels(env), userId:user.id });
     return json({ ...result, mode:"recommendation_only", dispatchChanged:false });
   } catch (error) {
     console.error("[ALFRED_LEARNING_RECOMMEND]", String(error?.message || error).slice(0,300));
