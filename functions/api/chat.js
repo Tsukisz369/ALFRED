@@ -101,7 +101,7 @@ export function erroDoProvedor(provider, model, status, data) {
   return error;
 }
 
-export function limiteTokensDeSaida(messages, provider) {
+export function limiteTokensDeSaida(messages, provider, model = "") {
   const history = Array.isArray(messages) ? messages : [];
   const lastUser = [...history].reverse().find(message => message?.role === "user")?.content || "";
   const totalChars = history.reduce((sum, message) => sum + String(message?.content || "").length, 0);
@@ -110,13 +110,14 @@ export function limiteTokensDeSaida(messages, provider) {
   const quantidadePerguntas = numeracoes.length ? Math.max(...numeracoes) : 0;
   const pedidoDeCompilacao = /organize|organizar|compile|compilar|re[uú]na|reunir|consolide|consolidar|transcreva|transcrever|reproduza|sem perder nada|na [ií]ntegra|todas as perguntas|todas as respostas|bloco [uú]nico/i.test(lastUser);
   const pedidoExtenso = quantidadePerguntas >= 8 || totalChars >= 10000 || pedidoDeCompilacao;
-  if (!pedidoExtenso) return provider === "openrouter" || provider === "minimax" ? 1500 : 1800;
+  const amazonErgo = provider === "openrouter" && model === "amazon/ergo-1.0";
+  if (!pedidoExtenso) return amazonErgo ? 3000 : provider === "openrouter" || provider === "minimax" ? 1500 : 1800;
 
   // Questionários numerados precisam de orçamento proporcional ao número de itens,
   // mesmo quando o usuário não usa palavras como "compile" ou "todas as perguntas".
   const porPergunta = quantidadePerguntas >= 8 ? quantidadePerguntas * 130 + 1000 : 0;
   const porMaterial = Math.ceil(totalChars / 3);
-  const tetoProvider = provider === "openrouter" || provider === "minimax" || provider === "cohere" ? 6000 : 10000;
+  const tetoProvider = amazonErgo ? 12000 : provider === "openrouter" || provider === "minimax" || provider === "cohere" ? 6000 : 10000;
   return Math.min(tetoProvider, Math.max(4000, porPergunta, porMaterial));
 }
 
@@ -341,7 +342,7 @@ async function handleChatRequest(context, requestAudit = {}) {
     ? [{ role: "user", content: mensagemAtual }]
     : messages;
   // Calcula o orçamento antes de chamar qualquer provedor.
-  const outputLimit = mensagemTrivial ? 128 : limiteTokensDeSaida(mensagensParaProvedor, provider);
+  const outputLimit = mensagemTrivial ? 128 : limiteTokensDeSaida(mensagensParaProvedor, provider, model);
   const ultimaMensagemUsuario = mensagemAtual;
   const maiorNumeroDePergunta = Math.max(0, ...[...ultimaMensagemUsuario.matchAll(/(?:^|\n)\s*(\d{1,2})[.)]\s+/g)].map(match => Number(match[1])));
   const promptCompletude = maiorNumeroDePergunta >= 8
@@ -860,7 +861,7 @@ async function callOpenAICompatibleWithTools({
   for (let round = 0; round <= (toolsEnabled ? maxRounds : 0); round++) {
     const response = await fetch(endpoint, {
       method: "POST",
-      signal: AbortSignal.timeout(20000),
+      signal: AbortSignal.timeout(provider === "OpenRouter" && model === "amazon/ergo-1.0" ? 65000 : 20000),
       headers: { "Content-Type": "application/json", ...headers },
       body: JSON.stringify({
         model, messages: history, max_tokens: maxOutputTokens, temperature: 0.2,
@@ -884,7 +885,7 @@ async function callOpenAICompatibleWithTools({
         // A conversa normal continua sem ferramenta, sem quebrar o fallback do frontend.
         const retry = await fetch(endpoint, {
           method: "POST",
-          signal: AbortSignal.timeout(20000),
+          signal: AbortSignal.timeout(provider === "OpenRouter" && model === "amazon/ergo-1.0" ? 65000 : 20000),
           headers: { "Content-Type": "application/json", ...headers },
           body: JSON.stringify({ model, messages: baseMessages, max_tokens: maxOutputTokens, temperature: 0.2 }),
         });
