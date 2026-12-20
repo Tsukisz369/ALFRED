@@ -24,6 +24,7 @@
   if(el&&!String(input?.value||"").trim())el.hidden=true;
  }
  const start=Date.now();const timer=setInterval(()=>{if(installCoreOption()||Date.now()-start>12000)clearInterval(timer);},150);
+ if(new URLSearchParams(location.search).get("mode")==="alfred-core"){const select=document.getElementById("select-modelo");if(select){select.value="alfred-core";select.dispatchEvent(new Event("change",{bubbles:true}));}}
  document.addEventListener("alfred:message-sent",()=>setTimeout(hideStaleRecommendation,0));
  document.addEventListener("alfred:new-conversation",()=>setTimeout(hideStaleRecommendation,0));
  document.getElementById("input-chat")?.addEventListener("input",()=>{if(!String(document.getElementById("input-chat")?.value||"").trim())hideStaleRecommendation();});
