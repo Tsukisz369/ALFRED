@@ -97,7 +97,7 @@ export async function onRequestGet({ request, env }) {
   if (!rate.ok) return json({ error: "Limite de 20 buscas por minuto atingido. Aguarde um pouco." }, 429);
   const query = new URL(request.url).searchParams.get("q") || "";
   if (isAcademicQuery(query)) {
-    // Pesquisa acadêmica usa seis fontes especializadas em uma única rodada.
+    // Pesquisa acadêmica usa até sete fontes especializadas em uma única rodada.
     // Evita somar uma busca genérica e uma segunda busca acionada pelo modelo.
     const researchData = await searchResearchSources(query, env).catch(() => ({ results: [], engines: [], attempted: 0 }));
     const results = mergeResults([], researchData.results, query);
