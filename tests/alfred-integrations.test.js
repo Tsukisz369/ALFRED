@@ -187,7 +187,7 @@ test("fallback automático não fica preso à Cloudflare e percorre outros prove
   assert.match(html, /fallbackOrder:\[\.\.\.new Set\(\["cloudflare", "gemini", "groq", "cohere", "openrouter", "minimax", "antigravity", "omniroute"\]\)\]/);
   assert.match(html, /const prioridade = \[\.\.\.new Set\(\[\.\.\.fallbackOrder, "cloudflare", "gemini", "groq", "cohere", "openrouter", "minimax", "antigravity", "omniroute"\]\)\]/);
   assert.match(html, /async function proximoProviderFallback\(tentados, fallbackOrder = \[\], onStage = \(\) => \{\}\)/);
-  assert.match(html, /const MAX_PROVIDER_ATTEMPTS = 2/);
+  assert.match(html, /const MAX_PROVIDER_ATTEMPTS = 7/);
   assert.match(html, /title: "Auditoria de roteamento concluída"/);
   assert.match(html, /credenciais\/configuração ausentes/);
   assert.match(html, /OmniRoute não configurado\/indisponível/);
