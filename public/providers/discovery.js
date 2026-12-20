@@ -10,7 +10,7 @@ function normalizeModels(providerId, payload) {
   return rows.map(row => {
     const id = row.id || row.name || row.model || row.model_id;
     if (!id) return null;
-    const context = row.context_length ?? row.context_window ?? row.max_context_length ?? row.input_token_limit ?? null;
+    const context = row.context_length ?? row.context_window ?? row.max_context_length ?? row.inputTokenLimit ?? row.input_token_limit ?? null;
     const methods = row.supportedGenerationMethods || row.supported_generation_methods || [];
     if (providerId === "gemini" && methods.length && !methods.includes("generateContent")) return null;
     return { id: String(id).replace(/^models\//, ""), name: row.displayName || row.name || String(id), contextWindow: context !== null && context !== undefined && Number.isFinite(Number(context)) ? Number(context) : null, provider: providerId };
