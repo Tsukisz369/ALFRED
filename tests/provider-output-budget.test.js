@@ -29,7 +29,7 @@ test("orçamento ampliado tem teto de dez mil tokens", () => {
 });
 
 test("rota principal calcula o limite antes de despachar para qualquer provedor", () => {
-  const declaration = chatSource.indexOf("const outputLimit = mensagemTrivial ? 128 : limiteTokensDeSaida(mensagensParaProvedor, provider);");
+  const declaration = chatSource.indexOf("const outputLimit = mensagemTrivial ? 128 : limiteTokensDeSaida(mensagensParaProvedor, provider, model);");
   const dispatch = chatSource.indexOf("result = await callGemini(KEYS.gemini, model, mensagensParaProvedor, systemPromptEfetivo, outputLimit, ferramentasDesativadas ? null : { request, env, forceContext7, disableWebSearch: pesquisaJaTemResultados });");
   assert.notEqual(declaration, -1, "o limite é calculado dentro da rota");
   assert.ok(dispatch > declaration, "o limite é calculado antes da primeira chamada de API");
