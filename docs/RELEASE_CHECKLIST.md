@@ -27,3 +27,7 @@ O updater verifica os metadados publicados em GitHub Releases e só instala arte
 - [ ] Validar assinatura, checksum, instalação, atualização e rollback operacional.
 
 Sem as chaves provisionadas, o workflow falha deliberadamente antes de publicar. Nenhuma chave é gerada ou armazenada neste repositório.
+
+## Acesso ao endpoint de atualização
+
+O endpoint GitHub Releases configurado exige que o cliente consiga ler o release sem autenticação. Enquanto o repositório permanecer privado, instalações distribuídas fora da conta mantenedora não conseguirão consultar nem baixar atualizações. Antes da distribuição pública, torne o repositório público após revisão do histórico/branches ou migre o endpoint para um host público HTTPS que sirva o manifesto e os artefatos assinados. Não embuta um token GitHub no aplicativo.
