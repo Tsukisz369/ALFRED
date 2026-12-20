@@ -14,12 +14,13 @@ test("pesquisa previamente executada remove web_search do conjunto de ferramenta
   assert.ok(semBuscaDuplicada.some(tool => tool.name === "context7_query_docs"));
 });
 
-test("roteamento limita a cascata por orçamento de tempo sem descartar provedores elegíveis e evita repetir provedores em erro recente", () => {
+test("roteamento limita a cascata por orçamento de tempo sem descartar provedores elegíveis e preserva alternativas após falhas transitórias", () => {
   assert.match(html, /const MAX_PROVIDER_ATTEMPTS = 7/);
   assert.match(html, /if \(tentados\.size >= MAX_PROVIDER_ATTEMPTS\)/);
   assert.match(html, /const PROVIDER_CHAIN_BUDGET_MS = 40000/);
   assert.match(html, /const deadlineAt = Number\.isFinite\(opcoes\.deadlineAt\)/);
   assert.match(html, /deadlineAt - Date\.now\(\)/);
+  assert.match(html, /return chamarBackend\(mensagens, proximoModelo, contextoBusca, \{ permitirFallback, tentados, fallbackOrder, onStage, deadlineAt \}\)/);
   assert.doesNotMatch(html, /status === "erro"\) motivo = "falha recente/);
   assert.doesNotMatch(html, /falhaEspecificaDoModeloGroq/);
   assert.match(html, /fallbackOrder:\[\.\.\.new Set\(\["cloudflare", "gemini", "groq", "cohere"/);
