@@ -1,10 +1,17 @@
-import { PROVIDERS, detectProviderFromKey } from "../src/providers/catalog.js";
-import { discoverModels } from "../src/providers/discovery.js";
+import { PROVIDERS, detectProviderFromKey } from "./providers/catalog.js";
+import { createKeyVault } from "./key-vault.js";
+import { discoverModels } from "./providers/discovery.js";
 
 const state = new Map();
 const root = document.querySelector("#providers");
 const all = document.querySelector("#all-models");
 const storageName = "atlas.provider-model-cache.v1";
+const vault = createKeyVault();
+const passInput = document.querySelector("#vault-pass");
+const vaultStatus = document.querySelector("#vault-status");
+document.querySelector("#vault-create").addEventListener("click", async()=>{try{await vault.initialize(passInput.value);passInput.value="";vaultStatus.textContent="Cofre criado e desbloqueado."; }catch(e){vaultStatus.textContent=e.message;}});
+document.querySelector("#vault-unlock").addEventListener("click", async()=>{try{await vault.unlock(passInput.value);passInput.value="";vaultStatus.textContent="Cofre desbloqueado."; }catch(e){vaultStatus.textContent=e.message;}});
+document.querySelector("#vault-lock").addEventListener("click",()=>{vault.lock();vaultStatus.textContent="Cofre bloqueado.";});
 
 function renderModels() {
   const rows = [...state.entries()].flatMap(([provider, models]) => models.map(model => ({...model, provider})));
@@ -19,15 +26,19 @@ function renderCard(provider) {
   const input = document.createElement("input"); input.type = "password"; input.autocomplete = "off"; input.placeholder = provider.kind === "local" ? "Chave opcional (se exigida)" : "Cole a chave de API";
   const actions = document.createElement("div");
   const validate = document.createElement("button"); validate.className = "primary"; validate.textContent = "Validar e descobrir modelos";
+  const save = document.createElement("button"); save.textContent = "Salvar chave criptografada";
   const detect = document.createElement("button"); detect.textContent = "Detectar chave colada";
   const status = document.createElement("div"); status.className = "status"; status.textContent = "Ainda não conectado.";
   const models = document.createElement("div"); models.className = "model-list";
-  actions.append(validate, ...(provider.keyPrefixRegex ? [detect] : []));
+  actions.append(validate, save, ...(provider.keyPrefixRegex ? [detect] : []));
+  save.addEventListener("click", async()=>{try{if(provider.kind==="remote" && !input.value.trim())throw new Error("Informe a chave.");if(!vault.isUnlocked())throw new Error("Desbloqueie o cofre local antes de salvar.");await vault.saveKey(provider.id,input.value.trim() || "local-no-key");status.className="status ok";status.textContent="Credencial criptografada e salva neste dispositivo.";}catch(e){status.textContent=e.message;}});
   validate.addEventListener("click", async () => {
     validate.disabled = true; status.textContent = "Consultando o provedor diretamente…";
     try {
+      if(provider.kind==="remote" && !input.value.trim()) throw new Error("Informe a chave de API.");
       const found = await discoverModels(provider.id, input.value.trim());
       state.set(provider.id, found); renderModels();
+      if(provider.kind==="remote" && vault.isUnlocked()) await vault.saveKey(provider.id,input.value.trim());
       status.className = "status ok"; status.textContent = `${found.length} modelos encontrados e adicionados à lista.`;
       models.textContent = found.map(m => m.name + (m.contextWindow ? " · " + m.contextWindow.toLocaleString("pt-BR") + " tokens" : "")).join("\n");
       const cache = Object.fromEntries(state); localStorage.setItem(storageName, JSON.stringify(cache));
