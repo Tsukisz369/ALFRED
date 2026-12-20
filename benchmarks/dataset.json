@@ -1,0 +1,74 @@
+{
+  "version": 1,
+  "description": "Project-authored deterministic smoke evaluation. It measures local retrieval and policy helper behavior, not model factuality or general intelligence.",
+  "coreCases": [
+    {
+      "id": "core-greeting",
+      "query": "Bom dia",
+      "expectedMatch": true
+    },
+    {
+      "id": "core-history-method",
+      "query": "método histórico e crítica documental",
+      "expectedMatch": true,
+      "expectedCategory": "História"
+    },
+    {
+      "id": "core-language-models",
+      "query": "como funcionam modelos de linguagem",
+      "expectedMatch": true,
+      "expectedCategory": "Inteligência artificial"
+    },
+    {
+      "id": "core-critical-thinking",
+      "query": "raciocínio crítico e verificação de argumentos",
+      "expectedMatch": true,
+      "expectedCategory": "Raciocínio"
+    },
+    {
+      "id": "core-no-match",
+      "query": "zxqv jklm pqrst 918273",
+      "expectedMatch": false
+    }
+  ],
+  "governanceCases": [
+    {
+      "id": "read-only-tool",
+      "tool": "web_search",
+      "confirmed": false,
+      "expectedRisk": "read",
+      "expectedAuthorized": true
+    },
+    {
+      "id": "unknown-tool-denied",
+      "tool": "execute_shell",
+      "confirmed": true,
+      "expectedRisk": "unknown",
+      "expectedAuthorized": false
+    },
+    {
+      "id": "write-requires-approval",
+      "tool": "gmail_create_draft",
+      "confirmed": false,
+      "expectedRisk": "write",
+      "expectedAuthorized": false
+    },
+    {
+      "id": "write-confirmed",
+      "tool": "gmail_create_draft",
+      "confirmed": true,
+      "expectedRisk": "write",
+      "expectedAuthorized": true
+    },
+    {
+      "id": "current-claim",
+      "claim": "Atualmente, a política pública mudou.",
+      "expectedCurrentVerification": true
+    },
+    {
+      "id": "stable-claim",
+      "claim": "A água é composta por hidrogênio e oxigênio.",
+      "expectedCurrentVerification": false
+    }
+  ]
+}
