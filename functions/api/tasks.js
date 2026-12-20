@@ -71,7 +71,12 @@ async function handleAgentTaskPost(body,request,env,user){
  try{
   const result=await executarFerramentaAlfred(step.tool,{...step.args,...(step.requiresApproval?{confirmed:true}:{})},{request,env,user});
   const serialized=JSON.stringify(result??null);step.result=serialized.length>16000?{truncated:true,excerpt:serialized.slice(0,16000)}:result;
-  step.status="succeeded";step.completedAt=new Date().toISOString();step.error=null;
+  if(result&&typeof result==="object"&&result.error){
+   step.status=step.requiresApproval?"needs_reconciliation":"failed";
+   step.error=String(result.error).slice(0,700);
+  }else{
+   step.status="succeeded";step.completedAt=new Date().toISOString();step.error=null;
+  }
  }catch(error){step.error=String(error?.message||error).slice(0,700);step.status=step.requiresApproval?"needs_reconciliation":"failed";}
  task.status=refreshTaskState(task);await saveAgentTask(env.DB,task,runningCheckpoint);
  return json({task:exposeAgentTask(task),executedStep:step.id,stepSucceeded:step.status==="succeeded"});
