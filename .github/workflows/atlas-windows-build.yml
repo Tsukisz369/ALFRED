@@ -24,6 +24,10 @@ jobs:
           targets: x86_64-pc-windows-msvc
       - name: Install JavaScript dependencies
         run: npm install --ignore-scripts --no-audit --no-fund
+      - name: Run automated test suite
+        run: npm test
+      - name: Audit dependencies
+        run: npm audit
       - name: Generate desktop icons
         run: npm run tauri:icon
       - name: Build local-first Atlas AI installers
