@@ -63,7 +63,9 @@ fn run() {
                 })
                 .build(app)?;
 
-            app.global_shortcut().register(alt_space.clone())?;
+            if let Err(error) = app.global_shortcut().register(alt_space.clone()) {
+                eprintln!("Alt+Space indisponível neste Windows: {error}");
+            }
             Ok(())
         })
         .on_window_event(|window, event| {
