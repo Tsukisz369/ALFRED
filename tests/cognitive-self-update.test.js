@@ -69,3 +69,15 @@ test("Chat offers honest cognitive profiles and rule-only execution",async()=>{
   assert.match(chat,/classifyIntent/);
   assert.match(chat,/não revele raciocínio interno privado/);
 });
+
+test("Task API reuses alfred_tasks with authenticated one-shot reminders",async()=>{
+  const api=await source("functions/api/tasks.js");
+  const worker=await source("workers/proactive/src/index.js");
+  const wrangler=await source("workers/proactive/wrangler.toml");
+  assert.match(api,/getUser\(request,env\)/);
+  assert.match(api,/INSERT INTO alfred_tasks/);
+  assert.match(api,/cadence=once/);
+  assert.match(worker,/task_type === "reminder"/);
+  assert.match(worker,/active=CASE WHEN \? THEN 0 ELSE active END/);
+  assert.match(wrangler,/crons = \["\* \* \* \* \*"]/);
+});
