@@ -31,7 +31,7 @@ test("Codex UI includes real review, diff, branch, checks and keyboard flows", a
   const html = await source("public/codex.html");
   const js = await source("public/codex.js");
   for (const id of ["approve", "reject", "regenerate", "undo", "checks", "branch", "search", "sessions"]) assert.match(html, new RegExp('id="' + id + '"'));
-  assert.match(js, /action: "create_pr"/);
+  assert.match(js, /action:\s*"create_pr"/);
   assert.match(js, /ctrlKey/);
   assert.match(js, /api\/learning\/recommend/);
   assert.match(js, /prompt\.matchAll/);
@@ -93,7 +93,7 @@ test("Cron is consolidated in the deployed proactive Worker only", async () => {
   const legacy = await source("automation-worker/wrangler.toml");
   const legacySource = await source("automation-worker/src/index.js");
   assert.match(proactive, /name = "alfred-proactive"/);
-  assert.match(proactive, /crons = ["\\* \\* \\* \\* \\*"]/);
+  assert.match(proactive, /crons = \["\* \* \* \* \*"]\);
   assert.doesNotMatch(legacy, /crons\s*=/);
   assert.doesNotMatch(legacySource, /scheduled\(/);
 });
