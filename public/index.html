@@ -2568,11 +2568,16 @@ function diagnosticarFalha(err, provider) {
   return `${nomeProvider}: ${msg}`;
 }
 
-const MAX_PROVIDER_ATTEMPTS = 2;
+const MAX_PROVIDER_ATTEMPTS = 7;
+const PROVIDER_CHAIN_BUDGET_MS = 40000;
 
-async function proximoProviderFallback(tentados, fallbackOrder = [], onStage = () => {}) {
+async function proximoProviderFallback(tentados, fallbackOrder = [], onStage = () => {}, deadlineAt = Date.now() + PROVIDER_CHAIN_BUDGET_MS) {
+  if (Date.now() >= deadlineAt - 1000) {
+    onStage({ title:"Orçamento de tempo esgotado", detail:"O Alfred encerrou a cascata ao atingir o orçamento de 40 segundos, sem continuar aguardando provedores indisponíveis." });
+    return null;
+  }
   if (tentados.size >= MAX_PROVIDER_ATTEMPTS) {
-    onStage({ title:"Limite de tentativas alternativas", detail:"Duas tentativas de provedores já foram realizadas. Alfred encerrou a cascata para evitar uma espera prolongada e preservou o resultado de contingência." });
+    onStage({ title:"Limite de provedores testados", detail:"Sete provedores já foram tentados nesta solicitação. Alfred encerrou a cascata e preservou o resultado de contingência." });
     return null;
   }
   // Registra também os provedores ignorados, para que o histórico mostre se
@@ -2585,7 +2590,6 @@ async function proximoProviderFallback(tentados, fallbackOrder = [], onStage = (
     if (tentados.has(nome)) motivo = "já tentado nesta solicitação";
     else if (nome === "omniroute" && !omnirouteDisponivel) motivo = "OmniRoute não configurado/indisponível";
     else if (atingiuLimite(nome) || status === "limitado") motivo = "limite de uso atingido";
-    else if (status === "erro") motivo = "falha recente; aguardando nova verificação";
     else if (status === "nao_configurado") motivo = "credenciais/configuração ausentes";
     if (motivo) {
       ignorados.push((PROVIDERS[nome]?.nome || nome) + ": " + motivo);
@@ -2759,6 +2763,7 @@ async function obterContextoCodigoAlfred(pergunta) {
 
 async function chamarBackend(mensagens, infoModelo, contextoBusca, opcoes = {}) {
   const { provider, model } = infoModelo;
+  const deadlineAt = Number.isFinite(opcoes.deadlineAt) ? opcoes.deadlineAt : Date.now() + PROVIDER_CHAIN_BUDGET_MS;
   const permitirFallback = Boolean(opcoes.permitirFallback);
   const onStage = typeof opcoes.onStage === "function" ? opcoes.onStage : () => {};
 
@@ -2785,12 +2790,12 @@ async function chamarBackend(mensagens, infoModelo, contextoBusca, opcoes = {}) 
     onStage({ title:"Tentativa não enviada", detail:(PROVIDERS[provider]?.nome || provider) + " não recebeu a solicitação porque o limite diário estimado já foi atingido." });
     atualizarStatusApi(provider, "limitado", "Limite diário estimado atingido");
     if (permitirFallback) {
-      const provFallback = await proximoProviderFallback(tentados, fallbackOrder, onStage);
+      const provFallback = await proximoProviderFallback(tentados, fallbackOrder, onStage, deadlineAt);
       if (provFallback) {
         const proximoModelo = resolverModelo(preferenciaParaProvider(provFallback));
         atualizarBarraStatus(proximoModelo);
         onStage({ title:"Alternativa de provedor", detail:"O limite de " + (PROVIDERS[provider]?.nome || provider) + " foi atingido. Próxima tentativa: " + (PROVIDERS[provFallback]?.nome || provFallback) + " · " + String(proximoModelo.model || "modelo padrão") + "." });
-        return chamarBackend(mensagens, proximoModelo, contextoBusca, { permitirFallback, tentados, fallbackOrder, onStage });
+        return chamarBackend(mensagens, proximoModelo, contextoBusca, { permitirFallback, tentados, fallbackOrder, onStage, deadlineAt });
       }
     }
     return await respostaDeContingencia(mensagens, contextoBusca);
@@ -2826,7 +2831,7 @@ async function chamarBackend(mensagens, infoModelo, contextoBusca, opcoes = {}) 
       method: "POST",
       headers: { "Content-Type": "application/json" },
       credentials: "same-origin",
-      signal: AbortSignal.timeout(provider === "antigravity" ? 18000 : 22000),
+      signal: AbortSignal.timeout(Math.min(provider === "antigravity" ? 15000 : 18000, Math.max(1000, deadlineAt - Date.now()))),
       body: JSON.stringify({
         messages: mensagens, provider, model, systemPrompt: sistema,
         language: localStorage.getItem("alfred-language") || "pt-BR",
@@ -2897,7 +2902,7 @@ async function chamarBackend(mensagens, infoModelo, contextoBusca, opcoes = {}) 
         method: "POST",
         headers: { "Content-Type": "application/json" },
         credentials: "same-origin",
-        signal: AbortSignal.timeout(22000),
+        signal: AbortSignal.timeout(Math.min(18000, Math.max(1000, deadlineAt - Date.now()))),
         body: JSON.stringify({ messages: historicoContinuacao, provider, model, systemPrompt: sistema, language: localStorage.getItem("alfred-language") || "pt-BR" })
       });
       if (!continuacao.ok) break;
@@ -2912,12 +2917,12 @@ async function chamarBackend(mensagens, infoModelo, contextoBusca, opcoes = {}) 
     const recusaGenerica = textoResposta.trim().length < 500
       && /^(?:desculpe[,!]?\s*)?(?:mas\s*)?(?:não posso|nao posso|não consigo|nao consigo|não estou autorizado|nao estou autorizado).{0,220}(?:ajudar|isso|com isso|nesse pedido|nessa solicitação|nessa solicitacao)/i.test(textoResposta.trim());
     if (pedidoJuridico && recusaGenerica && permitirFallback) {
-      const proximo = await proximoProviderFallback(tentados, fallbackOrder, onStage);
+      const proximo = await proximoProviderFallback(tentados, fallbackOrder, onStage, deadlineAt);
       if (proximo) {
         const modeloAlternativo = resolverModelo(preferenciaParaProvider(proximo));
         atualizarBarraStatus(modeloAlternativo);
         onStage({ title:"Modelo indisponível", detail:(PROVIDERS[provider]?.nome || provider) + " · " + String(model) + " recusou a solicitação. Próxima tentativa: " + (PROVIDERS[proximo]?.nome || proximo) + " · " + String(modeloAlternativo.model || "modelo padrão") + "." });
-        return chamarBackend(mensagens, modeloAlternativo, contextoBusca, { permitirFallback, tentados, fallbackOrder, onStage });
+        return chamarBackend(mensagens, modeloAlternativo, contextoBusca, { permitirFallback, tentados, fallbackOrder, onStage, deadlineAt });
       }
     }
     if (pedidoJuridico && recusaGenerica) {
