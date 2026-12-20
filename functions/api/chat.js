@@ -292,7 +292,7 @@ async function handleChatRequest(context, requestAudit = {}) {
     ? [{ role: "user", content: mensagemAtual }]
     : messages;
   // Calcula o orçamento antes de chamar qualquer provedor.
-  const outputLimit = limiteTokensDeSaida(mensagensParaProvedor, provider);
+  const outputLimit = mensagemTrivial ? 128 : limiteTokensDeSaida(mensagensParaProvedor, provider);
   const ultimaMensagemUsuario = mensagemAtual;
   const maiorNumeroDePergunta = Math.max(0, ...[...ultimaMensagemUsuario.matchAll(/(?:^|\n)\s*(\d{1,2})[.)]\s+/g)].map(match => Number(match[1])));
   const promptCompletude = maiorNumeroDePergunta >= 8
@@ -378,7 +378,7 @@ async function handleChatRequest(context, requestAudit = {}) {
     marcarFase("reserva_de_orcamento", { provider, model });
     if (!env.DB) return json({ error: "Banco D1 indisponível para controlar as cotas globais da Groq." }, 503);
     try {
-      groqReservation = await reservarCotaGroq(env.DB, model, messages, outputLimit, String(systemPrompt || "") + promptCompletude + promptIdioma, Date.now(), true);
+      groqReservation = await reservarCotaGroq(env.DB, model, mensagensParaProvedor, outputLimit, String(systemPromptEfetivo || ""), Date.now(), !mensagemTrivial);
     } catch (quotaError) {
       console.error("Falha ao reservar cota global Groq:", quotaError);
       return json({ error: "Não foi possível consultar/reservar a cota global da Groq no D1. A chamada foi interrompida para não ultrapassar os limites da organização." }, 503);
@@ -541,7 +541,12 @@ async function handleChatRequest(context, requestAudit = {}) {
   marcarFase("resposta_concluida", { provider, model: effectiveModel });
   return new Response(JSON.stringify({
     text: executionIdentity?.text || result.text,
-    tokens:   result.tokens,
+    tokens: result.tokens,
+    usage: {
+      totalTokens: Number(result.tokens || 0) || null,
+      promptTokens: result.promptTokens == null ? null : Number(result.promptTokens),
+      completionTokens: result.completionTokens == null ? null : Number(result.completionTokens),
+    },
     neurons: provider === "cloudflare" ? Math.ceil(Number(result.neurons || 0)) : undefined,
     provider,
     model: effectiveModel,
