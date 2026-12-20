@@ -23,7 +23,7 @@ test("entity slot extraction asks only for required missing values",()=>{
 test("cognitive profiles are transparent strategies, not consciousness claims",()=>{
   assert.equal(classifyCognitiveProfile("oi","auto").profile,"restricted");
   assert.equal(classifyCognitiveProfile("explique com profundidade a epistemologia da História","reasoning").profile,"reasoning");
-  assert.match(classifyCognitiveProfile("qualquer texto","experimental").description,/não representa consciência/);
+  assert.match(classifyCognitiveProfile("qualquer texto","experimental").description,/não representa consciência/);\n  assert.equal(classifyCognitiveProfile("qualquer texto","agi").profile,"experimental");\n  assert.match(classifyCognitiveProfile("qualquer texto","divine").label,/metáfora/);
 });
 test("UCB1 bandit ranks observed success with exploration",()=>{
   const ranked=scoreBandit([{model_id:"A",samples:20,successes:18},{model_id:"B",samples:2,successes:2}]);
@@ -80,4 +80,26 @@ test("Task API reuses alfred_tasks with authenticated one-shot reminders",async(
   assert.match(worker,/task_type === "reminder"/);
   assert.match(worker,/active=CASE WHEN \? THEN 0 ELSE active END/);
   assert.match(wrangler,/crons = \["\* \* \* \* \*"]/);
+});
+
+test("Adaptive model routing uses bounded UCB exploration and smoothed feedback",async()=>{
+  const learning=await source("functions/_learning.js");
+  assert.match(learning,/explorationBonus/);
+  assert.match(learning,/Math\.sqrt\(2 \* Math\.log\(totalHealthSamples \+ 1\) \/ samples\)/);
+  assert.match(learning,/personalObservations >= 5/);
+});
+test("Voice commands reuse the NLU and existing task scheduler",async()=>{
+  const html=await source("public/index.html");
+  assert.match(html,/executarComandoVozRapido/);
+  assert.match(html,/__alfredPendingReminderDate/);
+  assert.match(html,/fetch\("\/api\/tasks"/);
+  assert.match(html,/intent==="start_screen"/);
+  assert.match(html,/intent==="stop_screen"/);
+});
+test("Clippy hints are opt-in, local and removable",async()=>{
+  const clippy=await source("public/clippy.js");
+  const developer=await source("public/configuracoes/desenvolvedor.html");
+  assert.match(clippy,/alfred-clippy-enabled/);
+  assert.doesNotMatch(clippy,/fetch\(/);
+  assert.match(developer,/clippy-enabled/);
 });
