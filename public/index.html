@@ -4054,13 +4054,13 @@ async function executarComandoVozRapido(fala) {
       const time=fala.match(/\b([01]?\d|2[0-3])(?:[:h]([0-5]\d))?\b/i);
       const now=new Date();let day=new Date(now.getFullYear(),now.getMonth(),now.getDate());
       const date=fala.match(/\b(\d{1,2})[/-](\d{1,2})(?:[/-](\d{2,4}))?\b/);
-      if(/\bamanha\b/i.test(fala))day.setDate(day.getDate()+1);
+      if(/\bamanh[ãa]\b/i.test(fala))day.setDate(day.getDate()+1);
       else if(date){let year=Number(date[3]||now.getFullYear());if(year<100)year+=2000;day=new Date(year,Number(date[2])-1,Number(date[1]));}
-      else if(!/\bhoje\b/i.test(fala)){window.__alfredPendingReminderTitle=pendingTitle||fala.replace(/^(?:alfred[, ]*)?(?:me lembre|lembre-me|crie um lembrete|lembrete)(?: de)?\s*/i,"").replace(/\bamanha\b|\bhoje\b|\b[01]?\d(?:[:h][0-5]\d)?\b/gi,"").trim()||"Lembrete";document.getElementById("voice-transcript").textContent="Para criar “"+window.__alfredPendingReminderTitle+"”, diga a data e o horário (por exemplo: amanhã às 19:30).";return true;}
-      if(!time){window.__alfredPendingReminderTitle=pendingTitle||fala.replace(/^(?:alfred[, ]*)?(?:me lembre|lembre-me|crie um lembrete|lembrete)(?: de)?\s*/i,"").replace(/\bamanha\b|\bhoje\b/gi,"").trim()||"Lembrete";document.getElementById("voice-transcript").textContent="Qual horário devo usar para “"+window.__alfredPendingReminderTitle+"”?";return true;}
+      else if(!/\bhoje\b/i.test(fala)){window.__alfredPendingReminderTitle=pendingTitle||fala.replace(/^(?:alfred[, ]*)?(?:me lembre|lembre-me|crie um lembrete|lembrete)(?: de)?\s*/i,"").replace(/\bamanh[ãa]\b|\bhoje\b|\b[01]?\d(?:[:h][0-5]\d)?\b/gi,"").trim()||"Lembrete";document.getElementById("voice-transcript").textContent="Para criar “"+window.__alfredPendingReminderTitle+"”, diga a data e o horário (por exemplo: amanhã às 19:30).";return true;}
+      if(!time){window.__alfredPendingReminderTitle=pendingTitle||fala.replace(/^(?:alfred[, ]*)?(?:me lembre|lembre-me|crie um lembrete|lembrete)(?: de)?\s*/i,"").replace(/\bamanh[ãa]\b|\bhoje\b/gi,"").trim()||"Lembrete";document.getElementById("voice-transcript").textContent="Qual horário devo usar para “"+window.__alfredPendingReminderTitle+"”?";return true;}
       day.setHours(Number(time[1]),Number(time[2]||0),0,0);
       if(day<=now){document.getElementById("voice-transcript").textContent="Esse horário já passou. Informe uma data e horário futuros.";return true;}
-      const title=(pendingTitle||fala).replace(/^(?:alfred[, ]*)?(?:me lembre|lembre-me|crie um lembrete|lembrete)(?: de)?\s*/i,"").replace(/\bamanha\b|\bhoje\b|\b\d{1,2}[/-]\d{1,2}(?:[/-]\d{2,4})?\b|\b[01]?\d(?:[:h][0-5]\d)?\b/gi,"").replace(/\s+/g," ").trim()||"Lembrete";
+      const title=(pendingTitle||fala).replace(/^(?:alfred[, ]*)?(?:me lembre|lembre-me|crie um lembrete|lembrete)(?: de)?\s*/i,"").replace(/\bamanh[ãa]\b|\bhoje\b|\b\d{1,2}[/-]\d{1,2}(?:[/-]\d{2,4})?\b|\b[01]?\d(?:[:h][0-5]\d)?\b/gi,"").replace(/\s+/g," ").trim()||"Lembrete";
       const created=await fetch("/api/tasks",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({task_type:"reminder",title,cadence:"once",next_run_at:day.toISOString()})});
       const result=await created.json().catch(()=>({}));if(!created.ok)throw new Error(result.error||"Não foi possível criar o lembrete.");
       window.__alfredPendingReminderTitle="";
