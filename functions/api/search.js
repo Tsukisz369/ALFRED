@@ -18,6 +18,18 @@ function queryTerms(query) {
   return normalize(query).split(" ").filter(term => term.length > 2 && !STOPWORDS.has(term)).slice(0, 12);
 }
 
+const TOPIC_ANCHORS = [
+  "resistencia", "oposicao", "ditadura", "repressao", "tortura", "censura",
+  "guerrilha", "guerrilheiro", "movimento", "sindical", "estudantil",
+  "cangaco", "banditismo", "escravidao", "colonialismo"
+];
+
+function requiredTopicAnchors(query) {
+  return queryTerms(query)
+    .filter(term => TOPIC_ANCHORS.some(anchor => term.startsWith(anchor)))
+    .slice(0, 2);
+}
+
 export function rankResearchResult(query, item) {
   const terms = queryTerms(query);
   if (!terms.length) return { ...item, relevance: 0, coverage: 0, titleMatches: 0, matchedTerms: [] };
@@ -53,8 +65,15 @@ export function isRelevantResearchResult(query, item) {
     if (!normalizedText.includes("uneb") && !normalizedText.includes("universidade do estado da bahia")) return false;
   }
 
+  // Em pesquisas acadêmicas temáticas, exigir os conceitos centrais evita
+  // preencher a lista com estudos apenas tangenciais ao assunto solicitado.
+  if (academic) {
+    const anchors = requiredTopicAnchors(query);
+    if (anchors.some(anchor => !normalizedText.includes(anchor))) return false;
+  }
+
   const isInstitutionQuery = normalizedQuery.includes("uneb") || normalizedQuery.includes("universidade do estado da bahia");
-  const minimumCoverage = academic || isInstitutionQuery ? 0.34 : terms.length === 1 ? 1 : 0.5;
+  const minimumCoverage = academic ? 0.5 : isInstitutionQuery ? 0.34 : terms.length === 1 ? 1 : 0.5;
   return ranked.coverage >= minimumCoverage && (ranked.titleMatches >= 1 || (academic && ranked.coverage >= 0.67));
 }
 
