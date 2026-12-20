@@ -164,13 +164,17 @@ export async function searchResearchSources(query, env = {}) {
   const institutional = [
     ["Saber Aberto · UNEB","saberaberto.uneb.br","Saber Aberto · UNEB"],
     ["Repositório Institucional UFBA","repositorio.ufba.br","Repositório Institucional UFBA"],
+    ["Teses e Dissertações USP","teses.usp.br","Biblioteca Digital de Teses e Dissertações · USP"],
     ["BDTD · IBICT","bdtd.ibict.br","Biblioteca Digital de Teses e Dissertações · IBICT"],
     ["SciELO","scielo.br","SciELO"],
+    ["DOAJ","doaj.org","Directory of Open Access Journals"],
+    ["Periódicos UFBA","periodicos.ufba.br","Periódicos UFBA"],
+    ["Revistas USP","revistas.usp.br","Revistas USP"],
   ];
   const tasks = academic ? [
     ["Crossref",true,()=>crossref(variants[0])],
     ["OpenAlex",true,()=>openAlex(variants[0])],
-    ...institutional.map(([name,domain,label])=>[name,true,()=>institutionalRepositorySearch(variants[0],domain,label)]),
+    ...institutional.slice(0,5).map(([name,domain,label])=>[name,true,()=>institutionalRepositorySearch(variants[0],domain,label)]),
     ["Google Programmable Search",Boolean(env.GOOGLE_SEARCH_API_KEY&&env.GOOGLE_SEARCH_ENGINE_ID),()=>collectVariants(variants.slice(0,2),q=>googleCse(q,env))],
     ["Brave Search",Boolean(env.BRAVE_SEARCH_API_KEY),()=>collectVariants(variants.slice(0,2),q=>brave(q,env))],
     ["Tavily",Boolean(env.TAVILY_API_KEY),()=>collectVariants(variants.slice(0,2),q=>tavily(q,env))],
