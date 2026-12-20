@@ -103,3 +103,6 @@ export function summarizeTask(task) {
     updatedAt: task.updatedAt || null
   };
 }
+
+/** Preserve the exact persisted JSON string for compare-and-swap after in-memory approval transitions. */
+export function storedTaskCheckpoint(row) { return typeof row?.plan_json === "string" ? row.plan_json : ""; }
