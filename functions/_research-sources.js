@@ -165,6 +165,24 @@ async function tavily(query, env) {
   return (data.results || []).map(item=>result(item.title,item.content,item.url,"Tavily","web")).filter(Boolean);
 }
 
+async function runTasksWithConcurrency(tasks, concurrency = 6) {
+  const results = new Array(tasks.length);
+  let cursor = 0;
+  const workerCount = Math.min(Math.max(1, concurrency), tasks.length);
+  await Promise.all(Array.from({ length: workerCount }, async () => {
+    while (true) {
+      const index = cursor++;
+      if (index >= tasks.length) return;
+      try {
+        results[index] = { status: "fulfilled", value: await tasks[index]() };
+      } catch (reason) {
+        results[index] = { status: "rejected", reason };
+      }
+    }
+  }));
+  return results;
+}
+
 export async function searchResearchSources(query, env = {}) {
   const cleanQuery = normalizeResearchQuery(query);
   const terms = termsOf(cleanQuery);
@@ -201,7 +219,7 @@ export async function searchResearchSources(query, env = {}) {
     ["Tavily",Boolean(env.TAVILY_API_KEY),()=>tavily(cleanQuery,env)],
   ];
   const enabled=tasks.filter(task=>task[1]);
-  const settled = await Promise.allSettled(enabled.map(([, ,run])=>run()));
+  const settled = await runTasksWithConcurrency(enabled.map(([, ,run])=>run), 6);
   const results=[], seen=new Set(), engines=[];
   let cursor=0;
   for(const [name,configured] of tasks){
