@@ -184,8 +184,8 @@ test("pedidos explícitos de Context7 ignoram cache e exigem execução de ferra
 
 test("fallback automático não fica preso à Cloudflare e percorre outros provedores", async () => {
   const html = await readFile(new URL("../public/index.html", import.meta.url), "utf8");
-  assert.match(html, /fallbackOrder:\[\.\.\.new Set\(\["cloudflare", "omniroute", "gemini", "antigravity", "groq", "openrouter", "cohere", "minimax"\]\)\]/);
-  assert.match(html, /const prioridade = \[\.\.\.new Set\(\[\.\.\.fallbackOrder, "cloudflare", "omniroute", "gemini", "antigravity", "groq", "openrouter", "cohere", "minimax"\]\)\]/);
+  assert.match(html, /fallbackOrder:\[\.\.\.new Set\(\["cloudflare", "gemini", "groq", "cohere", "openrouter", "minimax", "antigravity", "omniroute"\]\)\]/);
+  assert.match(html, /const prioridade = \[\.\.\.new Set\(\[\.\.\.fallbackOrder, "cloudflare", "gemini", "groq", "cohere", "openrouter", "minimax", "antigravity", "omniroute"\]\)\]/);
   assert.match(html, /async function proximoProviderFallback\(tentados, fallbackOrder = \[\], onStage = \(\) => \{\}\)/);
   assert.match(html, /const MAX_PROVIDER_ATTEMPTS = 2/);
   assert.match(html, /title: "Auditoria de roteamento concluída"/);
@@ -196,7 +196,7 @@ test("fallback automático não fica preso à Cloudflare e percorre outros prove
   assert.match(html, /title:"Tentativa não enviada"/);
   assert.match(html, /else if \(nome === "omniroute" && !omnirouteDisponivel\) motivo = "OmniRoute não configurado\/indisponível";/);
   assert.doesNotMatch(html, /const somenteCloudflare =/);
-  assert.match(html, /fallbackOrder: \[escolhido\.provider, "cloudflare", "omniroute", "gemini", "antigravity", "groq", "openrouter", "cohere", "minimax"\]/);
+  assert.match(html, /fallbackOrder: \[escolhido\.provider, "cloudflare", "gemini", "groq", "cohere", "openrouter", "minimax", "antigravity", "omniroute"\]/);
 });
 
 
