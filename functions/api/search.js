@@ -96,15 +96,20 @@ export async function onRequestGet({ request, env }) {
   const rate = await rateLimit(request, env, "search:" + user.id, 20, 60);
   if (!rate.ok) return json({ error: "Limite de 20 buscas por minuto atingido. Aguarde um pouco." }, 429);
   const query = new URL(request.url).searchParams.get("q") || "";
-  const researchPromise = searchResearchSources(query, env).catch(() => ({ results: [], engines: [], attempted: 0 }));
+  if (isAcademicQuery(query)) {
+    // Pesquisa acadêmica usa seis fontes especializadas em uma única rodada.
+    // Evita somar uma busca genérica e uma segunda busca acionada pelo modelo.
+    const researchData = await searchResearchSources(query, env).catch(() => ({ results: [], engines: [], attempted: 0 }));
+    const results = mergeResults([], researchData.results, query);
+    return json({
+      query, searched: true, results,
+      researchSources: researchData.engines,
+      researchSourcesAttempted: researchData.attempted,
+      sufficientResults: results.length > 0,
+      message: results.length ? null : "As fontes acadêmicas consultadas não retornaram registros com correspondência temática suficiente."
+    }, 200, { "Cache-Control": "no-store" });
+  }
   const result = await searchWeb(query);
-  const researchData = await researchPromise;
-  const results = mergeResults(result.results, researchData.results, query);
-  result.results = results;
-  result.researchSources = researchData.engines;
-  result.researchSourcesAttempted = researchData.attempted;
-  result.sufficientResults = results.length > 0;
-  result.message = results.length ? null : "As fontes consultadas não retornaram resultados com correspondência temática suficiente.";
   return json(result, 200, { "Cache-Control": "no-store" });
 }
 
