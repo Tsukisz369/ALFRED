@@ -1,8 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { chatWithProvider } from "../public/providers/chat.js";
+import * as browserGovernance from "../public/governance.js";
+import * as workerGovernance from "../functions/_governance.js";
 import { buildGovernancePrompt as browserPolicy } from "../public/governance.js";
 import { buildGovernancePrompt as canonicalPolicy } from "../functions/_governance.js";
+
 const cases=[
  ["gemini","gemini-2.5-flash","AIza-test"],
  ["groq","llama-3.3-70b-versatile","gsk-test"],
@@ -27,7 +30,10 @@ test("all seven providers receive the same Atlas governance policy as system con
   assert.match(systemText,/Não invente números/);
  }
 });
-
-test("browser policy remains byte-for-byte equivalent to shared governance source",()=>{
- assert.equal(browserPolicy({task:"regression"}),canonicalPolicy({task:"regression"}));
+test("Worker and browser expose the same governance API and exact policy text",()=>{
+ assert.deepEqual(Object.keys(workerGovernance).sort(),Object.keys(browserGovernance).sort());
+ for(const task of ["","regression","pesquisa acadêmica","segurança"]){
+  assert.equal(browserPolicy({task}),canonicalPolicy({task}));
+ }
+ assert.equal(browserPolicy({task:"regression"}),browserGovernance.buildGovernancePrompt({task:"regression"}));
 });
