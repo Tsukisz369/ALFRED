@@ -18,12 +18,21 @@ async function runScheduled(env, now = new Date()) {
   for (const task of due.results || []) {
     if (!TYPES.has(task.task_type)) continue;
     const eventId = crypto.randomUUID();
+    const following = next(task.cadence,now.getTime());
     try {
-      await env.DB.prepare("INSERT INTO alfred_events(id,user_id,event_type,title,detail,source,created_at) VALUES(?,?,?,?,?,?,?)")
-        .bind(eventId,task.user_id,"task","Alfred — " + task.title,message(task.task_type,task.title),"scheduled-worker",iso).run();
-      await env.DB.prepare("UPDATE alfred_tasks SET last_run_at=?,next_run_at=?,updated_at=? WHERE id=? AND user_id=? AND active=1")
-        .bind(iso,next(task.cadence,now.getTime()),iso,task.id,task.user_id).run();
-      processed++;
+      // Claim atomically so overlapping Cron invocations cannot duplicate an event.
+      const claim = await env.DB.prepare("UPDATE alfred_tasks SET last_run_at=?,next_run_at=?,updated_at=? WHERE id=? AND user_id=? AND active=1 AND next_run_at<=?")
+        .bind(iso,following,iso,task.id,task.user_id,iso).run();
+      if (!Number(claim.meta?.changes || 0)) continue;
+      try {
+        await env.DB.prepare("INSERT INTO alfred_events(id,user_id,event_type,title,detail,source,created_at) VALUES(?,?,?,?,?,?,?)")
+          .bind(eventId,task.user_id,"task","Alfred — " + task.title,message(task.task_type,task.title),"scheduled-worker",iso).run();
+        processed++;
+      } catch (error) {
+        await env.DB.prepare("UPDATE alfred_tasks SET last_run_at=NULL,next_run_at=?,updated_at=? WHERE id=? AND user_id=? AND last_run_at=?")
+          .bind(iso,iso,task.id,task.user_id,iso).run().catch(()=>{});
+        throw error;
+      }
     } catch (error) { failed++; console.error("scheduled task failed",task.id,String(error?.message||error)); }
   }
   return { processed, failed, scanned: (due.results || []).length, at: iso };
