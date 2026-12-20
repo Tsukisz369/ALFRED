@@ -51,4 +51,5 @@ jobs:
             Provider credentials and conversations remain local to the user's device.
           releaseDraft: true
           prerelease: ${{ contains(github.ref_name, '-') }}
+          uploadUpdaterJson: true
           args: --bundles nsis,msi
