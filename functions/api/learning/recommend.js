@@ -18,6 +18,7 @@ const MODELS = [
   ["groq:openai/gpt-oss-120b", "groq", "GPT-OSS 120B"],
   ["groq:allam-2-7b", "groq", "Allam 2 7B"],
   ["groq:qwen/qwen3.8-27b", "groq", "Qwen 3.8 27B"],
+  ["openrouter:amazon/ergo-1.0", "openrouter", "Amazon Ergo 1.0"],
   ["openrouter:openrouter/free", "openrouter", "OpenRouter Free"],
   ["cohere:command-r7b-12-2024", "cohere", "Command R7B"],
   ["minimax:MiniMax-Text-01", "minimax", "MiniMax Text-01"],
