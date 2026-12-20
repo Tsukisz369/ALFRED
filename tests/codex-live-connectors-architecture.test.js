@@ -34,7 +34,7 @@ test("Codex UI includes real review, diff, branch, checks and keyboard flows", a
   assert.match(js, /action: "create_pr"/);
   assert.match(js, /ctrlKey/);
   assert.match(js, /api\/learning\/recommend/);
-  assert.match(js, /@\\(/);
+  assert.match(js, /prompt\.matchAll/);
   assert.match(js, /DOMParser/);
   assert.match(js, /JSON\.parse/);
 });
