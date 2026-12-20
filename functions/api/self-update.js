@@ -138,7 +138,6 @@ export async function onRequestPost({request,env}) {
     }
     if(action==="merge"){
       if(!cfg.github)return json({error:"GITHUB_TOKEN não configurado."},503);
-      if(body.confirmed!==true)return json({error:"Confirmação explícita necessária para merge."},400);
       if(env.SELF_UPDATE_AUTO_MERGE!=="true"&&body.confirmed!==true)return json({error:"Auto-merge desativado; confirmação explícita exigida."},403);
       const number=Number(body.prNumber);if(!Number.isInteger(number)||number<1)return json({error:"Número de PR inválido."},400);
       const pr=await github("/repos/"+OWNER+"/"+REPO+"/pulls/"+number,env.GITHUB_TOKEN);
