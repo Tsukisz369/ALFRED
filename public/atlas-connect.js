@@ -5,17 +5,22 @@ import { discoverModels } from "./providers/discovery.js";
 const state = new Map();
 const root = document.querySelector("#providers");
 const all = document.querySelector("#all-models");
+const picker = document.querySelector("#model-picker");
 const storageName = "atlas.provider-model-cache.v1";
 const vault = createKeyVault();
 const passInput = document.querySelector("#vault-pass");
 const vaultStatus = document.querySelector("#vault-status");
-document.querySelector("#vault-create").addEventListener("click", async()=>{try{await vault.initialize(passInput.value);passInput.value="";vaultStatus.textContent="Cofre criado e desbloqueado."; }catch(e){vaultStatus.textContent=e.message;}});
-document.querySelector("#vault-unlock").addEventListener("click", async()=>{try{await vault.unlock(passInput.value);passInput.value="";vaultStatus.textContent="Cofre desbloqueado."; }catch(e){vaultStatus.textContent=e.message;}});
+document.querySelector("#vault-create").addEventListener("click", async()=>{try{await vault.initialize(passInput.value);passInput.value="";vaultStatus.textContent="Cofre criado e desbloqueado."; document.dispatchEvent(new Event("atlas-vault-unlocked")); }catch(e){vaultStatus.textContent=e.message;}});
+document.querySelector("#vault-unlock").addEventListener("click", async()=>{try{await vault.unlock(passInput.value);passInput.value="";vaultStatus.textContent="Cofre desbloqueado."; document.dispatchEvent(new Event("atlas-vault-unlocked")); }catch(e){vaultStatus.textContent=e.message;}});
 document.querySelector("#vault-lock").addEventListener("click",()=>{vault.lock();vaultStatus.textContent="Cofre bloqueado.";});
 
 function renderModels() {
   const rows = [...state.entries()].flatMap(([provider, models]) => models.map(model => ({...model, provider})));
   all.textContent = rows.length ? rows.map(m => `${m.provider} · ${m.name}${m.contextWindow ? ` · contexto ${m.contextWindow.toLocaleString("pt-BR")}` : ""}`).join("\n") : "Nenhum modelo consultado ainda.";
+  const selected = picker.value;
+  picker.replaceChildren(new Option("Atlas Core Offline · fallback determinístico","atlas-core-offline"));
+  for (const model of rows) picker.add(new Option(model.provider+" · "+model.name,model.provider+":"+model.id));
+  if ([...picker.options].some(option=>option.value===selected)) picker.value=selected;
 }
 
 function renderCard(provider) {
@@ -54,6 +59,7 @@ function renderCard(provider) {
       status.textContent = "Importação assistida concluída. Valide para continuar.";
     } catch { status.textContent = "Acesso à área de transferência bloqueado. Cole manualmente."; }
   });
+  document.addEventListener("atlas-vault-unlocked", async()=>{ if(provider.kind!=="remote") return; try { const savedKey=await vault.getKey(provider.id); if(!savedKey) return; status.textContent="Chave local desbloqueada; atualizando catálogo…"; const found=await discoverModels(provider.id,savedKey); state.set(provider.id,found); renderModels(); status.className="status ok"; status.textContent=found.length+" modelos restaurados do provedor."; models.textContent=found.map(m=>m.name).join("\n"); } catch(error) { status.textContent=error.message; } });
   card.append(title,note,link,input,actions,status,models); root.append(card);
 }
 PROVIDERS.forEach(renderCard);
