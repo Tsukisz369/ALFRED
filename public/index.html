@@ -3267,7 +3267,7 @@ function avaliarResposta(indice, avaliacao, botaoLike, botaoDislike) {
     }).catch(error => console.warn("Feedback não persistido:", error?.message || error));
     fetch("/api/learning/quality", {
       method:"POST", credentials:"same-origin", headers:{"Content-Type":"application/json"},
-      body:JSON.stringify({rating:valor,model,task_type})
+      body:JSON.stringify({rating:valor,model,provider:String(mensagem.provider || "").slice(0,40),task_type})
     }).catch(error => console.warn("Sinal de qualidade não persistido:", error?.message || error));
   }
   toast(valor ? "Obrigado pelo feedback. Ele foi associado à sua conta." : "Avaliação desfeita.", "info");
