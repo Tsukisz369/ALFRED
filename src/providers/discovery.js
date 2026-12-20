@@ -13,7 +13,7 @@ function normalizeModels(providerId, payload) {
     const context = row.context_length ?? row.context_window ?? row.max_context_length ?? row.input_token_limit ?? null;
     const methods = row.supportedGenerationMethods || row.supported_generation_methods || [];
     if (providerId === "gemini" && methods.length && !methods.includes("generateContent")) return null;
-    return { id: String(id).replace(/^models\//, ""), name: row.displayName || row.name || String(id), contextWindow: Number.isFinite(Number(context)) ? Number(context) : null, provider: providerId };
+    return { id: String(id).replace(/^models\//, ""), name: row.displayName || row.name || String(id), contextWindow: context !== null && context !== undefined && Number.isFinite(Number(context)) ? Number(context) : null, provider: providerId };
   }).filter(Boolean);
 }
 
