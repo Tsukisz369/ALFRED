@@ -33,25 +33,25 @@ async function decryptToken(row, env) {
 function apiHeaders(token) {
   return { "Authorization":"Bearer "+token, "Accept":"application/vnd.github+json", "X-GitHub-Api-Version":"2022-11-28", "User-Agent":"Alfred-Assistant" };
 }
-async function getConnection(db,userId) {
+export async function getConnection(db,userId) {
   await ensureTable(db);
   return db.prepare("SELECT * FROM github_connections WHERE user_id=?").bind(userId).first();
 }
 function validPath(path) {
   return typeof path==="string" && path.length>0 && path.length<=400 && !path.startsWith("/") && !path.split("/").some(p=>p===".."||p==="."||!p);
 }
-async function githubFetch(url,token,options={}) {
+export async function githubFetch(url,token,options={}) {
   const response=await fetch(url,{...options,headers:{...apiHeaders(token),...(options.headers||{})},signal:AbortSignal.timeout(20000)});
   let data={};try{data=await response.json();}catch{}
   if(!response.ok) throw new Error(data.message||"GitHub respondeu HTTP "+response.status);
   return data;
 }
-function repoApi(row, suffix) {
+export function repoApi(row, suffix) {
   return "https://api.github.com/repos/"+encodeURIComponent(row.repo_owner)+"/"+encodeURIComponent(row.repo_name)+suffix;
 }
-async function readRepoFile(row,token,path) {
+export async function readRepoFile(row,token,path,branch=row.default_branch) {
   if(!validPath(path))throw new Error("Caminho inválido: "+path);
-  const data=await githubFetch(repoApi(row,"/contents/"+path.split("/").map(encodeURIComponent).join("/")+"?ref="+encodeURIComponent(row.default_branch)),token);
+  const data=await githubFetch(repoApi(row,"/contents/"+path.split("/").map(encodeURIComponent).join("/")+"?ref="+encodeURIComponent(branch)),token);
   if(Array.isArray(data)||data.type!=="file"||!data.content)throw new Error("O caminho não corresponde a um arquivo de texto: "+path);
   const raw=fromB64(data.content.replace(/\s/g,""));
   if(raw.length>300000)throw new Error("Arquivo acima de 300 KB: "+path);
