@@ -98,6 +98,7 @@ body.profile-modal-open{overflow:hidden!important;position:fixed!important;left:
 @media(max-width:560px){.grade-perfil{grid-template-columns:1fr}.grade-perfil .completo{grid-column:auto}}
 
 /* ── TELA DE LOGIN ─────────────────────────────────────────── */
+#tela-login[hidden]{display:none!important}
 #tela-login {
   display:flex; align-items:flex-start; justify-content:center;
   height:100vh; height:100dvh; min-height:0;
@@ -968,7 +969,7 @@ html,body,#app,.corpo-app,.area-chat,.mensagens,.barra-lateral,.barra-topo,
 <body>
 
 <!-- ── TELA DE LOGIN ─────────────────────────────────────── -->
-<div id="tela-login">
+<div id="tela-login" hidden>
   <div class="cartao-login">
     <div class="logo-login">
       <div class="brasao"><i data-lucide="brain" class="icone-marca" aria-hidden="true"></i></div>
@@ -1098,7 +1099,7 @@ html,body,#app,.corpo-app,.area-chat,.mensagens,.barra-lateral,.barra-topo,
         <div class="painel-menu">
           <button type="button" id="btn-perfil"><i data-lucide="user-round" aria-hidden="true"></i> Meu perfil e preferências</button>
           <button type="button" id="btn-github"><i data-lucide="git-branch" aria-hidden="true"></i> Conectar GitHub</button>
-          <button type="button" id="btn-sair"><i data-lucide="log-out" aria-hidden="true"></i> Sair da conta</button>
+          <button type="button" id="btn-sair"><i data-lucide="user-round" aria-hidden="true"></i> Entrar / criar conta</button>
         </div>
       </details>
     </div>
@@ -1542,6 +1543,9 @@ formLogin.addEventListener("submit", async (e) => {
     erroLogin.style.display = "none";
     estado.logado = true;
     estado.usuario = data.user.name;
+    estado.modeloSelecionado = "auto";
+    estado.appIniciado = false;
+    document.getElementById("tela-login").hidden = true;
     iniciarApp(data.user.name, data.user.id || data.user.email);
   } catch (err) {
     erroLogin.textContent = err.message;
@@ -1556,17 +1560,40 @@ formLogin.addEventListener("submit", async (e) => {
   }
 });
 
+function iniciarSessaoLocal() {
+  let localId = "";
+  try {
+    localId = localStorage.getItem("alfred_local_session_id") || "";
+    if (!localId) {
+      localId = "local-" + crypto.randomUUID();
+      localStorage.setItem("alfred_local_session_id", localId);
+    }
+  } catch {
+    localId = "local-" + crypto.randomUUID();
+  }
+  estado.logado = false;
+  estado.usuario = "Visitante";
+  estado.perfil = null;
+  estado.modeloSelecionado = "alfred-core";
+  iniciarApp("Visitante", localId);
+}
+
 async function verificarSessao() {
   try {
     const r = await fetch("/api/auth/me", { credentials:"same-origin", cache:"no-store" });
-    if (!r.ok) return;
-    const data = await r.json();
-    if (data.user) {
-      estado.logado = true;
-      estado.usuario = data.user.name;
-      iniciarApp(data.user.name, data.user.id || data.user.email);
+    if (r.ok) {
+      const data = await r.json();
+      if (data.user) {
+        estado.logado = true;
+        estado.usuario = data.user.name;
+        iniciarApp(data.user.name, data.user.id || data.user.email);
+        return;
+      }
     }
-  } catch {}
+  } catch (error) {
+    console.warn("Sessão remota indisponível; iniciando sessão local:", error?.message || error);
+  }
+  iniciarSessaoLocal();
 }
 
 function carregarContextoBibliotecaNoChat() {
@@ -1618,13 +1645,21 @@ function iniciarApp(usuario, usuarioId = "") {
   if (estado.appIniciado) return;
   estado.appIniciado = true;
   idUsuarioSaudacao = String(usuarioId || usuario || "");
+  document.getElementById("tela-login").hidden = true;
   document.getElementById("tela-login").style.display = "none";
   document.getElementById("app").style.display = "flex";
+  const accountButton = document.getElementById("btn-sair");
+  if (accountButton) accountButton.innerHTML = estado.logado
+    ? '<i data-lucide="log-out" aria-hidden="true"></i> Sair da conta'
+    : '<i data-lucide="user-round" aria-hidden="true"></i> Entrar / criar conta';
+  const profileButton = document.getElementById("btn-perfil");
+  if (profileButton) profileButton.hidden = !estado.logado;
+  if (window.lucide?.createIcons) window.lucide.createIcons();
   carregarContextoBibliotecaNoChat();
   configurarAvisoInstalacao();
   inicializarStatusApis();
   carregarConversas();
-  carregarPerfil();
+  if (estado.logado) carregarPerfil();
   renderizarOpcoesModelos();
   carregarModelosGroq();
   // Lê a configuração sem disparar testes de todos os provedores no início da sessão.
@@ -2804,12 +2839,34 @@ async function obterContextoCodigoAlfred(pergunta) {
   }
 }
 
+function respostaLocalSemConta(mensagens) {
+  const pergunta = [...mensagens].reverse().find(item => item?.role === "user")?.content || "";
+  const local = globalThis.ALFRED_CORE?.answer?.(pergunta);
+  let text = local?.text || "";
+  if (!text && /^(oi|olá|ola|olá alfred|bom dia|boa tarde|boa noite|tudo bem|obrigado|obrigada)[!.?\s]*$/i.test(pergunta.trim())) {
+    text = "Olá! Estou disponível no modo local. Entre na sua conta pelo menu de opções para habilitar os provedores online.";
+  }
+  if (!text) text = "A sessão local está ativa e o chat continua disponível, mas esta solicitação exige um provedor online. Entre ou crie uma conta pelo menu de opções para habilitar o processamento remoto. Nenhuma resposta foi inventada.";
+  return {
+    text,
+    provider: "alfred-core",
+    model: local?.matched ? "alfred-core" : "local-session",
+    execution: { provider: "alfred-core", model: local?.matched ? "alfred-core" : "local-session", authoritative: true },
+    toolCalls: [],
+    offlineFallback: true
+  };
+}
+
 async function chamarBackend(mensagens, infoModelo, contextoBusca, opcoes = {}) {
   const { provider, model } = infoModelo;
   const orcamentoModelo = provider === "openrouter" && model === "amazon/ergo-1.0" ? 90000 : PROVIDER_CHAIN_BUDGET_MS;
   const deadlineAt = Number.isFinite(opcoes.deadlineAt) ? opcoes.deadlineAt : Date.now() + orcamentoModelo;
   const permitirFallback = Boolean(opcoes.permitirFallback);
   const onStage = typeof opcoes.onStage === "function" ? opcoes.onStage : () => {};
+  if (!estado.logado) {
+    onStage({ title:"Sessão local ativa", detail:"Nenhum token de conta foi encontrado. A requisição protegida não será enviada; usando somente o Alfred Core local." });
+    return respostaLocalSemConta(mensagens);
+  }
 
     const registrarAuditoriaDoServidor = payload => {
       const qa = payload?.audit?.datasets?.mkqa;
@@ -2889,6 +2946,15 @@ async function chamarBackend(mensagens, infoModelo, contextoBusca, opcoes = {}) 
       const payloadErro = await r.clone().json().catch(() => null);
       registrarAuditoriaDoServidor(payloadErro);
       const detalheErro = await extrairDetalheErro(r);
+      if (r.status === 401) {
+        estado.logado = false;
+        const accountButton = document.getElementById("btn-sair");
+        if (accountButton) accountButton.innerHTML = '<i data-lucide="user-round" aria-hidden="true"></i> Entrar / criar conta';
+        const profileButton = document.getElementById("btn-perfil");
+        if (profileButton) profileButton.hidden = true;
+        toast("Sua sessão expirou. A conversa continua no modo local; entre novamente pelo menu para usar os provedores online.", "info");
+        return respostaLocalSemConta(mensagens);
+      }
       if (r.status === 429) {
         falhouPorLimite = true;
         atualizarStatusApi(provider, "limitado", detalheErro);
@@ -3430,16 +3496,16 @@ function adicionarPensando() {
   el._thinkingTrace = [];
   el._pensandoTimer = setInterval(() => {
     const atual = el.querySelector(".pensando-texto");
-    if (atual) const elapsed = Date.now()-el._pensandoStartedAt;
-    if(elapsed >= 90000 && !el.classList.contains("tempo-esgotado")){
+    if (!atual) return;
+    const elapsed = Date.now() - el._pensandoStartedAt;
+    if (elapsed >= 90000 && !el.classList.contains("tempo-esgotado")) {
       el.classList.add("tempo-esgotado");
       el._pensandoBase = "A resposta está demorando mais que o esperado";
-      const detail = el.querySelector(".pensando-texto");
-      if(detail) detail.textContent = "Tempo de espera excedido · verifique a conexão e o serviço";
-      el.setAttribute("role","status");
-      el.setAttribute("aria-live","polite");
-    } else if(!el.classList.contains("tempo-esgotado")) {
-      atual.textContent = el._pensandoBase + " · " + Math.floor(elapsed/1000) + "s";
+      atual.textContent = "Tempo de espera excedido · verifique a conexão e o serviço";
+      el.setAttribute("role", "status");
+      el.setAttribute("aria-live", "polite");
+    } else if (!el.classList.contains("tempo-esgotado")) {
+      atual.textContent = el._pensandoBase + " · " + Math.floor(elapsed / 1000) + "s";
     }
   }, 1000);
   registrarEventoProcessamento("Solicitação recebida", "A mensagem foi recebida pelo Alfred e o fluxo de atendimento foi iniciado.", "ok");
@@ -3518,6 +3584,19 @@ function agendarSalvamentoConversa(primeiraMsg) {
     .catch(error => console.warn("Falha ao salvar conversa:", error?.message || error));
 }
 
+function chaveConversasLocais() {
+  return "alfred_local_conversations:" + String(idUsuarioSaudacao || "guest");
+}
+function salvarConversasLocais() {
+  try {
+    localStorage.setItem(chaveConversasLocais(), JSON.stringify(estado.conversas));
+    return true;
+  } catch (error) {
+    console.warn("Histórico local indisponível:", error?.message || error);
+    return false;
+  }
+}
+
 async function salvarConversaAtual(primeiraMsg) {
   const titulo = estado.tituloRamificacao || (primeiraMsg.slice(0,40) + (primeiraMsg.length > 40 ? "…" : ""));
   if (!estado.convAtualId) estado.convAtualId = crypto.randomUUID();
@@ -3530,6 +3609,10 @@ async function salvarConversaAtual(primeiraMsg) {
   estado.tituloRamificacao = null;
   conv.mensagens = [...estado.mensagens];
   renderizarHistorico();
+  if (!estado.logado) {
+    salvarConversasLocais();
+    return true;
+  }
   try {
     const r = await fetch("/api/conversations", { method:"POST", headers:{"Content-Type":"application/json"}, credentials:"same-origin", body:JSON.stringify({ id:conv.id, title:conv.titulo, messages:conv.mensagens }) });
     const data = await r.json().catch(() => ({}));
@@ -3553,6 +3636,19 @@ async function salvarConversaAtual(primeiraMsg) {
 }
 
 async function carregarConversas() {
+  if (!estado.logado) {
+    try {
+      const raw = localStorage.getItem(chaveConversasLocais());
+      const local = raw ? JSON.parse(raw) : [];
+      estado.conversas = Array.isArray(local) ? local : [];
+      estado.armazenamento = { conversations: estado.conversas.length, bytes: new Blob([JSON.stringify(estado.conversas)]).size };
+    } catch {
+      estado.conversas = [];
+      estado.armazenamento = { conversations: 0, bytes: 0 };
+    }
+    renderizarHistorico();
+    return;
+  }
   try {
     const r = await fetch("/api/conversations", { credentials:"same-origin", cache:"no-store" });
     if (!r.ok) throw new Error("Não foi possível carregar seu histórico.");
@@ -4588,6 +4684,7 @@ function fecharPerfil() {
   window.scrollTo(0, profileScrollY);
 }
 async function carregarPerfil() {
+  if (!estado.logado) return;
   try {
     const r = await fetch("/api/profile", { credentials:"same-origin", cache:"no-store" });
     if (!r.ok) throw new Error("Não foi possível carregar seu perfil.");
@@ -4661,6 +4758,13 @@ document.getElementById("btn-apagar-todas").addEventListener("click", apagarToda
 
 // Sair
 document.getElementById("btn-sair").addEventListener("click", async () => {
+  if (!estado.logado) {
+    const tela = document.getElementById("tela-login");
+    tela.hidden = false;
+    tela.style.display = "flex";
+    document.getElementById("campo-usuario").focus();
+    return;
+  }
   try { await fetch("/api/auth/logout", { method:"POST", credentials:"same-origin" }); } catch {}
   try { if (clienteAuthExterno) await clienteAuthExterno.auth.signOut(); } catch {}
   estado.logado = false;
@@ -4675,9 +4779,12 @@ document.getElementById("btn-sair").addEventListener("click", async () => {
   estado.conversas = [];
   estado.convAtualId = null;
   document.getElementById("app").style.display = "none";
-  document.getElementById("tela-login").style.display = "flex";
+  document.getElementById("tela-login").hidden = true;
+  document.getElementById("tela-login").style.display = "none";
   campoSenha.value = "";
   campoEmail.value = "";
+  estado.appIniciado = false;
+  iniciarSessaoLocal();
   renderizarHistorico();
 });
 
