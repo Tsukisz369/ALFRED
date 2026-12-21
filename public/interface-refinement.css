@@ -1,0 +1,82 @@
+/* ALFRED — Interface refinement
+   Material 3 foundations + Fluent navigation + Apple-like restraint.
+   Deliberately scoped; existing application behavior and component markup stay intact. */
+:root{
+  --ui-bg:#09090c;--ui-surface:#111116;--ui-surface-raised:#17171e;
+  --ui-border:rgba(255,255,255,.09);--ui-border-strong:rgba(255,255,255,.15);
+  --ui-text:#f5f3fa;--ui-muted:#a6a2b0;--ui-subtle:#777382;
+  --ui-accent:#a78bfa;--ui-accent-strong:#8b5cf6;
+  --ui-radius:16px;--ui-radius-sm:11px;
+}
+:where(button,a,input,select,textarea){-webkit-tap-highlight-color:transparent}
+:where(button,a,input,select,textarea):focus-visible{outline:2px solid var(--ui-accent)!important;outline-offset:3px!important}
+@media(min-width:900px){
+  #app .barra-topo{height:58px;padding-inline:20px;background:rgba(9,9,12,.94);border-bottom-color:var(--ui-border)}
+  #app .logo-topo{font-size:17px;letter-spacing:.09em}
+  #app .ponto-vivo{width:7px;height:7px;box-shadow:0 0 9px var(--verde)}
+  #app .corpo-app{min-height:0}
+  #app .barra-lateral{width:272px;background:#0d0d11;border-right:1px solid var(--ui-border)}
+  #app .secao-lateral{padding:14px 13px;border-bottom-color:var(--ui-border)}
+  #app .historico-chat{padding:10px 12px 18px;scrollbar-width:thin;scrollbar-color:#393641 transparent}
+  #app .item-historico-linha{gap:5px;margin:3px 0}
+  #app .item-historico{padding:10px 11px;border-radius:11px;font-size:12.5px;line-height:1.4}
+  #app .item-historico.ativo{background:rgba(139,92,246,.12);border-color:rgba(167,139,250,.22);box-shadow:inset 2px 0 0 var(--ui-accent)}
+  #app .btn-lixeira-chat{width:29px;height:29px;display:grid;place-items:center}
+  #app .btn-novo-chat{min-height:38px;border-radius:12px;background:linear-gradient(135deg,#7650d6,#5833a8);box-shadow:none}
+  #app .btn-novo-chat:hover{filter:brightness(1.1);transform:none;box-shadow:none}
+  #app .area-chat{background:var(--ui-bg)}
+  #app .mensagens{padding:30px clamp(28px,5vw,76px) 24px;scrollbar-width:thin;scrollbar-color:#393641 transparent}
+  #app .boas-vindas{min-height:calc(100% - 8px);max-width:780px;margin:0 auto;gap:18px;padding:48px 12px 30px}
+  #app .brasao-bv{width:76px;height:76px;border-radius:22px;background:linear-gradient(145deg,#30204f,#211638);border:1px solid rgba(190,164,255,.25);box-shadow:0 10px 36px rgba(93,55,160,.22);font-size:37px}
+  #app .boas-vindas h2{font-size:clamp(27px,2.3vw,34px);letter-spacing:-.045em;font-weight:650}
+  #app .boas-vindas p{max-width:620px;font-size:14px;line-height:1.75;color:#aaa6b3}
+  #app .sugestoes{max-width:660px;gap:9px}
+  #app .chip-sugestao{padding:9px 15px;border-radius:999px;background:#0d0d12;border:1px solid var(--ui-border-strong);color:#e7e3ed;font-size:12.5px}
+  #app .chip-sugestao:hover{background:#191522;border-color:rgba(167,139,250,.55);color:#e8ddff;box-shadow:none}
+  #app .area-input{padding:10px 24px max(10px,env(safe-area-inset-bottom));background:linear-gradient(180deg,transparent 0%,rgba(9,9,12,.96) 22%)}
+  #app .linha-input{max-width:920px}
+  #app .envoltorio-input{padding:13px 15px 11px;border:1px solid rgba(255,255,255,.14);border-radius:22px;background:#0d0d12;box-shadow:0 12px 40px rgba(0,0,0,.28)}
+  #app .envoltorio-input:focus-within{border-color:rgba(167,139,250,.48);box-shadow:0 0 0 3px rgba(139,92,246,.09)}
+  #app .input-chat{font-size:14px;line-height:1.55}
+  #app .composer-acoes{gap:9px}
+  #app .composer-acoes .btn-icone,#app .composer-acoes .btn-voz,#app .composer-acoes .btn-enviar{width:38px;height:38px;min-width:38px;min-height:38px;border-radius:50%}
+  #app .composer-acoes .btn-enviar{background:#b69aff!important;color:#171020!important;border:0!important}
+  #app .composer-acoes .btn-enviar:hover{background:#c5afff!important}
+  #app .menu-modelos>summary,#app .composer-menu>summary{border-radius:999px}
+}
+@media(max-width:899px){
+  #app .barra-lateral{background:var(--ui-surface);border-right-color:var(--ui-border)}
+  #app .item-historico{border-radius:10px}
+  #app .item-historico.ativo{background:rgba(139,92,246,.13);border-color:rgba(167,139,250,.2)}
+  #app .chip-sugestao{border-color:var(--ui-border-strong);background:var(--ui-surface)}
+  #app .brasao-bv{border-radius:20px;border:1px solid rgba(190,164,255,.25);box-shadow:0 8px 28px rgba(93,55,160,.2)}
+}
+/* Settings index */
+body:has(main .grid .item){background:var(--ui-bg)!important}
+body:has(main .grid .item) main{width:min(100% - 48px,1080px);max-width:1080px;padding:32px 0 64px}
+body:has(main .grid .item) .top{margin:0 0 27px;padding:0 0 22px;border-bottom:1px solid var(--ui-border)}
+body:has(main .grid .item) .top h1{font-size:30px;letter-spacing:-.045em;font-weight:680}
+body:has(main .grid .item) .muted{font-size:13px;color:var(--ui-muted)}
+body:has(main .grid .item) .section{margin:29px 0 12px;color:#aaa5b4;font-size:11px;font-weight:700;letter-spacing:.12em}
+body:has(main .grid .item) .grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+body:has(main .grid .item) .grid:first-of-type{grid-template-columns:1fr}
+body:has(main .grid .item) .item{min-height:82px;padding:16px 17px;gap:14px;border-radius:15px;background:#121218;color:var(--ui-text);border:1px solid var(--ui-border);transition:background .18s,border-color .18s,transform .18s}
+body:has(main .grid .item) .item:hover{background:#191820;border-color:rgba(167,139,250,.38);transform:translateY(-1px)}
+body:has(main .grid .item) .item-icon{width:38px;height:38px;flex-basis:38px;border-radius:12px;background:#0a0a0e;border:1px solid rgba(167,139,250,.16);color:#b99cff}
+body:has(main .grid .item) .item-icon svg{width:18px;height:18px}
+body:has(main .grid .item) .item strong{font-size:14px;font-weight:650;letter-spacing:-.01em}
+body:has(main .grid .item) .item span{font-size:12px;line-height:1.45;color:var(--ui-muted)}
+body:has(main .grid .item) .back{border-radius:999px;padding:10px 16px;background:#111116;color:#eee7fa;border-color:var(--ui-border)}
+body:has(main .grid .item) .back:hover{background:#1a1721;border-color:rgba(167,139,250,.4)}
+@media(max-width:850px){
+ body:has(main .grid .item) main{width:calc(100% - 36px);padding-top:24px}
+ body:has(main .grid .item) .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:560px){
+ body:has(main .grid .item) main{width:calc(100% - 28px);padding-top:18px}
+ body:has(main .grid .item) .top h1{font-size:25px}
+ body:has(main .grid .item) .grid,body:has(main .grid .item) .grid:first-of-type{grid-template-columns:1fr;gap:9px}
+ body:has(main .grid .item) .item{min-height:72px;padding:13px}
+ body:has(main .grid .item) .section{margin-top:23px}
+}
+@media(prefers-reduced-motion:reduce){#app *,body:has(main .grid .item) *{transition:none!important;animation:none!important}}
