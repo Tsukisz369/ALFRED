@@ -295,7 +295,7 @@ html[data-tema="claro"] .linha-input,html[data-tema="claro"] .composer-wrap{
 html[data-tema="claro"] .barra-topo,html[data-tema="claro"] .barra-lateral,html[data-tema="claro"] header{
  background:#fff!important;border-color:rgba(20,24,35,.12)!important;
 }
-html[data-tema="claro"] :where(.card,.item,.panel,.connected-card,.intro,.hero,.notice,.status,.live-item,.setting-row){
+html[data-tema="claro"] :where(.card,.item,.panel,.connected-card,.intro,.hero,.notice,.status,.live-item){
  background:#fff!important;color:#171923!important;border-color:rgba(20,24,35,.12)!important;box-shadow:0 5px 20px rgba(20,24,35,.05)!important;
 }
 html[data-tema="claro"] :where(h1,h2,h3,h4,strong,.top h1,.item strong){color:#0f172a!important}
