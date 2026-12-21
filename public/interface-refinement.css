@@ -1,0 +1,1461 @@
+/* ALFRED — Unified Interface System
+   Material Design 3 (tonal surfaces) + Apple HIG (typography & breathing room)
+   + Windows Fluent Design (geometry & subtle translucency). */
+
+:root,
+html[data-tema="escuro"] {
+  color-scheme: dark;
+  --ui-bg: #000000;
+  --ui-sidebar: #000000;
+  --ui-surface: #0a0a0c;
+  --ui-surface-hover: #141418;
+  --ui-surface-active: #1c1c22;
+  --ui-composer-bg: #0a0a0c;
+  --ui-menu-bg: #0a0a0c;
+  --ui-border: rgba(255, 255, 255, 0.08);
+  --ui-border-strong: rgba(255, 255, 255, 0.14);
+  --ui-text: #f4f4f5;
+  --ui-text-muted: #a1a1aa;
+  --ui-text-subtle: #71717a;
+  --ui-accent: #7c6ae6;
+  --ui-accent-hover: #8e7df0;
+  --ui-accent-soft: rgba(124, 106, 230, 0.16);
+  --ui-accent-soft-hover: rgba(124, 106, 230, 0.24);
+  --ui-accent-border: rgba(124, 106, 230, 0.28);
+  --ui-danger: #f87171;
+  --ui-danger-soft: rgba(239, 68, 68, 0.12);
+  --ui-shadow: 0 12px 36px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  --ui-shadow-menu: 0 18px 48px rgba(0, 0, 0, 0.52);
+  --ui-scroll-thumb: rgba(255, 255, 255, 0.14);
+  --ui-scroll-thumb-hover: rgba(255, 255, 255, 0.24);
+  --ui-font: "Inter", "Segoe UI Variable", -apple-system, BlinkMacSystemFont, sans-serif;
+
+  /* Align legacy theme/component tokens consumed inside inline HTML/other rules */
+  --bg-0: var(--ui-bg);
+  --bg-1: var(--ui-sidebar);
+  --bg-2: var(--ui-surface);
+  --bg-3: var(--ui-surface-hover);
+  --bg-4: var(--ui-surface-active);
+  --fg-0: var(--ui-text);
+  --fg-1: var(--ui-text-muted);
+  --fg-2: var(--ui-text-muted);
+  --fg-3: var(--ui-text-subtle);
+  --borda: var(--ui-border);
+  --borda-hover: var(--ui-border-strong);
+  --roxo: var(--ui-accent);
+  --roxo-lt: #a899f5;
+  --roxo-dk: #6252c4;
+  --roxo-glow: var(--ui-accent-soft);
+  --alfred-bg: var(--ui-bg);
+  --alfred-surface: var(--ui-sidebar);
+  --alfred-surface-2: var(--ui-surface);
+  --alfred-text: var(--ui-text);
+  --alfred-muted: var(--ui-text-muted);
+  --alfred-subtle: var(--ui-text-subtle);
+  --alfred-border: var(--ui-border);
+  --alfred-border-hover: var(--ui-border-strong);
+  --alfred-accent: var(--ui-accent);
+  --alfred-accent-hover: var(--ui-accent-hover);
+  --alfred-focus: rgba(124, 106, 230, 0.28);
+  --fonte-corpo: var(--ui-font);
+  --fonte-display: var(--ui-font);
+}
+
+html[data-tema="claro"] {
+  color-scheme: light;
+  --ui-bg: #f6f6f8;
+  --ui-sidebar: #efeff3;
+  --ui-surface: #ffffff;
+  --ui-surface-hover: #e7e7ee;
+  --ui-surface-active: #dcdce6;
+  --ui-composer-bg: rgba(255, 255, 255, 0.9);
+  --ui-menu-bg: rgba(255, 255, 255, 0.97);
+  --ui-border: rgba(9, 9, 11, 0.08);
+  --ui-border-strong: rgba(9, 9, 11, 0.14);
+  --ui-text: #111116;
+  --ui-text-muted: #52525b;
+  --ui-text-subtle: #71717a;
+  --ui-accent: #6855d6;
+  --ui-accent-hover: #5846c2;
+  --ui-accent-soft: rgba(104, 85, 214, 0.12);
+  --ui-accent-soft-hover: rgba(104, 85, 214, 0.18);
+  --ui-accent-border: rgba(104, 85, 214, 0.26);
+  --ui-shadow: 0 12px 32px rgba(0, 0, 0, 0.08);
+  --ui-shadow-menu: 0 18px 44px rgba(0, 0, 0, 0.14);
+  --ui-scroll-thumb: rgba(9, 9, 11, 0.16);
+  --ui-scroll-thumb-hover: rgba(9, 9, 11, 0.28);
+  --alfred-bg: var(--ui-bg);
+  --alfred-surface: var(--ui-sidebar);
+  --alfred-surface-2: var(--ui-surface);
+  --alfred-text: var(--ui-text);
+  --alfred-muted: var(--ui-text-muted);
+  --alfred-subtle: var(--ui-text-subtle);
+  --alfred-border: var(--ui-border);
+  --alfred-border-hover: var(--ui-border-strong);
+  --alfred-accent: var(--ui-accent);
+  --alfred-accent-hover: var(--ui-accent-hover);
+  --alfred-focus: rgba(104, 85, 214, 0.24);
+  --fonte-corpo: var(--ui-font);
+  --fonte-display: var(--ui-font);
+}
+
+/* ── Base Typography & Scrollbars ───────────────────────────── */
+html,
+body {
+  font-family: var(--ui-font) !important;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  background: var(--ui-bg) !important;
+  background-image: none !important;
+  color: var(--ui-text) !important;
+}
+
+body::before {
+  background: var(--ui-bg) !important;
+}
+
+html,
+body,
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--ui-scroll-thumb) transparent;
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--ui-scroll-thumb);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--ui-scroll-thumb-hover);
+}
+
+:where(button, a, input, select, textarea, summary) {
+  -webkit-tap-highlight-color: transparent;
+  font-family: inherit;
+}
+
+:where(button, a, input, select, textarea, summary):focus-visible {
+  outline: 2px solid var(--ui-accent) !important;
+  outline-offset: 2px !important;
+}
+
+/* ── Main App Shell & Topbar ────────────────────────────────── */
+html[data-tema] main,
+html[data-tema] .chat-container,
+html[data-tema] #app,
+html[data-tema] #app .corpo-app,
+html[data-tema] #app .area-chat,
+html[data-tema] #app .mensagens,
+html[data-tema] #app .boas-vindas {
+  background: var(--ui-bg) !important;
+  background-color: var(--ui-bg) !important;
+  background-image: none !important;
+  color: var(--ui-text) !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
+
+html[data-tema] #app .barra-topo {
+  height: calc(56px + env(safe-area-inset-top, 0px)) !important;
+  min-height: 56px !important;
+  padding-inline: max(18px, env(safe-area-inset-right, 0px)) !important;
+  padding-left: max(18px, env(safe-area-inset-left, 0px)) !important;
+  background: var(--ui-bg) !important;
+  background-color: var(--ui-bg) !important;
+  border: 0 !important;
+  border-bottom: 1px solid var(--ui-border) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+html[data-tema] #app .logo-topo {
+  font-family: var(--ui-font) !important;
+  font-size: 15px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.1em !important;
+  color: var(--ui-text) !important;
+}
+
+html[data-tema] #app .ponto-vivo {
+  width: 7px;
+  height: 7px;
+  background: #22c55e;
+  box-shadow: 0 0 8px rgba(34, 197, 94, 0.45);
+}
+
+html[data-tema] #app .status-modelo {
+  color: var(--ui-text-subtle) !important;
+  font-size: 11.5px !important;
+  font-family: var(--ui-font) !important;
+}
+
+html[data-tema] #app .barra-topo .btn-icone,
+html[data-tema] #app .menu-topo > summary {
+  width: 34px !important;
+  height: 34px !important;
+  min-width: 34px !important;
+  min-height: 34px !important;
+  padding: 0 !important;
+  border-radius: 9999px !important;
+  background: transparent !important;
+  border: 1px solid transparent !important;
+  color: var(--ui-text-muted) !important;
+  box-shadow: none !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease !important;
+}
+
+html[data-tema] #app .barra-topo .btn-icone:hover,
+html[data-tema] #app .menu-topo > summary:hover,
+html[data-tema] #app .menu-topo[open] > summary {
+  background: var(--ui-surface-hover) !important;
+  border-color: var(--ui-border-strong) !important;
+  color: var(--ui-text) !important;
+}
+
+html[data-tema] #app .barra-topo .btn-chamada.ativo {
+  background: rgba(220, 38, 38, 0.18) !important;
+  border-color: rgba(239, 68, 68, 0.35) !important;
+  color: #fca5a5 !important;
+}
+
+/* ── Sidebar ────────────────────────────────────────────────── */
+html[data-tema] aside,
+html[data-tema] .sidebar {
+  background: var(--ui-sidebar) !important;
+  background-color: var(--ui-sidebar) !important;
+  border: 0 !important;
+  border-right: 1px solid var(--ui-border) !important;
+  box-shadow: none !important;
+}
+
+html[data-tema] #app .barra-lateral {
+  width: 268px !important;
+  flex: 0 0 268px !important;
+  background: var(--ui-sidebar) !important;
+  background-color: var(--ui-sidebar) !important;
+  border: 0 !important;
+  border-right: 1px solid var(--ui-border) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+html[data-tema] #app .barra-lateral.recolhida {
+  width: 0 !important;
+  flex: 0 0 0 !important;
+  border-right-width: 0 !important;
+}
+
+html[data-tema] #app .secao-lateral {
+  padding: 14px 12px 10px !important;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+
+html[data-tema] #app .secao-historico {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  padding-top: 8px !important;
+}
+
+html[data-tema] #app .btn-novo-chat {
+  width: 100% !important;
+  min-height: 40px !important;
+  height: 40px !important;
+  padding: 0 14px !important;
+  border-radius: 12px !important;
+  background: var(--ui-accent-soft) !important;
+  border: 1px solid var(--ui-accent-border) !important;
+  color: #e8e4ff !important;
+  font-family: var(--ui-font) !important;
+  font-size: 13px !important;
+  font-weight: 500 !important;
+  box-shadow: none !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  gap: 8px !important;
+  transform: none !important;
+  transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease !important;
+}
+
+html[data-tema="claro"] #app .btn-novo-chat {
+  color: var(--ui-accent) !important;
+}
+
+html[data-tema] #app .btn-novo-chat:hover {
+  background: var(--ui-accent-soft-hover) !important;
+  border-color: rgba(124, 106, 230, 0.42) !important;
+  color: #fff !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
+
+html[data-tema="claro"] #app .btn-novo-chat:hover {
+  color: var(--ui-accent-hover) !important;
+}
+
+html[data-tema] #app .menu-mais-recursos {
+  margin-top: 6px !important;
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  padding: 0 !important;
+}
+
+html[data-tema] #app .menu-mais-recursos > summary {
+  width: 100% !important;
+  height: 36px !important;
+  min-height: 36px !important;
+  padding: 0 12px !important;
+  border-radius: 10px !important;
+  background: transparent !important;
+  border: 1px solid transparent !important;
+  color: var(--ui-text-muted) !important;
+  font-family: var(--ui-font) !important;
+  font-size: 13px !important;
+  font-weight: 500 !important;
+  box-shadow: none !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  gap: 8px !important;
+  transition: background-color 0.16s ease, color 0.16s ease !important;
+}
+
+html[data-tema] #app .menu-mais-recursos > summary:hover,
+html[data-tema] #app .menu-mais-recursos[open] > summary {
+  background: var(--ui-surface-hover) !important;
+  border-color: transparent !important;
+  color: var(--ui-text) !important;
+}
+
+html[data-tema] #app .menu-mais-recursos > summary span {
+  font: 500 13px/1.2 var(--ui-font);
+}
+
+html[data-tema] #app .menu-mais-recursos .painel-menu {
+  left: 0 !important;
+  right: 0 !important;
+  min-width: 100% !important;
+}
+
+html[data-tema] #app .cabecalho-historico {
+  padding: 4px 8px 6px !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+}
+
+html[data-tema] #app .titulo-secao {
+  color: var(--ui-text-subtle) !important;
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.06em !important;
+  text-transform: uppercase !important;
+}
+
+html[data-tema] #app .uso-memoria {
+  padding: 0 8px 10px !important;
+  color: var(--ui-text-subtle) !important;
+  font-size: 11px !important;
+  font-family: var(--ui-font) !important;
+  line-height: 1.45 !important;
+}
+
+html[data-tema] #app .uso-memoria strong {
+  color: var(--ui-text-muted) !important;
+  font-weight: 500 !important;
+}
+
+html[data-tema] #app .historico-chat {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 2px 0 16px !important;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+
+html[data-tema] #app .item-historico-linha {
+  display: flex !important;
+  align-items: center !important;
+  gap: 4px !important;
+  margin: 2px 0 !important;
+  padding: 2px 4px 2px 2px !important;
+  border-radius: 10px !important;
+  background: transparent !important;
+  border: 1px solid transparent !important;
+  transition: background-color 0.14s ease !important;
+}
+
+html[data-tema] #app .item-historico-linha:hover {
+  background: var(--ui-surface-hover) !important;
+}
+
+html[data-tema] #app .item-historico-linha:has(.item-historico.ativo) {
+  background: var(--ui-surface-active) !important;
+}
+
+html[data-tema] #app .item-historico {
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  min-height: 34px !important;
+  padding: 7px 10px !important;
+  margin: 0 !important;
+  border: 0 !important;
+  border-color: transparent !important;
+  border-radius: 8px !important;
+  background: transparent !important;
+  background-color: transparent !important;
+  box-shadow: none !important;
+  color: var(--ui-text-muted) !important;
+  font-size: 13px !important;
+  font-weight: 400 !important;
+  line-height: 1.4 !important;
+  transition: color 0.14s ease !important;
+}
+
+html[data-tema] #app .item-historico:hover,
+html[data-tema] #app .item-historico.ativo {
+  background: transparent !important;
+  background-color: transparent !important;
+  border: 0 !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+  color: var(--ui-text) !important;
+}
+
+html[data-tema] #app .item-historico.ativo {
+  font-weight: 500 !important;
+}
+
+html[data-tema] #app .btn-lixeira-chat {
+  width: 26px !important;
+  height: 26px !important;
+  min-width: 26px !important;
+  min-height: 26px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 7px !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: var(--ui-text-muted) !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  cursor: pointer !important;
+  transition: opacity 0.16s ease, color 0.14s ease, background-color 0.14s ease !important;
+}
+
+html[data-tema] #app .cabecalho-historico .btn-lixeira-chat {
+  opacity: 0.55;
+}
+
+html[data-tema] #app .cabecalho-historico .btn-lixeira-chat:hover {
+  opacity: 1;
+  color: var(--ui-danger) !important;
+  background: var(--ui-danger-soft) !important;
+}
+
+html[data-tema] #app .item-historico-linha .btn-lixeira-chat {
+  opacity: 0;
+}
+
+html[data-tema] #app .item-historico-linha:hover .btn-lixeira-chat,
+html[data-tema] #app .item-historico-linha:focus-within .btn-lixeira-chat {
+  opacity: 0.75;
+}
+
+html[data-tema] #app .item-historico-linha .btn-lixeira-chat:hover {
+  opacity: 1;
+  color: var(--ui-danger) !important;
+  background: var(--ui-danger-soft) !important;
+}
+
+html[data-tema] #app .btn-lixeira-chat svg {
+  width: 14px !important;
+  height: 14px !important;
+  stroke-width: 1.75;
+}
+
+/* ── Central Area, Welcome & Suggestion Chips ───────────────── */
+html[data-tema] #app .mensagens {
+  padding: 32px clamp(20px, 5vw, 72px) 24px !important;
+  background: var(--ui-bg) !important;
+  overscroll-behavior: contain;
+}
+
+html[data-tema] #app .boas-vindas {
+  width: min(100%, 720px) !important;
+  min-height: calc(100% - 8px) !important;
+  margin: 0 auto !important;
+  padding: 40px 12px 24px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  text-align: center !important;
+  gap: 16px !important;
+}
+
+html[data-tema] #app .brasao-bv {
+  width: 64px !important;
+  height: 64px !important;
+  border-radius: 20px !important;
+  background: var(--ui-accent-soft) !important;
+  border: 1px solid var(--ui-accent-border) !important;
+  color: #a99bf5 !important;
+  box-shadow: 0 12px 32px rgba(124, 106, 230, 0.14) !important;
+  display: grid !important;
+  place-items: center !important;
+}
+
+html[data-tema="claro"] #app .brasao-bv {
+  color: var(--ui-accent) !important;
+}
+
+html[data-tema] #app .brasao-bv svg {
+  width: 30px !important;
+  height: 30px !important;
+  stroke-width: 1.7;
+}
+
+html[data-tema] #app .boas-vindas h2 {
+  font-family: var(--ui-font) !important;
+  font-size: clamp(26px, 2.5vw, 34px) !important;
+  font-weight: 600 !important;
+  line-height: 1.2 !important;
+  letter-spacing: -0.03em !important;
+  color: var(--ui-text) !important;
+}
+
+html[data-tema] #app .boas-vindas p {
+  max-width: 560px !important;
+  font-size: 14.5px !important;
+  line-height: 1.65 !important;
+  color: var(--ui-text-muted) !important;
+}
+
+html[data-tema] #app .sugestoes {
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, max-content)) !important;
+  justify-content: center !important;
+  gap: 8px !important;
+  width: 100% !important;
+  max-width: 680px !important;
+  margin: 6px auto 0 !important;
+}
+
+html[data-tema] #app .chip-sugestao {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 7px !important;
+  height: 36px !important;
+  min-height: 36px !important;
+  padding: 0 15px !important;
+  border-radius: 9999px !important;
+  background: var(--ui-surface) !important;
+  background-color: var(--ui-surface) !important;
+  border: 1px solid var(--ui-border) !important;
+  color: var(--ui-text-muted) !important;
+  font-family: var(--ui-font) !important;
+  font-size: 13px !important;
+  font-weight: 500 !important;
+  white-space: nowrap !important;
+  box-shadow: none !important;
+  transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease !important;
+}
+
+html[data-tema] #app .chip-sugestao svg {
+  width: 15px !important;
+  height: 15px !important;
+  stroke-width: 1.75;
+  flex-shrink: 0;
+  color: var(--ui-text-subtle);
+  transition: color 0.16s ease;
+}
+
+html[data-tema] #app .chip-sugestao:hover {
+  background: var(--ui-surface-hover) !important;
+  background-color: var(--ui-surface-hover) !important;
+  border-color: var(--ui-border-strong) !important;
+  color: var(--ui-text) !important;
+  box-shadow: none !important;
+}
+
+html[data-tema] #app .chip-sugestao:active {
+  background: var(--ui-surface-active) !important;
+  background-color: var(--ui-surface-active) !important;
+  border-color: var(--ui-border-strong) !important;
+  color: var(--ui-text) !important;
+}
+
+html[data-tema] #app .chip-sugestao:hover svg {
+  color: #a99bf5;
+}
+
+/* ── Messages & Operational Cards ───────────────────────────── */
+html[data-tema] #app .msg {
+  max-width: 780px !important;
+  margin: 0 auto 24px !important;
+  gap: 12px !important;
+}
+
+html[data-tema] #app .avatar-msg {
+  width: 30px !important;
+  height: 30px !important;
+  border-radius: 50% !important;
+  box-shadow: none !important;
+}
+
+html[data-tema] #app .msg.alfred .avatar-msg {
+  background: var(--ui-accent-soft) !important;
+  border: 1px solid var(--ui-accent-border) !important;
+  color: #a99bf5 !important;
+}
+
+html[data-tema] #app .msg.usuario .avatar-msg {
+  background: var(--ui-surface-hover) !important;
+  border: 1px solid var(--ui-border) !important;
+  color: var(--ui-text-muted) !important;
+}
+
+html[data-tema] #app .conteudo-msg {
+  max-width: min(85%, 720px) !important;
+  gap: 6px !important;
+}
+
+html[data-tema] #app .msg.alfred .nome-msg,
+html[data-tema] #app .msg.usuario .nome-msg {
+  color: var(--ui-text-subtle) !important;
+  font-size: 11.5px !important;
+  font-weight: 500 !important;
+  letter-spacing: 0 !important;
+  text-transform: none !important;
+}
+
+html[data-tema] #app .msg.alfred .balao-msg {
+  background: transparent !important;
+  background-color: transparent !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  padding: 0 !important;
+  color: var(--ui-text) !important;
+  font-size: 14.5px !important;
+  line-height: 1.7 !important;
+  box-shadow: none !important;
+}
+
+html[data-tema] #app .msg.usuario .balao-msg {
+  background: var(--ui-surface) !important;
+  background-color: var(--ui-surface) !important;
+  border: 1px solid var(--ui-border) !important;
+  border-radius: 18px 18px 6px 18px !important;
+  padding: 11px 16px !important;
+  color: var(--ui-text) !important;
+  font-size: 14.5px !important;
+  line-height: 1.6 !important;
+  box-shadow: none !important;
+}
+
+html[data-tema] #app .resumo-pensamento,
+html[data-tema] #app .caixa-fontes,
+html[data-tema] #app .pensando {
+  background: var(--ui-surface) !important;
+  border: 1px solid var(--ui-border) !important;
+  border-radius: 12px !important;
+  box-shadow: none !important;
+}
+
+html[data-tema] #app .etapa-pensamento {
+  background: transparent !important;
+  border-top: 1px solid var(--ui-border) !important;
+}
+
+html[data-tema] #app .emblema-modelo {
+  background: var(--ui-surface) !important;
+  border: 1px solid var(--ui-border) !important;
+  border-radius: 9999px !important;
+  color: var(--ui-text-subtle) !important;
+  font-family: var(--ui-font) !important;
+  font-size: 10.5px !important;
+  padding: 2px 8px !important;
+}
+
+html[data-tema] #app .btn-acao-resposta {
+  width: 28px !important;
+  height: 28px !important;
+  min-width: 28px !important;
+  min-height: 28px !important;
+  padding: 0 !important;
+  border-radius: 8px !important;
+  background: transparent !important;
+  border: 1px solid transparent !important;
+  color: var(--ui-text-subtle) !important;
+}
+
+html[data-tema] #app .btn-acao-resposta:hover {
+  background: var(--ui-surface-hover) !important;
+  border-color: var(--ui-border-strong) !important;
+  color: var(--ui-text) !important;
+}
+
+html[data-tema] #app .btn-acao-resposta.selecionado {
+  background: var(--ui-accent-soft) !important;
+  border-color: var(--ui-accent-border) !important;
+  color: #a99bf5 !important;
+}
+
+/* ── Floating Fluent Composer ───────────────────────────────── */
+html[data-tema] #app .area-input {
+  width: 100% !important;
+  flex: 0 0 auto !important;
+  padding: 10px max(20px, env(safe-area-inset-right, 0px)) max(18px, env(safe-area-inset-bottom, 0px)) max(20px, env(safe-area-inset-left, 0px)) !important;
+  background: linear-gradient(180deg, transparent 0%, var(--ui-bg) 34%) !important;
+  background-color: transparent !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+html[data-tema] #app .linha-input {
+  width: 100% !important;
+  max-width: 780px !important;
+  margin: 0 auto !important;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+
+html[data-tema] #app .envoltorio-input,
+html[data-tema] #app #composer {
+  width: 100% !important;
+  max-width: 780px !important;
+  margin: 0 auto !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  gap: 8px !important;
+  padding: 12px 12px 10px 16px !important;
+  border-radius: 18px !important;
+  background: var(--ui-composer-bg) !important;
+  background-color: var(--ui-composer-bg) !important;
+  border: 1px solid var(--ui-border) !important;
+  box-shadow: var(--ui-shadow) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease !important;
+}
+
+html[data-tema] #app .envoltorio-input:hover,
+html[data-tema] #app #composer:hover,
+html[data-tema] #app .envoltorio-input:focus-within,
+html[data-tema] #app #composer:focus-within {
+  border-color: var(--ui-border-strong) !important;
+}
+
+html[data-tema] #app .envoltorio-input:focus-within,
+html[data-tema] #app #composer:focus-within {
+  box-shadow: var(--ui-shadow), 0 0 0 2px rgba(124, 106, 230, 0.24) !important;
+}
+
+html[data-tema] #app .composer-textarea-wrap {
+  width: 100% !important;
+  min-height: 28px !important;
+  max-height: min(220px, 34dvh) !important;
+  background: transparent !important;
+}
+
+html[data-tema] #app .composer-textarea-wrap .input-chat,
+html[data-tema] #app .input-chat,
+html[data-tema] #app .input-chat:focus {
+  width: 100% !important;
+  min-height: 28px !important;
+  padding: 2px 0 !important;
+  background: transparent !important;
+  background-color: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  outline: none !important;
+  color: var(--ui-text) !important;
+  font-family: var(--ui-font) !important;
+  font-size: 15px !important;
+  line-height: 1.5 !important;
+}
+
+html[data-tema] #app .input-chat::placeholder {
+  color: var(--ui-text-subtle) !important;
+}
+
+html[data-tema] #app .composer-acoes {
+  width: 100% !important;
+  min-height: 36px !important;
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  gap: 8px !important;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+}
+
+html[data-tema] #app .menu-ferramentas {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  flex: 0 0 auto !important;
+}
+
+/* Standardized pill controls inside composer */
+html[data-tema] #app .composer-menu > summary {
+  width: 36px !important;
+  min-width: 36px !important;
+  height: 36px !important;
+  min-height: 36px !important;
+  padding: 0 !important;
+  border-radius: 9999px !important;
+  background: var(--ui-surface) !important;
+  border: 1px solid var(--ui-border) !important;
+  color: var(--ui-text-muted) !important;
+  box-shadow: none !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  flex: 0 0 36px !important;
+  transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease !important;
+}
+
+html[data-tema] #app .composer-menu > summary svg {
+  width: 18px !important;
+  height: 18px !important;
+  display: block !important;
+  flex-shrink: 0 !important;
+  stroke: currentColor;
+}
+
+html[data-tema] #app .composer-menu > summary:hover {
+  background: var(--ui-surface-hover) !important;
+  border-color: var(--ui-border-strong) !important;
+  color: var(--ui-text) !important;
+}
+
+html[data-tema] #app .composer-menu[open] > summary,
+html[data-tema] #app .composer-menu > summary:active {
+  background: var(--ui-surface-active) !important;
+  border-color: var(--ui-border-strong) !important;
+  color: var(--ui-text) !important;
+}
+
+html[data-tema] #app .menu-modelos {
+  position: relative !important;
+  flex: 0 0 auto !important;
+}
+
+html[data-tema] #app .menu-modelos > summary {
+  width: auto !important;
+  min-width: 78px !important;
+  height: 36px !important;
+  min-height: 36px !important;
+  padding: 0 14px !important;
+  border-radius: 9999px !important;
+  background: var(--ui-surface) !important;
+  border: 1px solid var(--ui-border) !important;
+  color: var(--ui-text) !important;
+  font-family: var(--ui-font) !important;
+  font-size: 12.5px !important;
+  font-weight: 500 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 6px !important;
+  white-space: nowrap !important;
+  box-shadow: none !important;
+  transition: background-color 0.16s ease, border-color 0.16s ease !important;
+}
+
+html[data-tema] #app .menu-modelos > summary:hover {
+  background: var(--ui-surface-hover) !important;
+  border-color: var(--ui-border-strong) !important;
+  color: var(--ui-text) !important;
+}
+
+html[data-tema] #app .menu-modelos[open] > summary,
+html[data-tema] #app .menu-modelos > summary:active {
+  background: var(--ui-surface-active) !important;
+  border-color: var(--ui-border-strong) !important;
+  color: var(--ui-text) !important;
+}
+
+html[data-tema] #app .menu-modelos > summary svg {
+  width: 14px !important;
+  height: 14px !important;
+  color: var(--ui-text-muted);
+  flex-shrink: 0;
+}
+
+html[data-tema] #app #alfred-cognitive-profile {
+  height: 36px !important;
+  min-height: 36px !important;
+  max-width: 176px !important;
+  min-width: 0 !important;
+  padding: 0 28px 0 13px !important;
+  border-radius: 9999px !important;
+  background-color: var(--ui-surface) !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23a1a1aa' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") !important;
+  background-repeat: no-repeat !important;
+  background-position: right 10px center !important;
+  background-size: 13px 13px !important;
+  border: 1px solid var(--ui-border) !important;
+  color: var(--ui-text-muted) !important;
+  font-family: var(--ui-font) !important;
+  font-size: 12.5px !important;
+  font-weight: 500 !important;
+  appearance: none !important;
+  -webkit-appearance: none !important;
+  cursor: pointer !important;
+  box-shadow: none !important;
+  text-overflow: ellipsis !important;
+  transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease !important;
+}
+
+html[data-tema] #app #alfred-cognitive-profile:hover,
+html[data-tema] #app #alfred-cognitive-profile:focus {
+  background-color: var(--ui-surface-hover) !important;
+  border-color: var(--ui-border-strong) !important;
+  color: var(--ui-text) !important;
+  box-shadow: none !important;
+}
+
+html[data-tema] #app #alfred-cognitive-profile:active {
+  background-color: var(--ui-surface-active) !important;
+  border-color: var(--ui-border-strong) !important;
+  color: var(--ui-text) !important;
+}
+
+html[data-tema] #app .composer-acoes .btn-voz,
+html[data-tema] #app .composer-acoes .btn-enviar {
+  width: 36px !important;
+  min-width: 36px !important;
+  height: 36px !important;
+  min-height: 36px !important;
+  flex: 0 0 36px !important;
+  padding: 0 !important;
+  border-radius: 9999px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  box-shadow: none !important;
+  transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease !important;
+}
+
+html[data-tema] #app .composer-acoes #btn-live-screen {
+  margin-left: auto !important;
+}
+
+html[data-tema] #app .composer-acoes .btn-voz {
+  background: var(--ui-surface) !important;
+  border: 1px solid var(--ui-border) !important;
+  color: var(--ui-text-muted) !important;
+}
+
+html[data-tema] #app .composer-acoes .btn-voz:hover {
+  background: var(--ui-surface-hover) !important;
+  border-color: var(--ui-border-strong) !important;
+  color: var(--ui-text) !important;
+}
+
+html[data-tema] #app .composer-acoes .btn-voz:active {
+  background: var(--ui-surface-active) !important;
+  border-color: var(--ui-border-strong) !important;
+  color: var(--ui-text) !important;
+}
+
+html[data-tema] #app .composer-acoes .btn-voz svg,
+html[data-tema] #app .composer-acoes .btn-enviar svg {
+  width: 17px !important;
+  height: 17px !important;
+  stroke-width: 1.85;
+}
+
+html[data-tema] #app .composer-acoes .btn-voz.ativo,
+html[data-tema] #app .composer-acoes .btn-voz-gravando {
+  background: rgba(220, 38, 38, 0.2) !important;
+  border-color: rgba(239, 68, 68, 0.4) !important;
+  color: #fca5a5 !important;
+}
+
+html[data-tema] #app .composer-acoes .btn-live-screen.ativo {
+  background: rgba(34, 197, 94, 0.18) !important;
+  border-color: rgba(34, 197, 94, 0.35) !important;
+  color: #86efac !important;
+}
+
+html[data-tema] #app .composer-acoes .btn-enviar {
+  background: var(--ui-accent) !important;
+  border: 1px solid transparent !important;
+  color: #ffffff !important;
+}
+
+html[data-tema] #app .composer-acoes .btn-enviar:hover {
+  background: var(--ui-accent-hover) !important;
+  border-color: transparent !important;
+  transform: none !important;
+}
+
+html[data-tema] #app .composer-acoes .btn-enviar:disabled {
+  opacity: 0.4;
+}
+
+html[data-tema] #app .imagem-pendente,
+html[data-tema] #app #live-screen-status {
+  max-width: 780px !important;
+  width: 100% !important;
+  margin: 8px auto 0 !important;
+  padding: 8px 12px !important;
+  border-radius: 12px !important;
+  background: var(--ui-surface) !important;
+  border: 1px solid var(--ui-border) !important;
+  color: var(--ui-text-muted) !important;
+  font-size: 12px !important;
+}
+
+html[data-tema] #app #live-screen-status {
+  color: #86efac !important;
+  border-color: rgba(34, 197, 94, 0.22) !important;
+  background: rgba(34, 197, 94, 0.08) !important;
+}
+
+/* ── Menus & Portals ────────────────────────────────────────── */
+html[data-tema] #app .painel-menu,
+html[data-tema] #app .menu-compacto .painel-menu,
+html[data-tema] #app .composer-menu .painel-menu,
+html[data-tema] #app .menu-modelos .painel-menu,
+html[data-tema] .menu-modelos-painel-portal,
+html[data-tema] .menu-contexto-msg-portal {
+  background: var(--ui-menu-bg) !important;
+  background-color: var(--ui-menu-bg) !important;
+  border: 1px solid var(--ui-border) !important;
+  border-radius: 14px !important;
+  padding: 6px !important;
+  gap: 2px !important;
+  box-shadow: var(--ui-shadow-menu) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+html[data-tema] #app .painel-menu a,
+html[data-tema] #app .painel-menu button,
+html[data-tema] #app .composer-menu .painel-menu button,
+html[data-tema] #app .menu-modelos .painel-menu button,
+html[data-tema] #app .menu-modelos .painel-menu button.opcao-modelo,
+html[data-tema] .menu-modelos-painel-portal button,
+html[data-tema] .menu-contexto-msg-portal button {
+  background: transparent !important;
+  border: 1px solid transparent !important;
+  border-radius: 10px !important;
+  color: var(--ui-text-muted) !important;
+  font-family: var(--ui-font) !important;
+  min-height: 38px !important;
+  padding: 8px 11px !important;
+  box-shadow: none !important;
+  transition: background-color 0.14s ease, color 0.14s ease, border-color 0.14s ease !important;
+}
+
+html[data-tema] #app .painel-menu a:hover,
+html[data-tema] #app .painel-menu button:hover,
+html[data-tema] #app .composer-menu .painel-menu button:hover,
+html[data-tema] #app .menu-modelos .painel-menu button:hover,
+html[data-tema] #app .menu-modelos .painel-menu button.opcao-modelo:hover,
+html[data-tema] .menu-modelos-painel-portal button:hover,
+html[data-tema] .menu-contexto-msg-portal button:hover {
+  background: var(--ui-surface-hover) !important;
+  border-color: transparent !important;
+  color: var(--ui-text) !important;
+}
+
+html[data-tema] #app .menu-modelos .painel-menu button.selecionado,
+html[data-tema] #app .menu-modelos .painel-menu button.opcao-modelo.selecionado,
+html[data-tema] .menu-modelos-painel-portal button.selecionado {
+  background: var(--ui-accent-soft) !important;
+  border-color: var(--ui-accent-border) !important;
+  color: var(--ui-text) !important;
+  box-shadow: none !important;
+}
+
+/* ── Auth & Modals ──────────────────────────────────────────── */
+html[data-tema] #tela-login {
+  background: var(--ui-bg) !important;
+}
+
+html[data-tema] .cartao-login,
+html[data-tema] .cartao-perfil,
+html[data-tema] .cartao-github {
+  background: var(--ui-surface) !important;
+  border: 1px solid var(--ui-border) !important;
+  border-radius: 20px !important;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.5) !important;
+}
+
+html[data-tema] .cartao-login::before {
+  display: none !important;
+}
+
+html[data-tema] .logo-login .brasao {
+  background: var(--ui-accent-soft) !important;
+  border: 1px solid var(--ui-accent-border) !important;
+  color: #a99bf5 !important;
+  box-shadow: none !important;
+}
+
+html[data-tema] .grupo-form input,
+html[data-tema] .grade-perfil input,
+html[data-tema] .grade-perfil select,
+html[data-tema] .grade-perfil textarea,
+html[data-tema] .cartao-github input,
+html[data-tema] .cartao-github textarea {
+  background: var(--ui-bg) !important;
+  border: 1px solid var(--ui-border) !important;
+  border-radius: 10px !important;
+  color: var(--ui-text) !important;
+}
+
+html[data-tema] .grupo-form input:focus,
+html[data-tema] .grade-perfil input:focus,
+html[data-tema] .grade-perfil select:focus,
+html[data-tema] .grade-perfil textarea:focus,
+html[data-tema] .cartao-github input:focus,
+html[data-tema] .cartao-github textarea:focus {
+  border-color: var(--ui-border-strong) !important;
+  box-shadow: 0 0 0 2px var(--ui-accent-soft) !important;
+}
+
+/* ── Toasts ─────────────────────────────────────────────────── */
+html[data-tema] #container-toast .toast {
+  background: var(--ui-menu-bg) !important;
+  border: 1px solid var(--ui-border) !important;
+  border-radius: 12px !important;
+  box-shadow: var(--ui-shadow-menu) !important;
+  backdrop-filter: none !important;
+}
+
+/* ── Settings Page (public/configuracoes.html) ──────────────── */
+html[data-tema] body:has(main .grid .item) {
+  background: var(--ui-bg) !important;
+  color: var(--ui-text) !important;
+  font-family: var(--ui-font) !important;
+  min-height: 100vh;
+}
+
+html[data-tema] body:has(main .grid .item) main {
+  width: min(calc(100% - 40px), 1120px) !important;
+  max-width: 1120px !important;
+  margin: 0 auto !important;
+  padding: calc(32px + env(safe-area-inset-top, 0px)) 0 calc(56px + env(safe-area-inset-bottom, 0px)) !important;
+}
+
+html[data-tema] body:has(main .grid .item) .top {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 16px !important;
+  margin: 0 0 28px !important;
+  padding: 0 0 20px !important;
+  background: transparent !important;
+  border: 0 !important;
+  border-bottom: 1px solid var(--ui-border) !important;
+  box-shadow: none !important;
+}
+
+html[data-tema] body:has(main .grid .item) .top h1 {
+  margin: 0 !important;
+  font-family: var(--ui-font) !important;
+  font-size: clamp(24px, 2.4vw, 30px) !important;
+  font-weight: 600 !important;
+  letter-spacing: -0.03em !important;
+  color: var(--ui-text) !important;
+}
+
+html[data-tema] body:has(main .grid .item) .muted {
+  color: var(--ui-text-muted) !important;
+  font-size: 13px !important;
+  margin-top: 2px;
+}
+
+html[data-tema] body:has(main .grid .item) .back {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  padding: 9px 16px !important;
+  border-radius: 9999px !important;
+  background: var(--ui-surface) !important;
+  border: 1px solid var(--ui-border) !important;
+  color: var(--ui-text) !important;
+  font-size: 13px !important;
+  font-weight: 500 !important;
+  text-decoration: none !important;
+  transition: background-color 0.16s ease, border-color 0.16s ease !important;
+}
+
+html[data-tema] body:has(main .grid .item) .back:hover {
+  background: var(--ui-surface-hover) !important;
+  border-color: var(--ui-border-strong) !important;
+}
+
+html[data-tema] body:has(main .grid .item) .back:active {
+  background: var(--ui-surface-active) !important;
+  border-color: var(--ui-border-strong) !important;
+}
+
+html[data-tema] body:has(main .grid .item) .section {
+  margin: 30px 0 12px !important;
+  padding: 0 2px !important;
+  background: transparent !important;
+  border: 0 !important;
+  color: var(--ui-text-subtle) !important;
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.08em !important;
+  text-transform: uppercase !important;
+}
+
+html[data-tema] body:has(main .grid .item) .grid {
+  display: grid !important;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)) !important;
+  gap: 16px !important;
+  max-width: 1120px !important;
+  margin: 0 auto !important;
+}
+
+html[data-tema] body:has(main .grid .item) .item {
+  display: flex !important;
+  align-items: center !important;
+  gap: 14px !important;
+  min-height: 88px !important;
+  padding: 20px !important;
+  border-radius: 16px !important;
+  background: var(--ui-surface) !important;
+  background-image: none !important;
+  border: 1px solid var(--ui-border) !important;
+  color: var(--ui-text) !important;
+  text-decoration: none !important;
+  box-shadow: none !important;
+  transition: background-color 0.16s ease, border-color 0.16s ease, transform 0.16s ease !important;
+}
+
+html[data-tema] body:has(main .grid .item) .item:hover,
+html[data-tema] body:has(main .grid .item) .item:focus-visible {
+  background: var(--ui-surface-hover) !important;
+  border-color: var(--ui-border-strong) !important;
+  transform: translateY(-1px);
+  outline: none !important;
+}
+
+html[data-tema] body:has(main .grid .item) .item:active {
+  background: var(--ui-surface-active) !important;
+  transform: translateY(0);
+}
+
+html[data-tema] body:has(main .grid .item) .item-icon {
+  width: 40px !important;
+  height: 40px !important;
+  flex: 0 0 40px !important;
+  border-radius: 12px !important;
+  background: var(--ui-accent-soft) !important;
+  border: 1px solid var(--ui-accent-border) !important;
+  color: #a99bf5 !important;
+  display: grid !important;
+  place-items: center !important;
+}
+
+html[data-tema="claro"] body:has(main .grid .item) .item-icon {
+  color: var(--ui-accent) !important;
+}
+
+html[data-tema] body:has(main .grid .item) .item-icon svg {
+  width: 18px !important;
+  height: 18px !important;
+  stroke-width: 1.8;
+}
+
+html[data-tema] body:has(main .grid .item) .item strong {
+  display: block;
+  font-size: 14.5px !important;
+  font-weight: 600 !important;
+  letter-spacing: -0.01em !important;
+  color: var(--ui-text) !important;
+}
+
+html[data-tema] body:has(main .grid .item) .item span {
+  display: block;
+  margin-top: 3px !important;
+  font-size: 12.5px !important;
+  line-height: 1.45 !important;
+  color: var(--ui-text-muted) !important;
+}
+
+/* ── Responsive Adjustments ─────────────────────────────────── */
+@media (max-width: 899px) {
+  html[data-tema] #app .barra-lateral {
+    width: 248px !important;
+    flex-basis: 248px !important;
+  }
+
+  html[data-tema] #app .mensagens {
+    padding: 24px 18px 20px !important;
+  }
+}
+
+@media (max-width: 640px) {
+  html[data-tema] #app .barra-topo {
+    height: calc(52px + env(safe-area-inset-top, 0px)) !important;
+    min-height: 52px !important;
+    padding-inline: max(12px, env(safe-area-inset-right, 0px)) !important;
+    padding-left: max(12px, env(safe-area-inset-left, 0px)) !important;
+  }
+
+  html[data-tema] #app .barra-lateral {
+    display: none !important;
+  }
+
+  html[data-tema] #app .barra-lateral.aberta-mobile {
+    display: flex !important;
+    position: fixed !important;
+    inset: 0 auto 0 0 !important;
+    width: min(86vw, 320px) !important;
+    flex: 0 0 auto !important;
+    box-shadow: 20px 0 56px rgba(0, 0, 0, 0.65) !important;
+  }
+
+  html[data-tema] #app .mobile-sidebar-head {
+    background: transparent !important;
+    border-bottom: 1px solid var(--ui-border) !important;
+  }
+
+  html[data-tema] #app .mensagens {
+    padding: 18px 14px 18px !important;
+  }
+
+  html[data-tema] #app .boas-vindas {
+    padding: 24px 4px 16px !important;
+    gap: 14px !important;
+  }
+
+  html[data-tema] #app .sugestoes {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    max-width: 100% !important;
+  }
+
+  html[data-tema] #app .chip-sugestao {
+    width: 100% !important;
+    padding: 0 12px !important;
+    font-size: 12.5px !important;
+  }
+
+  html[data-tema] #app .area-input {
+    padding: 8px max(10px, env(safe-area-inset-right, 0px)) max(10px, env(safe-area-inset-bottom, 0px)) max(10px, env(safe-area-inset-left, 0px)) !important;
+  }
+
+  html[data-tema] #app .envoltorio-input,
+  html[data-tema] #app #composer {
+    padding: 10px 10px 8px 12px !important;
+    border-radius: 18px !important;
+    gap: 6px !important;
+  }
+
+  html[data-tema] #app .composer-acoes {
+    gap: 5px !important;
+    flex-wrap: nowrap !important;
+  }
+
+  html[data-tema] #app .composer-menu > summary {
+    width: 34px !important;
+    min-width: 34px !important;
+    height: 34px !important;
+    min-height: 34px !important;
+    flex: 0 0 34px !important;
+  }
+
+  html[data-tema] #app .menu-modelos > summary {
+    height: 34px !important;
+    min-height: 34px !important;
+    min-width: 66px !important;
+    padding: 0 11px !important;
+    font-size: 12px !important;
+  }
+
+  html[data-tema] #app #alfred-cognitive-profile {
+    height: 34px !important;
+    min-height: 34px !important;
+    flex: 1 1 auto !important;
+    max-width: 140px !important;
+    padding: 0 24px 0 10px !important;
+    font-size: 11.5px !important;
+    background-position: right 7px center !important;
+  }
+
+  html[data-tema] #app .composer-acoes .btn-voz,
+  html[data-tema] #app .composer-acoes .btn-enviar {
+    width: 34px !important;
+    min-width: 34px !important;
+    height: 34px !important;
+    min-height: 34px !important;
+    flex: 0 0 34px !important;
+  }
+}
+
+@media (max-width: 420px) {
+  html[data-tema] body:has(main .grid .item) main {
+    width: calc(100% - 28px) !important;
+    padding-top: calc(20px + env(safe-area-inset-top, 0px)) !important;
+  }
+
+  html[data-tema] body:has(main .grid .item) .grid {
+    grid-template-columns: 1fr !important;
+    gap: 12px !important;
+  }
+
+  html[data-tema] body:has(main .grid .item) .item {
+    min-height: 76px !important;
+    padding: 16px !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  html[data-tema] body:has(main .grid .item) * {
+    transition: none !important;
+    animation: none !important;
+  }
+}
