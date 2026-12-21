@@ -1275,6 +1275,133 @@ html[data-tema="escuro"] #app #alfred-cognitive-profile,
 #app #composer .input-chat{border:0!important;outline:0!important;box-shadow:none!important}
 #app .area-input,#app .linha-input{border:0!important;outline:0!important;box-shadow:none!important}
 </style>
+
+<style id="alfred-finish-v21">
+/* Sidebar: botões em coluna, com hierarquia e ritmo consistentes. */
+#app .barra-lateral .secao-lateral:first-of-type{
+ display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:10px!important;
+}
+#app .barra-lateral .secao-lateral:first-of-type>.btn-novo-chat,
+#app .barra-lateral .secao-lateral:first-of-type>.menu-mais-recursos>summary{
+ box-sizing:border-box!important;display:flex!important;align-items:center!important;gap:10px!important;
+ width:100%!important;min-height:40px!important;height:40px!important;padding:0 12px!important;
+ margin:0!important;border-radius:10px!important;line-height:1.2!important;
+}
+#app .barra-lateral .secao-lateral:first-of-type>.btn-novo-chat{
+ justify-content:flex-start!important;font-weight:600!important;
+}
+#app .barra-lateral .secao-lateral:first-of-type>.menu-mais-recursos{display:block!important;width:100%!important;margin:0!important}
+#app .barra-lateral .secao-lateral:first-of-type>.menu-mais-recursos>summary{
+ justify-content:flex-start!important;list-style:none!important;cursor:pointer!important;
+}
+#app .barra-lateral .secao-lateral:first-of-type>.menu-mais-recursos>summary::-webkit-details-marker{display:none!important}
+#app .barra-lateral .secao-lateral:first-of-type>.menu-mais-recursos>summary::after{content:none!important}
+#app .barra-lateral .secao-lateral:first-of-type>.menu-mais-recursos .painel-menu{margin-top:8px!important}
+
+/* Composer: espaço uniforme, textarea separado do cluster e sem camadas de hit-area fantasmas. */
+#app #composer{
+ display:flex!important;align-items:center!important;gap:14px!important;
+ padding:9px 12px!important;box-sizing:border-box!important;
+}
+#app #composer-textarea-wrap{flex:1 1 0!important;min-width:0!important;margin:0!important;padding:0!important}
+#app #composer .input-chat{width:100%!important;min-width:0!important;border:0!important;outline:0!important;box-shadow:none!important}
+#app #composer .composer-acoes{
+ display:flex!important;flex:0 0 auto!important;align-items:center!important;justify-content:flex-end!important;
+ flex-wrap:nowrap!important;gap:9px!important;min-width:max-content!important;margin:0!important;padding:0!important;
+}
+#app #composer .composer-menu>summary,
+#app #composer .menu-modelos>summary,
+#app #composer .composer-acoes button{
+ position:relative!important;box-sizing:border-box!important;margin:0!important;
+}
+#app #composer .composer-menu>summary{
+ outline:0!important;border:0!important;box-shadow:none!important;
+}
+#app #composer .composer-menu>summary::before,
+#app #composer .composer-menu>summary::after,
+#app #composer .composer-acoes button::after,
+#app #composer .menu-modelos>summary::after{
+ content:none!important;display:none!important;
+}
+#app #composer .composer-menu>summary:focus,
+#app #composer .composer-menu>summary:focus-visible,
+#app #composer .composer-menu>summary:active{outline:0!important;box-shadow:none!important}
+#app #composer .composer-menu>summary svg{display:block!important}
+#app #composer .composer-acoes .btn-live-screen,
+#app #composer .composer-acoes #btn-microfone,
+#app #composer .composer-acoes #btn-enviar{
+ flex:0 0 36px!important;width:36px!important;min-width:36px!important;height:36px!important;min-height:36px!important;
+}
+@media(max-width:700px){
+ #app #composer{gap:9px!important;padding:8px!important}
+ #app #composer .composer-acoes{gap:7px!important}
+ #app #composer .composer-acoes .btn-live-screen,
+ #app #composer .composer-acoes #btn-microfone,
+ #app #composer .composer-acoes #btn-enviar{flex-basis:32px!important;width:32px!important;min-width:32px!important;height:32px!important;min-height:32px!important}
+}
+
+/* Light palette: neutral canvas, slightly darker chrome, crisp cards and dividers. */
+html[data-tema="claro"],html[data-tema="claro"] body,html[data-tema="claro"] #app,
+html[data-tema="claro"] #app .corpo-app,html[data-tema="claro"] #app .area-chat,
+html[data-tema="claro"] #app .mensagens,html[data-tema="claro"] #app .area-input,
+html[data-tema="claro"] #app .linha-input,html[data-tema="claro"] #tela-boas-vindas{
+ background:#f4f4f6!important;background-color:#f4f4f6!important;color:#171923!important;
+}
+html[data-tema="claro"] #app .barra-lateral,html[data-tema="claro"] #app .barra-topo,
+html[data-tema="claro"] #app header{
+ background:#ececef!important;background-color:#ececef!important;color:#171923!important;
+ border-color:rgba(15,23,42,.16)!important;
+}
+html[data-tema="claro"] #app .secao-lateral,
+html[data-tema="claro"] #app .secao-historico,
+html[data-tema="claro"] #app .cabecalho-historico{
+ border-color:rgba(15,23,42,.16)!important;
+}
+html[data-tema="claro"] #app .btn-novo-chat{
+ background:#fff!important;color:#171923!important;border:1px solid rgba(15,23,42,.16)!important;
+ border-radius:10px!important;box-shadow:none!important;
+}
+html[data-tema="claro"] #app .menu-mais-recursos>summary{
+ background:#f4f4f6!important;color:#343946!important;border:1px solid rgba(15,23,42,.16)!important;
+ border-radius:10px!important;box-shadow:none!important;
+}
+html[data-tema="claro"] #app .envoltorio-input,
+html[data-tema="claro"] #app #composer{
+ background:#fff!important;color:#171923!important;border:1px solid rgba(15,23,42,.16)!important;
+ box-shadow:0 3px 12px rgba(15,23,42,.045)!important;
+}
+html[data-tema="claro"] #app .composer-menu>summary,
+html[data-tema="claro"] #app .menu-modelos>summary,
+html[data-tema="claro"] #app .composer-acoes .btn-voz,
+html[data-tema="claro"] #app .composer-acoes .btn-live-screen{
+ background:#ececef!important;color:#343946!important;border:1px solid rgba(15,23,42,.16)!important;
+ box-shadow:none!important;border-radius:10px!important;
+}
+html[data-tema="claro"] #app .btn-enviar{background:#171923!important;color:#fff!important;border:1px solid #171923!important}
+html[data-tema="claro"] #app .chip-sugestao,
+html[data-tema="claro"] #app .cartao-perfil,
+html[data-tema="claro"] #app .painel-menu{
+ background:#fff!important;color:#171923!important;border:1px solid rgba(15,23,42,.16)!important;
+}
+html[data-tema="claro"] #app .painel-menu button{background:#fff!important;color:#171923!important;border-color:rgba(15,23,42,.16)!important}
+html[data-tema="claro"] #app .mensagens,
+html[data-tema="claro"] #app .historico-chat{border-color:rgba(15,23,42,.16)!important}
+html[data-tema="claro"] #app .muted,
+html[data-tema="claro"] #app .texto-secundario{color:#565d6b!important}
+
+/* OLED remains uninterrupted in dark mode. */
+html[data-tema="escuro"],html[data-tema="escuro"] body,html[data-tema="escuro"] #app,
+html[data-tema="escuro"] #app .corpo-app,html[data-tema="escuro"] #app .area-chat,
+html[data-tema="escuro"] #app .barra-topo,html[data-tema="escuro"] #app .barra-lateral,
+html[data-tema="escuro"] #app .mensagens,html[data-tema="escuro"] #app .area-input,
+html[data-tema="escuro"] #app .linha-input{background:#000!important;background-color:#000!important}
+html[data-tema="escuro"] #app .barra-lateral{gap:0!important}
+html[data-tema="escuro"] #app .barra-lateral .secao-lateral:first-of-type{gap:10px!important}
+html[data-tema="escuro"] #app .envoltorio-input,html[data-tema="escuro"] #app #composer{
+ background:#0d0d0d!important;border:1px solid rgba(255,255,255,.1)!important;box-shadow:none!important;
+}
+html[data-tema="escuro"] #app .composer-menu>summary{background:#141414!important;border:0!important;outline:0!important;box-shadow:none!important}
+</style>
 </head>
 <body>
 
