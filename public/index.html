@@ -960,12 +960,12 @@ html,body,#app,.corpo-app,.area-chat,.mensagens,.barra-lateral,.barra-topo,
 
 </style>
   <link rel="stylesheet" href="/design-system.css?v=8">
-  <link rel="stylesheet" href="/theme.css?v=6">
+  <link rel="stylesheet" href="/theme.css?v=22">
   <link rel="stylesheet" href="/platform-design.css?v=1">
-  <link rel="stylesheet" href="/alfred-evolution.css?v=1">
+  <link rel="stylesheet" href="/alfred-evolution.css?v=22">\n  <link rel="stylesheet" href="/interface-refinement.css?v=22">
 
 <style>.btn-live-screen.ativo{color:#052e1a!important;background:#86efac!important;border-radius:10px!important}.btn-live-screen{border:1px solid transparent!important}</style>
-<link rel="stylesheet" href="/alfred-design-system.css?v=1"><link rel="stylesheet" href="/alfred-design-system.css?v=3">
+<link rel="stylesheet" href="/alfred-design-system.css?v=22"><link rel="stylesheet" href="/alfred-design-system.css?v=22">
 <style id="alfred-oled-cascade-winner">
 /* ALFRED OLED cascade winner v2 — loaded last; presentation only. */
 /* ALFRED composer + sidebar final cascade v18. */
@@ -1401,6 +1401,28 @@ html[data-tema="escuro"] #app .envoltorio-input,html[data-tema="escuro"] #app #c
  background:#0d0d0d!important;border:1px solid rgba(255,255,255,.1)!important;box-shadow:none!important;
 }
 html[data-tema="escuro"] #app .composer-menu>summary{background:#141414!important;border:0!important;outline:0!important;box-shadow:none!important}
+</style>
+
+<style id="alfred-finish-v22">
+/* v22: cascade final para sidebar, composer e superfícies dos temas. */
+#app .barra-lateral .secao-lateral:first-of-type{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:12px!important;margin:0!important;padding:16px!important}
+#app .barra-lateral .secao-lateral:first-of-type>.btn-novo-chat,
+#app .barra-lateral .secao-lateral:first-of-type>.menu-mais-recursos>summary{box-sizing:border-box!important;display:flex!important;align-items:center!important;width:100%!important;min-height:40px!important;height:40px!important;margin:0!important;padding:0 12px!important;border-radius:12px!important}
+#app .barra-lateral .secao-lateral:first-of-type>.menu-mais-recursos{display:block!important;width:100%!important;margin:0!important}
+#app #composer{display:flex!important;flex-direction:row!important;align-items:center!important;flex-wrap:nowrap!important;gap:10px!important;padding:9px 12px!important}
+#app #composer-textarea-wrap{flex:1 1 auto!important;min-width:0!important;margin:0!important;padding:0!important;background:transparent!important;border:0!important;box-shadow:none!important}
+#app #composer .input-chat{width:100%!important;min-width:0!important;background:transparent!important;border:0!important;outline:0!important;box-shadow:none!important}
+#app #composer .composer-acoes{display:flex!important;flex:0 0 auto!important;align-items:center!important;flex-wrap:nowrap!important;gap:9px!important;margin-left:12px!important;margin-right:0!important;padding:0!important;box-shadow:none!important}
+#app #composer .composer-menu>summary,#app #composer .menu-modelos>summary,#app #composer .composer-acoes button,#app #composer .composer-acoes summary{margin:0!important;box-shadow:none!important;outline:0!important}
+#app #composer .composer-menu>summary::before,#app #composer .composer-menu>summary::after,#app #composer .menu-modelos>summary::before,#app #composer .menu-modelos>summary::after,#app #composer .composer-acoes button::before,#app #composer .composer-acoes button::after,#app #composer .composer-acoes summary::before,#app #composer .composer-acoes summary::after{content:none!important;display:none!important;box-shadow:none!important}
+html[data-tema="claro"],html[data-tema="claro"] body,html[data-tema="claro"] #app,html[data-tema="claro"] #app .corpo-app,html[data-tema="claro"] #app .area-chat,html[data-tema="claro"] #app .mensagens{background-color:#f4f4f6!important;color:#171923!important}
+html[data-tema="claro"] #app .barra-topo,html[data-tema="claro"] #app .barra-lateral,html[data-tema="claro"] body::before{background-color:#ececef!important}
+html[data-tema="claro"] #app .barra-topo,html[data-tema="claro"] #app .barra-lateral,html[data-tema="claro"] #app .secao-lateral,html[data-tema="claro"] #app .chip-sugestao,html[data-tema="claro"] #app .item-historico,html[data-tema="claro"] #app #composer{border-color:rgba(15,23,42,0.22)!important}
+html[data-tema="claro"] #app .chip-sugestao,html[data-tema="claro"] #app .item-historico,html[data-tema="claro"] #app #composer{background-color:#fff!important}
+html[data-tema="claro"] #app .secao-lateral{border-bottom:1px solid rgba(15,23,42,0.22)!important}
+html[data-tema="claro"] #app .barra-lateral{border-right:1px solid rgba(15,23,42,0.22)!important}
+html[data-tema="escuro"],html[data-tema="escuro"] body,html[data-tema="escuro"] #app,html[data-tema="escuro"] #app .corpo-app,html[data-tema="escuro"] #app .area-chat,html[data-tema="escuro"] #app .mensagens,html[data-tema="escuro"] body::before{background-color:#000000!important}
+@media(max-width:700px){#app #composer{gap:8px!important;padding:7px!important}#app #composer .composer-acoes{gap:8px!important;margin-left:12px!important}}
 </style>
 </head>
 <body>
