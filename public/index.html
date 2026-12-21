@@ -2317,7 +2317,7 @@ async function enviarMensagem(texto) {
     const pref = selectModeloEl ? selectModeloEl.value : estado.modeloSelecionado;
     estado.modeloSelecionado = pref;
 
-    if (!imagem && pref === "alfred-core" && modo !== "imagem") {
+    if (!imagem && (!estado.logado || pref === "alfred-core") && modo !== "imagem") {
       atualizarBarraStatus({provider:"alfred-core",model:"Alfred Core"});
       atualizarPensando(elPensando,"Consultando o conhecimento local…","Execução determinística no dispositivo; nenhuma conexão ou API é necessária.");
       const local = globalThis.ALFRED_CORE?.answer(texto);
