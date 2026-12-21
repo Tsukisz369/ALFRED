@@ -74,6 +74,6 @@ body::before{background:#000}
 @media(prefers-reduced-motion:reduce){#app .msg{animation:none}}
 
 /* Explicit timeout feedback: a long pending request is visible, not an endless neutral skeleton. */
-#app .pensando.tempo-esgotado{padding:10px 12px;border:1px solid rgba(239,180,90,.28);border-radius:10px;background:#0b0b0b;color:#e7c58a}
-#app .pensando.tempo-esgotado span:not(.pensando-texto){display:none}
-#app .pensando.tempo-esgotado .pensando-texto{margin:0;color:#e7c58a;white-space:normal;font-size:12px}
+#app .msg.tempo-esgotado .pensando{padding:10px 12px;border:1px solid rgba(239,180,90,.28);border-radius:10px;background:#0b0b0b;color:#e7c58a}
+#app .msg.tempo-esgotado .pensando span:not(.pensando-texto){display:none}
+#app .msg.tempo-esgotado .pensando .pensando-texto{margin:0;color:#e7c58a;white-space:normal;font-size:12px}
