@@ -1370,27 +1370,47 @@ html[data-tema="escuro"] #app #composer .menu-modelos>summary#modelo-atual{
 
 <style id="alfred-composer-structure-v25">
 /* Estrutura única do composer: independente de tema e viewport. */
-#app #composer{border-radius:18px;
+#app #composer{
+ display:flex;flex:0 1 auto;flex-direction:column;align-items:stretch;flex-wrap:nowrap;
+ gap:10px;width:100%;max-width:780px;min-width:0;margin:0 auto;
+ padding:12px 14px 10px;border-radius:18px;box-sizing:border-box;overflow:visible;
 }
-#app #composer-textarea-wrap{background:transparent;border:0;box-shadow:none;
+#app #composer-textarea-wrap{
+ display:block;flex:0 0 auto;width:100%;min-width:0;max-width:100%;
+ min-height:28px;max-height:min(240px,35dvh);margin:0;padding:0;
+ box-sizing:border-box;overflow-y:auto;background:transparent;border:0;box-shadow:none;
 }
 #app #composer .input-chat{
+ display:block;flex:0 0 auto;width:100%;min-width:0;max-width:100%;
+ min-height:28px;margin:0;padding:1px 2px;box-sizing:border-box;
  font-size:15px;line-height:1.45;resize:none;background:transparent;border:0;
  outline:0;box-shadow:none;overflow-wrap:anywhere;
 }
+#app #composer .composer-menu,#app #composer .menu-modelos{position:relative;flex:0 0 auto}
 #app #composer .composer-acoes{
+ display:flex;flex:0 0 auto;flex-direction:row;align-items:center;
+ justify-content:space-between;flex-wrap:nowrap;gap:8px;width:100%;min-width:0;
+ min-height:34px;margin:0;padding:0;box-sizing:border-box;overflow:visible;
  background:transparent;border:0;box-shadow:none;
 }
 #app #composer .composer-menu>summary,
 #app #composer .menu-modelos>summary,
 #app #composer .composer-acoes .btn-live-screen,
 #app #composer .composer-acoes .btn-voz,
-#app #composer .composer-acoes #btn-enviar{border-radius:9999px;
+#app #composer .composer-acoes #btn-enviar{
+ position:static;display:inline-flex;flex:0 0 34px;align-items:center;justify-content:center;
+ width:34px;min-width:34px;height:34px;min-height:34px;margin:0;padding:0;
+ box-sizing:border-box;border-radius:9999px;transform:none;
 }
-#app #composer .menu-modelos>summary#modelo-atual{border-radius:9999px;
- white-space:nowrap;
+#app #composer .menu-modelos>summary#modelo-atual{
+ display:inline-flex;flex:0 0 auto;width:auto;min-width:fit-content;max-width:none;
+ height:34px;min-height:34px;gap:6px;padding:0 12px;border-radius:9999px;
+ white-space:nowrap;overflow:visible;
 }
-#app #composer .composer-acoes #btn-enviar{align-self:center;z-index:1}
+#app #composer .menu-modelos>summary#modelo-atual svg,
+#app #composer .menu-modelos>summary#modelo-atual i{flex:0 0 auto;width:14px;height:14px}
+#app #composer .composer-acoes #btn-live-screen{margin-left:auto}
+#app #composer .composer-acoes #btn-enviar{position:static;inset:auto;align-self:center;z-index:1}
 #app #composer #alfred-cognitive-profile{
  display:none;visibility:hidden;width:0;height:0;min-width:0;min-height:0;
  margin:0;padding:0;border:0;pointer-events:none;
@@ -1402,8 +1422,11 @@ html[data-tema="escuro"] #app #composer .menu-modelos>summary#modelo-atual{
 #app #composer .composer-acoes button::before,
 #app #composer .composer-acoes button::after,
 #app #composer .composer-acoes summary::before,
-#app #composer .composer-acoes summary::after{content:none}
+#app #composer .composer-acoes summary::after{content:none;display:none}
 @media(max-width:640px){
+ #app #composer{gap:6px;padding:10px 12px;max-width:100%}
+ #app #composer-textarea-wrap,#app #composer .input-chat{min-width:0;width:100%}
+ #app #composer .composer-acoes{gap:8px}
  #app .area-input{padding-bottom:max(10px,env(safe-area-inset-bottom,0px))}
 }
 /* Tema: somente superfícies, bordas, texto e controles. */
@@ -1434,6 +1457,10 @@ html[data-tema="claro"] #app #composer .composer-acoes .btn-voz{
  background:#f4f4f6;color:#0f172a;border:1px solid rgba(15,23,42,.14);
 }
 html[data-tema="claro"] #app #composer .composer-acoes #btn-enviar{background:#0f172a;color:#fff;border:1px solid #0f172a}
+/* O modal de perfil é irmão de #app; o escopo correto é .modal-perfil. */
+html[data-tema="claro"] .modal-perfil .perfil-foto-editor{
+ background:#f8f9fb;border:1px solid rgba(15,23,42,.16);border-radius:14px;color:#0f172a;
+}
 html[data-tema="claro"] .modal-perfil .perfil-foto-editor .foto-acoes>label:not(.foto-upload-trigger){color:#0f172a;font-weight:600}
 html[data-tema="claro"] .modal-perfil .perfil-foto-editor #foto-perfil-status{color:#475569}
 html[data-tema="claro"] .modal-perfil .perfil-foto-editor .foto-preview-wrap{background:#e2e8f0;border-color:rgba(15,23,42,.16);color:#4f46e5}
