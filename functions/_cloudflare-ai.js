@@ -170,6 +170,7 @@ export function normalizarRespostaCloudflare(data) {
     text,
     finishReason: choice?.finish_reason || payload?.finish_reason || null,
     tokens: totalReported || (promptTokens + completionTokens) || Math.max(1, Math.ceil(text.length / 4)),
+    tokensSource: totalReported > 0 || promptTokens + completionTokens > 0 ? "provider_usage" : "estimated_text",
     toolCalls,
     neurons: Number(usage.neurons || usage.total_neurons || 0),
     promptTokens,
@@ -235,6 +236,7 @@ export async function callCloudflareWorkersAI({
   let tools = useTools ? toolDefinitions : undefined;
   let totalTokens = 0;
   let totalNeurons = 0;
+  let tokensSource = "provider_usage";
   let lastFinishReason = null;
   let inferenceCount = 0;
 
@@ -256,6 +258,7 @@ export async function callCloudflareWorkersAI({
       };
       const addUsage = normalized => {
         totalTokens += normalized.tokens;
+        if (normalized.tokensSource !== "provider_usage") tokensSource = "estimated_or_mixed";
         const rates = NEURONS_PER_MILLION[selected.id];
         const promptTokens = normalized.promptTokens;
         const completionTokens = normalized.completionTokens;
@@ -311,6 +314,7 @@ export async function callCloudflareWorkersAI({
           model: selected.id,
           finishReason: lastFinishReason,
           tokens: totalTokens,
+          tokensSource,
           neurons: totalNeurons,
           toolCalls,
         };
@@ -322,6 +326,7 @@ export async function callCloudflareWorkersAI({
           model: selected.id,
           finishReason: lastFinishReason,
           tokens: totalTokens,
+          tokensSource,
           neurons: totalNeurons,
           toolCalls,
           incomplete: true,

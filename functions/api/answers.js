@@ -1,4 +1,5 @@
 import { json, sameOrigin, getUser, rateLimit } from "../_auth.js";
+import { isSafeAnswerCacheEntry, isSafeAnswerCacheWrite } from "../_answer-cache-policy.js";
 
 function clean(value, limit) { return String(value ?? "").trim().slice(0, limit); }
 function normalizeQuestion(value) {
@@ -18,13 +19,19 @@ export async function onRequestGet({ request, env }) {
   const rate = await rateLimit(request, env, `answer-cache-read:${user.id}`, 90, 60);
   if (!rate.ok) return json({ error: "Muitas consultas à memória de respostas." }, 429);
   try {
-    const question = clean(new URL(request.url).searchParams.get("q"), 1000);
+    const url = new URL(request.url);
+    const question = clean(url.searchParams.get("q"), 1000);
+    const allowStrictNlu = url.searchParams.get("allowStrictNlu") === "true";
     if (question.length < 4) return json({ hit: false });
     const hash = await hashQuestion(question);
     const row = await env.DB.prepare(`SELECT question,answer,model,sources_json,created_at
       FROM alfred_answer_cache WHERE user_id=? AND question_hash=?
       AND julianday(created_at) >= julianday('now','-14 days') LIMIT 1`).bind(user.id, hash).first();
     if (!row) return json({ hit: false });
+    if (!isSafeAnswerCacheEntry({ answer:row.answer, model:row.model }, { allowStrictNlu })) {
+      await env.DB.prepare("DELETE FROM alfred_answer_cache WHERE user_id=? AND question_hash=?").bind(user.id, hash).run();
+      return json({ hit:false, discarded:true });
+    }
     let sources = [];
     try { sources = JSON.parse(row.sources_json || "[]"); } catch {}
     return json({ hit: true, text: row.answer, model: row.model || "alfred-answer-memory", sources, cachedAt: row.created_at });
@@ -44,8 +51,11 @@ export async function onRequestPost({ request, env }) {
   const question = clean(body.question, 1000);
   const answer = clean(body.answer, 24000);
   const model = clean(body.model, 140);
+  const provider = clean(body.provider, 80).toLowerCase();
+  const fallback = body.fallback === true;
   const sources = Array.isArray(body.sources) ? body.sources.slice(0, 8) : [];
   if (question.length < 4 || answer.length < 10) return json({ error: "Pergunta ou resposta insuficiente para armazenar." }, 400);
+  if (!isSafeAnswerCacheWrite({ answer, model, provider, fallback })) return json({ ok:true, skipped:true, reason:"unsafe_answer" });
   if (/\b(api[_ -]?key|senha|password|token secreto|chave privada)\b/i.test(question)) return json({ ok: true, skipped: true });
   try {
     const now = new Date().toISOString();

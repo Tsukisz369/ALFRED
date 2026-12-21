@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Alfred">
 <link rel="manifest" href="/manifest.webmanifest">
-<link rel="stylesheet" href="/learning-recommendation.css?v=30">
+<link rel="stylesheet" href="/learning-recommendation.css?v=31">
 <link rel="icon" href="/icons/alfred.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/icons/alfred.svg">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700&family=Space+Grotesk:wght@300;400;500;600;700&family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
@@ -385,13 +385,14 @@ body::before {
 
 /* Indicador pensando */
 .pensando { display:flex; gap:5px; align-items:center; padding:12px 16px;
-  background:linear-gradient(100deg,#17171d 22%,#20212a 50%,#17171d 78%); background-size:200% 100%; border-radius:6px; border:1px solid var(--borda); width:fit-content; max-width:calc(100% - 8px); margin-right:8px; animation:shimmerPensando 2.2s ease-in-out infinite; }
+  background:linear-gradient(100deg,#000000 15%,#17171d 48%,#000000 82%); background-size:200% 100%; border-radius:6px; border:1px solid var(--borda); box-sizing:border-box; min-height:34px; width:fit-content; max-width:calc(100% - 12px); margin-right:12px; padding:10px 18px 10px 14px; animation:shimmerPensando 2.2s ease-in-out infinite; }
 .pensando span { width:7px; height:7px; border-radius:50%; background:var(--roxo-lt); animation:piscar 1.2s ease-in-out infinite; }
 .pensando span:nth-child(2) { animation-delay:.2s; background:var(--roxo); }
 .pensando span:nth-child(3) { animation-delay:.4s; background:var(--verde); }
 .pensando .pensando-texto { width:auto; height:auto; border-radius:0; background:transparent; animation:none; color:var(--fg-2); font-size:12px; margin-left:7px; white-space:nowrap; }
-html[data-tema="claro"] .pensando { background:linear-gradient(100deg,#f1f3f8 22%,#fafaff 50%,#f1f3f8 78%); background-size:200% 100%; }
-html[data-tema="escuro"] .pensando { background:linear-gradient(100deg,#17171d 22%,#20212a 50%,#17171d 78%); background-size:200% 100%; }
+html[data-tema="claro"] .pensando { background:linear-gradient(100deg,#ffffff 15%,#eef0f5 48%,#ffffff 82%); background-size:200% 100%; }
+html[data-tema="escuro"] .pensando { background:linear-gradient(100deg,#000000 15%,#17171d 48%,#000000 82%); background-size:200% 100%; }
+.pensando .pensando-texto { padding-right:6px; }
 @keyframes shimmerPensando { 0%{background-position:100% 0} 100%{background-position:-100% 0} }
 @media(prefers-reduced-motion:reduce){.pensando{animation:none;background-position:50% 0}}
 @keyframes piscar { 0%,80%,100%{transform:scale(1);opacity:.4} 40%{transform:scale(1.3);opacity:1} }
@@ -912,13 +913,13 @@ html,body,#app,.corpo-app,.area-chat,.mensagens,.barra-lateral,.barra-topo,
 
 </style>
   <link rel="stylesheet" href="/design-system.css?v=8">
-  <link rel="stylesheet" href="/theme.css?v=30">
+  <link rel="stylesheet" href="/theme.css?v=31">
   <link rel="stylesheet" href="/platform-design.css?v=1">
-  <link rel="stylesheet" href="/alfred-evolution.css?v=30">
-  <link rel="stylesheet" href="/interface-refinement.css?v=30">
+  <link rel="stylesheet" href="/alfred-evolution.css?v=31">
+  <link rel="stylesheet" href="/interface-refinement.css?v=31">
 
 <style>.btn-live-screen.ativo{color:#052e1a!important;background:#86efac!important;border-radius:10px!important}.btn-live-screen{border:1px solid transparent!important}</style>
-<link rel="stylesheet" href="/alfred-design-system.css?v=30">
+<link rel="stylesheet" href="/alfred-design-system.css?v=31">
 <style id="alfred-oled-cascade-winner">
 /* ALFRED OLED cascade winner v2 — loaded last; presentation only. */
 /* ALFRED composer + sidebar final cascade v18. */
@@ -1724,7 +1725,7 @@ html[data-tema="claro"] .menu-modelos-painel-portal button.opcao-modelo.selecion
                 <div class="painel-menu">
                   <button type="button" id="btn-camera" title="Tirar ou escolher uma foto"><i data-lucide="camera" aria-hidden="true"></i> Câmera / foto</button>
                   <button type="button" id="btn-arquivo" title="Anexar arquivo para leitura"><i data-lucide="paperclip" aria-hidden="true"></i> Arquivo</button>
-                  <button type="button" class="chip-ferramenta" data-modo="github"><i data-lucide="github" aria-hidden="true"></i> GitHub</button>
+                  <button type="button" class="chip-ferramenta" data-modo="github"><svg class="icone-github" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><path fill="currentColor" d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.11.79-.25.79-.56v-2.02c-3.22.7-3.9-1.36-3.9-1.36-.53-1.34-1.29-1.7-1.29-1.7-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.2 1.77 1.2 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.57-.29-5.28-1.29-5.28-5.73 0-1.27.45-2.3 1.2-3.11-.12-.3-.52-1.48.11-3.08 0 0 .98-.31 3.16 1.19a10.9 10.9 0 0 1 5.76 0c2.18-1.5 3.16-1.19 3.16-1.19.63 1.6.23 2.78.11 3.08.75.81 1.2 1.84 1.2 3.11 0 4.45-2.72 5.44-5.3 5.72.42.36.78 1.07.78 2.16v3.22c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5Z"/></svg> GitHub</button>
                 </div>
               </details>
               <details class="menu-compacto menu-modelos" id="menu-modelos">
@@ -2497,6 +2498,16 @@ function ehMensagemTrivial(texto) {
   return /^(?:oi|ola|bom dia|boa tarde|boa noite|e ai|tudo bem|tudo bem\?|como vai|obrigado|obrigada|muito obrigado|muito obrigada|valeu|agradeco|ate logo|tchau|ate mais)[.!?… ]*$/.test(normalizado);
 }
 
+function ehConversaSimples(texto, modo, exigeFerramenta) {
+  const raw = String(texto || "").trim();
+  if (!raw || raw.length > 110 || /[\n\r{};]/.test(raw) || raw.includes(String.fromCharCode(96).repeat(3)) || exigeFerramenta) return false;
+  if (["imagem","github","conselho","busca","navegador","dados","visao"].includes(String(modo || ""))) return false;
+  const q = raw.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("pt-BR");
+  if (/\b(api|codigo|programacao|debug|javascript|typescript|python|sql|worker|cloudflare|github|git|arquitetura|algoritmo|software|banco de dados|historiografia|academ\\w*|bibliografia|tese|dissertacao|artigo cientifico|pesquisa|fontes|lei vigente|cotacao|noticias|preco atual|clima|previsao do tempo)\b/.test(q)) return false;
+  if (/\b(pesquise|pesquisar|busque|procure|consulte|navegue|execute|implemente|refatore|compare|analise|calcule|crie|envie|abra|acesse)\b/.test(q)) return false;
+  return /\b(?:como se sente|como voce esta|como esta(?: voce| seu funcionamento)?|como vai|tudo bem|e voce|o que acha|o que pensa|porque|por que|como solucionar isso|como resolver isso|bom dia|boa tarde|boa noite|ola|oi|obrigado|obrigada|valeu)\b/.test(q);
+}
+
 function classificarComplexidadePergunta(texto, modo) {
   const t = String(texto || "").trim();
   if (modo === "visao" || modo === "github" || modo === "conselho" || modo === "dados") return "alta";
@@ -2710,9 +2721,10 @@ function pareceFactual(texto) {
   return /\b(qual é a lei vigente|qual a lei vigente|regulamento atual|documentação oficial atualizada|documentacao oficial atualizada|site oficial atualizado|preço hoje|preco hoje)\b/i.test(t);
 }
 
-async function consultarRespostaArmazenada(pergunta) {
+async function consultarRespostaArmazenada(pergunta, allowStrictNlu = false) {
   try {
-    const r = await fetch("/api/answers?q=" + encodeURIComponent(pergunta), { credentials:"same-origin", cache:"no-store", signal:AbortSignal.timeout(2500) });
+    const params = new URLSearchParams({ q:pergunta, allowStrictNlu:allowStrictNlu === true ? "true" : "false" });
+    const r = await fetch("/api/answers?" + params.toString(), { credentials:"same-origin", cache:"no-store", signal:AbortSignal.timeout(2500) });
     if (!r.ok) return null;
     const data = await r.json();
     return data.hit ? { text:data.text, model:data.model || "alfred-answer-memory", sources:Array.isArray(data.sources)?data.sources:[], cachedAt:data.cachedAt, fromAnswerCache:true } : null;
@@ -2722,11 +2734,11 @@ async function consultarRespostaArmazenada(pergunta) {
   }
 }
 
-function salvarRespostaArmazenada(pergunta, resposta, modelo, fontes = []) {
-  if (!pergunta || !resposta || String(resposta).length < 10) return;
+function salvarRespostaArmazenada(pergunta, resposta, modelo, fontes = [], provedor = "", fallback = false) {
+  if (!pergunta || !resposta || String(resposta).length < 10 || fallback || provedor === "rules" || /alfred-nlu-tfidf-v1|^alfred-(?:offline|knowledge-memory|orientacao|core)/i.test(String(modelo || "")) || /O perfil Restrito|alfred-nlu-tfidf-v1/i.test(String(resposta || ""))) return;
   fetch("/api/answers", {
     method:"POST", credentials:"same-origin", headers:{"Content-Type":"application/json"},
-    body:JSON.stringify({ question:pergunta, answer:resposta, model:modelo, sources:fontes })
+    body:JSON.stringify({ question:pergunta, answer:resposta, model:modelo, provider:provedor, fallback, sources:fontes })
   }).catch(error => console.warn("Não foi possível guardar a resposta na memória:", error?.message || error));
 }
 
@@ -2892,17 +2904,18 @@ async function enviarMensagem(texto) {
     let respostaMemoria = null;
     const modosSemCache = ["imagem","github","conselho","busca","navegador"];
     const exigeFerramenta = exigeExecucaoFerramenta(texto);
+    const conversaSimples = !imagem && ehConversaSimples(texto, modo, exigeFerramenta);
     const cacheElegivel = !mensagemTrivial && !imagem && !exigeFerramenta && !modosSemCache.includes(modo) && !pareceFactual(texto)
       && !/^(?:alfred[, ]+)?(?:lembre-se|lembre|guarde|memorize)\b/i.test(texto);
     if (cacheElegivel) {
       atualizarPensando(elPensando, "Consultando respostas anteriores da sua conta…");
-      respostaMemoria = await consultarRespostaArmazenada(texto);
+      respostaMemoria = await consultarRespostaArmazenada(texto, allowStrictNlu);
       if (respostaMemoria) atualizarPensando(elPensando, "Resposta exata recuperada da memória privada");
     }
 
-    const pesquisaObrigatoria = !imagem && !respostaMemoria && (modo === "busca" || (modo !== "imagem" && modo !== "github" && modo !== "conselho" && modo !== "navegador" && pareceFactual(texto) && !pareceMatematica(texto)));
+    const pesquisaObrigatoria = !conversaSimples && !imagem && !respostaMemoria && (modo === "busca" || (modo !== "imagem" && modo !== "github" && modo !== "conselho" && modo !== "navegador" && pareceFactual(texto) && !pareceMatematica(texto)));
     const pesquisaAcademica = /\\b(fontes?\\s+academ|artigos?\\s+academ|pesquis[ae]r?\\s+fontes|bibliografia|teses?|dissertacoes?)\\b/i.test(texto);
-    if (!mensagemTrivial && !imagem && !["imagem","github","conselho","busca","navegador"].includes(modo) && !respostaMemoria) {
+    if (!mensagemTrivial && !conversaSimples && !imagem && !["imagem","github","conselho","busca","navegador"].includes(modo) && !respostaMemoria) {
       atualizarPensando(elPensando, pesquisaObrigatoria
         ? "Estou organizando o contexto enquanto consulto fontes e memória em paralelo…"
         : "Estou cruzando a memória pessoal e a base de conhecimento…");
@@ -2926,8 +2939,8 @@ async function enviarMensagem(texto) {
       resultadosBusca = (buscaParalela || []).slice(0, pesquisaAcademica ? 8 : 3);
     }
 
-    if (mensagemTrivial) {
-      registrarEventoProcessamento("Fast path conversacional", "Saudação ou agradecimento: sem recuperação de memória pessoal, base local, datasets, pesquisa web, perfil ou ensemble.", "ok");
+    if (conversaSimples) {
+      registrarEventoProcessamento("Fast path conversacional", "Conversa breve: sem recuperação de memória pessoal, base local, datasets, pesquisa web, instruções de ferramentas ou ensemble.", "ok");
     }
 
     if (modo === "navegador") {
@@ -3009,7 +3022,7 @@ async function enviarMensagem(texto) {
       resposta = await gerarRespostaImagem(texto);
     } else if (modo === "conselho") {
       resposta = await consultarConselho(estado.mensagens, contextoBusca, infoModelo);
-    } else if (!mensagemTrivial && (perfilCognitivo === "ensemble" || (pref === "auto" && deveAtivarEnsembleAuto(texto, infoModelo, modo, pesquisaObrigatoria, exigeFerramenta)))) {
+    } else if (!mensagemTrivial && !conversaSimples && (perfilCognitivo === "ensemble" || (pref === "auto" && deveAtivarEnsembleAuto(texto, infoModelo, modo, pesquisaObrigatoria, exigeFerramenta)))) {
       atualizarPensando(elPensando, "Tarefa complexa: ativando análises independentes e revisão cruzada…");
       registrarEventoProcessamento("Ensemble adaptativo", "Ativado pelo modo Auto devido à complexidade estimada; orçamento máximo de 52 segundos.", "info");
       resposta = await consultarConselho(estado.mensagens, contextoBusca, infoModelo);
@@ -3021,6 +3034,7 @@ async function enviarMensagem(texto) {
         fallbackOrder: infoModelo.fallbackOrder,
         cognitiveProfile: perfilCognitivo,
         allowStrictNlu,
+        simpleConversation: conversaSimples,
         comFerramentas: exigeFerramenta,
         onStage: etapa => {
           atualizarPensando(elPensando, etapa.title, etapa.detail);
@@ -3121,7 +3135,7 @@ async function enviarMensagem(texto) {
         .catch(error=>console.warn("Aprendizagem de memória indisponível:",error?.message||error));
     }
     if (!imagem && !mensagemTrivial && !respostaMemoria && !pedeIdentidadeExecucao(texto) && !["imagem","github","conselho","busca","navegador"].includes(modo)) {
-      salvarRespostaArmazenada(texto, resposta.text, modeloFinal, dadosMsg.sources);
+      salvarRespostaArmazenada(texto, resposta.text, modeloFinal, dadosMsg.sources, provedorFinal, Boolean(resposta.offlineFallback || resposta.fallback || /^alfred-(?:offline|knowledge-memory|orientacao|core)/i.test(String(modeloFinal || ""))));
     }
     registrarEventoOperacional("interaction", "Conversa concluída", "Modo: " + (modo || "chat") + "; modelo: " + String(modeloFinal || "não informado").slice(0,100) + ". O conteúdo da conversa não foi copiado para a linha do tempo.")
       .catch(error => console.warn("Falha ao registrar interação:", error?.message || error));
@@ -3422,7 +3436,7 @@ async function chamarBackend(mensagens, infoModelo, contextoBusca, opcoes = {}) 
         const proximoModelo = resolverModelo(preferenciaParaProvider(provFallback));
         atualizarBarraStatus(proximoModelo);
         onStage({ title:"Alternativa de provedor", detail:"O limite de " + (PROVIDERS[provider]?.nome || provider) + " foi atingido. Próxima tentativa: " + (PROVIDERS[provFallback]?.nome || provFallback) + " · " + String(proximoModelo.model || "modelo padrão") + "." });
-        return chamarBackend(mensagens, proximoModelo, contextoBusca, { permitirFallback, tentados, fallbackOrder, onStage, deadlineAt, cognitiveProfile: opcoes.cognitiveProfile, allowStrictNlu: opcoes.allowStrictNlu === true, comFerramentas: opcoes.comFerramentas });
+        return chamarBackend(mensagens, proximoModelo, contextoBusca, { permitirFallback, tentados, fallbackOrder, onStage, deadlineAt, cognitiveProfile: opcoes.cognitiveProfile, allowStrictNlu: opcoes.allowStrictNlu === true, simpleConversation: opcoes.simpleConversation === true, comFerramentas: opcoes.comFerramentas });
       }
     }
     return await respostaDeContingencia(mensagens, contextoBusca);
@@ -3435,7 +3449,7 @@ async function chamarBackend(mensagens, infoModelo, contextoBusca, opcoes = {}) 
   const p = estado.perfil || {};
   const personalizacao = p.onboarding_completed ? `\n\nPERFIL INDIVIDUAL DO USUÁRIO (use com discrição e somente quando relevante):\nNome preferido: ${p.display_name || estado.usuario || "não informado"}\nForma de tratamento escolhida: ${p.treatment || "Você"}; trate o usuário por essa forma, sem alternar espontaneamente para outra\nIdentidade de gênero (autodeclarada): ${p.gender_identity || "não informada"}\nOcupação: ${p.occupation || "não informada"}\nFormação: ${p.education || "não informada"}\nInteresses: ${p.interests || "não informados"}\nObjetivos: ${p.goals || "não informados"}\nOutras preferências: ${p.about || "não informadas"}\nNão deduza informações ausentes nem mencione dados pessoais sem pertinência.` : "";
   const perguntaSobreCodigo = [...mensagens].reverse().find(m => m.role === "user")?.content || "";
-  const precisaContextoAlfred = /\b(alfred|seu código|seu funcionamento|sua arquitetura|repositório|github|commit|autoconhecimento|memória do alfred|backend do alfred|frontend do alfred)\b/i.test(perguntaSobreCodigo);
+  const precisaContextoAlfred = opcoes.simpleConversation !== true && /\b(alfred|seu código|seu funcionamento|sua arquitetura|repositório|github|commit|autoconhecimento|memória do alfred|backend do alfred|frontend do alfred)\b/i.test(perguntaSobreCodigo);
   // Evita consultas ao GitHub em perguntas gerais; esse contexto só ajuda em questões sobre o próprio Alfred.
   const [autoconhecimento, contextoCodigo] = precisaContextoAlfred
     ? await Promise.all([obterAutoconhecimento(), obterContextoCodigoAlfred(perguntaSobreCodigo)])
@@ -3446,7 +3460,9 @@ async function chamarBackend(mensagens, infoModelo, contextoBusca, opcoes = {}) 
     : autoconhecimento?.reason
       ? `\n\nESTADO DO AUTOCONHECIMENTO: ${autoconhecimento.reason}`
       : "";
-  const sistema = PROMPT_SISTEMA + personalizacao + contextoAlfred + contextoCodigo + (contextoBusca ? `\n\nCONTEXTO E REFERÊNCIAS RECUPERADAS:\n${contextoBusca}` : "");
+  const sistema = opcoes.simpleConversation === true
+    ? "Você é Alfred, mordomo polido do Senhor/Patrão Kim; fale de si sempre no masculino e responda naturalmente em português brasileiro."
+    : PROMPT_SISTEMA + personalizacao + contextoAlfred + contextoCodigo + (contextoBusca ? `\n\nCONTEXTO E REFERÊNCIAS RECUPERADAS:\n${contextoBusca}` : "");
   const textoEntrada = sistema + mensagens.map(m => m.content || "").join("");
 
   estado.requisicoesAtivas[provider] = (estado.requisicoesAtivas[provider] || 0) + 1;
@@ -3462,8 +3478,9 @@ async function chamarBackend(mensagens, infoModelo, contextoBusca, opcoes = {}) 
       body: JSON.stringify({
         messages: mensagens, provider, model, systemPrompt: sistema,
         language: localStorage.getItem("alfred-language") || "pt-BR",
-        forceContext7: /\bcontext7\b/i.test([...mensagens].reverse().find(m => m.role === "user")?.content || ""),
-        skipMKQA: tentados.size > 1,
+        forceContext7: opcoes.simpleConversation !== true && /\bcontext7\b/i.test([...mensagens].reverse().find(m => m.role === "user")?.content || ""),
+        simpleConversation: opcoes.simpleConversation === true,
+        skipMKQA: tentados.size > 1 || opcoes.simpleConversation === true,
         cognitiveProfile: opcoes.cognitiveProfile || "auto",
         allowStrictNlu: opcoes.allowStrictNlu === true,
       }),
@@ -3567,7 +3584,7 @@ async function chamarBackend(mensagens, infoModelo, contextoBusca, opcoes = {}) 
         const modeloAlternativo = resolverModelo(preferenciaParaProvider(proximo));
         atualizarBarraStatus(modeloAlternativo);
         onStage({ title:"Modelo indisponível", detail:(PROVIDERS[provider]?.nome || provider) + " · " + String(model) + " recusou a solicitação. Próxima tentativa: " + (PROVIDERS[proximo]?.nome || proximo) + " · " + String(modeloAlternativo.model || "modelo padrão") + "." });
-        return chamarBackend(mensagens, modeloAlternativo, contextoBusca, { permitirFallback, tentados, fallbackOrder, onStage, deadlineAt, cognitiveProfile: opcoes.cognitiveProfile, allowStrictNlu: opcoes.allowStrictNlu === true, comFerramentas: opcoes.comFerramentas });
+        return chamarBackend(mensagens, modeloAlternativo, contextoBusca, { permitirFallback, tentados, fallbackOrder, onStage, deadlineAt, cognitiveProfile: opcoes.cognitiveProfile, allowStrictNlu: opcoes.allowStrictNlu === true, simpleConversation: opcoes.simpleConversation === true, comFerramentas: opcoes.comFerramentas });
       }
     }
     if (pedidoJuridico && recusaGenerica) {
@@ -3583,6 +3600,8 @@ async function chamarBackend(mensagens, infoModelo, contextoBusca, opcoes = {}) 
     }
     const usoTokens = dados.usage || {};
     const tokensRecebidos = usoTokens.totalTokens ?? dados.tokens ?? usoTokens.total_tokens;
+    const origemTokens = String(usoTokens.source || "provider_or_estimate_unknown");
+    const rotuloTokens = origemTokens === "provider_usage" ? "tokens informados pelo provedor" : origemTokens === "estimated_text" || origemTokens === "estimated_or_mixed" ? "estimativa de tokens" : "tokens retornados (origem não especificada)";
     const detalhesTokens = [
       usoTokens.promptTokens != null ? "entrada: " + String(usoTokens.promptTokens) : "",
       usoTokens.completionTokens != null ? "saída: " + String(usoTokens.completionTokens) : "",
@@ -3595,7 +3614,7 @@ async function chamarBackend(mensagens, infoModelo, contextoBusca, opcoes = {}) 
     const nomeProvedorEfetivo = provedorEfetivoInformado === "Alfred Core · Local (NLU)"
       ? provedorEfetivoInformado
       : (PROVIDERS[provedorEfetivo]?.nome || provedorEfetivo);
-    onStage({ title:"Tentativa bem-sucedida", detail:nomeProvedorEfetivo + " respondeu usando " + modeloEfetivo + (tokensRecebidos ? "; tokens informados: " + String(tokensRecebidos) + (detalhesTokens.length ? " (" + detalhesTokens.join(", ") + ")" : "") : "") + ". A cadeia foi encerrada após o sucesso; não testados depois disso: " + (naoTentadosAposSucesso.length ? naoTentadosAposSucesso.join(", ") : "nenhum") + "." });
+    onStage({ title:"Tentativa bem-sucedida", detail:nomeProvedorEfetivo + " respondeu usando " + modeloEfetivo + (tokensRecebidos ? "; " + rotuloTokens + ": " + String(tokensRecebidos) + (detalhesTokens.length ? " (" + detalhesTokens.join(", ") + ")" : "") : "") + ". A cadeia foi encerrada após o sucesso; não testados depois disso: " + (naoTentadosAposSucesso.length ? naoTentadosAposSucesso.join(", ") : "nenhum") + "." });
     atualizarStatusApi(provider, atingiuLimite(provider) ? "limitado" : "ativo", "");
 
     return {
@@ -3628,7 +3647,7 @@ async function chamarBackend(mensagens, infoModelo, contextoBusca, opcoes = {}) 
         const proximoModelo = resolverModelo(preferenciaParaProvider(provFallback));
         atualizarBarraStatus(proximoModelo);
         onStage({ title:"Provedor alternativo", detail:(PROVIDERS[provider]?.nome || provider) + " · " + String(model) + " não respondeu. Próxima tentativa: " + (PROVIDERS[provFallback]?.nome || provFallback) + " · " + String(proximoModelo.model || "modelo padrão") + "." });
-        return chamarBackend(mensagens, proximoModelo, contextoBusca, { permitirFallback, tentados, fallbackOrder, onStage, deadlineAt, cognitiveProfile: opcoes.cognitiveProfile, allowStrictNlu: opcoes.allowStrictNlu === true, comFerramentas: opcoes.comFerramentas });
+        return chamarBackend(mensagens, proximoModelo, contextoBusca, { permitirFallback, tentados, fallbackOrder, onStage, deadlineAt, cognitiveProfile: opcoes.cognitiveProfile, allowStrictNlu: opcoes.allowStrictNlu === true, simpleConversation: opcoes.simpleConversation === true, comFerramentas: opcoes.comFerramentas });
       }
     }
 
@@ -5494,10 +5513,10 @@ if (document.body) observadorIcones.observe(document.body,{childList:true,subtre
 
 </script>
 <script src="/platform-design.js?v=1" defer></script>
-<script src="/learning-recommendation.js?v=30" defer></script>
+<script src="/learning-recommendation.js?v=31" defer></script>
 <script src="/navigation.js"></script>
 <script src="/alfred-core.js?v=2"></script>
-<script src="/alfred-evolution.js?v=30"></script>
+<script src="/alfred-evolution.js?v=31"></script>
 
 <script id="alfred-model-menu-portal-v27">
 (() => {
