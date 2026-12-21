@@ -907,13 +907,13 @@ html,body,#app,.corpo-app,.area-chat,.mensagens,.barra-lateral,.barra-topo,
 
 </style>
   <link rel="stylesheet" href="/design-system.css?v=8">
-  <link rel="stylesheet" href="/theme.css?v=26">
+  <link rel="stylesheet" href="/theme.css?v=27">
   <link rel="stylesheet" href="/platform-design.css?v=1">
-  <link rel="stylesheet" href="/alfred-evolution.css?v=26">
-  <link rel="stylesheet" href="/interface-refinement.css?v=26">
+  <link rel="stylesheet" href="/alfred-evolution.css?v=27">
+  <link rel="stylesheet" href="/interface-refinement.css?v=27">
 
 <style>.btn-live-screen.ativo{color:#052e1a!important;background:#86efac!important;border-radius:10px!important}.btn-live-screen{border:1px solid transparent!important}</style>
-<link rel="stylesheet" href="/alfred-design-system.css?v=26">
+<link rel="stylesheet" href="/alfred-design-system.css?v=27">
 <style id="alfred-oled-cascade-winner">
 /* ALFRED OLED cascade winner v2 — loaded last; presentation only. */
 /* ALFRED composer + sidebar final cascade v18. */
@@ -1478,23 +1478,38 @@ html[data-tema="escuro"] .modal-perfil .perfil-foto-editor #foto-perfil-confirma
 html[data-tema="escuro"] .modal-perfil .perfil-foto-editor #foto-perfil-confirmar:disabled{background:#1c1c22;color:#71717a;border:1px solid rgba(255,255,255,.08);opacity:1}
 html[data-tema="escuro"] .modal-perfil .perfil-foto-editor #foto-perfil-remover{background:transparent;color:#fca5a5;border:1px solid rgba(255,255,255,.18)}
 </style>
-<style id="alfred-model-menu-portal-theme-v26">
-/* The fixed zero-size host escapes overflow clipping; the menu itself opens upward with absolute positioning. */
-.menu-modelos-portal-host{position:fixed;z-index:1200;left:0;top:0;width:0;height:0;overflow:visible;pointer-events:none}
-.menu-modelos-painel-portal{position:absolute!important;left:0;bottom:calc(100% + 10px);top:auto;z-index:1200!important;display:flex!important;flex-direction:column!important;gap:4px!important;width:max-content;min-width:280px;max-width:min(360px,calc(100vw - 24px));max-height:min(60vh,420px);overflow-y:auto;overscroll-behavior:contain;padding:8px!important;border-radius:14px!important;box-sizing:border-box;pointer-events:auto}
-.menu-modelos-painel-portal .grupo-modelo{display:flex;flex-direction:column;gap:3px}
-.menu-modelos-painel-portal .grupo-modelo-auto{padding-bottom:7px;border-bottom:1px solid var(--alfred-border)}
-.menu-modelos-painel-portal .grupo-modelo-cabecalho{display:flex;align-items:center;justify-content:space-between;padding:7px 9px 4px;color:var(--alfred-muted);font-size:10px;font-weight:700;letter-spacing:.12em;text-transform:uppercase}
-.menu-modelos-painel-portal .opcao-modelo-titulo{display:block;font-size:12px;font-weight:600;line-height:1.3}
-.menu-modelos-painel-portal .opcao-modelo-detalhe{display:block;margin:0;color:var(--alfred-muted);font:10px/1.4 var(--fonte-mono);white-space:normal;overflow-wrap:anywhere}
-html[data-tema="escuro"] .menu-modelos-painel-portal{background:#0d0d11!important;border:1px solid rgba(255,255,255,.14)!important;box-shadow:0 16px 40px rgba(0,0,0,.72)!important;color:#f4f4f5!important}
-html[data-tema="escuro"] .menu-modelos-painel-portal .grupo-modelo-cabecalho,html[data-tema="escuro"] .menu-modelos-painel-portal button small{color:#a1a1aa!important}
-html[data-tema="escuro"] .menu-modelos-painel-portal button{color:#f4f4f5!important}
-html[data-tema="escuro"] .menu-modelos-painel-portal button:hover,html[data-tema="escuro"] .menu-modelos-painel-portal button.selecionado{background:#18181f!important}
-html[data-tema="claro"] .menu-modelos-painel-portal{background:#fff!important;border:1px solid rgba(15,23,42,.18)!important;box-shadow:0 16px 40px rgba(15,23,42,.14)!important;color:#0f172a!important}
-html[data-tema="claro"] .menu-modelos-painel-portal .grupo-modelo-cabecalho,html[data-tema="claro"] .menu-modelos-painel-portal button small{color:#475569!important}
-html[data-tema="claro"] .menu-modelos-painel-portal button{color:#0f172a!important}
-html[data-tema="claro"] .menu-modelos-painel-portal button:hover,html[data-tema="claro"] .menu-modelos-painel-portal button.selecionado{background:#f1f5f9!important}
+<style id="alfred-model-menu-portal-theme-v27">
+/* Estrutura única do popover; coordenadas calculadas pelo controlador JS. */
+.menu-modelos-portal-host{position:fixed;inset:0;width:100vw;height:100vh;z-index:1200;overflow:visible;pointer-events:none}
+html .menu-modelos-painel-portal{position:fixed!important;top:auto!important;right:auto!important;z-index:1200!important;box-sizing:border-box!important;padding:10px 8px 12px 10px!important;border-radius:16px!important;overflow-y:auto!important;overflow-x:hidden!important;overscroll-behavior:contain;display:flex!important;flex-direction:column!important;gap:4px!important;scrollbar-width:thin;scrollbar-gutter:stable;pointer-events:auto!important}
+html .menu-modelos-painel-portal::-webkit-scrollbar{width:6px}
+html .menu-modelos-painel-portal::-webkit-scrollbar-track{background:transparent;margin:10px 0}
+html .menu-modelos-painel-portal::-webkit-scrollbar-thumb{border-radius:9999px}
+html .menu-modelos-painel-portal .grupo-modelo{display:flex;flex-direction:column;gap:3px;min-width:0}
+html .menu-modelos-painel-portal .grupo-modelo+.grupo-modelo{margin-top:4px;padding-top:4px;border-top:1px solid var(--alfred-border)}
+html .menu-modelos-painel-portal .grupo-modelo-auto{padding:0 0 7px;margin:0 0 2px;border-bottom:1px solid var(--alfred-border)}
+html .menu-modelos-painel-portal button.opcao-modelo{display:flex!important;flex-direction:column!important;align-items:flex-start!important;gap:3px!important;width:100%!important;box-sizing:border-box!important;padding:9px 12px!important;border:1px solid transparent!important;border-radius:11px!important;text-align:left!important;overflow-wrap:anywhere;white-space:normal;font-family:inherit!important}
+html .menu-modelos-painel-portal .opcao-modelo-titulo{display:block;font-family:inherit!important;font-size:13.5px!important;font-weight:600!important;line-height:1.35!important;overflow-wrap:anywhere;white-space:normal}
+html .menu-modelos-painel-portal .opcao-modelo-detalhe{display:block;margin:0;font-family:inherit!important;font-size:12px!important;line-height:1.4!important;font-variant-numeric:tabular-nums;white-space:normal;overflow-wrap:anywhere}
+html .menu-modelos-painel-portal .opcao-modelo-detalhe.opcao-modelo-slug{font-family:ui-monospace,SFMono-Regular,Menlo,monospace!important;font-size:11.5px!important;line-height:1.35!important}
+html .menu-modelos-painel-portal .grupo-modelo-cabecalho{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 10px 4px;margin-top:4px;font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase}
+html .menu-modelos-painel-portal .grupo-modelo-cabecalho span+span{margin-left:auto;font-family:inherit;font-size:11px;font-variant-numeric:tabular-nums;letter-spacing:0}
+html[data-tema="escuro"] .menu-modelos-painel-portal{background:#0d0d11!important;border:1px solid rgba(255,255,255,.14)!important;box-shadow:0 20px 48px rgba(0,0,0,.78)!important;color:#f4f4f5!important;scrollbar-color:rgba(255,255,255,.20) transparent}
+html[data-tema="escuro"] .menu-modelos-painel-portal::-webkit-scrollbar-thumb{background:rgba(255,255,255,.20)}
+html[data-tema="escuro"] .menu-modelos-painel-portal::-webkit-scrollbar-thumb:hover{background:rgba(255,255,255,.34)}
+html[data-tema="escuro"] .menu-modelos-painel-portal .grupo-modelo-cabecalho,html[data-tema="escuro"] .menu-modelos-painel-portal .opcao-modelo-detalhe{color:#a1a1aa!important}
+html[data-tema="escuro"] .menu-modelos-painel-portal button.opcao-modelo{color:#f4f4f5!important;background:transparent!important}
+html[data-tema="escuro"] .menu-modelos-painel-portal button.opcao-modelo:hover{background:rgba(255,255,255,.06)!important}
+html[data-tema="escuro"] .menu-modelos-painel-portal button.opcao-modelo.selecionado{background:rgba(99,102,241,.14)!important;border-color:rgba(129,140,248,.65)!important}
+html[data-tema="claro"] .menu-modelos-painel-portal{background:#fff!important;border:1px solid rgba(15,23,42,.16)!important;box-shadow:0 20px 48px rgba(15,23,42,.16)!important;color:#0f172a!important;scrollbar-color:rgba(15,23,42,.22) transparent}
+html[data-tema="claro"] .menu-modelos-painel-portal::-webkit-scrollbar-thumb{background:rgba(15,23,42,.22)}
+html[data-tema="claro"] .menu-modelos-painel-portal::-webkit-scrollbar-thumb:hover{background:rgba(15,23,42,.38)}
+html[data-tema="claro"] .menu-modelos-painel-portal .grupo-modelo-cabecalho,html[data-tema="claro"] .menu-modelos-painel-portal .opcao-modelo-detalhe{color:#475569!important}
+html[data-tema="claro"] .menu-modelos-painel-portal button.opcao-modelo{color:#0f172a!important;background:transparent!important}
+html[data-tema="claro"] .menu-modelos-painel-portal button.opcao-modelo:hover{background:#f1f5f9!important}
+html[data-tema="claro"] .menu-modelos-painel-portal button.opcao-modelo.selecionado{background:rgba(79,70,229,.08)!important;border-color:rgba(79,70,229,.55)!important}
+#modelo-atual[aria-expanded="true"]{border-color:rgba(129,140,248,.65)!important;box-shadow:0 0 0 2px rgba(99,102,241,.10)!important}
+@media(max-width:640px){html .menu-modelos-painel-portal{min-width:0!important;width:calc(100vw - 24px)!important;max-width:calc(100vw - 24px)!important}}
 </style>
 </head>
 <body>
@@ -2276,7 +2291,7 @@ function renderizarOpcoesModelos() {
     const button=document.createElement("button");
     button.type="button"; button.className="opcao-modelo"; button.dataset.modelo=item.value;
     const title=document.createElement("span"); title.className="opcao-modelo-titulo"; title.textContent=item.label;
-    const detail=document.createElement("small"); detail.className="opcao-modelo-detalhe"; detail.textContent=item.detail || "";
+    const detail=document.createElement("small"); detail.className="opcao-modelo-detalhe"+(item.model&&item.detail===item.model?" opcao-modelo-slug":""); detail.textContent=item.detail || "";
     button.append(title,detail);
     button.classList.toggle("selecionado",item.value===atual);
     button.setAttribute("role","menuitemradio"); button.setAttribute("aria-checked",String(item.value===atual));
@@ -5416,18 +5431,35 @@ if (document.body) observadorIcones.observe(document.body,{childList:true,subtre
 <script src="/alfred-core.js?v=2"></script>
 <script src="/alfred-evolution.js?v=1"></script>
 
-<script id="alfred-model-menu-portal-v26">
+<script id="alfred-model-menu-portal-v27">
 (() => {
  const details=document.getElementById("menu-modelos"),trigger=document.getElementById("modelo-atual"),panel=details?.querySelector(".painel-menu");
  if(!details||!trigger||!panel)return;
+ const composer=document.getElementById("composer"),input=document.getElementById("input-chat");
  const placeholder=document.createComment("alfred-model-menu-panel");let inPortal=false,host=null;
- function restore(){if(!inPortal)return;if(placeholder.parentNode)placeholder.parentNode.insertBefore(panel,placeholder);panel.classList.remove("menu-modelos-painel-portal");panel.removeAttribute("style");host?.remove();host=null;inPortal=false;}
- function position(){if(!details.open||!inPortal||!host)return;const r=trigger.getBoundingClientRect(),maxW=Math.max(0,Math.min(360,innerWidth-24)),w=Math.min(Math.max(280,r.width),maxW),left=Math.max(12,Math.min(r.left,innerWidth-w-12));host.style.left=left+"px";host.style.top=r.bottom+"px";panel.style.position="absolute";panel.style.left="0";panel.style.right="auto";panel.style.bottom="calc(100% + 10px)";panel.style.top="auto";panel.style.zIndex="1200";panel.style.width="max-content";panel.style.minWidth=Math.min(280,maxW)+"px";panel.style.maxWidth="min(360px, calc(100vw - 24px))";panel.style.maxHeight="min(60vh, 420px)";panel.style.overflowY="auto";panel.style.boxSizing="border-box";panel.style.pointerEvents="auto";}
- function portal(){if(inPortal)return;panel.before(placeholder);host=document.createElement("div");host.className="menu-modelos-portal-host";host.style.position="fixed";host.style.left="0";host.style.top="0";host.style.width="0";host.style.height="0";host.style.zIndex="1200";host.style.overflow="visible";host.style.pointerEvents="none";panel.classList.add("menu-modelos-painel-portal");host.append(panel);document.body.append(host);inPortal=true;position();}
- details.addEventListener("toggle",()=>{trigger.setAttribute("aria-expanded",String(details.open));if(details.open)portal();else restore();});
- document.addEventListener("pointerdown",e=>{if(details.open&&!details.contains(e.target)&&!panel.contains(e.target))details.removeAttribute("open")},true);
- document.addEventListener("keydown",e=>{if(e.key==="Escape"&&details.open){details.removeAttribute("open");trigger.focus()}});
+ function restore(){if(!inPortal)return;if(placeholder.parentNode)placeholder.parentNode.insertBefore(panel,placeholder);panel.classList.remove("menu-modelos-painel-portal");panel.removeAttribute("style");host?.remove();host=null;inPortal=false}
+ function position(){
+  if(!details.open||!inPortal||!host)return;
+  const triggerRect=trigger.getBoundingClientRect(),mobile=window.innerWidth<=640;
+  const panelWidth=mobile?Math.max(0,window.innerWidth-24):Math.min(380,Math.max(0,window.innerWidth-24));
+  const minWidth=mobile?0:Math.min(310,panelWidth);
+  const left=mobile?12:Math.max(12,Math.min(triggerRect.left,window.innerWidth-panelWidth-12));
+  host.style.position="fixed";host.style.inset="0";host.style.width="100vw";host.style.height="100vh";
+  panel.style.position="fixed";panel.style.left=Math.round(left)+"px";panel.style.right="auto";
+  panel.style.top="auto";panel.style.bottom=Math.round(window.innerHeight-triggerRect.top+8)+"px";
+  panel.style.width=mobile?"calc(100vw - 24px)":Math.round(panelWidth)+"px";
+  panel.style.minWidth=minWidth+"px";panel.style.maxWidth=mobile?"calc(100vw - 24px)":Math.round(panelWidth)+"px";
+  panel.style.maxHeight=Math.min(430,Math.max(180,Math.floor(triggerRect.top-24)))+"px";
+  panel.style.overflowY="auto";panel.style.overflowX="hidden";panel.style.boxSizing="border-box";
+  panel.style.zIndex="1200";panel.style.pointerEvents="auto";
+ }
+ function portal(){if(inPortal)return;panel.before(placeholder);host=document.createElement("div");host.className="menu-modelos-portal-host";host.style.position="fixed";host.style.inset="0";host.style.width="100vw";host.style.height="100vh";host.style.zIndex="1200";host.style.overflow="visible";host.style.pointerEvents="none";panel.classList.add("menu-modelos-painel-portal");host.append(panel);document.body.append(host);inPortal=true;position()}
+ details.addEventListener("toggle",()=>{trigger.setAttribute("aria-expanded",String(details.open));if(details.open){portal();position()}else restore()});
+ document.addEventListener("pointerdown",event=>{if(details.open&&!details.contains(event.target)&&!panel.contains(event.target))details.removeAttribute("open")},true);
+ document.addEventListener("keydown",event=>{if(event.key==="Escape"&&details.open){details.removeAttribute("open");trigger.focus()}});
  window.addEventListener("resize",position,{passive:true});window.addEventListener("scroll",position,{passive:true,capture:true});
+ if(typeof ResizeObserver!=="undefined"&&composer){const observer=new ResizeObserver(()=>position());observer.observe(composer)}
+ input?.addEventListener("input",position,{passive:true});
  trigger.setAttribute("aria-haspopup","menu");trigger.setAttribute("aria-expanded","false");
 })();
 </script>
