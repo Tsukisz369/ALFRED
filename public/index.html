@@ -3655,6 +3655,7 @@ async function gerarRespostaImagem(prompt) {
 
 // ── RENDERIZAR MENSAGENS ──────────────────────────────────
 function adicionarMensagem(msg) {
+  if (msg?.role === "assistant") limparIndicadoresPensando();
   const c = document.getElementById("mensagens");
   const eAlfred = msg.role === "assistant";
   const el = document.createElement("div");
