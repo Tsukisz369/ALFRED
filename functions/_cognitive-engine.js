@@ -31,7 +31,7 @@ export function classifyBuiltInIntent(text) {
     ["greeting",/^(oi|ola|bom dia|boa tarde|boa noite|e ai|tudo bem|como vai)(\s+alfred)?[!.?]*$/],
     ["thanks",/^(obrigado|obrigada|valeu|agradecido|agradecida)(\s+alfred)?[!.?]*$/],
     ["help",/^(ajuda|socorro|o que voce faz|como voce pode ajudar)[?!.]*$/],
-    ["open_developer",/\b(abrir|ir para|acessar)\b.*\b(desenvolvedor|codex)\b/],
+    ["open_developer",/\b(abrir|ir para|acessar)\b.*\b(desenvolvedor)\b/],
     ["open_coding",/\b(abrir|ir para|acessar)\b.*\b(programacao|codigo)\b/],
     ["stop_screen",/\b(parar|pare|encerrar|encerre|desligar)\b.*\b(compartilhamento|tela)\b/],
     ["start_screen",/\b(iniciar|comecar|compartilhar)\b.*\b(tela|screen)\b/],
