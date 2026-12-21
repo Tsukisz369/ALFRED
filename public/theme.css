@@ -145,3 +145,9 @@ html[data-tema="escuro"] body::before{
 html[data-tema="escuro"] .barra-topo,html[data-tema="escuro"] .barra-lateral,html[data-tema="escuro"] header{
  background:#000!important;border-color:rgba(255,255,255,.08)!important;
 }
+
+/* v21 shared light chrome tuning */
+html[data-tema="claro"]{--bg-0:#f4f4f6;--bg-1:#f4f4f6;--bg-2:#fff;--bg-3:#ececef;--bg-4:#e5e5e9;--borda:rgba(15,23,42,.16);--borda-hover:rgba(15,23,42,.22);--alfred-bg:#f4f4f6;--alfred-surface:#fff;--alfred-surface-2:#ececef}
+html[data-tema="claro"] body,html[data-tema="claro"] #app{background:#f4f4f6!important;color:#171923!important}
+html[data-tema="claro"] .barra-lateral,html[data-tema="claro"] .barra-topo,html[data-tema="claro"] header{background:#ececef!important;border-color:rgba(15,23,42,.16)!important}
+html[data-tema="escuro"] body,html[data-tema="escuro"] #app{background:#000!important}
