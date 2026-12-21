@@ -29,7 +29,7 @@ jobs:
       - name: Run reproducible local benchmark
         run: npm run benchmark
       - name: Upload benchmark report
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: alfred-benchmark-${{ github.sha }}
           path: |
