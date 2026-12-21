@@ -2652,7 +2652,7 @@ function diagnosticarFalha(err, provider) {
   return `${nomeProvider}: ${msg}`;
 }
 
-const MAX_PROVIDER_ATTEMPTS = 7;
+const MAX_PROVIDER_ATTEMPTS = 8;
 const PROVIDER_CHAIN_BUDGET_MS = 40000;
 
 async function proximoProviderFallback(tentados, fallbackOrder = [], onStage = () => {}, deadlineAt = Date.now() + PROVIDER_CHAIN_BUDGET_MS) {
@@ -2987,6 +2987,19 @@ async function chamarBackend(mensagens, infoModelo, contextoBusca, opcoes = {}) 
     }
 
     registrarAuditoriaDoServidor(dados);
+    const perfilRestritoSolicitado = ["restricted", "domain_restricted"].includes(String(opcoes.cognitiveProfile || "auto").toLowerCase());
+    const provedorEfetivoInformado = String(dados.execution?.provider || dados.provider || provider).toLowerCase();
+    const modeloEfetivoInformado = String(dados.execution?.model || dados.model || model);
+    const regraLocalDeBaixaConfianca =
+      (provedorEfetivoInformado === "rules" || modeloEfetivoInformado === "alfred-nlu-tfidf-v1")
+      && Number(dados.cognitive?.confidence || 0) < 0.42;
+    if (!perfilRestritoSolicitado && regraLocalDeBaixaConfianca) {
+      const erroFallback = new Error("Resposta determinística de baixa confiança rejeitada no perfil generativo; tentando o próximo provedor.");
+      erroFallback.provider = provider;
+      erroFallback.model = model;
+      erroFallback.upstreamStatus = 503;
+      throw erroFallback;
+    }
     let textoResposta = String(dados.text || dados.reply || dados.content || "(sem resposta)");
     const perguntaAtual = [...mensagens].reverse().find(m => m.role === "user")?.content || "";
     const pedidoIdentidadeExecucao = pedeIdentidadeExecucao(perguntaAtual);
@@ -3065,16 +3078,19 @@ async function chamarBackend(mensagens, infoModelo, contextoBusca, opcoes = {}) 
       usoTokens.completionTokens != null ? "saída: " + String(usoTokens.completionTokens) : "",
     ].filter(Boolean);
     registrarUso(provider, tokensRecebidos, textoEntrada, textoResposta);
-    const filaRoteamento = [...new Set([...fallbackOrder, "cloudflare", "omniroute", "gemini", "antigravity", "groq", "openrouter", "cohere", "minimax"])];
+    const filaRoteamento = [...new Set([...fallbackOrder, "cloudflare", "gemini", "groq", "cohere", "openrouter", "minimax", "antigravity", "omniroute"])];
     const naoTentadosAposSucesso = filaRoteamento.filter(nome => !tentados.has(nome)).map(nome => PROVIDERS[nome]?.nome || nome);
-    onStage({ title:"Tentativa bem-sucedida", detail:(PROVIDERS[provider]?.nome || provider) + " respondeu usando " + String(dados.model || model) + (tokensRecebidos ? "; tokens informados: " + String(tokensRecebidos) + (detalhesTokens.length ? " (" + detalhesTokens.join(", ") + ")" : "") : "") + ". A cadeia foi encerrada após o sucesso; não testados depois disso: " + (naoTentadosAposSucesso.length ? naoTentadosAposSucesso.join(", ") : "nenhum") + "." });
+    const provedorEfetivo = String(dados.execution?.provider || dados.provider || provider).toLowerCase();
+    const modeloEfetivo = String(dados.execution?.model || dados.model || model);
+    const nomeProvedorEfetivo = PROVIDERS[provedorEfetivo]?.nome || (provedorEfetivo === "rules" ? "Regras locais" : provedorEfetivo);
+    onStage({ title:"Tentativa bem-sucedida", detail:nomeProvedorEfetivo + " respondeu usando " + modeloEfetivo + (tokensRecebidos ? "; tokens informados: " + String(tokensRecebidos) + (detalhesTokens.length ? " (" + detalhesTokens.join(", ") + ")" : "") : "") + ". A cadeia foi encerrada após o sucesso; não testados depois disso: " + (naoTentadosAposSucesso.length ? naoTentadosAposSucesso.join(", ") : "nenhum") + "." });
     atualizarStatusApi(provider, atingiuLimite(provider) ? "limitado" : "ativo", "");
 
     return {
       text: textoResposta,
-      provider: dados.provider || provider,
-      model: dados.model || model,
-      execution: dados.execution || { provider: dados.provider || provider, model: dados.model || model, authoritative: true },
+      provider: provedorEfetivo,
+      model: modeloEfetivo,
+      execution: dados.execution || { provider: provedorEfetivo, model: modeloEfetivo, authoritative: true },
       toolCalls: chamadasFerramentas,
     };
 

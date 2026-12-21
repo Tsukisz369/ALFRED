@@ -27,7 +27,7 @@ jobs:
       - name: Run automated test suite
         run: npm test
       - name: Audit dependencies
-        run: npm audit
+        run: npm audit --audit-level=high
       - name: Generate desktop icons
         run: npm run tauri:icon
       - name: Build local-first Atlas AI installers

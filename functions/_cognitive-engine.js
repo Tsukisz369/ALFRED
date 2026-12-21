@@ -85,7 +85,15 @@ export function classifyCognitiveProfile(text,requested="auto") {
     divine:{profile:"experimental",label:"Divino · metáfora de profundidade, não capacidade"},
   };
   const preset=experimentalPresets[requested]||null;
-  const profile=preset?.profile||({domain_restricted:"restricted",general:"contextual"}[requested]||(["restricted","contextual","reasoning","ensemble","experimental"].includes(requested)?requested:(simple?"restricted":q.length>1800?"reasoning":"contextual")));
+  // "auto" e "generativo" nunca significam perfil restrito: regras/NLU
+  // só podem substituir um LLM quando o usuário seleciona esse perfil explicitamente.
+  const normalizedRequested = String(requested || "auto").trim().toLowerCase();
+  const profile = preset?.profile || (
+    ["restricted", "domain_restricted"].includes(normalizedRequested) ? "restricted" :
+    ["auto", "general", "generative", "contextual/generative", "contextual_generativo"].includes(normalizedRequested) ? "contextual" :
+    ["contextual", "reasoning", "ensemble", "experimental"].includes(normalizedRequested) ? normalizedRequested :
+    "contextual"
+  );
   const labels={restricted:"Restrito / Algorítmico",contextual:"Contextual / Generativo",reasoning:"Raciocínio / Estratégico",ensemble:"Ensemble / Conselho",experimental:"Meta-perfil experimental"};
   const descriptions={
     restricted:"Regras, NLU e ML leve; usa zero LLM quando uma regra resolve.",
