@@ -15,3 +15,11 @@ test("relato de bug continua conectado à API autenticada",async()=>{const page=
 test("aparência e idioma continuam oferecendo os três modos de tema",async()=>{const page=await read("../public/configuracoes/geral.html");for(const value of ["dark","light","system"])assert.ok(page.includes('value="'+value+'"'));assert.match(page,/AlfredTheme/);assert.match(page,/AlfredI18n/);});
 test("centro de dados mantém exportação e controles de exclusão",async()=>{const page=await read("../public/dados.html");assert.match(page,/api\/data/);assert.match(page,/export/i);});
 test("ferramentas autenticadas do chat continuam disponíveis",async()=>{const chat=await read("../functions/api/chat.js"),tools=await read("../functions/api/assistant-tools.js");assert.match(chat,/GEMINI_ACCOUNT_TOOLS/);assert.match(tools,/github_list_files/);assert.match(tools,/drive_list_files/);});
+
+test("integração GitHub permanece somente de leitura após a remoção do Codex",async()=>{
+ const api=await read("../functions/api/github.js");
+ assert.match(api,/permissions\?\.pull/);
+ assert.doesNotMatch(api,/create_pr|commitFilesAtomically|onRequestPut|contents: Read and write/i);
+ const plugins=await read("../public/plugins.html");
+ assert.doesNotMatch(plugins,/biblioteca\.html/);
+});
