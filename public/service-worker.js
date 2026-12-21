@@ -15,8 +15,8 @@ const SHELL = [
   "/icons/alfred.svg",
   "/alfred-core.js?v=2"
 ];
-const STATIC_ASSET = /\\.(?:html|css|js|mjs|svg|png|webp|woff2?|ico)$/i;
-const isExcluded = pathname => /^\\/(?:api|auth)(?:\\/|$)/i.test(pathname);
+const STATIC_ASSET = /\.(?:html|css|js|mjs|svg|png|webp|woff2?|ico)$/i;
+const isExcluded = pathname => /^\/(?:api|auth)(?:\/|$)/i.test(pathname);
 
 self.addEventListener("install", event => {
   event.waitUntil((async () => {
