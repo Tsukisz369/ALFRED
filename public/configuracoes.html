@@ -10,6 +10,16 @@
 <link rel="stylesheet" href="/alfred-evolution.css?v=2">
 <link rel="stylesheet" href="/alfred-design-system.css?v=2">
 <link rel="stylesheet" href="/alfred-design-system.css?v=3">
+<style id="alfred-settings-oled-winner">
+/* OLED cascade winner for settings landing. */
+html[data-tema="escuro"],html[data-tema="escuro"] body{background:#000!important;color:#f4f4f5!important}
+html[data-tema="escuro"] .settings-page{background:#000!important}
+html[data-tema="escuro"] .settings-page .grid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:12px!important}
+html[data-tema="escuro"] .settings-page .item{display:flex!important;align-items:center!important;gap:14px!important;background:#0a0a0c!important;border:1px solid rgba(255,255,255,.08)!important;border-radius:13px!important;box-shadow:none!important}
+html[data-tema="escuro"] .settings-page .item-icon{flex:0 0 38px!important;width:38px!important;height:38px!important;display:grid!important;place-items:center!important;background:#111113!important;border:1px solid rgba(255,255,255,.08)!important;border-radius:10px!important}
+html[data-tema="escuro"] .settings-page .top{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:14px!important}
+@media(max-width:680px){html[data-tema="escuro"] .settings-page .grid{grid-template-columns:1fr!important}}
+</style>
 </head>
 <body>
 <main class="settings-page">
