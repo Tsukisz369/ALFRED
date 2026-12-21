@@ -77,3 +77,11 @@ body::before{background:#000}
 #app .msg.tempo-esgotado .pensando{padding:10px 12px;border:1px solid rgba(239,180,90,.28);border-radius:10px;background:#0b0b0b;color:#e7c58a}
 #app .msg.tempo-esgotado .pensando span:not(.pensando-texto){display:none}
 #app .msg.tempo-esgotado .pensando .pensando-texto{margin:0;color:#e7c58a;white-space:normal;font-size:12px}
+
+/* Final chat surface normalization; all selectors are presentation-only. */
+#app,#app .corpo-app,#app .area-chat,#app .mensagens,#app .boas-vindas{background:#000!important}
+#app .barra-lateral{background:#09090b!important}
+#app .secao-lateral{border-color:rgba(255,255,255,.08)!important}
+#app .boas-vindas{border:0!important;box-shadow:none!important}
+#app .chip-sugestao{border:1px solid rgba(255,255,255,.1)!important;background:#09090b!important;color:#d4d4d8!important}
+#app .envoltorio-input{background:#09090b!important;border:1px solid rgba(255,255,255,.1)!important}
