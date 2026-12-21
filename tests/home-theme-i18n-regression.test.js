@@ -18,8 +18,7 @@ test("os rótulos centrais da página inicial e das configurações têm traduç
   for (const source of [
     "Notícias", "IA & Tecnologia", "Ciência", "Redação", "Imagem", "Código",
     "Mensagem para Alfred", "Programação", "Automático", "Memória de conversas:",
-    "tópicos no total", "Personalização", "Inteligência e integrações",
-    "Provedores, modelos, estado e testes", "Biblioteca de arquivos", "Centro de dados",
+    "tópicos no total", "Personalização", "Conta e integrações", "Centro de dados",
     "Relatar um bug", "Informações legais"
   ]) {
     assert.ok(i18n.includes(JSON.stringify(source)), "tradução local ausente: " + source);
@@ -31,7 +30,7 @@ test("os rótulos centrais da página inicial e das configurações têm traduç
 
 test("o cache do aplicativo acompanha as versões atuais de tema e tradução", async () => {
   const sw = await read("../public/service-worker.js");
-  assert.match(sw, /alfred-shell-v14/);
+  assert.match(sw, /alfred-shell-v15/);
   assert.match(sw, /\/theme\.css\?v=6/);
   assert.match(sw, /\/i18n\.js\?v=6/);
 });

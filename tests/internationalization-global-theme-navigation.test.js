@@ -39,7 +39,7 @@ test("a tradução preserva conteúdo de conversas, código e nomes de arquivos"
 test("todas as páginas HTML públicas carregam os scripts compartilhados", async () => {
   const files = await readdir(new URL("../public/", import.meta.url), { recursive: true });
   const pages = files.filter(file => String(file).endsWith(".html"));
-  assert.ok(pages.length >= 18);
+  assert.ok(pages.length >= 14);
   for (const file of pages) {
     const html = await readFile(new URL("../public/" + file, import.meta.url), "utf8");
     assert.match(html, /src="\/navigation\.js"/, file + " sem navigation.js");

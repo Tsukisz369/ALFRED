@@ -5,6 +5,3 @@ node_modules/
 !.dev.vars.example
 .wrangler/
 .DS_Store
-src-tauri/target/
-src-tauri/gen/
-src-tauri/icons/

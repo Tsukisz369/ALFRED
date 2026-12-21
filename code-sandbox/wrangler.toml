@@ -1,9 +1,0 @@
-name = "alfred-code-sandbox"
-main = "src/index.js"
-compatibility_date = "2026-11-21"
-
-[[worker_loaders]]
-binding = "LOADER"
-
-[observability]
-enabled = true

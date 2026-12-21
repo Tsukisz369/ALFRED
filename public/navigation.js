@@ -4,7 +4,7 @@
     const path = location.pathname;
     if (path === "/configuracoes.html") return "/";
     if (path.startsWith("/configuracoes/")) return "/configuracoes.html";
-    if (["/dados.html", "/privacidade.html", "/privacidade", "/termos.html", "/termos", "/plugins.html", "/biblioteca.html"].includes(path)) return "/configuracoes.html";
+    if (["/dados.html", "/privacidade.html", "/privacidade", "/termos.html", "/termos", "/plugins.html"].includes(path)) return "/configuracoes.html";
     return "/";
   }
   function hasInternalPreviousPage() {
