@@ -298,7 +298,8 @@ html[data-tema="claro"] .barra-topo,html[data-tema="claro"] .barra-lateral,html[
 html[data-tema="claro"] :where(.card,.item,.panel,.connected-card,.intro,.hero,.notice,.status,.live-item,.setting-row){
  background:#fff!important;color:#171923!important;border-color:rgba(20,24,35,.12)!important;box-shadow:0 5px 20px rgba(20,24,35,.05)!important;
 }
-html[data-tema="claro"] :where(h1,h2,h3,h4,strong,label,.top h1,.item strong){color:#0f172a!important}
+html[data-tema="claro"] :where(h1,h2,h3,h4,strong,.top h1,.item strong){color:#0f172a!important}
+html[data-tema="claro"] :where(label:not(.foto-upload-trigger)){color:#0f172a!important}
 html[data-tema="claro"] :where(.muted,.sub,.small,.description,.descricao,.item span){color:#475569!important}
 html[data-tema="claro"] :where(input,select,textarea){background:#fff!important;color:#0f172a!important;border-color:rgba(15,23,42,.22)!important;color-scheme:light}
 html[data-tema="escuro"],html[data-tema="escuro"] body,html[data-tema="escuro"] body::before,
