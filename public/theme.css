@@ -1,275 +1,40 @@
-/* Alfred — sistema de temas monocromáticos.
-   A estrutura é a mesma nos dois modos: superfícies puras, hierarquia por espaçamento,
-   tipografia, bordas e acento violeta. Nenhuma página define seu próprio tema. */
-
-:root,html[data-tema="escuro"]{
- color-scheme:dark;
- --bg-0:#000;--bg-1:#000;--bg-2:#000;--bg-3:#000;--bg-4:#000;
- --fg-0:#fff;--fg-1:#e5e5e5;--fg-2:#b3b3b3;--fg-3:#858585;
- --borda:rgba(255,255,255,.18);--borda-hover:rgba(255,255,255,.34);
- --roxo:#8b5cf6;--roxo-lt:#a78bfa;--roxo-dk:#6d28d9;--roxo-glow:rgba(139,92,246,.2);
- --verde:#86efac;--verde-lt:#bbf7d0;--verde-glow:rgba(134,239,172,.14);--verde-bord:rgba(134,239,172,.3);
- --sucesso:#86efac;--aviso:#fcd34d;--erro:#fca5a5;--info:#93c5fd;
- --bg:#000;--panel:#000;--panel2:#000;--line:rgba(255,255,255,.18);
- --border:rgba(255,255,255,.18);--surface:#000;--surface-2:#000;--text:#fff;--fg:#fff;--muted:#b3b3b3;--purple:#8b5cf6;
- --alfred-bg:#000;--alfred-surface:#000;--alfred-surface-2:#000;
- --alfred-text:#fff;--alfred-muted:#b3b3b3;--alfred-subtle:#858585;
- --alfred-border:rgba(255,255,255,.18);--alfred-border-hover:rgba(255,255,255,.34);
- --alfred-accent:#8b5cf6;--alfred-accent-hover:#a78bfa;--alfred-focus:rgba(167,139,250,.45);
- --alfred-radius:16px;--alfred-radius-sm:12px;
+/* ALFRED — tokens semânticos e temas. Mantém html[data-tema] como contrato do theme.js. */
+:root,
+html[data-tema="escuro"] {
+  color-scheme: dark;
+  --bg-0:#000000; --bg-1:#000000; --bg-2:#141416; --bg-3:#171719; --bg-4:#1d1d20;
+  --fg-0:#E8EAED; --fg-1:#C4C7C5; --fg-2:#8E918F; --fg-3:#6F7471;
+  --borda:rgba(255,255,255,.07); --borda-hover:rgba(255,255,255,.12);
+  --roxo:#9B8AFB; --roxo-lt:#B7ABFF; --roxo-dk:#7868D8; --roxo-glow:rgba(155,138,251,.12);
+  --verde:#9AA39C; --verde-lt:#B6BDB8; --verde-glow:transparent; --verde-bord:rgba(255,255,255,.07);
+  --sucesso:#A8C7A0; --aviso:#D8B878; --erro:#F2A6A6; --info:#A9C7E8;
+  --bg:var(--bg-0); --panel:var(--bg-2); --panel2:var(--bg-3); --line:var(--borda); --border:var(--borda);
+  --surface:var(--bg-2); --surface-2:var(--bg-3); --text:var(--fg-0); --fg:var(--fg-0); --muted:var(--fg-2); --purple:var(--roxo);
+  --alfred-bg:var(--bg-0); --alfred-surface:var(--bg-2); --alfred-surface-2:var(--bg-3);
+  --alfred-text:var(--fg-0); --alfred-muted:var(--fg-2); --alfred-subtle:var(--fg-3);
+  --alfred-border:var(--borda); --alfred-border-hover:var(--borda-hover);
+  --alfred-accent:var(--roxo); --alfred-accent-hover:var(--roxo-lt); --alfred-focus:rgba(155,138,251,.22);
+  --alfred-radius:16px; --alfred-radius-sm:10px;
 }
-html[data-tema="claro"]{
- color-scheme:light;
- --bg-0:#fff;--bg-1:#fff;--bg-2:#fff;--bg-3:#fff;--bg-4:#fff;
- --fg-0:#080808;--fg-1:#202020;--fg-2:#454545;--fg-3:#666;
- --borda:rgba(0,0,0,.2);--borda-hover:rgba(0,0,0,.38);
- --roxo:#6d28d9;--roxo-lt:#7c3aed;--roxo-dk:#5b21b6;--roxo-glow:rgba(109,40,217,.12);
- --verde:#166534;--verde-lt:#15803d;--verde-glow:rgba(22,101,52,.1);--verde-bord:rgba(22,101,52,.25);
- --sucesso:#166534;--aviso:#854d0e;--erro:#991b1b;--info:#1d4ed8;
- --bg:#fff;--panel:#fff;--panel2:#fff;--line:rgba(0,0,0,.2);
- --border:rgba(0,0,0,.2);--surface:#fff;--surface-2:#fff;--text:#080808;--fg:#080808;--muted:#454545;--purple:#6d28d9;
- --alfred-bg:#fff;--alfred-surface:#fff;--alfred-surface-2:#fff;
- --alfred-text:#080808;--alfred-muted:#454545;--alfred-subtle:#666;
- --alfred-border:rgba(0,0,0,.2);--alfred-border-hover:rgba(0,0,0,.38);
- --alfred-accent:#6d28d9;--alfred-accent-hover:#5b21b6;--alfred-focus:rgba(109,40,217,.35);
- --alfred-radius:16px;--alfred-radius-sm:12px;
+html[data-tema="claro"] {
+  color-scheme:light;
+  --bg-0:#FFFFFF; --bg-1:#FFFFFF; --bg-2:#F4F4F5; --bg-3:#ECECEF; --bg-4:#E3E3E7;
+  --fg-0:#171719; --fg-1:#343438; --fg-2:#66666D; --fg-3:#85858D;
+  --borda:rgba(0,0,0,.09); --borda-hover:rgba(0,0,0,.15);
+  --roxo:#7056C8; --roxo-lt:#8068D8; --roxo-dk:#5E45B5; --roxo-glow:rgba(112,86,200,.10);
+  --verde:#477653; --verde-lt:#568A63; --verde-glow:transparent; --verde-bord:rgba(0,0,0,.08);
+  --sucesso:#28733A; --aviso:#8A5A12; --erro:#B42318; --info:#245E9B;
+  --bg:var(--bg-0); --panel:var(--bg-2); --panel2:var(--bg-3); --line:var(--borda); --border:var(--borda);
+  --surface:var(--bg-2); --surface-2:var(--bg-3); --text:var(--fg-0); --fg:var(--fg-0); --muted:var(--fg-2); --purple:var(--roxo);
+  --alfred-bg:var(--bg-0); --alfred-surface:var(--bg-2); --alfred-surface-2:var(--bg-3);
+  --alfred-text:var(--fg-0); --alfred-muted:var(--fg-2); --alfred-subtle:var(--fg-3);
+  --alfred-border:var(--borda); --alfred-border-hover:var(--borda-hover);
+  --alfred-accent:var(--roxo); --alfred-accent-hover:var(--roxo-lt); --alfred-focus:rgba(112,86,200,.18);
+  --alfred-radius:16px; --alfred-radius-sm:10px;
 }
-html,body{
- background:var(--alfred-bg)!important;color:var(--alfred-text)!important;
- color-scheme:inherit
-}
-html{scrollbar-color:var(--alfred-muted) var(--alfred-bg)}
-body{background-image:none!important}
-html[data-tema="claro"] :where(#app,#tela-login,main,.wrap,.container,.page,.shell,.workspace,
- .corpo-app,.area-chat,.mensagens,.boas-vindas,.content,.page-content,.main-content,.app-content){
- background:var(--alfred-bg)!important;color:var(--alfred-text)!important
-}
-html[data-tema="escuro"] :where(#app,#tela-login,main,.wrap,.container,.page,.shell,.workspace,
- .corpo-app,.area-chat,.mensagens,.boas-vindas,.content,.page-content,.main-content,.app-content){
- background:var(--alfred-bg)!important;color:var(--alfred-text)!important
-}
-html[data-tema] :where(.barra-topo,.barra-lateral,.secao-lateral,.composer,.composer-inner,
- .composer-acoes,.composer-menu,.menu-comandos,.modal-conteudo,.cartao-login,.cartao-perfil,
- .cartao-github,.mobile-sidebar-head,.historico-chat,.historico,.sidebar,.header,.top,.toolbar){
- background:var(--alfred-surface)!important;color:var(--alfred-text)!important;border-color:var(--alfred-border)!important
-}
-html[data-tema] :where(.card,.panel,.hero,.provider,.provider-grid,.item,.section,.section-card,
- .connected-card,.tool-panel,.tool-item,.live-item,.arch-node,.arch-files,.uploadrow,.fileitem,
- .panel-tool,.output,.cartao,.box,.entry,.status-card,.settings-card,.resumo-pensamento,
- .caixa-fontes,.resumo-card,.toggle-row,.perfil-foto-editor,.github-status,.provider-head){
- background:var(--alfred-surface)!important;color:var(--alfred-text)!important;
- border-color:var(--alfred-border)!important;box-shadow:none!important
-}
-html[data-tema] :where(.item:hover,.provider:hover,.tool-item:hover,.fileitem:hover,
- .connected-card:hover,.item-historico:hover,.item-api:hover,.menu-item:hover){
- background:var(--alfred-surface)!important;color:var(--alfred-text)!important;
- border-color:var(--alfred-border-hover)!important
-}
-html[data-tema] :where(.item-icon,.icon-box,.badge-icon){
- background:var(--alfred-bg)!important;color:var(--alfred-accent)!important;border:1px solid var(--alfred-border)!important
-}
-html[data-tema] :where(.item-icon svg,.item-icon i){color:var(--alfred-accent)!important}
-html[data-tema] :where(.painel-menu,.menu-modelos .painel-menu,.menu-modelos-painel-portal,
- .menu-contexto-msg,.menu-contexto-msg-portal,.menu-mais-recursos,.menu-ferramentas,
- .composer-menu .painel-menu,.menu-modelos-painel-portal .grupo-modelo,.menu-modelos-painel-portal .grupo-modelo-auto){
- background:var(--alfred-bg)!important;color:var(--alfred-text)!important;border-color:var(--alfred-border)!important
-}
-html[data-tema] :where(.historico-chat,.item-historico,.item-api,.grupo-modelos,.opcao-modelo,
- .menu-modelos-painel-portal button){
- background:var(--alfred-surface)!important;color:var(--alfred-text)!important;border-color:var(--alfred-border)!important
-}
-html[data-tema] :where(input,select,textarea,[contenteditable="true"],.editor,#github-editor){
- background:var(--alfred-bg)!important;color:var(--alfred-text)!important;border-color:var(--alfred-border)!important;
- color-scheme:inherit
-}
-html[data-tema] :where(input,textarea,[contenteditable="true"])::placeholder{color:var(--alfred-muted)!important;opacity:1}
-html[data-tema] :where(input,select,textarea,[contenteditable="true"],.editor,#github-editor):focus{
- border-color:var(--alfred-accent)!important;box-shadow:0 0 0 3px var(--alfred-focus)!important
-}
-html[data-tema] :where(button,.btn,.back){
- border-color:var(--alfred-border);border-radius:var(--alfred-radius-sm);
- background:var(--alfred-surface);color:var(--alfred-text)
-}
-html[data-tema] :where(button:not(.primary):not(.danger):not(.btn-entrar):not(.btn-novo-chat),
- .btn:not(.primary):not(.danger):not(.btn-entrar):not(.btn-novo-chat),.btn-icone){
- background:var(--alfred-bg)!important;color:var(--alfred-text)!important;border-color:var(--alfred-border)!important
-}
-html[data-tema] :where(button:not(.primary):not(.danger):not(.btn-entrar):not(.btn-novo-chat),
- .btn:not(.primary):not(.danger):not(.btn-entrar):not(.btn-novo-chat),.btn-icone):hover{
- background:var(--alfred-bg)!important;border-color:var(--alfred-accent)!important
-}
-html[data-tema] :where(.primary,.btn-entrar,.btn-novo-chat,button.primary,.btn.primary,
- .foto-upload-trigger,.install-app-actions #install-app-action){
- background:var(--alfred-accent)!important;color:#fff!important;border-color:var(--alfred-accent)!important
-}
-html[data-tema] :where(.primary,.btn-entrar,.btn-novo-chat,button.primary,.btn.primary):hover{
- background:var(--alfred-accent-hover)!important;color:#fff!important
-}
-html[data-tema] :where(.danger,button.danger,.btn.danger){
- background:var(--alfred-bg)!important;color:var(--erro)!important;border-color:var(--erro)!important
-}
-html[data-tema] :where(.warning,.notice,.status,.tag,.status-pass,.status-fail,.status-skip,.status.ok,.good){
- background:var(--alfred-bg)!important;color:var(--alfred-text)!important;border-color:var(--alfred-border)!important
-}
-html[data-tema] :where(.status.ok,.good,.status-pass){color:var(--sucesso)!important}
-html[data-tema] :where(.status.warn){color:var(--aviso)!important}
-html[data-tema] :where(.status.bad,.error,.status-fail){color:var(--erro)!important}
-html[data-tema] :where(h1,h2,h3,h4,h5,h6,strong,b,legend,summary){color:var(--alfred-text)}
-html[data-tema] :where(.muted,.sub,.small,.note,.description,.descricao,.titulo-secao,.eyebrow,.meta-msg){
- color:var(--alfred-muted)!important
-}
-html[data-tema] a{color:var(--alfred-accent-hover)}
-html[data-tema] a:hover{color:var(--alfred-accent)}
-html[data-tema] :where(pre,code,.output,.diff,.arch-view,.arch-files,.editor,.terminal-output){
- background:var(--alfred-bg)!important;color:var(--alfred-text)!important;border-color:var(--alfred-border)!important
-}
-html[data-tema] :where(table,th,td){border-color:var(--alfred-border)!important}
-html[data-tema] :where(th){background:var(--alfred-bg)!important;color:var(--alfred-text)!important}
-html[data-tema] :where(.back,.action,.link){color:var(--alfred-accent-hover)!important;border-color:var(--alfred-border)!important}
-html[data-tema] :where(.resumo-pensamento,.etapa-pensamento){background:var(--alfred-surface)!important;border-color:var(--alfred-border)!important}
-html[data-tema] :where(.nome-msg){color:var(--alfred-text)!important}
-html[data-tema] ::selection{background:var(--alfred-focus);color:var(--alfred-text)}
-html[data-tema] :where(.sidebar-backdrop,.modal-perfil,.modal-github){background:rgba(0,0,0,.6)!important}
-
-/* Superfícies com cores fixas no compositor e nos painéis móveis. */
-html[data-tema] #app :where(.area-input,.envoltorio-input,.linha-input,.input-chat,
- .input-chat:focus,.composer-acoes,.perfil-foto-editor,.menu-modelos .painel-menu,
- .menu-ferramentas,.painel-menu){
- background:var(--alfred-bg)!important;background-color:var(--alfred-bg)!important;
- color:var(--alfred-text)!important;border-color:var(--alfred-border)!important
-}
-html[data-tema] :where(.menu-modelos-painel-portal,.menu-modelos-painel-portal button,
- .menu-modelos-painel-portal .grupo-modelo,.menu-modelos-painel-portal .grupo-modelo-auto){
- background:var(--alfred-bg)!important;color:var(--alfred-text)!important;border-color:var(--alfred-border)!important
-}
-html[data-tema] #app .btn-cancelar-perfil{
- background:var(--alfred-bg)!important;color:var(--alfred-text)!important;border-color:var(--alfred-border)!important
-}
-html[data-tema] #tela-login::before,html[data-tema] #tela-login::after{background:none!important}
-html[data-tema] :where(.status-pass,.status-fail,.status-skip){color:var(--alfred-text)!important}
-html[data-tema] :where(.table-wrap,.table-responsive){background:var(--alfred-bg)!important}
-
-/* Espaçamento do seletor de modelos: cada versão funciona como um cartão próprio. */
-#app .menu-modelos .painel-menu{gap:12px!important;padding:12px!important}
-#app .grupo-modelo{gap:10px!important}
-#app .grupo-modelo-auto{padding-bottom:12px!important;margin-bottom:2px!important;border-bottom:1px solid var(--alfred-border)!important}
-#app .grupo-modelo-cabecalho{padding:8px 10px 7px!important;margin-bottom:3px!important;color:var(--alfred-muted)!important}
-#app .menu-modelos .painel-menu button.opcao-modelo{
- min-height:58px!important;padding:10px 12px!important;gap:6px!important;
- border:1px solid var(--alfred-border)!important;border-radius:12px!important;
- background:var(--alfred-surface)!important;color:var(--alfred-text)!important
-}
-#app .menu-modelos .painel-menu button.opcao-modelo:hover,
-#app .menu-modelos .painel-menu button.opcao-modelo:focus-visible{
- border-color:var(--alfred-accent)!important;background:var(--alfred-surface)!important
-}
-#app .menu-modelos .painel-menu button.opcao-modelo.selecionado{
- border-color:var(--alfred-accent)!important;background:var(--alfred-surface)!important;
- box-shadow:inset 3px 0 0 var(--alfred-accent)!important
-}
-#app .opcao-modelo-titulo{font-size:13px!important;line-height:1.4!important;color:var(--alfred-text)!important}
-#app .opcao-modelo-detalhe{font-size:10px!important;line-height:1.5!important;color:var(--alfred-muted)!important}
-.menu-modelos-painel-portal{gap:12px!important;padding:12px!important}
-.menu-modelos-painel-portal .grupo-modelo{display:flex!important;flex-direction:column!important;gap:10px!important}
-.menu-modelos-painel-portal button{
- min-height:58px!important;padding:10px 12px!important;border:1px solid var(--alfred-border)!important;
- border-radius:12px!important;background:var(--alfred-surface)!important;color:var(--alfred-text)!important
-}
-.menu-modelos-painel-portal button:hover,.menu-modelos-painel-portal button.selecionado{
- border-color:var(--alfred-accent)!important;background:var(--alfred-surface)!important
-}
-@media(max-width:640px){
- #app .menu-modelos .painel-menu{gap:10px!important;padding:10px!important}
- #app .grupo-modelo{gap:9px!important}
- #app .menu-modelos .painel-menu button.opcao-modelo{min-height:56px!important;padding:10px!important}
-}
-
-/* Ritmo visual moderno: hierarquia por tipografia, margens e bordas consistentes. */
-html[data-tema] :where(.card,.panel,.item,.provider,.tool-panel,.connected-card){border-radius:16px}
-html[data-tema] :where(button,.btn,.back,input,select,textarea){border-radius:12px}
-html[data-tema] :where(.top,.header,.toolbar){gap:14px}
-html[data-tema] :where(.section){margin-top:28px;margin-bottom:12px;letter-spacing:.1em}
-html[data-tema] :where(.item){min-height:92px;padding:17px 18px;gap:15px}
-html[data-tema] :where(button,.btn,a){-webkit-tap-highlight-color:transparent}
-html[data-tema] :where(button,.btn,a):focus-visible{outline:2px solid var(--alfred-accent)!important;outline-offset:3px!important}
-@media(max-width:640px){
- html[data-tema] :where(.item){min-height:82px;padding:14px;gap:12px}
- html[data-tema] :where(.section){margin-top:22px}
-}
-@media(prefers-reduced-motion:reduce){
- html[data-tema] *,html[data-tema] *::before,html[data-tema] *::after{
-  transition-duration:.01ms!important;animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important
- }
-}
-
-/* Títulos de seção e subtítulos locais mantêm contraste nos dois temas. */
-html[data-tema] :where(.section,.section-title,.eyebrow,.muted,.sub,.small,.note,.description,.descricao,.titulo-secao,.meta-msg){color:var(--alfred-muted)!important}
-html[data-tema] :where(.item strong,.provider-name,.provider-head strong,.card h1,.card h2,.panel h1,.panel h2){color:var(--alfred-text)!important}
-
-
-/* Tema global real: nenhuma superfície da tela principal pode impor cores fixas. */
-html[data-tema] #app,
-html[data-tema] #app :where(.barra-topo,.barra-lateral,.barra-lateral.aberta-mobile,.secao-lateral,.historico-chat,.area-chat,.mensagens,.area-input,.envoltorio-input,.item-api,.item-historico,.chip-sugestao,.emblema-modelo,.msg.alfred .balao-msg,.menu-compacto .painel-menu,.menu-modelos .painel-menu,.menu-modelos-painel-portal,.perfil-foto-editor,.cartao-perfil,.cartao-github){
- background-color:var(--alfred-surface)!important;color:var(--alfred-text)!important;border-color:var(--alfred-border)!important;
-}
-html[data-tema] #app :where(.area-chat,.mensagens){background:var(--alfred-bg)!important}
-html[data-tema] #app :where(.area-input,.envoltorio-input,.input-chat,.input-chat:focus){background:var(--alfred-bg)!important;background-color:var(--alfred-bg)!important;color:var(--alfred-text)!important;border-color:var(--alfred-border)!important}
-html[data-tema] #app :where(.barra-topo,.barra-lateral,.secao-lateral,.historico-chat){background:var(--alfred-surface)!important;color:var(--alfred-text)!important}
-html[data-tema] #app :where(.item-api,.item-historico,.chip-sugestao,.emblema-modelo,.menu-compacto .painel-menu,.menu-modelos .painel-menu,.menu-modelos-painel-portal){background:var(--alfred-surface-2)!important;color:var(--alfred-text)!important;border-color:var(--alfred-border)!important}
-html[data-tema] #app .msg.alfred .balao-msg{background:var(--alfred-surface)!important;color:var(--alfred-text)!important;border-color:var(--alfred-border)!important}
-html[data-tema] #app .msg.usuario .balao-msg{color:#fff!important}
-html[data-tema] #app :where(.logo-topo,.boas-vindas h2,.boas-vindas p,.nome-api,.item-historico,.nome-msg,.meta-msg,.status-modelo,.titulo-secao,.uso-memoria,.modelo-api,.btn-icone,.chip-sugestao,.menu-modelos>summary,.opcao-modelo-titulo){color:var(--alfred-text)!important}
-html[data-tema] #app :where(.titulo-secao,.meta-msg,.uso-memoria,.modelo-api,.opcao-modelo-detalhe,.grupo-modelo-cabecalho,.etapa-pensamento small,.pensando-texto,.status-modelo){color:var(--alfred-muted)!important}
-html[data-tema] #app :where(.caixa-fontes,.caixa-fontes a,.caixa-fontes>summary){color:var(--alfred-text)!important;border-color:var(--alfred-border)!important}
-html[data-tema] #app :where(.menu-modelos>summary,.menu-modelos .painel-menu,.menu-modelos .painel-menu button.opcao-modelo,.menu-modelos-painel-portal,.menu-modelos-painel-portal button){background:var(--alfred-surface)!important;color:var(--alfred-text)!important;border-color:var(--alfred-border)!important}
-html[data-tema] #app :where(.menu-modelos .painel-menu button.opcao-modelo:hover,.menu-modelos .painel-menu button.opcao-modelo.selecionado,.menu-modelos-painel-portal button:hover,.menu-modelos-painel-portal button.selecionado){background:var(--alfred-surface-2)!important;border-color:var(--alfred-accent)!important;color:var(--alfred-text)!important}
-html[data-tema] #app :where(.btn-lixeira-chat){color:var(--alfred-muted)!important}
-html[data-tema] #app :where(.auth-botao-secundario,.btn-cancelar-perfil){background:var(--alfred-surface-2)!important;color:var(--alfred-text)!important;border-color:var(--alfred-border)!important}
-html[data-tema] #app :where(.foto-preview-wrap){background:var(--alfred-surface-2)!important}
-html[data-tema] #app :where(.foto-upload-trigger){background:var(--alfred-accent)!important;color:#fff!important}
-html[data-tema] #app :where(.menu-modelos-painel-portal button small){color:var(--alfred-muted)!important}
-html[data-tema] #app :where(.grupo-modelo-auto){border-color:var(--alfred-border)!important}
-html[data-tema] #app :where(.menu-contexto-msg-portal button){color:var(--alfred-text)!important}
-
-
-/* Menus flutuantes e balões mantêm contraste nos dois temas, inclusive fora do #app. */
-html[data-tema] #app .composer-menu .painel-menu,
-html[data-tema] #app .menu-modelos .painel-menu,
-html[data-tema] .menu-modelos-painel-portal{
- background:var(--alfred-surface)!important;color:var(--alfred-text)!important;border-color:var(--alfred-border)!important;
-}
-html[data-tema] .menu-modelos-painel-portal button{
- background:var(--alfred-surface-2)!important;color:var(--alfred-text)!important;border-color:var(--alfred-border)!important;
-}
-html[data-tema] #app .composer-menu .painel-menu button{color:var(--alfred-text)!important}
-html[data-tema] #app .msg.usuario .balao-msg{background:var(--alfred-accent)!important;color:#fff!important}
-
-
-/* Correções móveis de viewport, centralização, rolagem e compositor. */
-@media (max-width: 640px) {
-  html, body { width:100%; height:100%; min-height:0; overflow:hidden; overscroll-behavior:none; }
-  #app { position:relative; inset:auto; width:100%; max-width:100vw; height:var(--altura-visual,100dvh); min-height:0; overflow:hidden; }
-  #app .corpo-app, #app .area-chat { min-width:0; min-height:0; width:100%; flex:1 1 auto; overflow:hidden; }
-  #app .area-chat { display:flex; flex-direction:column; }
-  #app .mensagens { width:100%; min-width:0; min-height:0; height:0; flex:1 1 0; overflow-x:hidden; overflow-y:auto; -webkit-overflow-scrolling:touch; overscroll-behavior-y:contain; scroll-padding:12px; padding:14px max(12px,env(safe-area-inset-right)) 18px max(12px,env(safe-area-inset-left)); }
-  #app .mensagens > .boas-vindas { width:100%; max-width:620px; min-height:100%; margin:0 auto; padding:clamp(12px,3dvh,24px) 4px; justify-content:center; gap:12px; }
-  #app .boas-vindas p { width:100%; max-width:34rem; padding:0 4px; overflow-wrap:anywhere; }
-  #app .sugestoes { width:100%; max-width:100%; grid-template-columns:repeat(2,minmax(0,1fr)); }
-  #app .msg { width:100%; max-width:860px; min-width:0; margin-left:auto; margin-right:auto; }
-  #app .conteudo-msg { width:calc(100% - 37px); max-width:calc(100% - 37px); min-width:0; }
-  #app .balao-msg, #app .atividade-raciocinio, #app .atividade-detalhe { max-width:100%; min-width:0; overflow-wrap:anywhere; word-break:break-word; }
-  #app .balao-msg pre, #app .balao-msg table { display:block; max-width:100%; overflow-x:auto; }
-  #app .area-input { flex:0 0 auto; width:100%; min-width:0; padding:6px max(8px,env(safe-area-inset-right)) max(6px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left)); }
-  #app .linha-input { width:100%; max-width:860px; min-width:0; margin:0 auto; }
-  #app .envoltorio-input { width:100%; min-width:0; min-height:0; padding:7px 8px; gap:4px; border-radius:18px; }
-  #app .composer-textarea-wrap { display:block; min-height:28px; max-height:88px; overflow:hidden; }
-  #app .composer-textarea-wrap .input-chat, #app .input-chat { min-height:28px; font-size:16px; line-height:1.4; }
-  #app .composer-acoes { width:auto; min-width:0; min-height:32px; flex-wrap:nowrap; align-items:center; justify-content:flex-start; gap:7px; }
-  #app .composer-acoes .btn-icone, #app .composer-acoes .btn-voz, #app .composer-acoes .btn-enviar { width:32px; height:32px; min-width:32px; min-height:32px; flex:0 0 32px; }
-  #app .composer-menu summary { width:32px; min-width:32px; height:32px; padding:0; }
-  #app .menu-modelos > summary { min-width:76px!important; width:auto!important; height:32px!important; min-height:32px!important; padding:0 10px!important; }
-}
-@media (max-width: 380px) {
-  #app .composer-acoes { gap:2px; }
-  #app .menu-modelos > summary { min-width:70px!important; }
-}
+html,body{min-height:100%;background:var(--bg-0);color:var(--fg-0);color-scheme:inherit}
+body{background-image:none}
+:where(input,select,textarea,[contenteditable="true"]){color:var(--fg-0);background:var(--bg-0);border-color:var(--borda)}
+:where(input,textarea,[contenteditable="true"])::placeholder{color:var(--fg-2);opacity:1}
+:where(input,select,textarea,[contenteditable="true"]):focus-visible{border-color:var(--roxo);outline:2px solid var(--alfred-focus);outline-offset:1px;box-shadow:none}
+::selection{background:var(--alfred-focus);color:var(--fg-0)}
