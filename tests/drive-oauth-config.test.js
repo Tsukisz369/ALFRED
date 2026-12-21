@@ -4,7 +4,7 @@ import { readFile } from "node:fs/promises";
 
 const drive = await readFile(new URL("../functions/api/drive.js", import.meta.url), "utf8");
 const callback = await readFile(new URL("../functions/api/drive/callback.js", import.meta.url), "utf8");
-const page = await readFile(new URL("../public/biblioteca.html", import.meta.url), "utf8");
+const page = await readFile(new URL("../public/plugins.html", import.meta.url), "utf8");
 
 test("Google Drive usa o domínio canônico no redirect OAuth", () => {
   const expected = "https://alfred.kimpierre.com.br/api/drive/callback";
@@ -23,6 +23,6 @@ test("status do Drive identifica credenciais ausentes ou chave inválida", () =>
 
 test("a página verifica a configuração antes de iniciar OAuth", () => {
   assert.ok(page.includes(`fetch("/api/drive?action=status"`));
-  assert.ok(page.includes(`fetch("/api/drive?action=status"`));
-  assert.ok(page.includes(`fetch("/api/drive?action=status"`));
+  assert.ok(page.includes("Google Drive"));
+  assert.ok(page.includes("drive-tool-load"));
 });
