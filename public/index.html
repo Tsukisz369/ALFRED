@@ -77,11 +77,11 @@ html, body { height: 100%; font-family: var(--fonte-corpo); font-size: 15px;
 .github-row button{width:auto;padding:10px 13px}
 .github-status{padding:9px 11px;border:1px solid var(--borda);border-radius:8px;color:var(--fg-1);font-size:12px;margin:12px 0}
 #github-editor{min-height:240px;resize:vertical;white-space:pre;tab-size:2}
-.modal-perfil{position:fixed;inset:0;z-index:200;background:rgba(0,0,0,.72);display:none;align-items:center;justify-content:center;padding:16px;overflow:auto}
-.modal-perfil.aberto{display:flex;align-items:flex-start;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding-top:max(12px,env(safe-area-inset-top));padding-bottom:max(12px,env(safe-area-inset-bottom))}
+.modal-perfil{position:fixed;inset:0;z-index:200;background:rgba(0,0,0,.72);display:none;align-items:center;justify-content:center;padding:20px 16px;box-sizing:border-box;overflow:auto}
+.modal-perfil.aberto{display:flex;align-items:flex-start;box-sizing:border-box;padding:20px 16px;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 body.profile-modal-open{overflow:hidden!important;position:fixed!important;left:0!important;right:0!important;top:var(--profile-scroll-top,0px)!important;width:100%!important}
-.cartao-perfil{max-height:calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y}
-.cartao-perfil{width:min(100%,620px);max-height:calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));overflow-y:auto;background:var(--bg-1);border:1px solid var(--borda);border-radius:16px;padding:22px;box-shadow:0 25px 80px rgba(0,0,0,.5)}
+.cartao-perfil{max-height:calc(100dvh - 40px);border-radius:16px;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y}
+.cartao-perfil{width:min(100%,620px);max-height:calc(100dvh - 40px);overflow-y:auto;background:var(--bg-1);border:1px solid var(--borda);border-radius:16px;padding:22px;box-shadow:0 25px 80px rgba(0,0,0,.5)}
 .cartao-perfil h2{font-family:var(--fonte-display);font-size:21px;margin-bottom:5px}
 .cartao-perfil .descricao-perfil{color:var(--fg-2);font-size:13px;margin-bottom:18px}
 .grade-perfil{display:grid;grid-template-columns:1fr 1fr;gap:12px}
@@ -805,7 +805,7 @@ html,body,#app,.corpo-app,.area-chat,.barra-lateral{background-color:var(--alfre
  .envoltorio-input{padding:9px 10px 7px;border-radius:20px;gap:4px}
  .boas-vindas{min-height:52vh;gap:13px}.boas-vindas h2{font-size:22px}.boas-vindas p{font-size:13px;padding-inline:8px}.chip-sugestao{font-size:11px;padding:7px 9px}
  .cartao-login{padding:23px 18px;border-radius:18px}.logo-login{margin-bottom:23px}.auth-acoes{gap:7px}.auth-acoes .btn-entrar{height:42px;min-height:42px;font-size:12px;padding:0 6px}
- .foto-escolha{align-items:flex-start}.perfil-foto-editor{align-items:flex-start;padding:10px}.cartao-perfil{padding:17px 14px;border-radius:16px;max-height:calc(100dvh - 24px)}
+ .foto-escolha{align-items:flex-start}.perfil-foto-editor{align-items:flex-start;padding:10px}.cartao-perfil{padding:17px 14px;border-radius:16px;max-height:calc(100dvh - 40px)}
 }
 @media(max-width:360px){.auth-acoes{grid-template-columns:1fr}.auth-acoes .btn-entrar{height:40px;min-height:40px}.status-modelo{display:none}}
 
@@ -907,13 +907,13 @@ html,body,#app,.corpo-app,.area-chat,.mensagens,.barra-lateral,.barra-topo,
 
 </style>
   <link rel="stylesheet" href="/design-system.css?v=8">
-  <link rel="stylesheet" href="/theme.css?v=27">
+  <link rel="stylesheet" href="/theme.css?v=28">
   <link rel="stylesheet" href="/platform-design.css?v=1">
-  <link rel="stylesheet" href="/alfred-evolution.css?v=27">
-  <link rel="stylesheet" href="/interface-refinement.css?v=27">
+  <link rel="stylesheet" href="/alfred-evolution.css?v=28">
+  <link rel="stylesheet" href="/interface-refinement.css?v=28">
 
 <style>.btn-live-screen.ativo{color:#052e1a!important;background:#86efac!important;border-radius:10px!important}.btn-live-screen{border:1px solid transparent!important}</style>
-<link rel="stylesheet" href="/alfred-design-system.css?v=27">
+<link rel="stylesheet" href="/alfred-design-system.css?v=28">
 <style id="alfred-oled-cascade-winner">
 /* ALFRED OLED cascade winner v2 — loaded last; presentation only. */
 /* ALFRED composer + sidebar final cascade v18. */
@@ -1464,7 +1464,12 @@ html[data-tema="claro"] .modal-perfil .perfil-foto-editor{
 html[data-tema="claro"] .modal-perfil .perfil-foto-editor .foto-acoes>label:not(.foto-upload-trigger){color:#0f172a;font-weight:600}
 html[data-tema="claro"] .modal-perfil .perfil-foto-editor #foto-perfil-status{color:#475569}
 html[data-tema="claro"] .modal-perfil .perfil-foto-editor .foto-preview-wrap{background:#e2e8f0;border-color:rgba(15,23,42,.16);color:#4f46e5}
-html[data-tema="claro"] .modal-perfil .perfil-foto-editor .foto-upload-trigger{background:#4f46e5;color:#fff;border:1px solid transparent}
+html[data-tema="claro"] .modal-perfil .perfil-foto-editor .foto-upload-trigger,
+html[data-tema="escuro"] .modal-perfil .perfil-foto-editor .foto-upload-trigger{background:#4f46e5;color:#fff;border:1px solid transparent;transition:background-color .16s ease}
+html[data-tema="claro"] .modal-perfil .perfil-foto-editor .foto-upload-trigger:hover,
+html[data-tema="escuro"] .modal-perfil .perfil-foto-editor .foto-upload-trigger:hover{background:#4338ca}
+html[data-tema="claro"] .modal-perfil .perfil-foto-editor .foto-upload-trigger svg,
+html[data-tema="escuro"] .modal-perfil .perfil-foto-editor .foto-upload-trigger svg{color:#fff;stroke:#fff;fill:none}
 html[data-tema="claro"] .modal-perfil .perfil-foto-editor #foto-perfil-confirmar{background:#4f46e5;color:#fff;border:1px solid transparent}
 html[data-tema="claro"] .modal-perfil .perfil-foto-editor #foto-perfil-confirmar:disabled{background:#e2e8f0;color:#475569;border:1px solid rgba(15,23,42,.14);opacity:1}
 html[data-tema="claro"] .modal-perfil .perfil-foto-editor #foto-perfil-remover{background:#fff;color:#b91c1c;border:1px solid rgba(15,23,42,.22)}
@@ -1473,7 +1478,7 @@ html[data-tema="escuro"] .modal-perfil .perfil-foto-editor{background:#0d0d10;bo
 html[data-tema="escuro"] .modal-perfil .perfil-foto-editor .foto-acoes>label:not(.foto-upload-trigger){color:#f4f4f5;font-weight:600}
 html[data-tema="escuro"] .modal-perfil .perfil-foto-editor #foto-perfil-status{color:#a1a1aa}
 html[data-tema="escuro"] .modal-perfil .perfil-foto-editor .foto-preview-wrap{background:#17171d;border-color:rgba(255,255,255,.12);color:#a78bfa}
-html[data-tema="escuro"] .modal-perfil .perfil-foto-editor .foto-upload-trigger{background:#5b47e6;color:#fff;border:1px solid transparent}
+html[data-tema="escuro"] .modal-perfil .perfil-foto-editor .foto-upload-trigger{background:#4f46e5;color:#fff;border:1px solid transparent}
 html[data-tema="escuro"] .modal-perfil .perfil-foto-editor #foto-perfil-confirmar{background:#5b47e6;color:#fff;border:1px solid transparent}
 html[data-tema="escuro"] .modal-perfil .perfil-foto-editor #foto-perfil-confirmar:disabled{background:#1c1c22;color:#71717a;border:1px solid rgba(255,255,255,.08);opacity:1}
 html[data-tema="escuro"] .modal-perfil .perfil-foto-editor #foto-perfil-remover{background:transparent;color:#fca5a5;border:1px solid rgba(255,255,255,.18)}
