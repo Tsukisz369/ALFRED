@@ -1579,6 +1579,8 @@ function iniciarSessaoLocal() {
 }
 
 async function verificarSessao() {
+  // Renderiza o chat local imediatamente; a validação remota nunca bloqueia o primeiro paint.
+  iniciarSessaoLocal();
   try {
     const r = await fetch("/api/auth/me", { credentials:"same-origin", cache:"no-store" });
     if (r.ok) {
@@ -1586,14 +1588,14 @@ async function verificarSessao() {
       if (data.user) {
         estado.logado = true;
         estado.usuario = data.user.name;
+        estado.modeloSelecionado = "auto";
+        estado.appIniciado = false;
         iniciarApp(data.user.name, data.user.id || data.user.email);
-        return;
       }
     }
   } catch (error) {
-    console.warn("Sessão remota indisponível; iniciando sessão local:", error?.message || error);
+    console.warn("Sessão remota indisponível; mantendo sessão local:", error?.message || error);
   }
-  iniciarSessaoLocal();
 }
 
 function carregarContextoBibliotecaNoChat() {
