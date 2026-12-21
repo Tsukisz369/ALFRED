@@ -1194,6 +1194,87 @@ html[data-tema="escuro"] #app #composer #alfred-cognitive-profile{display:none!i
  html[data-tema="escuro"] #app #composer .composer-acoes .btn-enviar{flex-basis:34px!important;width:34px!important;min-width:34px!important;height:34px!important;min-height:34px!important}
 }
 </style>
+
+<style id="alfred-theme-and-composer-v20">
+/* Contrato único: data-tema=claro|escuro; theme.js mantém data-theme como alias sincronizado. */
+html[data-tema="claro"],html[data-tema="claro"] body,html[data-tema="claro"] #app,
+html[data-tema="claro"] #app .barra-topo,html[data-tema="claro"] #app .corpo-app,
+html[data-tema="claro"] #app .barra-lateral,html[data-tema="claro"] #app .area-chat,
+html[data-tema="claro"] #app .mensagens,html[data-tema="claro"] #app .area-input,
+html[data-tema="claro"] #app .linha-input,html[data-tema="claro"] #app .envoltorio-input,
+html[data-tema="claro"] #app #tela-boas-vindas,html[data-tema="claro"] body::before{
+ background-color:#f7f7fa!important;color:#171923!important;
+}
+html[data-tema="claro"] #app .barra-topo,html[data-tema="claro"] #app .barra-lateral{
+ background:#fff!important;border-color:rgba(20,24,35,.12)!important;
+}
+html[data-tema="claro"] #app .area-input,html[data-tema="claro"] #app .linha-input{
+ border:0!important;box-shadow:none!important;
+}
+html[data-tema="claro"] #app .envoltorio-input{
+ background:#fff!important;border:0!important;box-shadow:none!important;border-radius:16px!important;
+}
+html[data-tema="claro"] #app #composer-textarea-wrap,
+html[data-tema="claro"] #app #composer-textarea-wrap:focus-within,
+html[data-tema="claro"] #app .input-chat{
+ background:transparent!important;border:0!important;outline:0!important;box-shadow:none!important;color:#171923!important;
+}
+html[data-tema="claro"] #app .composer-acoes{display:flex!important;align-items:center!important;gap:9px!important}
+html[data-tema="claro"] #app .composer-menu>summary,
+html[data-tema="claro"] #app .menu-modelos>summary,
+html[data-tema="claro"] #app .composer-acoes .btn-voz,
+html[data-tema="claro"] #app .composer-acoes .btn-live-screen{
+ background:#f0f1f5!important;color:#343946!important;border:1px solid rgba(20,24,35,.12)!important;
+ box-shadow:none!important;outline:0!important;
+}
+html[data-tema="claro"] #app .composer-menu>summary:focus,
+html[data-tema="claro"] #app .composer-menu>summary:focus-visible,
+html[data-tema="claro"] #app .composer-menu>summary:active{outline:0!important;box-shadow:none!important}
+html[data-tema="escuro"],html[data-tema="escuro"] body,html[data-tema="escuro"] #app,
+html[data-tema="escuro"] #app .barra-topo,html[data-tema="escuro"] #app .corpo-app,
+html[data-tema="escuro"] #app .barra-lateral,html[data-tema="escuro"] #app .area-chat,
+html[data-tema="escuro"] #app .mensagens,html[data-tema="escuro"] #app .area-input,
+html[data-tema="escuro"] #app .linha-input,html[data-tema="escuro"] body::before{
+ background-color:#000!important;color:#f4f4f5!important;
+}
+html[data-tema="escuro"] #app .barra-topo,html[data-tema="escuro"] #app .barra-lateral{
+ background:#000!important;border-color:rgba(255,255,255,.08)!important;
+}
+html[data-tema="escuro"] #app .area-input,html[data-tema="escuro"] #app .linha-input{
+ border:0!important;box-shadow:none!important;
+}
+html[data-tema="escuro"] #app .envoltorio-input{
+ background:#000!important;border:0!important;box-shadow:none!important;border-radius:16px!important;
+}
+html[data-tema="escuro"] #app #composer-textarea-wrap,
+html[data-tema="escuro"] #app #composer-textarea-wrap:focus-within,
+html[data-tema="escuro"] #app .input-chat{
+ background:transparent!important;border:0!important;outline:0!important;box-shadow:none!important;color:#f4f4f5!important;
+}
+html[data-tema="escuro"] #app .composer-menu>summary{
+ border:0!important;outline:0!important;box-shadow:none!important;
+}
+html[data-tema="escuro"] #app .composer-menu>summary:focus,
+html[data-tema="escuro"] #app .composer-menu>summary:focus-visible,
+html[data-tema="escuro"] #app .composer-menu>summary:active{
+ outline:0!important;outline-offset:0!important;box-shadow:none!important;border:0!important;
+}
+html[data-tema="escuro"] #app .composer-menu>summary::before,
+html[data-tema="escuro"] #app .composer-menu>summary::after{content:none!important;display:none!important}
+html[data-tema="claro"] #app #alfred-cognitive-profile,
+html[data-tema="escuro"] #app #alfred-cognitive-profile,
+#app #composer select[id*="cognitive" i],
+#app #composer select[aria-label*="perfil cognitivo" i],
+#app #composer select.cognitive-profile,
+#app #composer [data-cognitive-profile],
+#app #composer select:has(option[value="restricted"]):has(option[value="ensemble"]){
+ display:none!important;visibility:hidden!important;width:0!important;height:0!important;min-width:0!important;
+ min-height:0!important;margin:0!important;padding:0!important;border:0!important;appearance:none!important;
+}
+#app #composer-textarea-wrap,#app #composer-textarea-wrap:focus-within,
+#app #composer .input-chat{border:0!important;outline:0!important;box-shadow:none!important}
+#app .area-input,#app .linha-input{border:0!important;outline:0!important;box-shadow:none!important}
+</style>
 </head>
 <body>
 
