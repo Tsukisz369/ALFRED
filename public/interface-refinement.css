@@ -1459,3 +1459,24 @@ html[data-tema] body:has(main .grid .item) .item span {
     animation: none !important;
   }
 }
+
+/* OLED polish for the primary chat and compact controls. */
+html[data-tema="escuro"] body,#app,.corpo-app,.area-chat,.mensagens{background:#000!important}
+#app .barra-lateral{background:#09090b!important;border-right:1px solid rgba(255,255,255,.08)!important}
+#app .area-chat{border:0!important;box-shadow:none!important}
+#app .mensagens{background:#000!important}
+#app .boas-vindas{background:transparent!important;border:0!important;box-shadow:none!important}
+#app .sugestoes{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px!important;width:min(100%,620px)!important;max-width:620px!important;margin:18px auto 0!important;position:relative;isolation:isolate}
+#app .chip-sugestao{min-height:40px;display:flex;align-items:center;justify-content:center;padding:9px 12px!important;border:1px solid rgba(255,255,255,.1)!important;border-radius:11px!important;background:#09090b!important;color:#d4d4d8!important;font-size:13px!important;line-height:1.25;text-align:center;white-space:normal}
+#app .chip-sugestao:hover{background:#111113!important;border-color:rgba(255,255,255,.2)!important;color:#fff!important;box-shadow:none!important}
+#app .area-composer,#app .composer-area,#app .barra-composer{background:#000!important;border:0!important;box-shadow:none!important}
+#app .envoltorio-input{background:#09090b!important;border:1px solid rgba(255,255,255,.1)!important;border-radius:16px!important;box-shadow:none!important;gap:9px;padding:9px 11px!important}
+#app .envoltorio-input:focus-within{border-color:rgba(255,255,255,.22)!important;box-shadow:0 0 0 2px rgba(255,255,255,.04)!important}
+#app .composer-menu summary,#app .menu-modelos summary{background:#111113!important;border:1px solid rgba(255,255,255,.09)!important;color:#e4e4e7!important}
+#app .composer-menu .painel-menu,#app .menu-modelos .painel-menu,#app .menu-compacto .painel-menu{background:#09090b!important;border:1px solid rgba(255,255,255,.1)!important;box-shadow:0 16px 44px rgba(0,0,0,.65)!important;z-index:300}
+#app .composer-acoes .btn-enviar{background:#f4f4f5!important;color:#09090b!important}
+#app .menu-mais-recursos>summary{height:38px!important;min-height:38px!important;border:1px solid rgba(255,255,255,.08)!important;border-radius:10px!important;background:#111113!important;font-size:13px!important;gap:8px}
+#app .menu-mais-recursos .painel-menu a{min-height:40px;display:flex;align-items:center;gap:9px}
+#app .cartao-perfil{background:#09090b!important;border:1px solid rgba(255,255,255,.1)!important;box-shadow:0 24px 80px rgba(0,0,0,.7)!important}
+#app .modal-perfil{background:rgba(0,0,0,.78)!important}
+@media(max-width:620px){#app .sugestoes{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important}#app .chip-sugestao{min-height:38px;padding:8px 9px!important}#app .envoltorio-input{gap:6px;padding:8px!important}}
