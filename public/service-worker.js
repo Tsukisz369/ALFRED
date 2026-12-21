@@ -1,14 +1,14 @@
-const CACHE_NAME = "alfred-shell-v27";
+const CACHE_NAME = "alfred-shell-v28";
 const CACHE_PREFIX = "alfred-shell-";
 const SHELL = [
   "/",
   "/configuracoes",
   "/manifest.webmanifest",
   "/design-system.css?v=8",
-  "/theme.css?v=27",
-  "/alfred-evolution.css?v=27",
-  "/alfred-design-system.css?v=27",
-  "/interface-refinement.css?v=27",
+  "/theme.css?v=28",
+  "/alfred-evolution.css?v=28",
+  "/alfred-design-system.css?v=28",
+  "/interface-refinement.css?v=28",
   "/theme.js?v=2",
   "/i18n.js?v=6",
   "/navigation.js",
