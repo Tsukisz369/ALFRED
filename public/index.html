@@ -1126,6 +1126,74 @@ html[data-tema="escuro"] .cartao-perfil textarea{
  html[data-tema="escuro"] .envoltorio-input{gap:6px!important;padding:8px!important}
 }
 </style>
+
+<style id="alfred-theme-and-composer-v19">
+/* Theme contract: theme.js sets data-tema=escuro|claro. No OLED tokens leak into light mode. */
+html[data-tema="escuro"]{color-scheme:dark}
+html[data-tema="claro"]{color-scheme:light}
+html[data-tema="claro"],html[data-tema="claro"] body,html[data-tema="claro"] #app,
+html[data-tema="claro"] .corpo-app,html[data-tema="claro"] .area-chat,
+html[data-tema="claro"] .mensagens,html[data-tema="claro"] .area-input,
+html[data-tema="claro"] .linha-input,html[data-tema="claro"] #tela-boas-vindas{
+ background:#f7f7fa!important;color:#171923!important;
+}
+html[data-tema="claro"] #app .barra-lateral{background:#fff!important;border-color:rgba(20,24,35,.12)!important}
+html[data-tema="claro"] #app .btn-novo-chat{background:#f0f1f5!important;color:#171923!important;border:1px solid rgba(20,24,35,.14)!important;box-shadow:none!important}
+html[data-tema="claro"] #app .btn-novo-chat:hover{background:#e7e9ef!important}
+html[data-tema="claro"] #app .mensagens,html[data-tema="claro"] #app .boas-vindas{color:#171923!important}
+html[data-tema="claro"] #app .boas-vindas h1,html[data-tema="claro"] #app .boas-vindas h2,
+html[data-tema="claro"] #app .mensagens h1,html[data-tema="claro"] #app .mensagens h2{color:#171923!important}
+html[data-tema="claro"] #app .mensagens p,html[data-tema="claro"] #app .boas-vindas p,
+html[data-tema="claro"] #app .muted,html[data-tema="claro"] #app .texto-secundario{color:#565d6b!important}
+html[data-tema="claro"] #app #composer{background:#fff!important;border:1px solid rgba(20,24,35,.16)!important;box-shadow:0 5px 20px rgba(20,24,35,.06)!important}
+html[data-tema="claro"] #app #composer-textarea-wrap,html[data-tema="claro"] #app #composer-textarea-wrap:focus-within,
+html[data-tema="claro"] #app #composer .input-chat{background:transparent!important;border:0!important;box-shadow:none!important;color:#171923!important}
+html[data-tema="claro"] #app #composer .composer-menu>summary,
+html[data-tema="claro"] #app #composer .menu-modelos>summary,
+html[data-tema="claro"] #app #composer .composer-acoes .btn-voz{background:#f0f1f5!important;color:#343946!important;border:1px solid rgba(20,24,35,.12)!important}
+html[data-tema="claro"] #app #composer .btn-enviar{background:#171923!important;color:#fff!important;border:1px solid #171923!important}
+html[data-tema="claro"] #app .chip-sugestao{background:#fff!important;color:#343946!important;border-color:rgba(20,24,35,.14)!important}
+html[data-tema="claro"] #app .chip-sugestao:hover{background:#f0f1f5!important}
+html[data-tema="claro"] #app .menu-mais-recursos>summary{background:#f0f1f5!important;color:#343946!important;border-color:rgba(20,24,35,.12)!important}
+html[data-tema="claro"] #app .menu-modelos .painel-menu,html[data-tema="claro"] #app .composer-menu .painel-menu,
+html[data-tema="claro"] #app .menu-compacto .painel-menu{background:#fff!important;color:#171923!important;border:1px solid rgba(20,24,35,.14)!important;box-shadow:0 12px 32px rgba(20,24,35,.14)!important}
+html[data-tema="claro"] #app .painel-menu button{background:#f7f7fa!important;color:#171923!important;border-color:rgba(20,24,35,.1)!important}
+html[data-tema="claro"] #app .cartao-perfil{background:#fff!important;color:#171923!important;border-color:rgba(20,24,35,.14)!important}
+html[data-tema="claro"] #app .cartao-perfil input,html[data-tema="claro"] #app .cartao-perfil select,
+html[data-tema="claro"] #app .cartao-perfil textarea{background:#fff!important;color:#171923!important;border-color:rgba(20,24,35,.16)!important}
+/* OLED values and controls are strictly dark-theme-only. */
+html[data-tema="escuro"] #app,html[data-tema="escuro"] body,html[data-tema="escuro"] .corpo-app,
+html[data-tema="escuro"] .area-chat,html[data-tema="escuro"] .mensagens,
+html[data-tema="escuro"] .area-input,html[data-tema="escuro"] .linha-input,
+html[data-tema="escuro"] #tela-boas-vindas{background:#000!important;color:#f4f4f5!important}
+html[data-tema="escuro"] #app #composer{display:flex!important;flex-direction:row!important;align-items:center!important;flex-wrap:nowrap!important;gap:12px!important;width:min(100%,820px)!important;min-width:0!important;padding:9px 12px!important;background:#0d0d0d!important;border:1px solid rgba(255,255,255,.12)!important;border-radius:18px!important;box-shadow:none!important}
+html[data-tema="escuro"] #app #composer-textarea-wrap{flex:1 1 120px!important;min-width:48px!important;max-width:none!important;margin:0!important;padding:0!important;background:transparent!important;border:0!important;box-shadow:none!important}
+html[data-tema="escuro"] #app #composer .input-chat{width:100%!important;min-width:0!important;background:transparent!important;color:#f4f4f5!important;border:0!important;box-shadow:none!important}
+html[data-tema="escuro"] #app #composer .composer-acoes{display:flex!important;flex:0 0 auto!important;flex-direction:row!important;align-items:center!important;justify-content:flex-end!important;flex-wrap:nowrap!important;gap:10px!important;min-width:max-content!important;margin:0!important;padding:0!important;background:transparent!important;border:0!important}
+html[data-tema="escuro"] #app #composer .composer-menu>summary,
+html[data-tema="escuro"] #app #composer .menu-modelos>summary,
+html[data-tema="escuro"] #app #composer .composer-acoes .btn-voz,
+html[data-tema="escuro"] #app #composer .composer-acoes .btn-live-screen,
+html[data-tema="escuro"] #app #composer .composer-acoes .btn-enviar{position:relative!important;display:inline-flex!important;flex:0 0 38px!important;width:38px!important;min-width:38px!important;height:38px!important;min-height:38px!important;align-items:center!important;justify-content:center!important;margin:0!important}
+html[data-tema="escuro"] #app #composer .composer-menu>summary::after,
+html[data-tema="escuro"] #app #composer .menu-modelos>summary::after,
+html[data-tema="escuro"] #app #composer .composer-acoes button::after{content:none!important;display:none!important}
+html[data-tema="escuro"] #app #composer .composer-menu>summary,
+html[data-tema="escuro"] #app #composer .menu-modelos>summary,
+html[data-tema="escuro"] #app #composer .composer-acoes .btn-voz,
+html[data-tema="escuro"] #app #composer .composer-acoes .btn-live-screen{background:#141414!important;color:#e4e4e7!important;border:1px solid rgba(255,255,255,.12)!important;border-radius:12px!important;box-shadow:none!important}
+html[data-tema="escuro"] #app #composer .btn-enviar{background:#fff!important;color:#09090b!important;border:1px solid #fff!important;border-radius:50%!important}
+html[data-tema="escuro"] #app #composer #alfred-cognitive-profile{display:none!important;visibility:hidden!important;width:0!important;height:0!important;min-width:0!important;min-height:0!important;margin:0!important;padding:0!important;border:0!important}
+@media(max-width:700px){
+ html[data-tema="escuro"] #app #composer{gap:7px!important;padding:7px!important}
+ html[data-tema="escuro"] #app #composer .composer-acoes{gap:7px!important}
+ html[data-tema="escuro"] #app #composer .composer-menu>summary,
+ html[data-tema="escuro"] #app #composer .menu-modelos>summary,
+ html[data-tema="escuro"] #app #composer .composer-acoes .btn-voz,
+ html[data-tema="escuro"] #app #composer .composer-acoes .btn-live-screen,
+ html[data-tema="escuro"] #app #composer .composer-acoes .btn-enviar{flex-basis:34px!important;width:34px!important;min-width:34px!important;height:34px!important;min-height:34px!important}
+}
+</style>
 </head>
 <body>
 
