@@ -5,15 +5,15 @@
 :root,
 html[data-tema="escuro"] {
   color-scheme: dark;
-  --ui-bg: #09090b;
-  --ui-sidebar: #101014;
-  --ui-surface: #15151a;
-  --ui-surface-hover: #1f1f26;
-  --ui-surface-active: #272730;
-  --ui-composer-bg: rgba(21, 21, 26, 0.88);
-  --ui-menu-bg: rgba(21, 21, 26, 0.96);
-  --ui-border: rgba(255, 255, 255, 0.06);
-  --ui-border-strong: rgba(255, 255, 255, 0.12);
+  --ui-bg: #000000;
+  --ui-sidebar: #000000;
+  --ui-surface: #0a0a0c;
+  --ui-surface-hover: #141418;
+  --ui-surface-active: #1c1c22;
+  --ui-composer-bg: #0a0a0c;
+  --ui-menu-bg: #0a0a0c;
+  --ui-border: rgba(255, 255, 255, 0.08);
+  --ui-border-strong: rgba(255, 255, 255, 0.14);
   --ui-text: #f4f4f5;
   --ui-text-muted: #a1a1aa;
   --ui-text-subtle: #71717a;
@@ -151,6 +151,8 @@ body,
 }
 
 /* ── Main App Shell & Topbar ────────────────────────────────── */
+html[data-tema] main,
+html[data-tema] .chat-container,
 html[data-tema] #app,
 html[data-tema] #app .corpo-app,
 html[data-tema] #app .area-chat,
@@ -169,13 +171,14 @@ html[data-tema] #app .barra-topo {
   min-height: 56px !important;
   padding-inline: max(18px, env(safe-area-inset-right, 0px)) !important;
   padding-left: max(18px, env(safe-area-inset-left, 0px)) !important;
-  background: color-mix(in srgb, var(--ui-bg) 86%, transparent) !important;
+  background: var(--ui-bg) !important;
+  background-color: var(--ui-bg) !important;
   border: 0 !important;
   border-bottom: 1px solid var(--ui-border) !important;
   border-radius: 0 !important;
   box-shadow: none !important;
-  backdrop-filter: blur(16px) saturate(130%) !important;
-  -webkit-backdrop-filter: blur(16px) saturate(130%) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
 }
 
 html[data-tema] #app .logo-topo {
@@ -221,7 +224,7 @@ html[data-tema] #app .barra-topo .btn-icone:hover,
 html[data-tema] #app .menu-topo > summary:hover,
 html[data-tema] #app .menu-topo[open] > summary {
   background: var(--ui-surface-hover) !important;
-  border-color: var(--ui-border) !important;
+  border-color: var(--ui-border-strong) !important;
   color: var(--ui-text) !important;
 }
 
@@ -232,6 +235,15 @@ html[data-tema] #app .barra-topo .btn-chamada.ativo {
 }
 
 /* ── Sidebar ────────────────────────────────────────────────── */
+html[data-tema] aside,
+html[data-tema] .sidebar {
+  background: var(--ui-sidebar) !important;
+  background-color: var(--ui-sidebar) !important;
+  border: 0 !important;
+  border-right: 1px solid var(--ui-border) !important;
+  box-shadow: none !important;
+}
+
 html[data-tema] #app .barra-lateral {
   width: 268px !important;
   flex: 0 0 268px !important;
@@ -598,6 +610,13 @@ html[data-tema] #app .chip-sugestao:hover {
   box-shadow: none !important;
 }
 
+html[data-tema] #app .chip-sugestao:active {
+  background: var(--ui-surface-active) !important;
+  background-color: var(--ui-surface-active) !important;
+  border-color: var(--ui-border-strong) !important;
+  color: var(--ui-text) !important;
+}
+
 html[data-tema] #app .chip-sugestao:hover svg {
   color: #a99bf5;
 }
@@ -655,8 +674,8 @@ html[data-tema] #app .msg.alfred .balao-msg {
 }
 
 html[data-tema] #app .msg.usuario .balao-msg {
-  background: var(--ui-surface-hover) !important;
-  background-color: var(--ui-surface-hover) !important;
+  background: var(--ui-surface) !important;
+  background-color: var(--ui-surface) !important;
   border: 1px solid var(--ui-border) !important;
   border-radius: 18px 18px 6px 18px !important;
   padding: 11px 16px !important;
@@ -704,7 +723,7 @@ html[data-tema] #app .btn-acao-resposta {
 
 html[data-tema] #app .btn-acao-resposta:hover {
   background: var(--ui-surface-hover) !important;
-  border-color: var(--ui-border) !important;
+  border-color: var(--ui-border-strong) !important;
   color: var(--ui-text) !important;
 }
 
@@ -750,16 +769,22 @@ html[data-tema] #app #composer {
   border-radius: 18px !important;
   background: var(--ui-composer-bg) !important;
   background-color: var(--ui-composer-bg) !important;
-  border: 1px solid var(--ui-border-strong) !important;
+  border: 1px solid var(--ui-border) !important;
   box-shadow: var(--ui-shadow) !important;
-  backdrop-filter: blur(16px) saturate(135%) !important;
-  -webkit-backdrop-filter: blur(16px) saturate(135%) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
   transition: border-color 0.18s ease, box-shadow 0.18s ease !important;
+}
+
+html[data-tema] #app .envoltorio-input:hover,
+html[data-tema] #app #composer:hover,
+html[data-tema] #app .envoltorio-input:focus-within,
+html[data-tema] #app #composer:focus-within {
+  border-color: var(--ui-border-strong) !important;
 }
 
 html[data-tema] #app .envoltorio-input:focus-within,
 html[data-tema] #app #composer:focus-within {
-  border-color: var(--ui-border-strong) !important;
   box-shadow: var(--ui-shadow), 0 0 0 2px rgba(124, 106, 230, 0.24) !important;
 }
 
@@ -821,7 +846,7 @@ html[data-tema] #app .composer-menu > summary {
   min-height: 36px !important;
   padding: 0 !important;
   border-radius: 9999px !important;
-  background: transparent !important;
+  background: var(--ui-surface) !important;
   border: 1px solid var(--ui-border) !important;
   color: var(--ui-text-muted) !important;
   box-shadow: none !important;
@@ -840,9 +865,15 @@ html[data-tema] #app .composer-menu > summary svg {
   stroke: currentColor;
 }
 
-html[data-tema] #app .composer-menu > summary:hover,
-html[data-tema] #app .composer-menu[open] > summary {
+html[data-tema] #app .composer-menu > summary:hover {
   background: var(--ui-surface-hover) !important;
+  border-color: var(--ui-border-strong) !important;
+  color: var(--ui-text) !important;
+}
+
+html[data-tema] #app .composer-menu[open] > summary,
+html[data-tema] #app .composer-menu > summary:active {
+  background: var(--ui-surface-active) !important;
   border-color: var(--ui-border-strong) !important;
   color: var(--ui-text) !important;
 }
@@ -859,7 +890,7 @@ html[data-tema] #app .menu-modelos > summary {
   min-height: 36px !important;
   padding: 0 14px !important;
   border-radius: 9999px !important;
-  background: var(--ui-surface-hover) !important;
+  background: var(--ui-surface) !important;
   border: 1px solid var(--ui-border) !important;
   color: var(--ui-text) !important;
   font-family: var(--ui-font) !important;
@@ -874,8 +905,14 @@ html[data-tema] #app .menu-modelos > summary {
   transition: background-color 0.16s ease, border-color 0.16s ease !important;
 }
 
-html[data-tema] #app .menu-modelos > summary:hover,
-html[data-tema] #app .menu-modelos[open] > summary {
+html[data-tema] #app .menu-modelos > summary:hover {
+  background: var(--ui-surface-hover) !important;
+  border-color: var(--ui-border-strong) !important;
+  color: var(--ui-text) !important;
+}
+
+html[data-tema] #app .menu-modelos[open] > summary,
+html[data-tema] #app .menu-modelos > summary:active {
   background: var(--ui-surface-active) !important;
   border-color: var(--ui-border-strong) !important;
   color: var(--ui-text) !important;
@@ -895,7 +932,7 @@ html[data-tema] #app #alfred-cognitive-profile {
   min-width: 0 !important;
   padding: 0 28px 0 13px !important;
   border-radius: 9999px !important;
-  background-color: var(--ui-surface-hover) !important;
+  background-color: var(--ui-surface) !important;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23a1a1aa' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") !important;
   background-repeat: no-repeat !important;
   background-position: right 10px center !important;
@@ -915,10 +952,16 @@ html[data-tema] #app #alfred-cognitive-profile {
 
 html[data-tema] #app #alfred-cognitive-profile:hover,
 html[data-tema] #app #alfred-cognitive-profile:focus {
-  background-color: var(--ui-surface-active) !important;
+  background-color: var(--ui-surface-hover) !important;
   border-color: var(--ui-border-strong) !important;
   color: var(--ui-text) !important;
   box-shadow: none !important;
+}
+
+html[data-tema] #app #alfred-cognitive-profile:active {
+  background-color: var(--ui-surface-active) !important;
+  border-color: var(--ui-border-strong) !important;
+  color: var(--ui-text) !important;
 }
 
 html[data-tema] #app .composer-acoes .btn-voz,
@@ -942,14 +985,20 @@ html[data-tema] #app .composer-acoes #btn-live-screen {
 }
 
 html[data-tema] #app .composer-acoes .btn-voz {
-  background: transparent !important;
-  border: 1px solid transparent !important;
+  background: var(--ui-surface) !important;
+  border: 1px solid var(--ui-border) !important;
   color: var(--ui-text-muted) !important;
 }
 
 html[data-tema] #app .composer-acoes .btn-voz:hover {
   background: var(--ui-surface-hover) !important;
-  border-color: var(--ui-border) !important;
+  border-color: var(--ui-border-strong) !important;
+  color: var(--ui-text) !important;
+}
+
+html[data-tema] #app .composer-acoes .btn-voz:active {
+  background: var(--ui-surface-active) !important;
+  border-color: var(--ui-border-strong) !important;
   color: var(--ui-text) !important;
 }
 
@@ -1017,13 +1066,13 @@ html[data-tema] .menu-modelos-painel-portal,
 html[data-tema] .menu-contexto-msg-portal {
   background: var(--ui-menu-bg) !important;
   background-color: var(--ui-menu-bg) !important;
-  border: 1px solid var(--ui-border-strong) !important;
+  border: 1px solid var(--ui-border) !important;
   border-radius: 14px !important;
   padding: 6px !important;
   gap: 2px !important;
   box-shadow: var(--ui-shadow-menu) !important;
-  backdrop-filter: blur(18px) saturate(140%) !important;
-  -webkit-backdrop-filter: blur(18px) saturate(140%) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
 }
 
 html[data-tema] #app .painel-menu a,
@@ -1115,10 +1164,10 @@ html[data-tema] .cartao-github textarea:focus {
 /* ── Toasts ─────────────────────────────────────────────────── */
 html[data-tema] #container-toast .toast {
   background: var(--ui-menu-bg) !important;
-  border: 1px solid var(--ui-border-strong) !important;
+  border: 1px solid var(--ui-border) !important;
   border-radius: 12px !important;
   box-shadow: var(--ui-shadow-menu) !important;
-  backdrop-filter: blur(16px) !important;
+  backdrop-filter: none !important;
 }
 
 /* ── Settings Page (public/configuracoes.html) ──────────────── */
@@ -1181,6 +1230,11 @@ html[data-tema] body:has(main .grid .item) .back {
 
 html[data-tema] body:has(main .grid .item) .back:hover {
   background: var(--ui-surface-hover) !important;
+  border-color: var(--ui-border-strong) !important;
+}
+
+html[data-tema] body:has(main .grid .item) .back:active {
+  background: var(--ui-surface-active) !important;
   border-color: var(--ui-border-strong) !important;
 }
 

@@ -1,5 +1,5 @@
-const CACHE_NAME="alfred-shell-v17";
-const SHELL=["/","/manifest.webmanifest","/design-system.css?v=8","/interface-refinement.css?v=5","/theme.css?v=6","/theme.js?v=2","/i18n.js?v=6","/navigation.js","/configuracoes/garantias.html","/icons/alfred.svg","/alfred-core.js?v=1"];
+const CACHE_NAME="alfred-shell-v18";
+const SHELL=["/","/manifest.webmanifest","/design-system.css?v=8","/interface-refinement.css?v=6","/theme.css?v=6","/theme.js?v=2","/i18n.js?v=6","/navigation.js","/configuracoes/garantias.html","/icons/alfred.svg","/alfred-core.js?v=1"];
 self.addEventListener("install",event=>{
   event.waitUntil((async()=>{
     const cache=await caches.open(CACHE_NAME);
