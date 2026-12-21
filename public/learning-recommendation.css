@@ -29,3 +29,17 @@
  #learning-rec-apply{padding:7px 8px;font-size:10px;align-self:center}
 }
 @media(prefers-reduced-motion:reduce){.learning-recommendation *{animation:none!important;transition:none!important}}
+
+/* Explicit theme palette: isolate this component from global card/text cascades. */
+html[data-tema="claro"] .learning-recommendation { background:#ffffff!important; border:1px solid rgba(15,23,42,0.14)!important; box-shadow:0 5px 20px rgba(15,23,42,0.08)!important; }
+html[data-tema="claro"] .learning-recommendation .learning-rec-heading strong { color:#0f172a!important; }
+html[data-tema="claro"] .learning-recommendation .learning-rec-heading span { color:#64748b!important; }
+html[data-tema="claro"] .learning-recommendation .learning-rec-copy p { color:#475569!important; }
+html[data-tema="claro"] .learning-recommendation #learning-rec-apply { background:#4f46e5!important; border-color:#4f46e5!important; color:#ffffff!important; }
+html[data-tema="claro"] .learning-recommendation #learning-rec-apply:hover:not(:disabled) { background:#4338ca!important; border-color:#4338ca!important; color:#ffffff!important; }
+html[data-tema="escuro"] .learning-recommendation { background:#0f1015!important; border:1px solid rgba(255,255,255,0.12)!important; box-shadow:0 5px 20px rgba(0,0,0,0.28)!important; }
+html[data-tema="escuro"] .learning-recommendation .learning-rec-heading strong { color:#f4f4f5!important; }
+html[data-tema="escuro"] .learning-recommendation .learning-rec-heading span,
+html[data-tema="escuro"] .learning-recommendation .learning-rec-copy p { color:#a1a1aa!important; }
+html[data-tema="escuro"] .learning-recommendation #learning-rec-apply { background:#4f46e5!important; border-color:#818cf8!important; color:#ffffff!important; }
+html[data-tema="escuro"] .learning-recommendation #learning-rec-apply:hover:not(:disabled) { background:#4338ca!important; border-color:#a5b4fc!important; color:#ffffff!important; }

@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Alfred">
 <link rel="manifest" href="/manifest.webmanifest">
-<link rel="stylesheet" href="/learning-recommendation.css">
+<link rel="stylesheet" href="/learning-recommendation.css?v=29">
 <link rel="icon" href="/icons/alfred.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/icons/alfred.svg">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700&family=Space+Grotesk:wght@300;400;500;600;700&family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
@@ -311,6 +311,7 @@ body::before {
 }
 
 /* Tela de boas-vindas */
+ .boas-vindas[hidden], #tela-boas-vindas[hidden] { display:none !important; }
 .boas-vindas {
   display:flex; flex-direction:column; align-items:center; justify-content:center;
   min-height:60vh; text-align:center; gap:20px; padding:40px 0;
@@ -384,11 +385,15 @@ body::before {
 
 /* Indicador pensando */
 .pensando { display:flex; gap:5px; align-items:center; padding:12px 16px;
-  background:var(--bg-2); border-radius:4px 16px 16px 16px; border:1px solid var(--borda); width:fit-content; }
+  background:linear-gradient(100deg,#17171d 22%,#20212a 50%,#17171d 78%); background-size:200% 100%; border-radius:6px; border:1px solid var(--borda); width:fit-content; max-width:calc(100% - 8px); margin-right:8px; animation:shimmerPensando 2.2s ease-in-out infinite; }
 .pensando span { width:7px; height:7px; border-radius:50%; background:var(--roxo-lt); animation:piscar 1.2s ease-in-out infinite; }
 .pensando span:nth-child(2) { animation-delay:.2s; background:var(--roxo); }
 .pensando span:nth-child(3) { animation-delay:.4s; background:var(--verde); }
 .pensando .pensando-texto { width:auto; height:auto; border-radius:0; background:transparent; animation:none; color:var(--fg-2); font-size:12px; margin-left:7px; white-space:nowrap; }
+html[data-tema="claro"] .pensando { background:linear-gradient(100deg,#f1f3f8 22%,#fafaff 50%,#f1f3f8 78%); background-size:200% 100%; }
+html[data-tema="escuro"] .pensando { background:linear-gradient(100deg,#17171d 22%,#20212a 50%,#17171d 78%); background-size:200% 100%; }
+@keyframes shimmerPensando { 0%{background-position:100% 0} 100%{background-position:-100% 0} }
+@media(prefers-reduced-motion:reduce){.pensando{animation:none;background-position:50% 0}}
 @keyframes piscar { 0%,80%,100%{transform:scale(1);opacity:.4} 40%{transform:scale(1.3);opacity:1} }
 
 .resumo-pensamento{margin:0 0 9px;max-width:100%;border:1px solid var(--borda);border-radius:12px;background:var(--bg-2);overflow:hidden}
@@ -2995,6 +3000,7 @@ async function enviarMensagem(texto) {
         tentados: new Set(),
         fallbackOrder: infoModelo.fallbackOrder,
         cognitiveProfile: perfilCognitivo,
+        comFerramentas: exigeFerramenta,
         onStage: etapa => {
           atualizarPensando(elPensando, etapa.title, etapa.detail);
           const titulo = String(etapa?.title || "Etapa do provedor");
@@ -3107,8 +3113,8 @@ async function enviarMensagem(texto) {
     });
     return null;
   } finally {
-    if (elPensando?._pensandoTimer) registrarDuracaoProcessamento(elPensando);
-    if (elPensando) elPensando.classList.add("processamento-concluido");
+    if (elPensando?._pensandoTimer) clearInterval(elPensando._pensandoTimer);
+    if (elPensando?.parentNode) elPensando.remove();
     estado.pensando = false;
     if (btnEnviar) btnEnviar.disabled = false;
   }
@@ -3361,6 +3367,7 @@ async function chamarBackend(mensagens, infoModelo, contextoBusca, opcoes = {}) 
   const deadlineAt = Number.isFinite(opcoes.deadlineAt) ? opcoes.deadlineAt : Date.now() + orcamentoModelo;
   const permitirFallback = Boolean(opcoes.permitirFallback);
   const onStage = typeof opcoes.onStage === "function" ? opcoes.onStage : () => {};
+  const timeoutClienteMs = opcoes.comFerramentas === true ? 24000 : 13000;
 
     const registrarAuditoriaDoServidor = payload => {
       const qa = payload?.audit?.datasets?.mkqa;
@@ -3390,7 +3397,7 @@ async function chamarBackend(mensagens, infoModelo, contextoBusca, opcoes = {}) 
         const proximoModelo = resolverModelo(preferenciaParaProvider(provFallback));
         atualizarBarraStatus(proximoModelo);
         onStage({ title:"Alternativa de provedor", detail:"O limite de " + (PROVIDERS[provider]?.nome || provider) + " foi atingido. Próxima tentativa: " + (PROVIDERS[provFallback]?.nome || provFallback) + " · " + String(proximoModelo.model || "modelo padrão") + "." });
-        return chamarBackend(mensagens, proximoModelo, contextoBusca, { permitirFallback, tentados, fallbackOrder, onStage, deadlineAt, cognitiveProfile: opcoes.cognitiveProfile });
+        return chamarBackend(mensagens, proximoModelo, contextoBusca, { permitirFallback, tentados, fallbackOrder, onStage, deadlineAt, cognitiveProfile: opcoes.cognitiveProfile, comFerramentas: opcoes.comFerramentas });
       }
     }
     return await respostaDeContingencia(mensagens, contextoBusca);
@@ -3426,7 +3433,7 @@ async function chamarBackend(mensagens, infoModelo, contextoBusca, opcoes = {}) 
       method: "POST",
       headers: { "Content-Type": "application/json" },
       credentials: "same-origin",
-      signal: AbortSignal.timeout(Math.min(provider === "antigravity" ? 15000 : provider === "openrouter" && model === "amazon/ergo-1.0" ? 65000 : 18000, Math.max(1000, deadlineAt - Date.now()))),
+      signal: AbortSignal.timeout(Math.min(timeoutClienteMs, Math.max(1000, deadlineAt - Date.now()))),
       body: JSON.stringify({
         messages: mensagens, provider, model, systemPrompt: sistema,
         language: localStorage.getItem("alfred-language") || "pt-BR",
@@ -3462,10 +3469,13 @@ async function chamarBackend(mensagens, infoModelo, contextoBusca, opcoes = {}) 
 
     registrarAuditoriaDoServidor(dados);
     const perfilRestritoSolicitado = ["restricted", "domain_restricted"].includes(String(opcoes.cognitiveProfile || "auto").toLowerCase());
-    const provedorEfetivoInformado = String(dados.execution?.provider || dados.provider || provider).toLowerCase();
+    const provedorEfetivoCodigo = String(dados.execution?.provider || dados.provider || provider).toLowerCase();
     const modeloEfetivoInformado = String(dados.execution?.model || dados.model || model);
+    const provedorEfetivoInformado = provedorEfetivoCodigo === "rules" || modeloEfetivoInformado === "alfred-nlu-tfidf-v1"
+      ? "Alfred Core · Local (NLU)"
+      : provedorEfetivoCodigo;
     const regraLocalDeBaixaConfianca =
-      (provedorEfetivoInformado === "rules" || modeloEfetivoInformado === "alfred-nlu-tfidf-v1")
+      (provedorEfetivoCodigo === "rules" || modeloEfetivoInformado === "alfred-nlu-tfidf-v1")
       && Number(dados.cognitive?.confidence || 0) < 0.42;
     if (!perfilRestritoSolicitado && regraLocalDeBaixaConfianca) {
       const erroFallback = new Error("Resposta determinística de baixa confiança rejeitada no perfil generativo; tentando o próximo provedor.");
@@ -3511,7 +3521,7 @@ async function chamarBackend(mensagens, infoModelo, contextoBusca, opcoes = {}) 
         method: "POST",
         headers: chatHeaders,
         credentials: "same-origin",
-        signal: AbortSignal.timeout(Math.min(provider === "openrouter" && model === "amazon/ergo-1.0" ? 65000 : 18000, Math.max(1000, deadlineAt - Date.now()))),
+        signal: AbortSignal.timeout(Math.min(timeoutClienteMs, Math.max(1000, deadlineAt - Date.now()))),
         body: JSON.stringify({ messages: historicoContinuacao, provider, model, systemPrompt: sistema, language: localStorage.getItem("alfred-language") || "pt-BR" })
       });
       if (!continuacao.ok) break;
@@ -3531,7 +3541,7 @@ async function chamarBackend(mensagens, infoModelo, contextoBusca, opcoes = {}) 
         const modeloAlternativo = resolverModelo(preferenciaParaProvider(proximo));
         atualizarBarraStatus(modeloAlternativo);
         onStage({ title:"Modelo indisponível", detail:(PROVIDERS[provider]?.nome || provider) + " · " + String(model) + " recusou a solicitação. Próxima tentativa: " + (PROVIDERS[proximo]?.nome || proximo) + " · " + String(modeloAlternativo.model || "modelo padrão") + "." });
-        return chamarBackend(mensagens, modeloAlternativo, contextoBusca, { permitirFallback, tentados, fallbackOrder, onStage, deadlineAt, cognitiveProfile: opcoes.cognitiveProfile });
+        return chamarBackend(mensagens, modeloAlternativo, contextoBusca, { permitirFallback, tentados, fallbackOrder, onStage, deadlineAt, cognitiveProfile: opcoes.cognitiveProfile, comFerramentas: opcoes.comFerramentas });
       }
     }
     if (pedidoJuridico && recusaGenerica) {
@@ -3556,7 +3566,9 @@ async function chamarBackend(mensagens, infoModelo, contextoBusca, opcoes = {}) 
     const naoTentadosAposSucesso = filaRoteamento.filter(nome => !tentados.has(nome)).map(nome => PROVIDERS[nome]?.nome || nome);
     const provedorEfetivo = String(dados.execution?.provider || dados.provider || provider).toLowerCase();
     const modeloEfetivo = String(dados.execution?.model || dados.model || model);
-    const nomeProvedorEfetivo = PROVIDERS[provedorEfetivo]?.nome || (provedorEfetivo === "rules" ? "Regras locais" : provedorEfetivo);
+    const nomeProvedorEfetivo = provedorEfetivoInformado === "Alfred Core · Local (NLU)"
+      ? provedorEfetivoInformado
+      : (PROVIDERS[provedorEfetivo]?.nome || provedorEfetivo);
     onStage({ title:"Tentativa bem-sucedida", detail:nomeProvedorEfetivo + " respondeu usando " + modeloEfetivo + (tokensRecebidos ? "; tokens informados: " + String(tokensRecebidos) + (detalhesTokens.length ? " (" + detalhesTokens.join(", ") + ")" : "") : "") + ". A cadeia foi encerrada após o sucesso; não testados depois disso: " + (naoTentadosAposSucesso.length ? naoTentadosAposSucesso.join(", ") : "nenhum") + "." });
     atualizarStatusApi(provider, atingiuLimite(provider) ? "limitado" : "ativo", "");
 
@@ -3590,7 +3602,7 @@ async function chamarBackend(mensagens, infoModelo, contextoBusca, opcoes = {}) 
         const proximoModelo = resolverModelo(preferenciaParaProvider(provFallback));
         atualizarBarraStatus(proximoModelo);
         onStage({ title:"Provedor alternativo", detail:(PROVIDERS[provider]?.nome || provider) + " · " + String(model) + " não respondeu. Próxima tentativa: " + (PROVIDERS[provFallback]?.nome || provFallback) + " · " + String(proximoModelo.model || "modelo padrão") + "." });
-        return chamarBackend(mensagens, proximoModelo, contextoBusca, { permitirFallback, tentados, fallbackOrder, onStage, deadlineAt, cognitiveProfile: opcoes.cognitiveProfile });
+        return chamarBackend(mensagens, proximoModelo, contextoBusca, { permitirFallback, tentados, fallbackOrder, onStage, deadlineAt, cognitiveProfile: opcoes.cognitiveProfile, comFerramentas: opcoes.comFerramentas });
       }
     }
 
@@ -3908,7 +3920,7 @@ function redesenharMensagens() {
   const c = document.getElementById("mensagens");
   Array.from(c.children).forEach(ch => { if (ch.id !== "tela-boas-vindas") ch.remove(); });
   const bv = document.getElementById("tela-boas-vindas");
-  if (bv) bv.style.display = estado.mensagens.length ? "none" : "flex";
+  if (bv) { const conversaAtiva = estado.mensagens.length > 0; bv.hidden = conversaAtiva; bv.style.display = conversaAtiva ? "none" : "flex"; }
   estado.mensagens.forEach((m, i) => adicionarMensagem({ ...m, _index:i }));
 }
 
@@ -3971,7 +3983,6 @@ function adicionarPensando() {
   el.innerHTML = `
     <div class="avatar-msg"><i data-lucide="brain" class="icone-marca" aria-hidden="true"></i></div>
     <div class="conteudo-msg">
-      <div class="nome-msg">Alfred</div>
       <div class="pensando"><span></span><span></span><span></span><span class="pensando-texto">Pensando...</span></div>
     </div>`;
   c.appendChild(el);
@@ -3998,7 +4009,7 @@ function atualizarPensando(el, texto) {
 
 function esconderBoasVindas() {
   const w = document.getElementById("tela-boas-vindas");
-  if (w) w.style.display = "none";
+  if (w) { w.hidden = true; w.style.display = "none"; }
 }
 
 // ── MARKDOWN LEVE ─────────────────────────────────────────
@@ -4178,7 +4189,7 @@ function carregarConversa(id) {
   const c = document.getElementById("mensagens");
   Array.from(c.children).forEach(ch => { if (ch.id !== "tela-boas-vindas") ch.remove(); });
   const bv = document.getElementById("tela-boas-vindas");
-  if (bv) bv.style.display = "none";
+  if (bv) { bv.hidden = true; bv.style.display = "none"; }
   estado.mensagens.forEach((m, i) => adicionarMensagem({ ...m, _index:i }));
   renderizarHistorico();
 }
@@ -4196,7 +4207,7 @@ function novaConversa() {
   const c = document.getElementById("mensagens");
   Array.from(c.children).forEach(ch => { if (ch.id !== "tela-boas-vindas") ch.remove(); });
   const bv = document.getElementById("tela-boas-vindas");
-  if (bv) bv.style.display = "flex";
+  if (bv) { bv.hidden = false; bv.style.display = "flex"; }
   renderizarHistorico();
 }
 
@@ -5431,7 +5442,7 @@ if (document.body) observadorIcones.observe(document.body,{childList:true,subtre
 
 </script>
 <script src="/platform-design.js?v=1" defer></script>
-<script src="/learning-recommendation.js?v=2" defer></script>
+<script src="/learning-recommendation.js?v=29" defer></script>
 <script src="/navigation.js"></script>
 <script src="/alfred-core.js?v=2"></script>
 <script src="/alfred-evolution.js?v=1"></script>

@@ -246,7 +246,7 @@ async function callOpenAICompatible(baseUrl, token, model, messages, systemPromp
   if (systemPrompt) history.push({ role: "system", content: String(systemPrompt).slice(0, 30000) });
   for (const item of messages) history.push({ role: item.role, content: item.content });
   const response = await fetch(endpoint, {
-    method: "POST", signal: AbortSignal.timeout(18000),
+    method: "POST", signal: AbortSignal.timeout(9500),
     headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
     body: JSON.stringify({ model, messages: history, max_tokens: Math.max(128, Math.min(10000, Number(maxOutputTokens) || 1800)), temperature: 0.2 })
   });
@@ -324,7 +324,8 @@ async function handleChatRequest(context, requestAudit = {}) {
 
   const mensagemAtual = [...messages].reverse().find(message => message.role === "user")?.content || "";
   const cognitive = classifyCognitiveProfile(mensagemAtual, body.cognitiveProfile || "auto");
-  if (cognitive.profile === "restricted") {
+  const perfilRestritoExplicito = ["restricted", "domain_restricted"].includes(String(body.cognitiveProfile || "").trim().toLowerCase());
+  if (perfilRestritoExplicito && cognitive.profile === "restricted") {
     let intent = null;
     try { intent = await classifyIntent(env.DB, user.id, mensagemAtual); } catch (error) { console.warn("NLU local indisponível; perfil restrito permanece sem LLM:", error?.message || error); }
     const builtinResponses = {
@@ -360,7 +361,7 @@ async function handleChatRequest(context, requestAudit = {}) {
   let auditoriaMKQA = {
     dataset: "MKQA", attempted: false,
     status: body.skipMKQA === true ? "skipped_after_first_attempt" : "not_requested",
-    reason: body.skipMKQA === true ? "Consulta limitada à primeira tentativa desta mensagem." : "Condição de consulta ainda não atendida.",
+    reason: body.skipMKQA === true ? "Auditoria executada apenas na primeira tentativa da cadeia; ignorada no fallback." : "Condição de consulta ainda não atendida.",
     language: idiomaSolicitado, matches: 0, candidates: 0, method: null,
   };
   const mensagemNormalizadaPesquisa = String(mensagemAtual).toLocaleLowerCase("pt-BR").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
