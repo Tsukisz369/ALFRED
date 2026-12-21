@@ -319,3 +319,13 @@ html[data-tema="escuro"] :where(.card,.item,.panel,.connected-card,.intro,.hero,
 html[data-tema="escuro"] :where(h1,h2,h3,h4,strong,label){color:#f4f4f5!important}
 html[data-tema="escuro"] :where(.muted,.sub,.small,.description,.descricao){color:#a1a1aa!important}
 html[data-tema="escuro"] :where(input,select,textarea){background:#141414!important;color:#f4f4f5!important;border-color:rgba(255,255,255,.12)!important;color-scheme:dark}
+
+/* v21: sidebar rhythm and restrained light surfaces, dark OLED untouched. */
+html[data-tema="claro"]{--ad-bg:#f4f4f6;--ad-surface:#fff;--ad-surface-2:#ececef;--ad-surface-3:#e5e5e9;--ad-border:rgba(15,23,42,.16);--ad-border-strong:rgba(15,23,42,.22);color-scheme:light}
+html[data-tema="claro"] body,html[data-tema="claro"] body::before,html[data-tema="claro"] #app{background:#f4f4f6!important;color:#171923!important}
+html[data-tema="claro"] .barra-topo,html[data-tema="claro"] .barra-lateral,html[data-tema="claro"] header{background:#ececef!important;color:#171923!important;border-color:rgba(15,23,42,.16)!important}
+html[data-tema="claro"] :where(.card,.item,.panel,.connected-card,.intro,.hero,.notice,.status,.live-item,.setting-row,.chip-sugestao){background:#fff!important;color:#171923!important;border:1px solid rgba(15,23,42,.16)!important}
+html[data-tema="claro"] :where(.btn-novo-chat,.menu-mais-recursos>summary){min-height:40px!important;height:40px!important;border-radius:10px!important}
+html[data-tema="claro"] .barra-lateral .secao-lateral:first-of-type{display:flex!important;flex-direction:column!important;gap:10px!important}
+html[data-tema="claro"] .barra-lateral .secao-lateral:first-of-type>.btn-novo-chat{margin:0!important}
+html[data-tema="claro"] .barra-lateral .secao-lateral:first-of-type>.menu-mais-recursos{margin:0!important}
