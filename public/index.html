@@ -484,8 +484,8 @@ body::before {
 }
 .envoltorio-input:focus-within { border-color:var(--roxo-lt); box-shadow:0 0 0 3px var(--roxo-glow); }
 
-.composer-textarea-wrap{overflow:hidden;overscroll-behavior:contain}
-.composer-textarea-wrap .input-chat{box-sizing:border-box;border:0;font:400 16px/1.45 var(--fonte-corpo);letter-spacing:normal;white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;tab-size:4;resize:none;overflow-y:hidden;background:none;outline:none;color:var(--fg-0)}
+.composer-textarea-wrap{overscroll-behavior:contain}
+.composer-textarea-wrap .input-chat{border:0;font:400 16px/1.45 var(--fonte-corpo);letter-spacing:normal;white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;tab-size:4;resize:none;background:none;outline:none;color:var(--fg-0)}
 .input-chat::placeholder { color:var(--fg-3); }
 .btn-camera { width:34px;height:34px;flex:0 0 34px;border-radius:9px;display:flex;align-items:center;justify-content:center;background:transparent;color:var(--fg-2);border:1px solid transparent;cursor:pointer; }
 .btn-camera:hover { background:var(--bg-3);color:var(--roxo-lt);border-color:var(--borda); }
@@ -672,7 +672,7 @@ body::before {
 .composer-menu summary,.menu-modelos summary{border-radius:18px;border:1px solid var(--borda);background:var(--bg-3);color:var(--fg-1);font-size:12px;cursor:pointer;list-style:none}
 .menu-modelos summary{color:var(--fg-0);font-weight:600;background:var(--bg-3);border-radius:18px;white-space:nowrap}
 .menu-modelos>summary{border-radius:18px!important}
-.composer-menu .painel-menu,.menu-modelos .painel-menu{overflow:auto;background:var(--bg-2);border:1px solid var(--borda-hover);border-radius:15px;box-shadow:0 18px 48px rgba(0,0,0,.38)}
+.composer-menu .painel-menu,.menu-modelos .painel-menu{background:var(--bg-2);border:1px solid var(--borda-hover);border-radius:15px;box-shadow:0 18px 48px rgba(0,0,0,.38)}
 .composer-menu .painel-menu button,.menu-modelos .painel-menu button{border:0;border-radius:9px;background:transparent;color:var(--fg-0);text-align:left;font-size:13px}
 .composer-menu .painel-menu button:hover,.menu-modelos .painel-menu button:hover,.menu-modelos .painel-menu button.selecionado{background:rgba(124,58,237,.16);border:1px solid rgba(167,139,250,.34)}
 .menu-modelos .painel-menu small{color:var(--fg-3);font-size:10px}
@@ -815,7 +815,7 @@ html,body,#app,.corpo-app,.area-chat,.mensagens,.barra-lateral,.barra-topo,
 #tela-login,.modal-perfil,.modal-github,.cartao-login,.cartao-perfil,.cartao-github{
  background-color:var(--alfred-bg)!important;
 }
-#app .menu-modelos .painel-menu{z-index:120!important;overflow-y:auto!important;overscroll-behavior:contain;
+#app .menu-modelos .painel-menu{z-index:120!important;overscroll-behavior:contain;
  background:var(--alfred-surface)!important;border:1px solid var(--alfred-border)!important;border-radius:14px!important;
  box-shadow:0 22px 70px rgba(0,0,0,.82)!important;
 }
@@ -852,7 +852,7 @@ html,body,#app,.corpo-app,.area-chat,.mensagens,.barra-lateral,.barra-topo,
 @media(max-width:640px){
  #app .opcao-modelo-detalhe{font-size:9px!important}
 }
-#app .linha-input .menu-modelos .painel-menu{z-index:220!important;overflow-y:auto!important;box-sizing:border-box!important;
+#app .linha-input .menu-modelos .painel-menu{z-index:220!important;
 }
 #app .linha-input .menu-modelos .painel-menu button{font-size:12px!important;line-height:1.25!important;
 }
@@ -866,7 +866,7 @@ html,body,#app,.corpo-app,.area-chat,.mensagens,.barra-lateral,.barra-topo,
 .menu-modelos-painel-portal button{border:1px solid transparent!important;
  border-radius:10px!important;background:var(--alfred-surface-2)!important;color:var(--alfred-text)!important;text-align:left!important;
  font:500 12px/1.35 Inter,system-ui,sans-serif!important;white-space:normal!important;
- box-shadow:none!important;transform:none!important;
+ box-shadow:none!important;
 }
 .menu-modelos-painel-portal button:hover,
 .menu-modelos-painel-portal button.selecionado{
@@ -875,8 +875,7 @@ html,body,#app,.corpo-app,.area-chat,.mensagens,.barra-lateral,.barra-topo,
 .menu-modelos-painel-portal button small{color:var(--alfred-muted)!important;font-size:10px!important;
  font-weight:400!important;overflow-wrap:anywhere!important;
 }
-.menu-modelos-painel-portal{z-index:2147483000!important;overflow-x:hidden!important;overflow-y:auto!important;
- box-sizing:border-box!important;overscroll-behavior:contain!important;background:var(--alfred-surface)!important;border:1px solid var(--alfred-border)!important;
+.menu-modelos-painel-portal{z-index:2147483000!important;overscroll-behavior:contain!important;background:var(--alfred-surface)!important;border:1px solid var(--alfred-border)!important;
  border-radius:14px!important;box-shadow:0 22px 70px rgba(0,0,0,.82)!important;
 }
 @media(max-width:640px){
@@ -935,11 +934,11 @@ html[data-tema="escuro"] #app #btn-novo-chat:hover{
 /* O composer é uma única barra: o textarea não recebe caixa própria. */
 html[data-tema="escuro"] #app #composer{
   background:#111113!important;border:1px solid rgba(255,255,255,.12)!important;
-  border-radius:18px!important;box-shadow:none!important;overflow:visible!important;
+  border-radius:18px!important;box-shadow:none!important;
 }
 html[data-tema="escuro"] #app #composer-textarea-wrap{
   background:transparent!important;border:0!important;border-radius:0!important;
-  box-shadow:none!important;outline:0!important;overflow-y:auto!important;
+  box-shadow:none!important;outline:0!important;
 }
 html[data-tema="escuro"] #app #composer-textarea-wrap:focus,
 html[data-tema="escuro"] #app #composer-textarea-wrap:focus-within{
@@ -1205,15 +1204,7 @@ html #app #alfred-cognitive-profile,
 #app .barra-lateral .secao-lateral:first-of-type>.menu-mais-recursos>summary::-webkit-details-marker{display:none!important}
 #app .barra-lateral .secao-lateral:first-of-type>.menu-mais-recursos>summary::after{content:none!important}
 #app .barra-lateral .secao-lateral:first-of-type>.menu-mais-recursos .painel-menu{margin-top:8px!important}
-
-/* Composer: espaço uniforme, textarea separado do cluster e sem camadas de hit-area fantasmas. */
-#app #composer{box-sizing:border-box!important;
-}
 #app #composer .input-chat{border:0!important;outline:0!important;box-shadow:none!important}
-#app #composer .composer-menu>summary,
-#app #composer .menu-modelos>summary,
-#app #composer .composer-acoes button{box-sizing:border-box!important;
-}
 #app #composer .composer-menu>summary{
  outline:0!important;border:0!important;box-shadow:none!important;
 }
@@ -1323,13 +1314,12 @@ body{min-height:100dvh}
 #app .mensagens{flex:1 1 auto!important;min-height:0!important;min-width:0!important;overflow-y:auto!important}
 #app .area-input{flex:0 0 auto!important;min-width:0!important;padding:8px 12px max(12px,env(safe-area-inset-bottom,0px))!important;box-sizing:border-box!important}
 #app .linha-input{width:100%!important;min-width:0!important;margin:0 auto!important;padding:0!important;box-sizing:border-box!important}
-#app #composer{box-sizing:border-box!important;overflow:hidden!important}
-#app #composer-textarea-wrap{box-sizing:border-box!important;background:transparent!important;border:0!important;box-shadow:none!important;overflow-y:auto!important}
-#app #composer .input-chat{box-sizing:border-box!important;resize:none!important;background:transparent!important;border:0!important;outline:0!important;box-shadow:none!important}
-#app #composer .composer-acoes{box-sizing:border-box!important;background:transparent!important;border:0!important;box-shadow:none!important}
+#app #composer-textarea-wrap{background:transparent!important;border:0!important;box-shadow:none!important}
+#app #composer .input-chat{resize:none!important;background:transparent!important;border:0!important;outline:0!important;box-shadow:none!important}
+#app #composer .composer-acoes{background:transparent!important;border:0!important;box-shadow:none!important}
 #app #composer .composer-menu>summary,#app #composer .menu-modelos>summary,#app #composer .composer-acoes button,#app #composer .composer-acoes summary{box-shadow:none!important;outline:0!important}
 #app #composer .composer-menu>summary::before,#app #composer .composer-menu>summary::after,#app #composer .menu-modelos>summary::before,#app #composer .menu-modelos>summary::after,#app #composer .composer-acoes button::before,#app #composer .composer-acoes button::after,#app #composer .composer-acoes summary::before,#app #composer .composer-acoes summary::after{content:none!important;box-shadow:none!important}
-#app #composer .btn-enviar{transform:none!important;align-self:center!important}
+#app #composer .btn-enviar{align-self:center!important}
 html[data-tema="claro"] #app .area-chat,html[data-tema="claro"] #app .mensagens,html[data-tema="claro"] #app #tela-boas-vindas,html[data-tema="claro"] #app .boas-vindas{background:transparent!important;background-color:transparent!important;border:0!important;box-shadow:none!important;outline:0!important}
 html[data-tema="claro"] #app,html[data-tema="claro"] #app .corpo-app{background:#f4f4f6!important}
 html[data-tema="claro"] #app #composer{background:#fff!important;border:1px solid rgba(15,23,42,.16)!important;border-radius:18px!important}
@@ -1346,21 +1336,16 @@ html[data-tema="escuro"] #app #composer{background:#0d0d0d!important;border:1px 
 /* Composer: stable intrinsic sizing and all controls contained by the shell. */
 #app .area-input,#app .linha-input{width:100%!important;min-width:0!important;box-sizing:border-box!important;overflow:visible!important}
 #app .area-input{padding-bottom:max(16px,env(safe-area-inset-bottom,0px))!important}
-#app #composer{box-sizing:border-box!important;overflow:visible!important;
+#app #composer-textarea-wrap{
+ background:transparent!important;border:0!important;box-shadow:none!important;
 }
-#app #composer-textarea-wrap{box-sizing:border-box!important;
- background:transparent!important;border:0!important;box-shadow:none!important;overflow-y:auto!important;
-}
-#app #composer #input-chat,#app #composer .input-chat{box-sizing:border-box!important;
+#app #composer #input-chat,#app #composer .input-chat{
  background:transparent!important;border:0!important;outline:0!important;box-shadow:none!important;resize:none!important;
 }
-#app #composer .composer-acoes{box-sizing:border-box!important;
- background:transparent!important;border:0!important;box-shadow:none!important;overflow:visible!important;
+#app #composer .composer-acoes{
+ background:transparent!important;border:0!important;box-shadow:none!important;
 }
-#app #composer .composer-menu>summary,#app #composer .composer-acoes .btn-voz,
-#app #composer .composer-acoes .btn-live-screen,#app #composer .composer-acoes #btn-enviar{transform:none!important;box-sizing:border-box!important;
-}
-#app #composer .menu-modelos>summary#modelo-atual{box-sizing:border-box!important;white-space:nowrap!important;overflow:visible!important;
+#app #composer .menu-modelos>summary#modelo-atual{white-space:nowrap!important;
 }
 #app #composer .composer-acoes #btn-enviar{align-self:center!important;z-index:1!important;
 }
@@ -1378,18 +1363,6 @@ html[data-tema="claro"] #app #composer .menu-modelos>summary#modelo-atual{
 html[data-tema="escuro"] #app #composer .menu-modelos>summary#modelo-atual{
  background:#141414!important;color:#f4f4f5!important;border:1px solid rgba(255,255,255,.12)!important;border-radius:10px!important;
 }
-html[data-tema="claro"] #app .perfil-foto-editor{
- background:#f8f9fb!important;border:1px solid rgba(15,23,42,.18)!important;color:#0f172a!important;
-}
-html[data-tema="claro"] #app .perfil-foto-editor .foto-acoes>label,
-html[data-tema="claro"] #app .perfil-foto-editor .foto-acoes>small{color:#334155!important}
-html[data-tema="claro"] #app .perfil-foto-editor .btn-foto-remover{
- background:#fff!important;color:#0f172a!important;border:1px solid rgba(15,23,42,.24)!important;
-}
-html[data-tema="claro"] #app .perfil-foto-editor .btn-foto-confirmar{
- background:#5142b0!important;color:#fff!important;border:1px solid #5142b0!important;
-}
-html[data-tema="claro"] #app .perfil-foto-editor .foto-upload-trigger{background:#5142b0!important;color:#fff!important;border-color:#5142b0!important}
 @media(max-width:700px){
 }
 </style>
@@ -1397,47 +1370,27 @@ html[data-tema="claro"] #app .perfil-foto-editor .foto-upload-trigger{background
 
 <style id="alfred-composer-structure-v25">
 /* Estrutura única do composer: independente de tema e viewport. */
-#app #composer{
- display:flex;flex:0 1 auto;flex-direction:column;align-items:stretch;flex-wrap:nowrap;
- gap:10px;width:100%;max-width:780px;min-width:0;margin:0 auto;
- padding:12px 14px 10px;border-radius:18px;box-sizing:border-box;overflow:visible;
+#app #composer{border-radius:18px;
 }
-#app #composer-textarea-wrap{
- display:block;flex:0 0 auto;width:100%;min-width:0;max-width:100%;
- min-height:28px;max-height:min(240px,35dvh);margin:0;padding:0;
- box-sizing:border-box;overflow-y:auto;background:transparent;border:0;box-shadow:none;
+#app #composer-textarea-wrap{background:transparent;border:0;box-shadow:none;
 }
 #app #composer .input-chat{
- display:block;flex:0 0 auto;width:100%;min-width:0;max-width:100%;
- min-height:28px;margin:0;padding:1px 2px;box-sizing:border-box;
  font-size:15px;line-height:1.45;resize:none;background:transparent;border:0;
  outline:0;box-shadow:none;overflow-wrap:anywhere;
 }
-#app #composer .composer-menu,#app #composer .menu-modelos{position:relative;flex:0 0 auto}
 #app #composer .composer-acoes{
- display:flex;flex:0 0 auto;flex-direction:row;align-items:center;
- justify-content:space-between;flex-wrap:nowrap;gap:8px;width:100%;min-width:0;
- min-height:34px;margin:0;padding:0;box-sizing:border-box;overflow:visible;
  background:transparent;border:0;box-shadow:none;
 }
 #app #composer .composer-menu>summary,
 #app #composer .menu-modelos>summary,
 #app #composer .composer-acoes .btn-live-screen,
 #app #composer .composer-acoes .btn-voz,
-#app #composer .composer-acoes #btn-enviar{
- position:static;display:inline-flex;flex:0 0 34px;align-items:center;justify-content:center;
- width:34px;min-width:34px;height:34px;min-height:34px;margin:0;padding:0;
- box-sizing:border-box;border-radius:9999px;transform:none;
+#app #composer .composer-acoes #btn-enviar{border-radius:9999px;
 }
-#app #composer .menu-modelos>summary#modelo-atual{
- display:inline-flex;flex:0 0 auto;width:auto;min-width:fit-content;max-width:none;
- height:34px;min-height:34px;gap:6px;padding:0 12px;border-radius:9999px;
- white-space:nowrap;overflow:visible;
+#app #composer .menu-modelos>summary#modelo-atual{border-radius:9999px;
+ white-space:nowrap;
 }
-#app #composer .menu-modelos>summary#modelo-atual svg,
-#app #composer .menu-modelos>summary#modelo-atual i{flex:0 0 auto;width:14px;height:14px}
-#app #composer .composer-acoes #btn-live-screen{margin-left:auto}
-#app #composer .composer-acoes #btn-enviar{position:static;inset:auto;align-self:center;z-index:1}
+#app #composer .composer-acoes #btn-enviar{align-self:center;z-index:1}
 #app #composer #alfred-cognitive-profile{
  display:none;visibility:hidden;width:0;height:0;min-width:0;min-height:0;
  margin:0;padding:0;border:0;pointer-events:none;
@@ -1449,11 +1402,8 @@ html[data-tema="claro"] #app .perfil-foto-editor .foto-upload-trigger{background
 #app #composer .composer-acoes button::before,
 #app #composer .composer-acoes button::after,
 #app #composer .composer-acoes summary::before,
-#app #composer .composer-acoes summary::after{content:none;display:none}
+#app #composer .composer-acoes summary::after{content:none}
 @media(max-width:640px){
- #app #composer{gap:6px;padding:10px 12px;max-width:100%}
- #app #composer-textarea-wrap,#app #composer .input-chat{min-width:0;width:100%}
- #app #composer .composer-acoes{gap:8px}
  #app .area-input{padding-bottom:max(10px,env(safe-area-inset-bottom,0px))}
 }
 /* Tema: somente superfícies, bordas, texto e controles. */
@@ -1484,10 +1434,6 @@ html[data-tema="claro"] #app #composer .composer-acoes .btn-voz{
  background:#f4f4f6;color:#0f172a;border:1px solid rgba(15,23,42,.14);
 }
 html[data-tema="claro"] #app #composer .composer-acoes #btn-enviar{background:#0f172a;color:#fff;border:1px solid #0f172a}
-/* O modal de perfil é irmão de #app; o escopo correto é .modal-perfil. */
-html[data-tema="claro"] .modal-perfil .perfil-foto-editor{
- background:#f8f9fb;border:1px solid rgba(15,23,42,.16);border-radius:14px;color:#0f172a;
-}
 html[data-tema="claro"] .modal-perfil .perfil-foto-editor .foto-acoes>label:not(.foto-upload-trigger){color:#0f172a;font-weight:600}
 html[data-tema="claro"] .modal-perfil .perfil-foto-editor #foto-perfil-status{color:#475569}
 html[data-tema="claro"] .modal-perfil .perfil-foto-editor .foto-preview-wrap{background:#e2e8f0;border-color:rgba(15,23,42,.16);color:#4f46e5}
