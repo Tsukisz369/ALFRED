@@ -5,13 +5,18 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Alfred</title>
 <meta name="description" content="Alfred — Assistente de Inteligência Pessoal">
-<meta name="theme-color" content="#09090b">
+<meta name="theme-color" content="#000000">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Alfred">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="stylesheet" href="/learning-recommendation.css">
+  <link rel="stylesheet" href="/design-system.css?v=9">
+  <link rel="stylesheet" href="/theme.css?v=7">
+  <link rel="stylesheet" href="/platform-design.css?v=1">
+  <link rel="stylesheet" href="/alfred-evolution.css?v=2">
+  <link rel="stylesheet" href="/alfred-design-system.css?v=2">
 <link rel="icon" href="/icons/alfred.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/icons/alfred.svg">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700&family=Space+Grotesk:wght@300;400;500;600;700&family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
@@ -959,13 +964,7 @@ html,body,#app,.corpo-app,.area-chat,.mensagens,.barra-lateral,.barra-topo,
 }
 
 </style>
-  <link rel="stylesheet" href="/design-system.css?v=8">
-  <link rel="stylesheet" href="/theme.css?v=6">
-  <link rel="stylesheet" href="/platform-design.css?v=1">
-  <link rel="stylesheet" href="/alfred-evolution.css?v=1">
-
-<style>.btn-live-screen.ativo{color:#052e1a!important;background:#86efac!important;border-radius:10px!important}.btn-live-screen{border:1px solid transparent!important}</style>
-<link rel="stylesheet" href="/alfred-design-system.css?v=1"></head>
+</head>
 <body>
 
 <!-- ── TELA DE LOGIN ─────────────────────────────────────── -->
@@ -3431,7 +3430,17 @@ function adicionarPensando() {
   el._thinkingTrace = [];
   el._pensandoTimer = setInterval(() => {
     const atual = el.querySelector(".pensando-texto");
-    if (atual) atual.textContent = el._pensandoBase + " · " + Math.floor((Date.now()-el._pensandoStartedAt)/1000) + "s";
+    if (atual) const elapsed = Date.now()-el._pensandoStartedAt;
+    if(elapsed >= 90000 && !el.classList.contains("tempo-esgotado")){
+      el.classList.add("tempo-esgotado");
+      el._pensandoBase = "A resposta está demorando mais que o esperado";
+      const detail = el.querySelector(".pensando-texto");
+      if(detail) detail.textContent = "Tempo de espera excedido · verifique a conexão e o serviço";
+      el.setAttribute("role","status");
+      el.setAttribute("aria-live","polite");
+    } else if(!el.classList.contains("tempo-esgotado")) {
+      atual.textContent = el._pensandoBase + " · " + Math.floor(elapsed/1000) + "s";
+    }
   }, 1000);
   registrarEventoProcessamento("Solicitação recebida", "A mensagem foi recebida pelo Alfred e o fluxo de atendimento foi iniciado.", "ok");
   return el;

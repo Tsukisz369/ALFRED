@@ -2,7 +2,7 @@
 :root,
 html[data-tema="escuro"] {
   color-scheme: dark;
-  --bg-0:#000000; --bg-1:#000000; --bg-2:#141416; --bg-3:#171719; --bg-4:#1d1d20;
+  --bg-0:#000000; --bg-1:#050505; --bg-2:#101010; --bg-3:#151515; --bg-4:#1b1b1b;
   --fg-0:#E8EAED; --fg-1:#C4C7C5; --fg-2:#8E918F; --fg-3:#6F7471;
   --borda:rgba(255,255,255,.07); --borda-hover:rgba(255,255,255,.12);
   --roxo:#9B8AFB; --roxo-lt:#B7ABFF; --roxo-dk:#7868D8; --roxo-glow:rgba(155,138,251,.12);
@@ -38,3 +38,7 @@ body{background-image:none}
 :where(input,textarea,[contenteditable="true"])::placeholder{color:var(--fg-2);opacity:1}
 :where(input,select,textarea,[contenteditable="true"]):focus-visible{border-color:var(--roxo);outline:2px solid var(--alfred-focus);outline-offset:1px;box-shadow:none}
 ::selection{background:var(--alfred-focus);color:var(--fg-0)}
+
+/* OLED cache-safe token contract — dark mode only; light mode remains user-selectable. */
+html[data-tema="escuro"]{--bg-0:#000000;--bg-1:#050505;--bg-2:#101010;--bg-3:#151515;--bg-4:#1b1b1b;--surface:#101010;--surface-2:#151515;--alfred-bg:#000000;--alfred-surface:#101010;--alfred-surface-2:#151515}
+html[data-tema="escuro"],html[data-tema="escuro"] body,html[data-tema="escuro"] #app{background-color:#000000}

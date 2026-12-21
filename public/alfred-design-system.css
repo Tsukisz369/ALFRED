@@ -150,3 +150,20 @@ body:has(#tree) .added{background:rgba(131,201,162,.09);color:#A6D8B9}
  #app .envoltorio-input,#app #composer{border-radius:22px}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto;animation-duration:.01ms;transition-duration:.01ms}}
+
+/* OLED settings grid: six essential destinations, consistent icon alignment and responsive rhythm. */
+:root{--ad-bg:#000000;--ad-surface:#0d0d0d;--ad-surface-2:#141414;--ad-surface-3:#1a1a1a;--ad-border:rgba(255,255,255,.075);--ad-border-strong:rgba(255,255,255,.13)}
+html[data-tema="escuro"]{--ad-bg:#000000;--ad-surface:#0d0d0d;--ad-surface-2:#141414;--ad-surface-3:#1a1a1a;--ad-border:rgba(255,255,255,.075);--ad-border-strong:rgba(255,255,255,.13)}
+body:has(>main .top) main.settings-page{width:min(100% - 40px,1040px);margin:0 auto;padding:clamp(24px,5vw,56px) 0 calc(40px + env(safe-area-inset-bottom));}
+body:has(>main .top) .settings-page .top{display:flex;align-items:center;justify-content:space-between;gap:18px;margin:0 0 34px;padding:0 0 20px;border:0;border-bottom:1px solid var(--ad-border)}
+body:has(>main .top) .settings-page .back{border-radius:10px;min-height:38px;padding:8px 12px;background:transparent}
+body:has(>main .top) .settings-page .back svg{width:16px;height:16px}
+body:has(>main .top) .settings-page .section{margin:0 0 14px}
+body:has(>main .top) .settings-page .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:0}
+body:has(>main .top) .settings-page .item{display:flex;align-items:center;gap:15px;min-width:0;min-height:104px;padding:18px;background:var(--ad-surface);border:1px solid var(--ad-border);border-radius:14px;text-decoration:none}
+body:has(>main .top) .settings-page .item-icon{width:42px;height:42px;flex:0 0 42px;display:grid;place-items:center;border-radius:12px;background:var(--ad-surface-2);border:1px solid var(--ad-border)}
+body:has(>main .top) .settings-page .item-icon svg{width:19px;height:19px;stroke-width:1.8}
+body:has(>main .top) .settings-page .item>div{display:grid;gap:4px;min-width:0}
+body:has(>main .top) .settings-page .item strong{color:var(--ad-text);font-size:14px}
+body:has(>main .top) .settings-page .item span{color:var(--ad-muted);font-size:12px;line-height:1.45}
+@media(max-width:680px){body:has(>main .top) main.settings-page{width:calc(100% - 32px)}body:has(>main .top) .settings-page .grid{grid-template-columns:1fr;gap:9px}body:has(>main .top) .settings-page .top{align-items:flex-start}}
