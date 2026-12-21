@@ -80,3 +80,111 @@ body:has(main .grid .item) .back:hover{background:#1a1721;border-color:rgba(167,
  body:has(main .grid .item) .section{margin-top:23px}
 }
 @media(prefers-reduced-motion:reduce){#app *,body:has(main .grid .item) *{transition:none!important;animation:none!important}}
+
+
+/* ── ALFRED visual overhaul v2: stronger layout, not cosmetic tweaks ── */
+#app{background:#0b0c10!important;color:#f5f3fa}
+#app .barra-topo{
+ min-height:64px!important;padding:0 22px!important;
+ background:#101116!important;border-bottom:1px solid rgba(255,255,255,.075)!important;
+ box-shadow:0 1px 0 rgba(255,255,255,.025)!important;backdrop-filter:none!important
+}
+#app .barra-lateral{
+ width:286px!important;flex:0 0 286px!important;
+ background:#101116!important;border-right:1px solid rgba(255,255,255,.075)!important;
+}
+#app .secao-lateral{padding:16px 14px!important;border-bottom:1px solid rgba(255,255,255,.065)!important}
+#app .btn-novo-chat{
+ min-height:44px!important;border-radius:13px!important;
+ background:#7253c7!important;border:1px solid #8062d6!important;
+ box-shadow:0 4px 14px rgba(95,65,175,.2)!important;
+}
+#app .historico-chat{padding:12px 12px 22px!important}
+#app .uso-memoria{padding:8px 10px 12px!important;font-size:10px!important;line-height:1.6}
+#app .item-historico-linha{gap:6px!important;margin:3px 0!important}
+#app .item-historico{
+ min-height:43px!important;padding:10px 12px!important;border-radius:11px!important;
+ background:transparent!important;border:1px solid transparent!important;
+ color:#c9c5d0!important;font-size:12.5px!important;
+}
+#app .item-historico:hover{background:#1a1b23!important;border-color:#292a35!important}
+#app .item-historico.ativo{background:#211b32!important;border-color:#3c3159!important;color:#fff!important}
+#app .area-chat{background:#0b0c10!important}
+#app .mensagens{
+ padding:34px clamp(24px,5vw,76px) 26px!important;
+ background:radial-gradient(ellipse at 50% 38%,rgba(86,62,139,.095),transparent 48%),#0b0c10!important;
+}
+#app .boas-vindas{
+ width:min(100%,760px)!important;min-height:calc(100% - 4px)!important;
+ margin:0 auto!important;padding:48px 20px 34px!important;gap:19px!important;
+}
+#app .brasao-bv{
+ width:72px!important;height:72px!important;border-radius:21px!important;
+ background:linear-gradient(145deg,#33234f,#20182f)!important;
+ border:1px solid rgba(192,166,255,.28)!important;
+ box-shadow:0 12px 35px rgba(91,62,151,.2)!important;
+}
+#app .boas-vindas h2{
+ font-size:clamp(29px,2.7vw,37px)!important;line-height:1.16!important;
+ letter-spacing:-.055em!important;font-weight:700!important;color:#f8f6fc!important;
+}
+#app .boas-vindas p{
+ max-width:610px!important;font-size:14px!important;line-height:1.75!important;color:#aaa6b4!important;
+}
+#app .sugestoes{max-width:680px!important;gap:9px!important;margin-top:4px!important}
+#app .chip-sugestao{
+ min-height:42px!important;padding:0 16px!important;border-radius:12px!important;
+ background:#15151d!important;border:1px solid #30303b!important;
+ color:#e7e3ee!important;font-size:12.5px!important;font-weight:550!important;
+}
+#app .chip-sugestao:hover{
+ background:#211b30!important;border-color:#65508d!important;color:#fff!important;box-shadow:none!important
+}
+#app .area-input{
+ width:100%!important;flex:0 0 auto!important;
+ padding:12px 24px max(22px,env(safe-area-inset-bottom))!important;
+ background:linear-gradient(180deg,rgba(11,12,16,0),#0b0c10 28%)!important;
+ border:0!important;border-radius:0!important;box-shadow:none!important;
+ backdrop-filter:none!important;
+}
+#app .linha-input{width:min(100%,900px)!important;max-width:900px!important;margin:0 auto!important}
+#app .envoltorio-input{
+ display:flex!important;flex-wrap:wrap!important;align-items:center!important;
+ gap:8px 12px!important;padding:14px 16px 12px!important;
+ background:#15161d!important;border:1px solid #343541!important;
+ border-radius:20px!important;box-shadow:0 12px 40px rgba(0,0,0,.3),inset 0 1px rgba(255,255,255,.035)!important;
+}
+#app .envoltorio-input:focus-within{
+ border-color:#7860b4!important;box-shadow:0 0 0 3px rgba(139,92,246,.11),0 14px 42px rgba(0,0,0,.3)!important
+}
+#app .composer-textarea-wrap{width:100%!important;flex:1 1 100%!important;min-height:34px!important;max-height:180px!important}
+#app .input-chat{
+ width:100%!important;min-height:34px!important;padding:3px 2px!important;
+ background:transparent!important;border:0!important;box-shadow:none!important;
+ color:#f5f3fa!important;font-size:15px!important;line-height:1.55!important;
+}
+#app .input-chat::placeholder{color:#9995a3!important}
+#app .composer-acoes{width:100%!important;display:flex!important;align-items:center!important;gap:9px!important}
+#app .composer-acoes .btn-icone,#app .composer-acoes .btn-voz,#app .composer-acoes .btn-enviar{
+ width:40px!important;height:40px!important;min-width:40px!important;min-height:40px!important;
+ border-radius:13px!important;box-shadow:none!important;
+}
+#app .composer-acoes .btn-enviar{border-radius:50%!important;background:#b99bff!important;color:#211631!important}
+#app .composer-menu>summary,#app .menu-modelos>summary{
+ min-height:40px!important;border-radius:12px!important;padding:0 14px!important;
+ background:#24232d!important;border:1px solid #393744!important;color:#f3effa!important;
+}
+@media(max-width:899px){
+ #app .barra-lateral{width:min(86vw,320px)!important;flex-basis:min(86vw,320px)!important}
+ #app .mensagens{padding:22px 16px!important}
+ #app .boas-vindas{min-height:55vh!important;padding:28px 8px!important}
+ #app .area-input{padding:8px 12px max(12px,env(safe-area-inset-bottom))!important}
+ #app .envoltorio-input{border-radius:18px!important;padding:11px 12px!important}
+}
+@media(max-width:560px){
+ #app .barra-topo{min-height:56px!important;padding-inline:12px!important}
+ #app .boas-vindas h2{font-size:27px!important}
+ #app .boas-vindas p{font-size:13px!important}
+ #app .chip-sugestao{min-height:40px!important;padding-inline:13px!important}
+ #app .composer-acoes{gap:6px!important}
+}
