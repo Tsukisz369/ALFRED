@@ -10,7 +10,7 @@ body::before{background:#000}
 #app .secao-lateral{border-color:var(--borda)}
 #app .logo-topo{font-size:16px;font-weight:600;letter-spacing:.08em}
 #app .ponto-vivo{width:6px;height:6px;box-shadow:none}
-#app .btn-icone,#app .btn-voz,#app .composer-menu>summary,#app .menu-modelos>summary{width:36px;height:36px;min-width:36px;min-height:36px;border:0;border-radius:50%;background:transparent;color:var(--fg-2);box-shadow:none}
+#app .btn-icone,#app .btn-voz,#app .composer-menu>summary,#app .menu-modelos>summary{border:0;border-radius:50%;background:transparent;color:var(--fg-2);box-shadow:none}
 #app .btn-icone:hover,#app .btn-voz:hover,#app .composer-menu>summary:hover,#app .menu-modelos>summary:hover{background:var(--bg-2);color:var(--fg-0)}
 #app .status-modelo{color:var(--fg-2);font:11px/1.4 Inter,system-ui,sans-serif}
 #app .mensagens{padding:clamp(24px,5vh,64px) max(18px,env(safe-area-inset-right)) 24px max(18px,env(safe-area-inset-left));scrollbar-gutter:stable}
@@ -35,15 +35,13 @@ body::before{background:#000}
 #app .caixa-fontes .titulo-fontes{color:var(--fg-2)}
 #app .caixa-fontes a,#app .baixar-imagem{color:var(--roxo-lt)}
 #app .area-input{position:relative;z-index:20;padding:8px max(16px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));border:0;background:#000;box-shadow:none}
-#app .envoltorio-input,#app #composer{display:flex;align-items:center;gap:8px;min-height:54px;padding:7px 10px 7px 12px;border:1px solid rgba(255,255,255,.06);border-radius:30px;background:#171719;box-shadow:none}
-#app .composer-textarea-wrap,#app #composer-textarea-wrap{flex:1 1 auto;min-width:0;max-height:140px;overflow-y:auto}
+#app .envoltorio-input,#app #composer{border:1px solid rgba(255,255,255,.06);border-radius:30px;background:#171719;box-shadow:none}
+#app .composer-textarea-wrap,#app #composer-textarea-wrap{overflow-y:auto}
 #app .input-chat,#app .input-chat:focus{display:block;width:100%;min-height:30px;max-height:120px;padding:5px 2px;border:0;border-radius:0;outline:0;background:transparent;color:var(--fg-0);box-shadow:none;font:15px/1.45 Inter,system-ui,sans-serif;resize:none}
 #app .input-chat::placeholder{color:var(--fg-2);opacity:1}
-#app .composer-acoes{display:flex;align-items:center;gap:4px;min-height:36px}
-#app .composer-acoes .btn-icone,#app .composer-acoes .btn-voz,#app .composer-acoes .btn-enviar,#app .composer-menu>summary,#app .menu-modelos>summary{width:36px;height:36px;min-width:36px;min-height:36px;flex:0 0 36px}
 #app .btn-enviar{border:0;border-radius:50%;background:var(--roxo);color:#fff;box-shadow:none}
 #app .btn-enviar:hover{background:var(--roxo-lt)}
-#app .composer-menu>summary,#app .menu-modelos>summary{display:inline-flex;align-items:center;justify-content:center;background:transparent;color:var(--fg-2)}
+#app .composer-menu>summary,#app .menu-modelos>summary{background:transparent;color:var(--fg-2)}
 #app .menu-modelos .painel-menu,#app .composer-menu .painel-menu,.menu-modelos-painel-portal,.menu-contexto-msg-portal,.menu-mais-recursos,.menu-ferramentas,.painel-menu{z-index:1000;background:#141416;border:1px solid var(--borda);border-radius:16px;box-shadow:0 12px 32px rgba(0,0,0,.38);backdrop-filter:none;-webkit-backdrop-filter:none}
 #app .menu-modelos .painel-menu button,#app .composer-menu .painel-menu button,.menu-modelos-painel-portal button{background:#171719;color:var(--fg-0);border:1px solid var(--borda);border-radius:10px;box-shadow:none}
 #app .menu-modelos .painel-menu button:hover,#app .composer-menu .painel-menu button:hover,.menu-modelos-painel-portal button:hover,.menu-modelos-painel-portal button.selecionado{background:#1D1D20;border-color:var(--borda-hover)}
@@ -62,13 +60,10 @@ body::before{background:#000}
  #app .sugestoes{gap:7px}
  #app .chip-sugestao{min-height:32px;padding:6px 11px}
  #app .area-input{padding:7px max(10px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left))}
- #app .envoltorio-input,#app #composer{min-height:50px;padding:6px 8px 6px 10px;gap:5px}
- #app .composer-acoes{gap:2px}
- #app .composer-acoes .btn-icone,#app .composer-acoes .btn-voz,#app .composer-acoes .btn-enviar,#app .composer-menu>summary,#app .menu-modelos>summary{width:34px;height:34px;min-width:34px;min-height:34px;flex-basis:34px}
  #app .input-chat{font-size:16px}
  #app .msg{margin-bottom:18px}
  #app .conteudo-msg{max-width:100%}
- #app .menu-modelos .painel-menu{max-width:calc(100vw - 20px);max-height:min(62dvh,480px);overflow-y:auto}
+ #app .menu-modelos .painel-menu{overflow-y:auto}
 }
 @media(max-width:380px){#app .status-modelo{display:none}#app .chip-sugestao{font-size:11px}}
 @media(prefers-reduced-motion:reduce){#app .msg{animation:none}}
@@ -140,7 +135,6 @@ html[data-tema="escuro"] .select-modelo{
  border:1px solid rgba(255,255,255,.09)!important;border-radius:9px!important;
  min-height:34px!important;padding:6px 28px 6px 10px!important;
 }
-html[data-tema="escuro"] .composer-acoes{display:flex!important;align-items:center!important;gap:8px!important}
 html[data-tema="escuro"] .composer-acoes button,
 html[data-tema="escuro"] .composer-acoes summary{border-radius:10px!important;box-shadow:none!important}
 html[data-tema="escuro"] .btn-enviar{background:#f4f4f5!important;color:#09090b!important;border:1px solid #f4f4f5!important}

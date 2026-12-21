@@ -151,13 +151,13 @@ body,
 }
 
 /* ── Main App Shell & Topbar ────────────────────────────────── */
-html[data-tema] main,
-html[data-tema] .chat-container,
-html[data-tema] #app,
-html[data-tema] #app .corpo-app,
-html[data-tema] #app .area-chat,
-html[data-tema] #app .mensagens,
-html[data-tema] #app .boas-vindas {
+html main,
+html .chat-container,
+html #app,
+html #app .corpo-app,
+html #app .area-chat,
+html #app .mensagens,
+html #app .boas-vindas {
   background: var(--ui-bg) !important;
   background-color: var(--ui-bg) !important;
   background-image: none !important;
@@ -166,7 +166,7 @@ html[data-tema] #app .boas-vindas {
   box-shadow: none !important;
 }
 
-html[data-tema] #app .barra-topo {
+html #app .barra-topo {
   height: calc(56px + env(safe-area-inset-top, 0px)) !important;
   min-height: 56px !important;
   padding-inline: max(18px, env(safe-area-inset-right, 0px)) !important;
@@ -181,7 +181,7 @@ html[data-tema] #app .barra-topo {
   -webkit-backdrop-filter: none !important;
 }
 
-html[data-tema] #app .logo-topo {
+html #app .logo-topo {
   font-family: var(--ui-font) !important;
   font-size: 15px !important;
   font-weight: 600 !important;
@@ -189,21 +189,21 @@ html[data-tema] #app .logo-topo {
   color: var(--ui-text) !important;
 }
 
-html[data-tema] #app .ponto-vivo {
+html #app .ponto-vivo {
   width: 7px;
   height: 7px;
   background: #22c55e;
   box-shadow: 0 0 8px rgba(34, 197, 94, 0.45);
 }
 
-html[data-tema] #app .status-modelo {
+html #app .status-modelo {
   color: var(--ui-text-subtle) !important;
   font-size: 11.5px !important;
   font-family: var(--ui-font) !important;
 }
 
-html[data-tema] #app .barra-topo .btn-icone,
-html[data-tema] #app .menu-topo > summary {
+html #app .barra-topo .btn-icone,
+html #app .menu-topo > summary {
   width: 34px !important;
   height: 34px !important;
   min-width: 34px !important;
@@ -220,23 +220,23 @@ html[data-tema] #app .menu-topo > summary {
   transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease !important;
 }
 
-html[data-tema] #app .barra-topo .btn-icone:hover,
-html[data-tema] #app .menu-topo > summary:hover,
-html[data-tema] #app .menu-topo[open] > summary {
+html #app .barra-topo .btn-icone:hover,
+html #app .menu-topo > summary:hover,
+html #app .menu-topo[open] > summary {
   background: var(--ui-surface-hover) !important;
   border-color: var(--ui-border-strong) !important;
   color: var(--ui-text) !important;
 }
 
-html[data-tema] #app .barra-topo .btn-chamada.ativo {
+html #app .barra-topo .btn-chamada.ativo {
   background: rgba(220, 38, 38, 0.18) !important;
   border-color: rgba(239, 68, 68, 0.35) !important;
   color: #fca5a5 !important;
 }
 
 /* ── Sidebar ────────────────────────────────────────────────── */
-html[data-tema] aside,
-html[data-tema] .sidebar {
+html aside,
+html .sidebar {
   background: var(--ui-sidebar) !important;
   background-color: var(--ui-sidebar) !important;
   border: 0 !important;
@@ -244,7 +244,7 @@ html[data-tema] .sidebar {
   box-shadow: none !important;
 }
 
-html[data-tema] #app .barra-lateral {
+html #app .barra-lateral {
   width: 268px !important;
   flex: 0 0 268px !important;
   background: var(--ui-sidebar) !important;
@@ -257,20 +257,20 @@ html[data-tema] #app .barra-lateral {
   -webkit-backdrop-filter: none !important;
 }
 
-html[data-tema] #app .barra-lateral.recolhida {
+html #app .barra-lateral.recolhida {
   width: 0 !important;
   flex: 0 0 0 !important;
   border-right-width: 0 !important;
 }
 
-html[data-tema] #app .secao-lateral {
+html #app .secao-lateral {
   padding: 14px 12px 10px !important;
   background: transparent !important;
   border: 0 !important;
   box-shadow: none !important;
 }
 
-html[data-tema] #app .secao-historico {
+html #app .secao-historico {
   flex: 1 1 0;
   min-height: 0;
   overflow: hidden;
@@ -279,7 +279,7 @@ html[data-tema] #app .secao-historico {
   padding-top: 8px !important;
 }
 
-html[data-tema] #app .btn-novo-chat {
+html #app .btn-novo-chat {
   width: 100% !important;
   min-height: 40px !important;
   height: 40px !important;
@@ -304,7 +304,7 @@ html[data-tema="claro"] #app .btn-novo-chat {
   color: var(--ui-accent) !important;
 }
 
-html[data-tema] #app .btn-novo-chat:hover {
+html #app .btn-novo-chat:hover {
   background: var(--ui-accent-soft-hover) !important;
   border-color: rgba(124, 106, 230, 0.42) !important;
   color: #fff !important;
@@ -316,7 +316,7 @@ html[data-tema="claro"] #app .btn-novo-chat:hover {
   color: var(--ui-accent-hover) !important;
 }
 
-html[data-tema] #app .menu-mais-recursos {
+html #app .menu-mais-recursos {
   margin-top: 6px !important;
   background: transparent !important;
   border: 0 !important;
@@ -327,7 +327,7 @@ html[data-tema] #app .menu-mais-recursos {
   padding: 0 !important;
 }
 
-html[data-tema] #app .menu-mais-recursos > summary {
+html #app .menu-mais-recursos > summary {
   width: 100% !important;
   height: 36px !important;
   min-height: 36px !important;
@@ -347,31 +347,31 @@ html[data-tema] #app .menu-mais-recursos > summary {
   transition: background-color 0.16s ease, color 0.16s ease !important;
 }
 
-html[data-tema] #app .menu-mais-recursos > summary:hover,
-html[data-tema] #app .menu-mais-recursos[open] > summary {
+html #app .menu-mais-recursos > summary:hover,
+html #app .menu-mais-recursos[open] > summary {
   background: var(--ui-surface-hover) !important;
   border-color: transparent !important;
   color: var(--ui-text) !important;
 }
 
-html[data-tema] #app .menu-mais-recursos > summary span {
+html #app .menu-mais-recursos > summary span {
   font: 500 13px/1.2 var(--ui-font);
 }
 
-html[data-tema] #app .menu-mais-recursos .painel-menu {
+html #app .menu-mais-recursos .painel-menu {
   left: 0 !important;
   right: 0 !important;
   min-width: 100% !important;
 }
 
-html[data-tema] #app .cabecalho-historico {
+html #app .cabecalho-historico {
   padding: 4px 8px 6px !important;
   display: flex !important;
   align-items: center !important;
   justify-content: space-between !important;
 }
 
-html[data-tema] #app .titulo-secao {
+html #app .titulo-secao {
   color: var(--ui-text-subtle) !important;
   font-size: 11px !important;
   font-weight: 600 !important;
@@ -379,7 +379,7 @@ html[data-tema] #app .titulo-secao {
   text-transform: uppercase !important;
 }
 
-html[data-tema] #app .uso-memoria {
+html #app .uso-memoria {
   padding: 0 8px 10px !important;
   color: var(--ui-text-subtle) !important;
   font-size: 11px !important;
@@ -387,12 +387,12 @@ html[data-tema] #app .uso-memoria {
   line-height: 1.45 !important;
 }
 
-html[data-tema] #app .uso-memoria strong {
+html #app .uso-memoria strong {
   color: var(--ui-text-muted) !important;
   font-weight: 500 !important;
 }
 
-html[data-tema] #app .historico-chat {
+html #app .historico-chat {
   flex: 1 1 0;
   min-height: 0;
   overflow-y: auto;
@@ -402,7 +402,7 @@ html[data-tema] #app .historico-chat {
   box-shadow: none !important;
 }
 
-html[data-tema] #app .item-historico-linha {
+html #app .item-historico-linha {
   display: flex !important;
   align-items: center !important;
   gap: 4px !important;
@@ -414,15 +414,15 @@ html[data-tema] #app .item-historico-linha {
   transition: background-color 0.14s ease !important;
 }
 
-html[data-tema] #app .item-historico-linha:hover {
+html #app .item-historico-linha:hover {
   background: var(--ui-surface-hover) !important;
 }
 
-html[data-tema] #app .item-historico-linha:has(.item-historico.ativo) {
+html #app .item-historico-linha:has(.item-historico.ativo) {
   background: var(--ui-surface-active) !important;
 }
 
-html[data-tema] #app .item-historico {
+html #app .item-historico {
   flex: 1 1 auto !important;
   min-width: 0 !important;
   min-height: 34px !important;
@@ -441,8 +441,8 @@ html[data-tema] #app .item-historico {
   transition: color 0.14s ease !important;
 }
 
-html[data-tema] #app .item-historico:hover,
-html[data-tema] #app .item-historico.ativo {
+html #app .item-historico:hover,
+html #app .item-historico.ativo {
   background: transparent !important;
   background-color: transparent !important;
   border: 0 !important;
@@ -451,11 +451,11 @@ html[data-tema] #app .item-historico.ativo {
   color: var(--ui-text) !important;
 }
 
-html[data-tema] #app .item-historico.ativo {
+html #app .item-historico.ativo {
   font-weight: 500 !important;
 }
 
-html[data-tema] #app .btn-lixeira-chat {
+html #app .btn-lixeira-chat {
   width: 26px !important;
   height: 26px !important;
   min-width: 26px !important;
@@ -473,45 +473,45 @@ html[data-tema] #app .btn-lixeira-chat {
   transition: opacity 0.16s ease, color 0.14s ease, background-color 0.14s ease !important;
 }
 
-html[data-tema] #app .cabecalho-historico .btn-lixeira-chat {
+html #app .cabecalho-historico .btn-lixeira-chat {
   opacity: 0.55;
 }
 
-html[data-tema] #app .cabecalho-historico .btn-lixeira-chat:hover {
+html #app .cabecalho-historico .btn-lixeira-chat:hover {
   opacity: 1;
   color: var(--ui-danger) !important;
   background: var(--ui-danger-soft) !important;
 }
 
-html[data-tema] #app .item-historico-linha .btn-lixeira-chat {
+html #app .item-historico-linha .btn-lixeira-chat {
   opacity: 0;
 }
 
-html[data-tema] #app .item-historico-linha:hover .btn-lixeira-chat,
-html[data-tema] #app .item-historico-linha:focus-within .btn-lixeira-chat {
+html #app .item-historico-linha:hover .btn-lixeira-chat,
+html #app .item-historico-linha:focus-within .btn-lixeira-chat {
   opacity: 0.75;
 }
 
-html[data-tema] #app .item-historico-linha .btn-lixeira-chat:hover {
+html #app .item-historico-linha .btn-lixeira-chat:hover {
   opacity: 1;
   color: var(--ui-danger) !important;
   background: var(--ui-danger-soft) !important;
 }
 
-html[data-tema] #app .btn-lixeira-chat svg {
+html #app .btn-lixeira-chat svg {
   width: 14px !important;
   height: 14px !important;
   stroke-width: 1.75;
 }
 
 /* ── Central Area, Welcome & Suggestion Chips ───────────────── */
-html[data-tema] #app .mensagens {
+html #app .mensagens {
   padding: 32px clamp(20px, 5vw, 72px) 24px !important;
   background: var(--ui-bg) !important;
   overscroll-behavior: contain;
 }
 
-html[data-tema] #app .boas-vindas {
+html #app .boas-vindas {
   width: min(100%, 720px) !important;
   min-height: calc(100% - 8px) !important;
   margin: 0 auto !important;
@@ -524,7 +524,7 @@ html[data-tema] #app .boas-vindas {
   gap: 16px !important;
 }
 
-html[data-tema] #app .brasao-bv {
+html #app .brasao-bv {
   width: 64px !important;
   height: 64px !important;
   border-radius: 20px !important;
@@ -540,13 +540,13 @@ html[data-tema="claro"] #app .brasao-bv {
   color: var(--ui-accent) !important;
 }
 
-html[data-tema] #app .brasao-bv svg {
+html #app .brasao-bv svg {
   width: 30px !important;
   height: 30px !important;
   stroke-width: 1.7;
 }
 
-html[data-tema] #app .boas-vindas h2 {
+html #app .boas-vindas h2 {
   font-family: var(--ui-font) !important;
   font-size: clamp(26px, 2.5vw, 34px) !important;
   font-weight: 600 !important;
@@ -555,14 +555,14 @@ html[data-tema] #app .boas-vindas h2 {
   color: var(--ui-text) !important;
 }
 
-html[data-tema] #app .boas-vindas p {
+html #app .boas-vindas p {
   max-width: 560px !important;
   font-size: 14.5px !important;
   line-height: 1.65 !important;
   color: var(--ui-text-muted) !important;
 }
 
-html[data-tema] #app .sugestoes {
+html #app .sugestoes {
   display: grid !important;
   grid-template-columns: repeat(3, minmax(0, max-content)) !important;
   justify-content: center !important;
@@ -572,7 +572,7 @@ html[data-tema] #app .sugestoes {
   margin: 6px auto 0 !important;
 }
 
-html[data-tema] #app .chip-sugestao {
+html #app .chip-sugestao {
   display: inline-flex !important;
   align-items: center !important;
   justify-content: center !important;
@@ -593,7 +593,7 @@ html[data-tema] #app .chip-sugestao {
   transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease !important;
 }
 
-html[data-tema] #app .chip-sugestao svg {
+html #app .chip-sugestao svg {
   width: 15px !important;
   height: 15px !important;
   stroke-width: 1.75;
@@ -602,7 +602,7 @@ html[data-tema] #app .chip-sugestao svg {
   transition: color 0.16s ease;
 }
 
-html[data-tema] #app .chip-sugestao:hover {
+html #app .chip-sugestao:hover {
   background: var(--ui-surface-hover) !important;
   background-color: var(--ui-surface-hover) !important;
   border-color: var(--ui-border-strong) !important;
@@ -610,50 +610,50 @@ html[data-tema] #app .chip-sugestao:hover {
   box-shadow: none !important;
 }
 
-html[data-tema] #app .chip-sugestao:active {
+html #app .chip-sugestao:active {
   background: var(--ui-surface-active) !important;
   background-color: var(--ui-surface-active) !important;
   border-color: var(--ui-border-strong) !important;
   color: var(--ui-text) !important;
 }
 
-html[data-tema] #app .chip-sugestao:hover svg {
+html #app .chip-sugestao:hover svg {
   color: #a99bf5;
 }
 
 /* ── Messages & Operational Cards ───────────────────────────── */
-html[data-tema] #app .msg {
+html #app .msg {
   max-width: 780px !important;
   margin: 0 auto 24px !important;
   gap: 12px !important;
 }
 
-html[data-tema] #app .avatar-msg {
+html #app .avatar-msg {
   width: 30px !important;
   height: 30px !important;
   border-radius: 50% !important;
   box-shadow: none !important;
 }
 
-html[data-tema] #app .msg.alfred .avatar-msg {
+html #app .msg.alfred .avatar-msg {
   background: var(--ui-accent-soft) !important;
   border: 1px solid var(--ui-accent-border) !important;
   color: #a99bf5 !important;
 }
 
-html[data-tema] #app .msg.usuario .avatar-msg {
+html #app .msg.usuario .avatar-msg {
   background: var(--ui-surface-hover) !important;
   border: 1px solid var(--ui-border) !important;
   color: var(--ui-text-muted) !important;
 }
 
-html[data-tema] #app .conteudo-msg {
+html #app .conteudo-msg {
   max-width: min(85%, 720px) !important;
   gap: 6px !important;
 }
 
-html[data-tema] #app .msg.alfred .nome-msg,
-html[data-tema] #app .msg.usuario .nome-msg {
+html #app .msg.alfred .nome-msg,
+html #app .msg.usuario .nome-msg {
   color: var(--ui-text-subtle) !important;
   font-size: 11.5px !important;
   font-weight: 500 !important;
@@ -661,7 +661,7 @@ html[data-tema] #app .msg.usuario .nome-msg {
   text-transform: none !important;
 }
 
-html[data-tema] #app .msg.alfred .balao-msg {
+html #app .msg.alfred .balao-msg {
   background: transparent !important;
   background-color: transparent !important;
   border: 0 !important;
@@ -673,7 +673,7 @@ html[data-tema] #app .msg.alfred .balao-msg {
   box-shadow: none !important;
 }
 
-html[data-tema] #app .msg.usuario .balao-msg {
+html #app .msg.usuario .balao-msg {
   background: var(--ui-surface) !important;
   background-color: var(--ui-surface) !important;
   border: 1px solid var(--ui-border) !important;
@@ -685,21 +685,21 @@ html[data-tema] #app .msg.usuario .balao-msg {
   box-shadow: none !important;
 }
 
-html[data-tema] #app .resumo-pensamento,
-html[data-tema] #app .caixa-fontes,
-html[data-tema] #app .pensando {
+html #app .resumo-pensamento,
+html #app .caixa-fontes,
+html #app .pensando {
   background: var(--ui-surface) !important;
   border: 1px solid var(--ui-border) !important;
   border-radius: 12px !important;
   box-shadow: none !important;
 }
 
-html[data-tema] #app .etapa-pensamento {
+html #app .etapa-pensamento {
   background: transparent !important;
   border-top: 1px solid var(--ui-border) !important;
 }
 
-html[data-tema] #app .emblema-modelo {
+html #app .emblema-modelo {
   background: var(--ui-surface) !important;
   border: 1px solid var(--ui-border) !important;
   border-radius: 9999px !important;
@@ -709,7 +709,7 @@ html[data-tema] #app .emblema-modelo {
   padding: 2px 8px !important;
 }
 
-html[data-tema] #app .btn-acao-resposta {
+html #app .btn-acao-resposta {
   width: 28px !important;
   height: 28px !important;
   min-width: 28px !important;
@@ -721,20 +721,20 @@ html[data-tema] #app .btn-acao-resposta {
   color: var(--ui-text-subtle) !important;
 }
 
-html[data-tema] #app .btn-acao-resposta:hover {
+html #app .btn-acao-resposta:hover {
   background: var(--ui-surface-hover) !important;
   border-color: var(--ui-border-strong) !important;
   color: var(--ui-text) !important;
 }
 
-html[data-tema] #app .btn-acao-resposta.selecionado {
+html #app .btn-acao-resposta.selecionado {
   background: var(--ui-accent-soft) !important;
   border-color: var(--ui-accent-border) !important;
   color: #a99bf5 !important;
 }
 
 /* ── Floating Fluent Composer ───────────────────────────────── */
-html[data-tema] #app .area-input {
+html #app .area-input {
   width: 100% !important;
   flex: 0 0 auto !important;
   padding: 10px max(20px, env(safe-area-inset-right, 0px)) max(18px, env(safe-area-inset-bottom, 0px)) max(20px, env(safe-area-inset-left, 0px)) !important;
@@ -747,7 +747,7 @@ html[data-tema] #app .area-input {
   -webkit-backdrop-filter: none !important;
 }
 
-html[data-tema] #app .linha-input {
+html #app .linha-input {
   width: 100% !important;
   max-width: 780px !important;
   margin: 0 auto !important;
@@ -756,16 +756,8 @@ html[data-tema] #app .linha-input {
   box-shadow: none !important;
 }
 
-html[data-tema] #app .envoltorio-input,
-html[data-tema] #app #composer {
-  width: 100% !important;
-  max-width: 780px !important;
-  margin: 0 auto !important;
-  display: flex !important;
-  flex-direction: column !important;
-  align-items: stretch !important;
-  gap: 8px !important;
-  padding: 12px 12px 10px 16px !important;
+html #app .envoltorio-input,
+html #app #composer {
   border-radius: 18px !important;
   background: var(--ui-composer-bg) !important;
   background-color: var(--ui-composer-bg) !important;
@@ -776,31 +768,25 @@ html[data-tema] #app #composer {
   transition: border-color 0.18s ease, box-shadow 0.18s ease !important;
 }
 
-html[data-tema] #app .envoltorio-input:hover,
-html[data-tema] #app #composer:hover,
-html[data-tema] #app .envoltorio-input:focus-within,
-html[data-tema] #app #composer:focus-within {
+html #app .envoltorio-input:hover,
+html #app #composer:hover,
+html #app .envoltorio-input:focus-within,
+html #app #composer:focus-within {
   border-color: var(--ui-border-strong) !important;
 }
 
-html[data-tema] #app .envoltorio-input:focus-within,
-html[data-tema] #app #composer:focus-within {
+html #app .envoltorio-input:focus-within,
+html #app #composer:focus-within {
   box-shadow: var(--ui-shadow), 0 0 0 2px rgba(124, 106, 230, 0.24) !important;
 }
 
-html[data-tema] #app .composer-textarea-wrap {
-  width: 100% !important;
-  min-height: 28px !important;
-  max-height: min(220px, 34dvh) !important;
+html #app .composer-textarea-wrap {
   background: transparent !important;
 }
 
-html[data-tema] #app .composer-textarea-wrap .input-chat,
-html[data-tema] #app .input-chat,
-html[data-tema] #app .input-chat:focus {
-  width: 100% !important;
-  min-height: 28px !important;
-  padding: 2px 0 !important;
+html #app .composer-textarea-wrap .input-chat,
+html #app .input-chat,
+html #app .input-chat:focus {
   background: transparent !important;
   background-color: transparent !important;
   border: 0 !important;
@@ -812,25 +798,17 @@ html[data-tema] #app .input-chat:focus {
   line-height: 1.5 !important;
 }
 
-html[data-tema] #app .input-chat::placeholder {
+html #app .input-chat::placeholder {
   color: var(--ui-text-subtle) !important;
 }
 
-html[data-tema] #app .composer-acoes {
-  width: 100% !important;
-  min-height: 36px !important;
-  display: flex !important;
-  flex-direction: row !important;
-  align-items: center !important;
-  justify-content: flex-start !important;
-  gap: 8px !important;
+html #app .composer-acoes {
   background: transparent !important;
   border: 0 !important;
   box-shadow: none !important;
-  padding: 0 !important;
 }
 
-html[data-tema] #app .menu-ferramentas {
+html #app .menu-ferramentas {
   background: transparent !important;
   border: 0 !important;
   box-shadow: none !important;
@@ -839,56 +817,33 @@ html[data-tema] #app .menu-ferramentas {
 }
 
 /* Standardized pill controls inside composer */
-html[data-tema] #app .composer-menu > summary {
-  width: 36px !important;
-  min-width: 36px !important;
-  height: 36px !important;
-  min-height: 36px !important;
-  padding: 0 !important;
+html #app .composer-menu > summary {
   border-radius: 9999px !important;
   background: var(--ui-surface) !important;
   border: 1px solid var(--ui-border) !important;
   color: var(--ui-text-muted) !important;
   box-shadow: none !important;
-  display: inline-flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  flex: 0 0 36px !important;
   transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease !important;
 }
 
-html[data-tema] #app .composer-menu > summary svg {
-  width: 18px !important;
-  height: 18px !important;
-  display: block !important;
-  flex-shrink: 0 !important;
+html #app .composer-menu > summary svg {
   stroke: currentColor;
 }
 
-html[data-tema] #app .composer-menu > summary:hover {
+html #app .composer-menu > summary:hover {
   background: var(--ui-surface-hover) !important;
   border-color: var(--ui-border-strong) !important;
   color: var(--ui-text) !important;
 }
 
-html[data-tema] #app .composer-menu[open] > summary,
-html[data-tema] #app .composer-menu > summary:active {
+html #app .composer-menu[open] > summary,
+html #app .composer-menu > summary:active {
   background: var(--ui-surface-active) !important;
   border-color: var(--ui-border-strong) !important;
   color: var(--ui-text) !important;
 }
 
-html[data-tema] #app .menu-modelos {
-  position: relative !important;
-  flex: 0 0 auto !important;
-}
-
-html[data-tema] #app .menu-modelos > summary {
-  width: auto !important;
-  min-width: 78px !important;
-  height: 36px !important;
-  min-height: 36px !important;
-  padding: 0 14px !important;
+html #app .menu-modelos > summary {
   border-radius: 9999px !important;
   background: var(--ui-surface) !important;
   border: 1px solid var(--ui-border) !important;
@@ -896,36 +851,29 @@ html[data-tema] #app .menu-modelos > summary {
   font-family: var(--ui-font) !important;
   font-size: 12.5px !important;
   font-weight: 500 !important;
-  display: inline-flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  gap: 6px !important;
   white-space: nowrap !important;
   box-shadow: none !important;
   transition: background-color 0.16s ease, border-color 0.16s ease !important;
 }
 
-html[data-tema] #app .menu-modelos > summary:hover {
+html #app .menu-modelos > summary:hover {
   background: var(--ui-surface-hover) !important;
   border-color: var(--ui-border-strong) !important;
   color: var(--ui-text) !important;
 }
 
-html[data-tema] #app .menu-modelos[open] > summary,
-html[data-tema] #app .menu-modelos > summary:active {
+html #app .menu-modelos[open] > summary,
+html #app .menu-modelos > summary:active {
   background: var(--ui-surface-active) !important;
   border-color: var(--ui-border-strong) !important;
   color: var(--ui-text) !important;
 }
 
-html[data-tema] #app .menu-modelos > summary svg {
-  width: 14px !important;
-  height: 14px !important;
+html #app .menu-modelos > summary svg {
   color: var(--ui-text-muted);
-  flex-shrink: 0;
 }
 
-html[data-tema] #app #alfred-cognitive-profile {
+html #app #alfred-cognitive-profile {
   height: 36px !important;
   min-height: 36px !important;
   max-width: 176px !important;
@@ -950,96 +898,81 @@ html[data-tema] #app #alfred-cognitive-profile {
   transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease !important;
 }
 
-html[data-tema] #app #alfred-cognitive-profile:hover,
-html[data-tema] #app #alfred-cognitive-profile:focus {
+html #app #alfred-cognitive-profile:hover,
+html #app #alfred-cognitive-profile:focus {
   background-color: var(--ui-surface-hover) !important;
   border-color: var(--ui-border-strong) !important;
   color: var(--ui-text) !important;
   box-shadow: none !important;
 }
 
-html[data-tema] #app #alfred-cognitive-profile:active {
+html #app #alfred-cognitive-profile:active {
   background-color: var(--ui-surface-active) !important;
   border-color: var(--ui-border-strong) !important;
   color: var(--ui-text) !important;
 }
 
-html[data-tema] #app .composer-acoes .btn-voz,
-html[data-tema] #app .composer-acoes .btn-enviar {
-  width: 36px !important;
-  min-width: 36px !important;
-  height: 36px !important;
-  min-height: 36px !important;
-  flex: 0 0 36px !important;
-  padding: 0 !important;
+html #app .composer-acoes .btn-voz,
+html #app .composer-acoes .btn-enviar {
   border-radius: 9999px !important;
-  display: inline-flex !important;
-  align-items: center !important;
-  justify-content: center !important;
   box-shadow: none !important;
   transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease !important;
 }
 
-html[data-tema] #app .composer-acoes #btn-live-screen {
-  margin-left: auto !important;
-}
-
-html[data-tema] #app .composer-acoes .btn-voz {
+html #app .composer-acoes .btn-voz {
   background: var(--ui-surface) !important;
   border: 1px solid var(--ui-border) !important;
   color: var(--ui-text-muted) !important;
 }
 
-html[data-tema] #app .composer-acoes .btn-voz:hover {
+html #app .composer-acoes .btn-voz:hover {
   background: var(--ui-surface-hover) !important;
   border-color: var(--ui-border-strong) !important;
   color: var(--ui-text) !important;
 }
 
-html[data-tema] #app .composer-acoes .btn-voz:active {
+html #app .composer-acoes .btn-voz:active {
   background: var(--ui-surface-active) !important;
   border-color: var(--ui-border-strong) !important;
   color: var(--ui-text) !important;
 }
 
-html[data-tema] #app .composer-acoes .btn-voz svg,
-html[data-tema] #app .composer-acoes .btn-enviar svg {
-  width: 17px !important;
-  height: 17px !important;
+html #app .composer-acoes .btn-voz svg,
+html #app .composer-acoes .btn-enviar svg {
   stroke-width: 1.85;
 }
 
-html[data-tema] #app .composer-acoes .btn-voz.ativo,
-html[data-tema] #app .composer-acoes .btn-voz-gravando {
+html #app .composer-acoes .btn-voz.ativo,
+html #app .composer-acoes .btn-voz-gravando {
   background: rgba(220, 38, 38, 0.2) !important;
   border-color: rgba(239, 68, 68, 0.4) !important;
   color: #fca5a5 !important;
 }
 
-html[data-tema] #app .composer-acoes .btn-live-screen.ativo {
+html #app .composer-acoes .btn-live-screen.ativo {
   background: rgba(34, 197, 94, 0.18) !important;
   border-color: rgba(34, 197, 94, 0.35) !important;
   color: #86efac !important;
 }
 
-html[data-tema] #app .composer-acoes .btn-enviar {
+html #app .composer-acoes .btn-enviar {
   background: var(--ui-accent) !important;
   border: 1px solid transparent !important;
   color: #ffffff !important;
 }
 
-html[data-tema] #app .composer-acoes .btn-enviar:hover {
+html #app .composer-acoes .btn-enviar:hover {
   background: var(--ui-accent-hover) !important;
   border-color: transparent !important;
   transform: none !important;
 }
 
-html[data-tema] #app .composer-acoes .btn-enviar:disabled {
+html #app .composer-acoes .btn-enviar:disabled {
   opacity: 0.4;
 }
 
-html[data-tema] #app .imagem-pendente,
-html[data-tema] #app #live-screen-status {
+html #app .imagem-pendente,
+html #app #live-screen-status {
   max-width: 780px !important;
   width: 100% !important;
   margin: 8px auto 0 !important;
@@ -1051,63 +984,59 @@ html[data-tema] #app #live-screen-status {
   font-size: 12px !important;
 }
 
-html[data-tema] #app #live-screen-status {
+html #app #live-screen-status {
   color: #86efac !important;
   border-color: rgba(34, 197, 94, 0.22) !important;
   background: rgba(34, 197, 94, 0.08) !important;
 }
 
 /* ── Menus & Portals ────────────────────────────────────────── */
-html[data-tema] #app .painel-menu,
-html[data-tema] #app .menu-compacto .painel-menu,
-html[data-tema] #app .composer-menu .painel-menu,
-html[data-tema] #app .menu-modelos .painel-menu,
-html[data-tema] .menu-modelos-painel-portal,
-html[data-tema] .menu-contexto-msg-portal {
+html #app .painel-menu,
+html #app .menu-compacto .painel-menu,
+html #app .composer-menu .painel-menu,
+html #app .menu-modelos .painel-menu,
+html .menu-modelos-painel-portal,
+html .menu-contexto-msg-portal {
   background: var(--ui-menu-bg) !important;
   background-color: var(--ui-menu-bg) !important;
   border: 1px solid var(--ui-border) !important;
   border-radius: 14px !important;
-  padding: 6px !important;
-  gap: 2px !important;
   box-shadow: var(--ui-shadow-menu) !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
 }
 
-html[data-tema] #app .painel-menu a,
-html[data-tema] #app .painel-menu button,
-html[data-tema] #app .composer-menu .painel-menu button,
-html[data-tema] #app .menu-modelos .painel-menu button,
-html[data-tema] #app .menu-modelos .painel-menu button.opcao-modelo,
-html[data-tema] .menu-modelos-painel-portal button,
-html[data-tema] .menu-contexto-msg-portal button {
+html #app .painel-menu a,
+html #app .painel-menu button,
+html #app .composer-menu .painel-menu button,
+html #app .menu-modelos .painel-menu button,
+html #app .menu-modelos .painel-menu button.opcao-modelo,
+html .menu-modelos-painel-portal button,
+html .menu-contexto-msg-portal button {
   background: transparent !important;
   border: 1px solid transparent !important;
   border-radius: 10px !important;
   color: var(--ui-text-muted) !important;
   font-family: var(--ui-font) !important;
-  min-height: 38px !important;
-  padding: 8px 11px !important;
   box-shadow: none !important;
   transition: background-color 0.14s ease, color 0.14s ease, border-color 0.14s ease !important;
 }
 
-html[data-tema] #app .painel-menu a:hover,
-html[data-tema] #app .painel-menu button:hover,
-html[data-tema] #app .composer-menu .painel-menu button:hover,
-html[data-tema] #app .menu-modelos .painel-menu button:hover,
-html[data-tema] #app .menu-modelos .painel-menu button.opcao-modelo:hover,
-html[data-tema] .menu-modelos-painel-portal button:hover,
-html[data-tema] .menu-contexto-msg-portal button:hover {
+html #app .painel-menu a:hover,
+html #app .painel-menu button:hover,
+html #app .composer-menu .painel-menu button:hover,
+html #app .menu-modelos .painel-menu button:hover,
+html #app .menu-modelos .painel-menu button.opcao-modelo:hover,
+html .menu-modelos-painel-portal button:hover,
+html .menu-contexto-msg-portal button:hover {
   background: var(--ui-surface-hover) !important;
   border-color: transparent !important;
   color: var(--ui-text) !important;
 }
 
-html[data-tema] #app .menu-modelos .painel-menu button.selecionado,
-html[data-tema] #app .menu-modelos .painel-menu button.opcao-modelo.selecionado,
-html[data-tema] .menu-modelos-painel-portal button.selecionado {
+html #app .menu-modelos .painel-menu button.selecionado,
+html #app .menu-modelos .painel-menu button.opcao-modelo.selecionado,
+html .menu-modelos-painel-portal button.selecionado {
   background: var(--ui-accent-soft) !important;
   border-color: var(--ui-accent-border) !important;
   color: var(--ui-text) !important;
@@ -1115,54 +1044,54 @@ html[data-tema] .menu-modelos-painel-portal button.selecionado {
 }
 
 /* ── Auth & Modals ──────────────────────────────────────────── */
-html[data-tema] #tela-login {
+html #tela-login {
   background: var(--ui-bg) !important;
 }
 
-html[data-tema] .cartao-login,
-html[data-tema] .cartao-perfil,
-html[data-tema] .cartao-github {
+html .cartao-login,
+html .cartao-perfil,
+html .cartao-github {
   background: var(--ui-surface) !important;
   border: 1px solid var(--ui-border) !important;
   border-radius: 20px !important;
   box-shadow: 0 24px 64px rgba(0, 0, 0, 0.5) !important;
 }
 
-html[data-tema] .cartao-login::before {
+html .cartao-login::before {
   display: none !important;
 }
 
-html[data-tema] .logo-login .brasao {
+html .logo-login .brasao {
   background: var(--ui-accent-soft) !important;
   border: 1px solid var(--ui-accent-border) !important;
   color: #a99bf5 !important;
   box-shadow: none !important;
 }
 
-html[data-tema] .grupo-form input,
-html[data-tema] .grade-perfil input,
-html[data-tema] .grade-perfil select,
-html[data-tema] .grade-perfil textarea,
-html[data-tema] .cartao-github input,
-html[data-tema] .cartao-github textarea {
+html .grupo-form input,
+html .grade-perfil input,
+html .grade-perfil select,
+html .grade-perfil textarea,
+html .cartao-github input,
+html .cartao-github textarea {
   background: var(--ui-bg) !important;
   border: 1px solid var(--ui-border) !important;
   border-radius: 10px !important;
   color: var(--ui-text) !important;
 }
 
-html[data-tema] .grupo-form input:focus,
-html[data-tema] .grade-perfil input:focus,
-html[data-tema] .grade-perfil select:focus,
-html[data-tema] .grade-perfil textarea:focus,
-html[data-tema] .cartao-github input:focus,
-html[data-tema] .cartao-github textarea:focus {
+html .grupo-form input:focus,
+html .grade-perfil input:focus,
+html .grade-perfil select:focus,
+html .grade-perfil textarea:focus,
+html .cartao-github input:focus,
+html .cartao-github textarea:focus {
   border-color: var(--ui-border-strong) !important;
   box-shadow: 0 0 0 2px var(--ui-accent-soft) !important;
 }
 
 /* ── Toasts ─────────────────────────────────────────────────── */
-html[data-tema] #container-toast .toast {
+html #container-toast .toast {
   background: var(--ui-menu-bg) !important;
   border: 1px solid var(--ui-border) !important;
   border-radius: 12px !important;
@@ -1171,21 +1100,21 @@ html[data-tema] #container-toast .toast {
 }
 
 /* ── Settings Page (public/configuracoes.html) ──────────────── */
-html[data-tema] body:has(main .grid .item) {
+html body:has(main .grid .item) {
   background: var(--ui-bg) !important;
   color: var(--ui-text) !important;
   font-family: var(--ui-font) !important;
   min-height: 100vh;
 }
 
-html[data-tema] body:has(main .grid .item) main {
+html body:has(main .grid .item) main {
   width: min(calc(100% - 40px), 1120px) !important;
   max-width: 1120px !important;
   margin: 0 auto !important;
   padding: calc(32px + env(safe-area-inset-top, 0px)) 0 calc(56px + env(safe-area-inset-bottom, 0px)) !important;
 }
 
-html[data-tema] body:has(main .grid .item) .top {
+html body:has(main .grid .item) .top {
   display: flex !important;
   align-items: center !important;
   justify-content: space-between !important;
@@ -1198,7 +1127,7 @@ html[data-tema] body:has(main .grid .item) .top {
   box-shadow: none !important;
 }
 
-html[data-tema] body:has(main .grid .item) .top h1 {
+html body:has(main .grid .item) .top h1 {
   margin: 0 !important;
   font-family: var(--ui-font) !important;
   font-size: clamp(24px, 2.4vw, 30px) !important;
@@ -1207,13 +1136,13 @@ html[data-tema] body:has(main .grid .item) .top h1 {
   color: var(--ui-text) !important;
 }
 
-html[data-tema] body:has(main .grid .item) .muted {
+html body:has(main .grid .item) .muted {
   color: var(--ui-text-muted) !important;
   font-size: 13px !important;
   margin-top: 2px;
 }
 
-html[data-tema] body:has(main .grid .item) .back {
+html body:has(main .grid .item) .back {
   display: inline-flex !important;
   align-items: center !important;
   gap: 6px !important;
@@ -1228,17 +1157,17 @@ html[data-tema] body:has(main .grid .item) .back {
   transition: background-color 0.16s ease, border-color 0.16s ease !important;
 }
 
-html[data-tema] body:has(main .grid .item) .back:hover {
+html body:has(main .grid .item) .back:hover {
   background: var(--ui-surface-hover) !important;
   border-color: var(--ui-border-strong) !important;
 }
 
-html[data-tema] body:has(main .grid .item) .back:active {
+html body:has(main .grid .item) .back:active {
   background: var(--ui-surface-active) !important;
   border-color: var(--ui-border-strong) !important;
 }
 
-html[data-tema] body:has(main .grid .item) .section {
+html body:has(main .grid .item) .section {
   margin: 30px 0 12px !important;
   padding: 0 2px !important;
   background: transparent !important;
@@ -1250,7 +1179,7 @@ html[data-tema] body:has(main .grid .item) .section {
   text-transform: uppercase !important;
 }
 
-html[data-tema] body:has(main .grid .item) .grid {
+html body:has(main .grid .item) .grid {
   display: grid !important;
   grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)) !important;
   gap: 16px !important;
@@ -1258,7 +1187,7 @@ html[data-tema] body:has(main .grid .item) .grid {
   margin: 0 auto !important;
 }
 
-html[data-tema] body:has(main .grid .item) .item {
+html body:has(main .grid .item) .item {
   display: flex !important;
   align-items: center !important;
   gap: 14px !important;
@@ -1274,20 +1203,20 @@ html[data-tema] body:has(main .grid .item) .item {
   transition: background-color 0.16s ease, border-color 0.16s ease, transform 0.16s ease !important;
 }
 
-html[data-tema] body:has(main .grid .item) .item:hover,
-html[data-tema] body:has(main .grid .item) .item:focus-visible {
+html body:has(main .grid .item) .item:hover,
+html body:has(main .grid .item) .item:focus-visible {
   background: var(--ui-surface-hover) !important;
   border-color: var(--ui-border-strong) !important;
   transform: translateY(-1px);
   outline: none !important;
 }
 
-html[data-tema] body:has(main .grid .item) .item:active {
+html body:has(main .grid .item) .item:active {
   background: var(--ui-surface-active) !important;
   transform: translateY(0);
 }
 
-html[data-tema] body:has(main .grid .item) .item-icon {
+html body:has(main .grid .item) .item-icon {
   width: 40px !important;
   height: 40px !important;
   flex: 0 0 40px !important;
@@ -1303,13 +1232,13 @@ html[data-tema="claro"] body:has(main .grid .item) .item-icon {
   color: var(--ui-accent) !important;
 }
 
-html[data-tema] body:has(main .grid .item) .item-icon svg {
+html body:has(main .grid .item) .item-icon svg {
   width: 18px !important;
   height: 18px !important;
   stroke-width: 1.8;
 }
 
-html[data-tema] body:has(main .grid .item) .item strong {
+html body:has(main .grid .item) .item strong {
   display: block;
   font-size: 14.5px !important;
   font-weight: 600 !important;
@@ -1317,7 +1246,7 @@ html[data-tema] body:has(main .grid .item) .item strong {
   color: var(--ui-text) !important;
 }
 
-html[data-tema] body:has(main .grid .item) .item span {
+html body:has(main .grid .item) .item span {
   display: block;
   margin-top: 3px !important;
   font-size: 12.5px !important;
@@ -1327,29 +1256,29 @@ html[data-tema] body:has(main .grid .item) .item span {
 
 /* ── Responsive Adjustments ─────────────────────────────────── */
 @media (max-width: 899px) {
-  html[data-tema] #app .barra-lateral {
+  html #app .barra-lateral {
     width: 248px !important;
     flex-basis: 248px !important;
   }
 
-  html[data-tema] #app .mensagens {
+  html #app .mensagens {
     padding: 24px 18px 20px !important;
   }
 }
 
 @media (max-width: 640px) {
-  html[data-tema] #app .barra-topo {
+  html #app .barra-topo {
     height: calc(52px + env(safe-area-inset-top, 0px)) !important;
     min-height: 52px !important;
     padding-inline: max(12px, env(safe-area-inset-right, 0px)) !important;
     padding-left: max(12px, env(safe-area-inset-left, 0px)) !important;
   }
 
-  html[data-tema] #app .barra-lateral {
+  html #app .barra-lateral {
     display: none !important;
   }
 
-  html[data-tema] #app .barra-lateral.aberta-mobile {
+  html #app .barra-lateral.aberta-mobile {
     display: flex !important;
     position: fixed !important;
     inset: 0 auto 0 0 !important;
@@ -1358,64 +1287,45 @@ html[data-tema] body:has(main .grid .item) .item span {
     box-shadow: 20px 0 56px rgba(0, 0, 0, 0.65) !important;
   }
 
-  html[data-tema] #app .mobile-sidebar-head {
+  html #app .mobile-sidebar-head {
     background: transparent !important;
     border-bottom: 1px solid var(--ui-border) !important;
   }
 
-  html[data-tema] #app .mensagens {
+  html #app .mensagens {
     padding: 18px 14px 18px !important;
   }
 
-  html[data-tema] #app .boas-vindas {
+  html #app .boas-vindas {
     padding: 24px 4px 16px !important;
     gap: 14px !important;
   }
 
-  html[data-tema] #app .sugestoes {
+  html #app .sugestoes {
     grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
     max-width: 100% !important;
   }
 
-  html[data-tema] #app .chip-sugestao {
+  html #app .chip-sugestao {
     width: 100% !important;
     padding: 0 12px !important;
     font-size: 12.5px !important;
   }
 
-  html[data-tema] #app .area-input {
+  html #app .area-input {
     padding: 8px max(10px, env(safe-area-inset-right, 0px)) max(10px, env(safe-area-inset-bottom, 0px)) max(10px, env(safe-area-inset-left, 0px)) !important;
   }
 
-  html[data-tema] #app .envoltorio-input,
-  html[data-tema] #app #composer {
-    padding: 10px 10px 8px 12px !important;
+  html #app .envoltorio-input,
+  html #app #composer {
     border-radius: 18px !important;
-    gap: 6px !important;
   }
 
-  html[data-tema] #app .composer-acoes {
-    gap: 5px !important;
-    flex-wrap: nowrap !important;
-  }
-
-  html[data-tema] #app .composer-menu > summary {
-    width: 34px !important;
-    min-width: 34px !important;
-    height: 34px !important;
-    min-height: 34px !important;
-    flex: 0 0 34px !important;
-  }
-
-  html[data-tema] #app .menu-modelos > summary {
-    height: 34px !important;
-    min-height: 34px !important;
-    min-width: 66px !important;
-    padding: 0 11px !important;
+  html #app .menu-modelos > summary {
     font-size: 12px !important;
   }
 
-  html[data-tema] #app #alfred-cognitive-profile {
+  html #app #alfred-cognitive-profile {
     height: 34px !important;
     min-height: 34px !important;
     flex: 1 1 auto !important;
@@ -1424,29 +1334,20 @@ html[data-tema] body:has(main .grid .item) .item span {
     font-size: 11.5px !important;
     background-position: right 7px center !important;
   }
-
-  html[data-tema] #app .composer-acoes .btn-voz,
-  html[data-tema] #app .composer-acoes .btn-enviar {
-    width: 34px !important;
-    min-width: 34px !important;
-    height: 34px !important;
-    min-height: 34px !important;
-    flex: 0 0 34px !important;
-  }
 }
 
 @media (max-width: 420px) {
-  html[data-tema] body:has(main .grid .item) main {
+  html body:has(main .grid .item) main {
     width: calc(100% - 28px) !important;
     padding-top: calc(20px + env(safe-area-inset-top, 0px)) !important;
   }
 
-  html[data-tema] body:has(main .grid .item) .grid {
+  html body:has(main .grid .item) .grid {
     grid-template-columns: 1fr !important;
     gap: 12px !important;
   }
 
-  html[data-tema] body:has(main .grid .item) .item {
+  html body:has(main .grid .item) .item {
     min-height: 76px !important;
     padding: 16px !important;
   }
@@ -1454,7 +1355,7 @@ html[data-tema] body:has(main .grid .item) .item span {
 
 @media (prefers-reduced-motion: reduce) {
   *,
-  html[data-tema] body:has(main .grid .item) * {
+  html body:has(main .grid .item) * {
     transition: none !important;
     animation: none !important;
   }
@@ -1535,7 +1436,6 @@ html[data-tema="escuro"] .select-modelo{
  border:1px solid rgba(255,255,255,.09)!important;border-radius:9px!important;
  min-height:34px!important;padding:6px 28px 6px 10px!important;
 }
-html[data-tema="escuro"] .composer-acoes{display:flex!important;align-items:center!important;gap:8px!important}
 html[data-tema="escuro"] .composer-acoes button,
 html[data-tema="escuro"] .composer-acoes summary{border-radius:10px!important;box-shadow:none!important}
 html[data-tema="escuro"] .btn-enviar{background:#f4f4f5!important;color:#09090b!important;border:1px solid #f4f4f5!important}
