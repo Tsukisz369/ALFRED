@@ -42,3 +42,7 @@ body{background-image:none}
 /* OLED cache-safe token contract — dark mode only; light mode remains user-selectable. */
 html[data-tema="escuro"]{--bg-0:#000000;--bg-1:#050505;--bg-2:#101010;--bg-3:#151515;--bg-4:#1b1b1b;--surface:#101010;--surface-2:#151515;--alfred-bg:#000000;--alfred-surface:#101010;--alfred-surface-2:#151515}
 html[data-tema="escuro"],html[data-tema="escuro"] body,html[data-tema="escuro"] #app{background-color:#000000}
+
+/* OLED palette lock for the unified dark interface. */
+html[data-tema="escuro"]{--bg-0:#000000;--bg-1:#09090b;--bg-2:#0a0a0c;--bg-3:#111113;--bg-4:#17171a;--surface:#0a0a0c;--surface-2:#111113;--alfred-bg:#000000;--alfred-surface:#0a0a0c;--alfred-surface-2:#111113;--borda:rgba(255,255,255,.08);--borda-hover:rgba(255,255,255,.14);--alfred-border:rgba(255,255,255,.08);--alfred-border-hover:rgba(255,255,255,.14);--roxo-glow:rgba(255,255,255,.04);--verde-glow:transparent;--verde-bord:rgba(255,255,255,.08)}
+html[data-tema="escuro"],html[data-tema="escuro"] body,html[data-tema="escuro"] #app{background:#000!important}
