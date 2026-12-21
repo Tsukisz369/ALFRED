@@ -2,8 +2,6 @@ name: Alfred automated tests
 on:
   push:
     branches: [main, "feat/**", "fix/**"]
-  pull_request:
-    branches: [main]
   workflow_dispatch:
 jobs:
   test:
@@ -18,7 +16,7 @@ jobs:
           python-version: "3.12"
       - name: Check JavaScript modules
         run: |
-          find functions code-sandbox automation-worker -name '*.js' -print0 | while IFS= read -r -d '' file; do
+          find functions automation-worker -name '*.js' -print0 | while IFS= read -r -d '' file; do
             node --check "$file"
           done
       - name: Run Node.js test suite

@@ -2,12 +2,10 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 const read=p=>readFile(new URL("../"+p,import.meta.url),"utf8");
-test("settings pages expose language, developer toggle and bug attachments",async()=>{
+test("retained settings pages expose language and bug attachments",async()=>{
  const general=await read("public/configuracoes/geral.html");
- const developer=await read("public/configuracoes/desenvolvedor.html");
  const diagnostics=await read("public/configuracoes/diagnostico.html");
  assert.ok(general.includes('id="language"'));
- assert.ok(developer.includes('id="developer-enabled"'));
  assert.ok(diagnostics.includes('id="images"'));
  assert.ok(diagnostics.includes('/api/bug-report'));
 });

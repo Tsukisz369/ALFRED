@@ -1,8 +1,8 @@
 {
   "id": "/",
-  "name": "Alfred — Assistente Pessoal",
-  "short_name": "Alfred",
-  "description": "Seu assistente pessoal em um aplicativo web.",
+  "name": "ALFRED",
+  "short_name": "ALFRED",
+  "description": "Assistente pessoal de inteligência artificial",
   "lang": "pt-BR",
   "start_url": "/",
   "scope": "/",
@@ -12,8 +12,8 @@
     "minimal-ui"
   ],
   "orientation": "any",
-  "background_color": "#0a0a0b",
-  "theme_color": "#0a0a0b",
+  "background_color": "#000000",
+  "theme_color": "#000000",
   "categories": [
     "productivity",
     "utilities"

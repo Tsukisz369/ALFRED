@@ -4,7 +4,7 @@ This is a recording script, not a claim that a video has already been recorded. 
 
 ## Target length
 
-3–4 minutes, 1920×1080, 30 fps, Portuguese narration with English subtitles optional.
+3 minutes, 1920×1080, 30 fps, Portuguese narration with English subtitles optional.
 
 ## Recording checklist
 
@@ -22,8 +22,7 @@ This is a recording script, not a claim that a video has already been recorded. 
 3. **Council audit (0:55–1:35):** Ask a factual question, run a primary answer, then invoke independent verification. Show the verifier identity and any flagged uncertainty. If verification is unavailable, show the fallback honestly.
 4. **Governance (1:35–2:10):** Demonstrate a read-only research operation and a write action that pauses for explicit confirmation. Do not approve an external action during the demo.
 5. **Offline fallback (2:10–2:40):** Disable network access or use a known deterministic test query and show Alfred Core's actual local response. Explain that this is deterministic retrieval, not an offline generative LLM.
-6. **Desktop (2:40–3:20):** Install the MSI on a clean Windows 11 machine, open ALFRED, test tray open/reload/exit and the shortcut. Capture any SmartScreen unsigned-publisher warning rather than concealing it.
-7. **Closing (3:20–3:40):** Show repository, license, test workflow and limitations: beta, unsigned installer, remote-first interface, no signed native updater.
+6. **Closing (2:40–3:00):** Show repository, license, test workflow and limitations.\n7. **Closing (3:20–3:40):** Show repository, license, test workflow and limitations: beta, unsigned installer, remote-first interface, no signed native updater.
 
 ## Required artifacts before publication
 
@@ -31,5 +30,4 @@ This is a recording script, not a claim that a video has already been recorded. 
 - Captions/transcript.
 - Screenshots from the real app.
 - Commit SHA and installer SHA-256.
-- A note naming the Windows version and whether the recording used a clean profile.
 - Permission from any person whose voice, account or data appears.

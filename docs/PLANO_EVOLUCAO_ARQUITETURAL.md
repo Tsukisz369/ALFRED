@@ -16,11 +16,11 @@
 
 **Prioridade: imediata**
 
-1. Consolidar testes unitários e de integração das rotas, memória, autenticação, biblioteca e provedores.
+1. Consolidar testes unitários e de integração das rotas, memória, autenticação, base de conhecimento e provedores.
 2. Criar verificações de saúde por serviço, distinguindo chave configurada, conectividade, quota e resposta válida.
 3. Padronizar identificadores de execução e registrar duração, provedor, modelo, status HTTP, latência e categoria de erro.
 4. Exibir tentativas e fallbacks na linha do tempo, sem notificações intrusivas para erros de roteamento.
-5. Criar um relatório de regressão para telas críticas: login, conversa, configurações, biblioteca, dados e integrações.
+5. Criar um relatório de regressão para telas críticas: login, conversa, configurações, dados e integrações.
 
 **Critério de conclusão:** cada falha comum é reproduzível e identificável sem expor dados pessoais ou credenciais.
 

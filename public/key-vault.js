@@ -1,4 +1,4 @@
-const PROVIDERS = Object.freeze(["gemini", "groq", "openrouter", "cohere", "minimax"]);
+const PROVIDERS = Object.freeze(["gemini", "groq", "openrouter", "cohere", "minimax", "mistral", "ollama", "lmstudio"]);
 const DB_NAME = "alfred-key-vault";
 const DB_VERSION = 1;
 const ITERATIONS = 310000;

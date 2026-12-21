@@ -1,238 +1,26 @@
-/* ALFRED DESIGN SYSTEM — padrão visual global
-   Minimalismo funcional: hierarquia clara, superfícies discretas e foco no conteúdo.
-   Não altera a geometria estrutural do chat nem o comportamento dos componentes. */
+/* ALFRED DESIGN SYSTEM — tipografia, controles e superfícies sem efeitos decorativos. */
 :root{
- --alfred-bg:#0b0b0d;--alfred-surface:#121216;--alfred-surface-2:#19191f;
- --alfred-border:rgba(255,255,255,.085);--alfred-border-hover:rgba(255,255,255,.16);
- --alfred-text:#f4f4f5;--alfred-muted:#a1a1aa;--alfred-subtle:#71717a;
- --alfred-accent:#8b5cf6;--alfred-accent-hover:#a78bfa;--alfred-focus:rgba(139,92,246,.28);
- --alfred-radius:12px;--alfred-radius-sm:9px;
+ --alfred-bg:#000000;--alfred-surface:#141416;--alfred-surface-2:#171719;
+ --alfred-border:rgba(255,255,255,.07);--alfred-border-hover:rgba(255,255,255,.12);
+ --alfred-text:#E8EAED;--alfred-muted:#8E918F;--alfred-subtle:#6F7471;
+ --alfred-accent:#9B8AFB;--alfred-accent-hover:#B7ABFF;--alfred-focus:rgba(155,138,251,.22);
+ --alfred-radius:16px;--alfred-radius-sm:10px;
 }
-html{scrollbar-color:#393641 transparent}
-body{background-color:var(--alfred-bg);color:var(--alfred-text);font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
-h1,h2,h3,h4{letter-spacing:-.025em;line-height:1.25}
-h1{font-weight:680}h2{font-weight:640}h3{font-weight:620}
-p{line-height:1.65}
-a{transition:color .15s ease}
-button,.btn,input,select,textarea{font-family:inherit}
-button,.btn{transition:background-color .15s ease,border-color .15s ease,color .15s ease,transform .15s ease}
-button:active,.btn:active{transform:translateY(1px)}
-:where(input,select,textarea,[contenteditable="true"]){outline:none;transition:border-color .15s ease,box-shadow .15s ease}
-:where(input,select,textarea,[contenteditable="true"]):focus{border-color:var(--alfred-accent)!important;box-shadow:0 0 0 3px var(--alfred-focus)}
-:where(.card,.panel,.arch-node,.cartao-login,.cartao-perfil,.cartao-github,.live-item){
- background-color:var(--alfred-surface);border-color:var(--alfred-border);box-shadow:none
-}
-:where(.card,.panel){border-radius:var(--alfred-radius)}
-:where(.card,.panel) h2{letter-spacing:-.02em}
-:where(.btn,button){border-radius:var(--alfred-radius-sm)}
+html{scrollbar-color:rgba(255,255,255,.18) transparent}
+body{background:var(--alfred-bg);color:var(--alfred-text);font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+h1,h2,h3,h4{letter-spacing:-.02em;line-height:1.3}
+p{line-height:1.6}
+button,.btn,input,select,textarea{font:inherit}
+button,.btn{transition:background-color .16s ease,border-color .16s ease,color .16s ease}
+:where(.card,.panel,.arch-node,.cartao-login,.cartao-perfil,.cartao-github,.live-item){background:var(--alfred-surface);border:1px solid var(--alfred-border);border-radius:var(--alfred-radius);box-shadow:none}
 :where(.btn:not(.primary):not(.danger),button.secondary){background:var(--alfred-surface-2);border:1px solid var(--alfred-border);color:var(--alfred-text)}
-:where(.btn.primary,button.primary){background:#6d28d9;border:1px solid #7c3aed;color:#fff}
-:where(.btn.primary,button.primary):hover{background:#7c3aed}
-:where(.btn.danger,button.danger){background:#351b22;border:1px solid rgba(239,68,68,.24);color:#fecaca}
-:where(.btn,button):focus-visible{outline:2px solid var(--alfred-accent-hover);outline-offset:2px}
+:where(.btn.primary,button.primary){background:var(--alfred-accent);border:1px solid transparent;color:#fff}
+:where(.btn.primary,button.primary):hover{background:var(--alfred-accent-hover)}
+:where(.btn.danger,button.danger){background:transparent;border:1px solid var(--alfred-border);color:#F2A6A6}
+:where(.btn,button):focus-visible{outline:2px solid var(--alfred-accent);outline-offset:2px}
 :where(input,select,textarea){background:var(--alfred-bg);border:1px solid var(--alfred-border);border-radius:var(--alfred-radius-sm);color:var(--alfred-text)}
-:where(.muted,.sub,.small){color:var(--alfred-muted)}
-:where(.tag,.status){font-weight:550;letter-spacing:0}
+:where(.muted,.sub,.small,.description,.descricao){color:var(--alfred-muted)}
 :where(.item,.entry,.file,.fileitem){border-color:var(--alfred-border)}
-:where(pre,.output,.diff,.arch-view,.arch-files){background:#0e0e11;border-color:var(--alfred-border);border-radius:var(--alfred-radius-sm)}
-:where(table th){font-weight:620}
+:where(pre,.output,.diff,.arch-view,.arch-files){background:var(--alfred-bg);border:1px solid var(--alfred-border);border-radius:var(--alfred-radius-sm)}
 :where(hr){border:0;border-top:1px solid var(--alfred-border)}
-::selection{background:rgba(139,92,246,.3);color:#fff}
-@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
-@media(max-width:640px){
- :where(.card,.panel){padding:15px}
- :where(main,.wrap){padding-left:15px;padding-right:15px}
-}
-
-/* Consistência entre páginas: mesma base, sem fundos decorativos ou excesso de destaque. */
-body{background:var(--alfred-bg)!important;color:var(--alfred-text)}
-:where(.hero,.card,.panel,.live-item,.arch-node){background:var(--alfred-surface)!important;border:1px solid var(--alfred-border)!important;box-shadow:none!important;border-radius:var(--alfred-radius)}
-:where(.hero){padding:clamp(18px,3vw,26px)}
-:where(.hero h1,h1){font-family:inherit;font-weight:650;letter-spacing:-.035em}
-:where(.top){gap:14px}
-:where(.brand){font-size:18px;font-weight:650;letter-spacing:.015em}
-:where(.eyebrow,.tag){color:var(--alfred-muted);letter-spacing:.06em}
-:where(.btn,button){font-weight:550;box-shadow:none}
-:where(.btn:not(.primary):not(.danger),button.secondary){background:transparent;border:1px solid var(--alfred-border);color:var(--alfred-text)}
-:where(.btn:not(.primary):not(.danger),button.secondary):hover{background:var(--alfred-surface-2);border-color:var(--alfred-border-hover)}
-:where(.notice,.warning){background:var(--alfred-surface-2)!important;border-color:var(--alfred-border)!important;color:var(--alfred-text)!important}
-:where(.status.ok,.good){color:#86efac}
-:where(.status.warn){color:#fcd34d}
-:where(.status.bad,.error){color:#fca5a5}
-
-
-/* Tokens compartilhados: respeitam as variáveis locais da página principal,
-   inclusive a preferência de tema, e fornecem equivalentes às páginas internas. */
-:root{
- --alfred-bg:var(--bg-0,var(--bg,#0b0b0d));
- --alfred-surface:var(--bg-1,var(--panel,#121216));
- --alfred-surface-2:var(--bg-2,var(--panel2,#19191f));
- --alfred-border:var(--borda,var(--border,var(--line,rgba(255,255,255,.085))));
- --alfred-border-hover:rgba(255,255,255,.16);
- --alfred-text:var(--fg-0,var(--text,var(--fg,#f4f4f5)));
- --alfred-muted:var(--fg-1,var(--muted,#a1a1aa));
- --alfred-subtle:var(--fg-2,#71717a);
- --alfred-accent:var(--roxo,var(--purple,#8b5cf6));
- --alfred-accent-hover:var(--roxo-lt,#a78bfa);
- --alfred-focus:rgba(139,92,246,.28);
- --alfred-radius:12px;--alfred-radius-sm:9px;
- --fonte-corpo:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
- --verde-glow:rgba(139,92,246,.12);--verde-bord:rgba(139,92,246,.32);
-}
-html{background:var(--alfred-bg);scroll-behavior:smooth}
-body{font-family:var(--fonte-corpo)!important;background:var(--alfred-bg)!important;color:var(--alfred-text)!important}
-h1,h2,h3,h4{font-family:var(--fonte-corpo);color:var(--alfred-text)}
-a{color:var(--alfred-accent-hover)}
-a:hover{color:#c4b5fd}
-:where(.top,header){align-items:center}
-:where(.top){margin-bottom:22px;padding-bottom:15px;border-bottom:1px solid var(--alfred-border)}
-:where(.brand){font-family:var(--fonte-corpo);font-size:18px;font-weight:700;letter-spacing:.025em;color:var(--alfred-text)}
-:where(.btn,button:not(.secondary):not(.danger)){
- background:var(--alfred-accent);border:1px solid var(--alfred-accent);
- color:#fff
-}
-:where(.btn,button:not(.secondary):not(.danger)):hover{
- background:var(--alfred-accent-hover);border-color:var(--alfred-accent-hover)
-}
-:where(.btn.secondary,button.secondary){
- background:var(--alfred-surface-2);border:1px solid var(--alfred-border);color:var(--alfred-text)
-}
-:where(.btn.danger,button.danger){background:#351b22;border:1px solid rgba(239,68,68,.3);color:#fecaca}
-:where(.card,.panel,.arch-node,.cartao-login,.cartao-perfil,.cartao-github,.live-item,.hero){
- background:var(--alfred-surface)!important;border-color:var(--alfred-border)!important;
- box-shadow:none!important;border-radius:var(--alfred-radius)!important
-}
-:where(input,select,textarea,[contenteditable="true"]){
- background:var(--alfred-bg)!important;color:var(--alfred-text)!important;
- border-color:var(--alfred-border)!important
-}
-:where(.notice,.warning){background:var(--alfred-surface-2)!important;border-color:var(--alfred-border)!important;color:var(--alfred-muted)!important}
-:where(pre,.output,.diff,.arch-view,.arch-files){background:#0e0e11!important}
-::selection{background:rgba(139,92,246,.32);color:#fff}
-@media(max-width:640px){
- :where(.top,header){gap:10px}
- :where(.top){margin-bottom:17px;padding-bottom:12px}
-}
-
-
-/* Acabamento final: neutraliza estilos locais antigos sem alterar a estrutura de cada ferramenta. */
-.top{margin-bottom:22px;padding-bottom:15px;border-bottom:1px solid var(--alfred-border)}
-.brand{font-family:var(--fonte-corpo);font-size:18px;font-weight:700;letter-spacing:.025em;color:var(--alfred-text)}
-.btn,button{border-radius:var(--alfred-radius-sm);font-family:var(--fonte-corpo);font-weight:600}
-.btn.primary,button:not(.secondary):not(.danger){
- background:var(--alfred-accent)!important;border:1px solid var(--alfred-accent)!important;color:#fff!important
-}
-.btn.primary:hover,button:not(.secondary):not(.danger):hover{
- background:var(--alfred-accent-hover)!important;border-color:var(--alfred-accent-hover)!important
-}
-.btn:not(.primary):not(.danger),button.secondary{
- background:var(--alfred-surface-2)!important;border:1px solid var(--alfred-border)!important;color:var(--alfred-text)!important
-}
-.btn.danger,button.danger{background:#351b22!important;border:1px solid rgba(239,68,68,.3)!important;color:#fecaca!important}
-input,select,textarea,[contenteditable="true"]{
- background:var(--alfred-bg)!important;border:1px solid var(--alfred-border)!important;color:var(--alfred-text)!important
-}
-
-
-/* Responsive foundations: compact controls, fluid content, no horizontal overflow. */
-html{min-width:320px;max-width:100%;overflow-x:hidden}
-body{min-width:320px;max-width:100%;overflow-x:hidden}
-img,video,canvas,svg{max-width:100%}
-pre,code{overflow-wrap:anywhere}
-:where(main,.wrap,.container,.content,.page,.shell){width:min(100% - 32px,1160px);margin-inline:auto;min-width:0}
-:where(.grid,.grid-2,.grid-3,.cards,.stats,.form-grid){grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))}
-:where(.row,.actions,.toolbar,.top){min-width:0;flex-wrap:wrap}
-:where(button,.btn){max-width:100%;white-space:normal}
-:where(input,select,textarea){max-width:100%;min-width:0}
-:where(table){max-width:100%}
-:where(pre){max-width:100%;overflow:auto}
-:where(dialog,.modal,.drawer,.sheet){max-width:min(100vw - 24px,720px);max-height:calc(100dvh - 24px);overflow:auto}
-@media(max-width:640px){
- :where(main,.wrap,.container,.content,.page,.shell){width:calc(100% - 24px);padding-left:0;padding-right:0}
- :where(.top){align-items:center;gap:8px}
- :where(h1){font-size:clamp(22px,6vw,30px)}
- :where(h2){font-size:clamp(18px,4.8vw,24px)}
- :where(.hero){padding:16px}
- :where(.card,.panel,.live-item,.arch-node){padding:13px!important;border-radius:12px!important}
- :where(button,.btn){font-size:13px;line-height:1.25;padding:8px 11px;min-height:38px}
- :where(button.icon,.btn-icon,.icon-button){width:38px;height:38px;min-width:38px;padding:0}
- :where(input,select){min-height:42px;padding:9px 11px}
- :where(textarea){min-height:90px;padding:10px 11px}
- :where(.actions,.toolbar,.button-row){gap:7px}
- :where(.actions)>button,:where(.toolbar)>button,:where(.button-row)>button{flex:0 1 auto;width:auto}
- :where(.grid,.grid-2,.grid-3,.cards,.stats,.form-grid){grid-template-columns:minmax(0,1fr);gap:10px}
- :where(.table-wrap,.table-responsive){max-width:100%;overflow-x:auto}
- :where(table){font-size:12px}
- :where(th,td){padding:7px 8px}
- :where(.modal,.dialog,.sheet){width:calc(100% - 20px);max-width:560px;margin:10px auto;padding:15px}
- :where(.top .actions){margin-left:auto}
-}
-@media(min-width:641px) and (max-width:900px){
- :where(main,.wrap,.container,.content,.page,.shell){width:calc(100% - 36px)}
- :where(.grid-3,.stats){grid-template-columns:repeat(2,minmax(0,1fr))}
-}
-@media(hover:none){
- :where(button,.btn,a){-webkit-tap-highlight-color:transparent}
- :where(button:hover,.btn:hover){transform:none}
-}
-
-
-/* Alfred instalado: aviso contextual, discreto e não intrusivo. */
-.install-app-banner{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:10px 18px;background:var(--bg-1);border-bottom:1px solid var(--borda);color:var(--fg-0);font-size:12px}
-.install-app-banner[hidden]{display:none!important}
-.install-app-copy{display:flex;flex-direction:column;gap:2px;min-width:0}
-.install-app-copy strong{font-size:12px;font-weight:650}
-.install-app-copy span,.install-app-copy small{color:var(--fg-2);line-height:1.45}
-.install-app-copy small{max-width:650px;margin-top:5px}
-.install-app-actions{display:flex;align-items:center;gap:7px;flex-shrink:0}
-.install-app-actions button{font:600 11px/1.2 Inter,system-ui,sans-serif;padding:7px 10px;min-height:30px;border-radius:8px;cursor:pointer}
-.install-app-actions #install-app-action{background:var(--roxo);border:1px solid var(--roxo);color:white}
-.install-app-actions .install-app-dismiss{background:transparent;border:1px solid var(--borda);color:var(--fg-2)}
-@media(max-width:640px){.install-app-banner{padding:9px 12px;gap:8px;align-items:flex-start}.install-app-actions{flex-direction:column;align-items:stretch}.install-app-actions button{white-space:nowrap}.install-app-copy span{font-size:11px}}
-
-/* Desktop: densidade mais próxima de um produto profissional, sem alvos enormes. */
-@media(min-width:901px){
- #app button:not(.btn-icone):not(.btn-enviar):not(.btn-voz):not(.btn-camera):not(.btn-lixeira-chat):not(.btn-acao-resposta):not(.btn-baixar-resposta):not(.install-app-dismiss),
- #app .btn{font-size:12px;line-height:1.25;padding:7px 10px;min-height:30px}
- #app .btn-icone{width:32px;height:32px;min-width:32px;min-height:32px;font-size:14px}
- #app .btn-novo-chat{padding:8px 10px;min-height:32px}
- #app .composer-acoes .btn-icone,#app .composer-acoes .btn-voz,#app .composer-acoes .btn-enviar{width:30px;height:30px;min-width:30px;min-height:30px;flex-basis:30px}
- #app .composer-menu summary,#app .menu-modelos summary{height:30px;min-height:30px;min-width:30px;font-size:11px}
- #app .btn-enviar{box-shadow:none}
-}
-/* Sem halo/sombra no campo de digitação; foco indicado somente pela borda. */
-#composer:focus-within{box-shadow:none!important;border-color:var(--borda-hover)}
-#composer .input-chat,#composer .input-chat:focus{box-shadow:none!important;outline:none!important;border:0!important}
-#composer:focus-within .input-chat{box-shadow:none!important}
-
-
-/* Aplicativo instalado: ocupa o viewport inteiro e respeita as áreas seguras do sistema. */
-html.modo-app-instalado,html.modo-app-instalado body{height:100%;min-height:100%;overflow:hidden}
-html.modo-app-instalado #app{height:var(--altura-visual,100dvh);min-height:0}
-html.modo-app-instalado .install-app-banner{display:none!important}
-
-
-/* Paleta e superfícies são controladas exclusivamente por /theme.css.
-   O design system define geometria e componentes, não fixa um tema cromático. */
-:where(button,.btn){border-radius:12px}
-:where(.card,.panel,.arch-node,.cartao-login,.cartao-perfil,.cartao-github,.live-item,.modal,.dialog,.sheet){
- border-radius:16px;box-shadow:none
-}
-:where(.card,.panel,.item,.provider,.tool-panel,.tool-item,.connected-card,.fileitem){
- transition:border-color .16s ease,background-color .16s ease
-}
-:where(button,.btn,a,input,select,textarea,[tabindex]):focus-visible{
- outline:2px solid var(--alfred-accent-hover);outline-offset:2px
-}
-@media(prefers-reduced-motion:reduce){
- *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
-}
-
-/* Páginas sem o app principal (Configurações, Perfil, Biblioteca etc.) instaladas como PWA:
-   o body não pode ficar com overflow:hidden, senão o iOS não rola o conteúdo abaixo da dobra. */
-html.modo-app-instalado:not(:has(#app)),
-html.modo-app-instalado:not(:has(#app)) body{
-  height:auto!important;min-height:100%;overflow-y:auto!important;overflow-x:hidden;
-  -webkit-overflow-scrolling:touch;overscroll-behavior-y:auto
-}
-html:not(:has(#app)) body{padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms;transition-duration:.01ms;scroll-behavior:auto}}

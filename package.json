@@ -1,19 +1,16 @@
 {
-  "name": "alfred-butler",
-  "version": "2.0.0",
+  "name": "alfred",
+  "version": "0.2.0",
   "private": true,
-  "description": "Alfred multiusuário — Cloudflare Pages Functions + D1",
+  "description": "ALFRED — assistente pessoal de inteligência artificial",
   "scripts": {
     "dev": "wrangler pages dev public",
     "deploy": "wrangler pages deploy public --project-name=alfred",
     "test": "node --test",
-    "benchmark": "node benchmarks/run-evals.mjs",
-    "tauri": "tauri",
-    "tauri:icon": "tauri icon public/icons/alfred.svg --output src-tauri/icons"
+    "benchmark": "node benchmarks/run-evals.mjs"
   },
   "devDependencies": {
-    "wrangler": "4.176.0",
-    "@tauri-apps/cli": "2.13.1"
+    "wrangler": "4.176.0"
   },
   "type": "module"
 }

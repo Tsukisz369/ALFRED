@@ -77,7 +77,7 @@ export async function onRequestGet({ request, env }) {
   const state = url.searchParams.get("state");
 
   if (url.searchParams.get("error")) {
-    return Response.redirect("https://alfred.kimpierre.com.br/biblioteca.html?drive=denied", 302);
+    return Response.redirect("https://alfred.kimpierre.com.br/plugins.html?drive=denied", 302);
   }
   if (!code || !state) return json({ error: "Retorno OAuth incompleto." }, 400);
 
@@ -126,7 +126,7 @@ export async function onRequestGet({ request, env }) {
       new Date().toISOString()
     ).run();
 
-    return Response.redirect("https://alfred.kimpierre.com.br/biblioteca.html?drive=connected", 302);
+    return Response.redirect("https://alfred.kimpierre.com.br/plugins.html?drive=connected", 302);
   } catch (error) {
     return new Response("Falha ao conectar o Google Drive: " + error.message, {
       status: 502,

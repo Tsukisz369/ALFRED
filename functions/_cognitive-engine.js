@@ -31,7 +31,7 @@ export function classifyBuiltInIntent(text) {
     ["greeting",/^(oi|ola|bom dia|boa tarde|boa noite|e ai|tudo bem|como vai)(\s+alfred)?[!.?]*$/],
     ["thanks",/^(obrigado|obrigada|valeu|agradecido|agradecida)(\s+alfred)?[!.?]*$/],
     ["help",/^(ajuda|socorro|o que voce faz|como voce pode ajudar)[?!.]*$/],
-    ["open_developer",/\b(abrir|ir para|acessar)\b.*\b(desenvolvedor|codex)\b/],
+    ["open_developer",/\b(abrir|ir para|acessar)\b.*\b(desenvolvedor)\b/],
     ["open_coding",/\b(abrir|ir para|acessar)\b.*\b(programacao|codigo)\b/],
     ["stop_screen",/\b(parar|pare|encerrar|encerre|desligar)\b.*\b(compartilhamento|tela)\b/],
     ["start_screen",/\b(iniciar|comecar|compartilhar)\b.*\b(tela|screen)\b/],
@@ -85,7 +85,15 @@ export function classifyCognitiveProfile(text,requested="auto") {
     divine:{profile:"experimental",label:"Divino · metáfora de profundidade, não capacidade"},
   };
   const preset=experimentalPresets[requested]||null;
-  const profile=preset?.profile||({domain_restricted:"restricted",general:"contextual"}[requested]||(["restricted","contextual","reasoning","ensemble","experimental"].includes(requested)?requested:(simple?"restricted":q.length>1800?"reasoning":"contextual")));
+  // "auto" e "generativo" nunca significam perfil restrito: regras/NLU
+  // só podem substituir um LLM quando o usuário seleciona esse perfil explicitamente.
+  const normalizedRequested = String(requested || "auto").trim().toLowerCase();
+  const profile = preset?.profile || (
+    ["restricted", "domain_restricted"].includes(normalizedRequested) ? "restricted" :
+    ["auto", "general", "generative", "contextual/generative", "contextual_generativo"].includes(normalizedRequested) ? "contextual" :
+    ["contextual", "reasoning", "ensemble", "experimental"].includes(normalizedRequested) ? normalizedRequested :
+    "contextual"
+  );
   const labels={restricted:"Restrito / Algorítmico",contextual:"Contextual / Generativo",reasoning:"Raciocínio / Estratégico",ensemble:"Ensemble / Conselho",experimental:"Meta-perfil experimental"};
   const descriptions={
     restricted:"Regras, NLU e ML leve; usa zero LLM quando uma regra resolve.",
