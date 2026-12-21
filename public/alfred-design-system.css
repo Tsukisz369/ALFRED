@@ -167,3 +167,29 @@ body:has(>main .top) .settings-page .item>div{display:grid;gap:4px;min-width:0}
 body:has(>main .top) .settings-page .item strong{color:var(--ad-text);font-size:14px}
 body:has(>main .top) .settings-page .item span{color:var(--ad-muted);font-size:12px;line-height:1.45}
 @media(max-width:680px){body:has(>main .top) main.settings-page{width:calc(100% - 32px)}body:has(>main .top) .settings-page .grid{grid-template-columns:1fr;gap:9px}body:has(>main .top) .settings-page .top{align-items:flex-start}}
+
+/* ALFRED OLED unification — shared page layer, visual-only overrides. */
+:root{--ad-bg:#000000;--ad-surface:#0a0a0c;--ad-surface-2:#111113;--ad-surface-3:#161619;--ad-border:rgba(255,255,255,.08);--ad-border-strong:rgba(255,255,255,.13);--ad-text:#f4f4f5;--ad-muted:#a1a1aa;--ad-subtle:#71717a;--ad-radius-sm:10px;--ad-radius:14px;--ad-radius-lg:18px;color-scheme:dark}
+html,body{min-height:100%;background:#000!important;color:#f4f4f5}
+body{font-family:Inter,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+body::before{background:#000!important}
+:where(main,.wrap,.settings-page,.page,.container,.content,.page-content,.main-content){background:transparent}
+:where(.card,.item,.connected-card,.intro,.hero,.notice,.status,.live-item,.setting-row){border-color:rgba(255,255,255,.08)!important;box-shadow:none!important}
+:where(.card,.item,.connected-card){background:#0a0a0c!important;border-radius:14px}
+:where(input,select,textarea){color:#f4f4f5;background:#111113;border:1px solid rgba(255,255,255,.08);border-radius:10px}
+:where(input,select,textarea):focus{outline:2px solid rgba(255,255,255,.2);outline-offset:1px}
+:where(.back,.btn,.link,.filter,.primary){border:1px solid rgba(255,255,255,.1)!important;border-radius:10px!important;box-shadow:none!important}
+:where(.back,.btn,.link,.filter){background:#111113!important;color:#e4e4e7!important}
+:where(.primary,.btn.primary){background:#e4e4e7!important;color:#09090b!important;border-color:#e4e4e7!important}
+:where(.muted,.sub,.small){color:#a1a1aa}
+:where(.hero,.intro){background:#0a0a0c!important;border:1px solid rgba(255,255,255,.08)!important}
+:where(.hero .eyebrow,.eyebrow,.tag){color:#c4c4cc!important}
+.settings-page{max-width:960px!important;margin:0 auto!important;padding:clamp(24px,4vw,48px) 20px 64px!important}
+.settings-page .top,.top{align-items:center;gap:16px}
+.settings-page .top h1,h1{letter-spacing:-.035em}
+.settings-page .grid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:12px!important}
+.settings-page .item{min-height:82px;display:flex;align-items:center;gap:14px;padding:16px!important;border:1px solid rgba(255,255,255,.08)!important}
+.settings-page .item-icon{width:38px;height:38px;min-width:38px;display:grid;place-items:center;border:1px solid rgba(255,255,255,.08);border-radius:11px;background:#111113;color:#d4d4d8}
+.settings-page .item-icon svg{width:18px;height:18px;display:block}
+.settings-page .back{display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+@media(max-width:680px){.settings-page{width:100%!important;padding:22px 16px 44px!important}.settings-page .grid{grid-template-columns:1fr!important;gap:9px!important}.settings-page .top{align-items:flex-start}}
