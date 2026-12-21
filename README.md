@@ -1,119 +1,183 @@
-# Alfred — versão multiusuário (Cloudflare Pages + D1 + Turnstile)
+# ALFRED — Model-Agnostic Governance and Sovereign AI Interface
 
-Esta versão implementa contas individuais, sessões HTTP-only, histórico isolado por usuário, proteção antirobô no cadastro e limites de requisições por IP/conta.
+**An independent Brazilian software project by Kim Pierre.** ALFRED explores a model-agnostic personal AI interface in which governance, user choice, local fallback, tool permissions and execution checkpoints are designed as application-level components rather than delegated entirely to a model provider.
 
-## Recursos de proteção
+> **Project status:** active engineering project; not a stable v1.0 release. Features described below must be distinguished from capabilities that have completed integration tests or production validation. The repository is being prepared for public open-source release; do not treat the current private repository as publicly accessible.
 
-- Cadastro exige Cloudflare Turnstile validado no servidor.
-- Até 3 tentativas de cadastro por IP por hora.
-- Até 10 tentativas de login por IP a cada 15 minutos.
-- Até 30 chamadas de chat por usuário por minuto.
-- Até 20 buscas por usuário por minuto.
-- Até 30 gravações de conversa por usuário por minuto.
-- As chaves dos provedores de IA são lidas somente dos Secrets do Cloudflare.
+[Português brasileiro](#português-brasileiro) · [Architecture](#architecture) · [Quick start](#quick-start) · [Security](#security-and-threat-model) · [Benchmarks](#reproducible-benchmarks) · [Windows desktop](docs/DESKTOP_WINDOWS.md)
 
-Os limites usam a tabela `rate_limits` do D1. São limites simples por janela, suficientes como barreira inicial para um projeto entre amigos, mas não substituem regras avançadas do Cloudflare WAF nem cotas de faturamento nos provedores.
+## What ALFRED is
 
-## Configuração pelo painel Cloudflare (sem terminal)
+ALFRED is a multi-provider assistant application built around a server-side governance layer and a browser-based interface. It is not a foundation model and does not claim consciousness, AGI, or literal technological sovereignty. “Sovereignty” is used in the engineering sense: portability across providers, transparent execution policy, user-controlled credentials, and a local deterministic fallback when generative services are unavailable.
 
-1. Crie um D1 chamado `alfred-db`.
-2. No Console do D1, execute o conteúdo completo de `migrations/0001_initial.sql`.
-3. Em Pages > projeto `alfred` > Settings > Functions > D1 database bindings, crie o binding `DB` apontando para `alfred-db`.
-4. Em Cloudflare Dashboard > Turnstile, crie um widget para os domínios `alfred.pages.dev` e seu domínio próprio, se aplicável. Escolha o modo Managed.
-5. No projeto Pages > Settings > Variables and Secrets, configure: `TURNSTILE_SITE_KEY` (Text) e `TURNSTILE_SECRET_KEY` (Secret).
-6. Cadastre as chaves dos provedores como Secrets: `GEMINI_API_KEY`, `GROQ_API_KEY`, `OPENROUTER_API_KEY`, `MINIMAX_API_KEY`.
-7. Faça novo deployment após configurar as variáveis e bindings.
+### Core capabilities
 
-## GitHub / Pages
+- **Model-agnostic routing:** integrations for Cloudflare Workers AI, Gemini, Groq, OpenRouter, Cohere, MiniMax and optional compatible gateways, subject to configuration and provider availability.
+- **Independent governance:** `functions/_governance.js` defines common policy guidance, claim classification, tool-risk assessment, confirmation requirements and safe fallback expectations.
+- **Local deterministic fallback:** `public/alfred-core.js` provides an embedded editorial knowledge base and deterministic retrieval/rule responses. It is not a local generative LLM.
+- **Task coordination:** `functions/_agent-orchestrator.js` validates bounded plans, dependency graphs, tool allowlists, approval states and checkpoints persisted through the task API.
+- **Cross-model Council:** the existing chat flow can collect independent provider analyses and run a critical review before synthesis. Agreement between models is not proof of factual correctness.
+- **BYOK local vault (new):** browser-side AES-GCM encryption in IndexedDB and ephemeral HTTPS header forwarding for Gemini, Groq, OpenRouter, Cohere and MiniMax.
+- **Cloudflare-first deployment:** Pages Functions, D1 and Workers AI provide the hosted application path. External providers may incur their own charges.
 
-- Framework preset: `None`
-- Build command: vazio (ou `exit 0`, se exigido)
-- Build output directory: `public`
-- Root directory: `/`
-- Mantenha `functions/` e `migrations/` na raiz, ao lado de `public/`.
+## Architecture
 
-## Notas
+```mermaid
+flowchart TD
+    U[User] --> UI[ALFRED Web UI / Tauri WebView]
+    UI --> KV[Local BYOK Vault<br/>AES-GCM + IndexedDB]
+    KV -->|ephemeral HTTPS header| API[Cloudflare Pages Functions]
+    API --> GOV[functions/_governance.js]
+    GOV --> ROUTER[Provider Router]
+    GOV --> TASK[Task Coordinator]
+    ROUTER --> CF[Cloudflare Workers AI]
+    ROUTER --> EXT[Gemini / Groq / OpenRouter / Cohere / MiniMax]
+    ROUTER --> CORE[Alfred Core Offline]
+    TASK --> D1[(Cloudflare D1 checkpoints)]
+    ROUTER --> COUNCIL[Cross-model Council]
+    COUNCIL --> EXT
+    UI --> DESKTOP[Tauri v2 Windows shell]
+```
 
-- O cadastro é aberto: qualquer pessoa com acesso ao endereço e que passe no Turnstile pode criar conta. O Turnstile reduz bots, não cria sistema de convites.
-- Rate limits são por IP no login/cadastro e por usuário autenticado nas APIs. Redes compartilhadas podem dividir limites de cadastro/login.
-- Não há recuperação de senha, verificação de e-mail nem exclusão de conta nesta versão.
-- O histórico fica no D1 da conta Cloudflare; mensagens enviadas ao chat também são encaminhadas ao provedor de IA selecionado. Não é criptografia ponta a ponta.
-- As chaves antigas apareceram nos arquivos originais enviados à conversa. Removê-las do código evita nova publicação, mas não torna essas chaves confidenciais novamente. Se decidir mantê-las ativas, monitore o consumo e estabeleça limites nos painéis dos provedores; a opção mais segura continua sendo substituí-las.
+### Repository map
 
-## Perfil individual e autenticação externa (opcional)
+| Path | Responsibility |
+|---|---|
+| `functions/_governance.js` | Provider-independent governance guidance and tool-risk policy |
+| `functions/_byok.js` | Stateless provider credential resolution for the current request |
+| `functions/api/chat.js` | Authenticated chat endpoint and provider dispatch |
+| `functions/_agent-orchestrator.js` | Task plan validation, dependencies and execution states |
+| `functions/api/tasks.js` | Persistent task API and D1 checkpoints |
+| `public/key-vault.js` | Encrypted client-side API key vault |
+| `public/byok.html` | BYOK setup wizard |
+| `public/alfred-core.js` | Offline deterministic knowledge and retrieval |
+| `benchmarks/` | Project-authored deterministic smoke evaluation |
+| `src-tauri/` | Web-first Tauri v2 desktop shell |
 
-- O endpoint `/api/profile` cria e mantém um perfil separado para cada usuário no D1: nome preferido, gênero autodeclarado, forma de tratamento, ocupação, formação, interesses, objetivos e preferências.
-- A primeira entrada apresenta a tela de personalização. O perfil pode ser alterado pelo botão de usuário na barra superior.
-- O login atual por e-mail/senha continua funcionando.
-- Para ativar Google, Apple, Facebook e X, crie um projeto Supabase e configure os provedores em Authentication > Sign In / Providers. No Cloudflare Pages, configure as variáveis de texto `SUPABASE_URL`, `SUPABASE_ANON_KEY`, e `SUPABASE_ENABLED_PROVIDERS` (por exemplo: `google,apple,facebook,twitter`). Configure também em Supabase Authentication > URL Configuration a URL de retorno do Alfred, por exemplo `https://alfred-2m6.pages.dev`.
-- Para login por telefone, configure um provedor SMS no Supabase e defina `SUPABASE_PHONE_ENABLED=true`. O disparo de SMS depende do serviço contratado/configurado e pode gerar custos. Não habilite o canal até testar envio, limites e CAPTCHA.
-- `/api/auth/supabase` verifica o access token junto ao Supabase e cria uma sessão HTTP-only própria do Alfred. Não confia em dados de perfil enviados livremente pelo navegador.
+## Quick start
 
-## Ferramentas integradas ao chat
+### 1. Use the hosted application
 
-- Cálculos são identificados automaticamente e, quando possível, verificados localmente com Math.js antes da resposta do modelo.
-- Fotos são capturadas/anexadas pelo ícone de câmera no campo de mensagem e analisadas na própria conversa; a imagem não é persistida no histórico do Alfred.
-- Documentos e arquivos de código podem ser anexados pelo botão de clipe.
+Open https://alfred.kimpierre.com.br and sign in. The hosted instance is maintained by the project owner and may use server-configured providers and quotas. For personal credentials, use the local BYOK vault described below.
 
-## Conectar o GitHub (por repositório)
+### 2. Connect your own API keys (BYOK)
 
-1. Gere um Fine-grained Personal Access Token na sua conta GitHub.
-2. Em Repository access, escolha **Only select repositories** e selecione apenas o repositório que pretende permitir ao Alfred.
-3. Conceda somente **Metadata: Read-only** e **Contents: Read and write**. Não use um token clássico com acesso amplo.
-4. No Cloudflare Pages > Settings > Variables and Secrets, adicione `GITHUB_TOKEN_ENCRYPTION_KEY` como Secret com 64 caracteres hexadecimais aleatórios (32 bytes).
-5. Abra o Alfred > botão GitHub, informe owner/repository e token. O Alfred valida acesso e guarda o token criptografado no D1 da conta.
-6. Leia arquivos, solicite revisão de pull requests ou alterações. A ferramenta `github_review_pr` consulta metadados e diffs da PR em modo somente leitura; `github_security_scan` procura padrões de risco. Para tarefas de código, o Alfred aplica um fluxo nativo de inspeção, TDD, correção mínima e verificação. Para escrever no repositório, confirme explicitamente em **Aplicar no GitHub**.
-7. A conexão é individual por conta Alfred. O usuário pode desconectar para apagar o token criptografado armazenado.
+1. Open **More resources → Cofre de APIs (BYOK)**, or visit `/byok.html`.
+2. On first use, create a long, unique local vault passphrase. On later visits, unlock the vault with that passphrase.
+3. Obtain a key only from the provider's official console:
+   - [Google AI Studio](https://aistudio.google.com/app/apikey)
+   - [Groq Console](https://console.groq.com/keys)
+   - [OpenRouter](https://openrouter.ai/settings/keys)
+   - [Cohere Dashboard](https://dashboard.cohere.com/api-keys)
+   - [MiniMax Platform](https://platform.minimaxi.com/user-center/basic-information/interface-key)
+4. Save the key in the corresponding provider card. It is encrypted locally before being stored in IndexedDB.
+5. Use the provider in chat. When a configured local key is needed, ALFRED asks for the vault passphrase and sends the key in the `X-Alfred-Provider-Key` header over HTTPS for that request.
+6. Use **Testar e ativar** in the vault page to make a real provider call. This can consume provider quota.
 
-A integração limita o token a um repositório, mas a permissão Contents: Read and write permite modificar qualquer arquivo desse repositório. Revise a diff/commit no GitHub. Arquivos acima de 22 mil caracteres não são enviados ao modelo para substituição integral, e a edição pelo chat fica limitada a arquivos de até 300 KB no endpoint.
+The BYOK header takes precedence over the server environment secret for the selected supported provider. The application code does not intentionally store the header in D1/KV or write it to application logs. This is not zero-knowledge against the server: the Worker must see the credential in memory to forward the request. Read [the BYOK threat model](docs/SECURITY_BYOK.md).
 
+### 3. Self-host on Cloudflare Pages + D1 — follow the detailed [self-host guide](docs/SELF_HOST_CLOUDFLARE.md)
 
-## Provedores de IA
+The deployment configuration is project-specific and must be reviewed before production use.
 
-- O modo automático padrão usa exclusivamente Cloudflare Workers AI (GLM-4.7 Flash → Gemma 4 26B → Granite 4.0 H-Micro). GPT-OSS 20B e PhoneLLM Mini também ficam disponíveis para seleção manual. O orçamento diário é controlado no D1; o Alfred não migra silenciosamente para serviços externos quando a cota termina.
-- O Alfred mantém integrações selecionáveis com Gemini, Groq, OpenRouter, Cohere, MiniMax e, opcionalmente, OmniRoute, conforme as chaves e cotas configuradas.
-- O adaptador OmniRoute OpenAI-compatível é opcional e só fica visível no seletor quando `OMNIROUTE_BASE_URL` e `OMNIROUTE_API_KEY` estão configuradas. O gateway completo exige runtime Node.js e armazenamento SQLite persistente; o Worker `omnirouteCloud` é apenas um relay para uma instância existente. Portanto, não é uma implantação 100% Cloudflare Pages/Workers e não faz parte do modo gratuito Cloudflare-only.
-- O Alfred integra a API REST oficial do Context7 para pesquisar bibliotecas e obter documentação técnica atualizada. `CONTEXT7_API_KEY` é necessária; sem ela, as ferramentas Context7 são removidas das ferramentas anunciadas aos modelos. Crie a chave em https://context7.com/dashboard e cadastre-a como Secret no Cloudflare Pages.
-- Para usar OmniRoute futuramente, hospede a instância em um ambiente compatível e configure HTTPS protegido. O Alfred não cria nem hospeda esse gateway.
-- O OmniRoute administra suas próprias contas, estratégias e fallback. Cotas e disponibilidade são variáveis por provedor; o Alfred não garante franquias gratuitas permanentes nem ignora termos de uso.
-- Não é necessário configurar OpenAI ou DeepSeek. O código e as opções desses provedores pagos foram removidos para evitar dependência de APIs pagas.
-- O Conselho de IAs consulta em paralelo apenas provedores gratuitos que já estejam configurados e ativos. São necessárias pelo menos duas integrações ativas; a síntese não substitui pesquisa em fontes primárias.
+1. Fork or clone the repository after it is publicly released.
+2. Create a Cloudflare Pages project connected to your GitHub repository.
+3. Set the build output directory to `public`; keep `functions/` and `migrations/` at the repository root.
+4. Create a D1 database and apply the SQL migrations in order.
+5. Bind the database as `DB` and Workers AI as `AI` where available.
+6. Configure authentication, Turnstile, session and provider secrets in Cloudflare Pages settings. Consult `wrangler.toml`, `migrations/` and the deployment documentation before exposing an instance.
+7. Deploy and test login, chat, provider calls, rate limits and data isolation with a dedicated test account.
 
+Do not reuse the project owner's production database, credentials, domain secrets or provider keys. A fork must use its own Cloudflare resources and credentials.
 
-## Confiabilidade factual e matemática
+### 4. Run tests
 
-- A busca pontua a correspondência entre os termos da pergunta e título/trecho. Quando não encontra resultados, o Alfred ainda pode responder com conhecimento geral e sinalizar brevemente o que não conseguiu confirmar, sem fingir que pesquisou.
-- O Conselho de IAs compara respostas de provedores configurados; consenso entre modelos não substitui fonte primária.
-- O pré-cálculo local cobre expressões matemáticas suportadas e operações aritméticas em linguagem natural simples (por exemplo, 12 vezes 8). O Alfred deve continuar tentando explicar problemas textuais e métodos que não sejam cobertos pela calculadora, indicando as incertezas reais sem recusar automaticamente.
+Requirements: Node.js 22 or later.
 
+```bash
+npm install
+npm test
+npm run benchmark
+```
 
-## Base de conhecimento offline
+The test suite includes existing application tests and the new BYOK vault/proxy tests. Some integration behavior requires Cloudflare bindings or provider credentials and must be tested in an appropriately configured environment.
 
-- O módulo `functions/_knowledge-base.js` contém 39 artigos editoriais versionados no repositório, cobrindo raciocínio, ciência, história, filosofia, economia, matemática, tecnologia, IA, direito, saúde, aprendizagem, geografia, política, comunicação, dados e ética.
-- A busca acadêmica também pesquisa registros públicos do Saber Aberto (UNEB), Repositório Institucional UFBA e Biblioteca Digital de Teses e Dissertações da USP. Os resultados são metadados e links para os registros institucionais; o acesso ao texto completo depende da licença e disponibilidade de cada obra.
-- A recuperação local normaliza acentos e classifica artigos por correspondência em título, tags, categoria e conteúdo.
-- O chat consulta automaticamente os trechos relevantes e os acrescenta ao contexto do modelo, sem misturar a biblioteca geral com memórias privadas.
-- Se os provedores principais falharem, o endpoint de contingência consulta a mesma base e tenta usar Cloudflare Workers AI; se esse modelo também estiver indisponível, pode entregar o artigo local mais pertinente quando a correspondência for suficiente.
-- A biblioteca é conteúdo de referência, não um modelo de linguagem local completo. Sem qualquer modelo disponível, Alfred não improvisa diálogo generativo: recupera material relacionado e informa os limites. Fatos atuais, legislação vigente, preços e notícias exigem verificação recente.
-- Contribuições de usuários permanecem pendentes até revisão; somente entradas aprovadas são tratadas como conhecimento coletivo verificado. Memórias pessoais ficam isoladas por conta e não são publicadas no repositório.
+## Windows desktop
 
+ALFRED Desktop uses Tauri v2 and loads the hosted web interface in WebView2. Ordinary web UI and backend deployments are served remotely; the app can retrieve them after reloading. Native shell changes require a new installer.
 
-## Interface móvel e conversa por voz
+The scaffold includes a tray menu and an Alt+Space global shortcut registration. The desktop shell polls the deployed Pages commit and reloads the remote UI automatically after a new deployment when the window is in the background and idle; the tray also offers a manual reload. Windows NSIS/MSI installers compile successfully in GitHub Actions. CI now performs an MSI install/uninstall smoke test. This does not replace interactive validation on a clean Windows 11 device. The first beta installers are unsigned, and the native signed updater is not enabled until signing credentials are provisioned. See [Windows desktop setup and update model](docs/DESKTOP_WINDOWS.md) and [0.1.0-beta.1 release notes](docs/RELEASE_NOTES_0.1.0-beta.1.md).
 
-- O chat usa um compositor único e compacto: anexos/ferramentas no botão `+`, seletor de modelo `Auto` junto à caixa de mensagem e ações essenciais agrupadas no mesmo campo.
-- A folha `public/design-system.css` contém regras responsivas compartilhadas pelas páginas internas. O chat também considera safe areas e a altura do `visualViewport`, reduzindo problemas com teclado virtual em celulares.
-- O modo chamada apresenta uma tela dedicada com estados de escuta, processamento e fala. Usa reconhecimento nativo quando disponível; em navegadores sem SpeechRecognition, captura áudio com MediaRecorder e transcreve via Whisper no Workers AI.
-- As respostas faladas usam Gemini 3.1 Flash TTS via Workers AI. Se a síntese do servidor falhar, o navegador tenta SpeechSynthesis como alternativa.
-- As rotas `/api/voice/transcribe` e `/api/voice/speak` exigem sessão, verificam origem e aplicam limite de chamadas por usuário.
-- A utilização dos modelos de áudio pode consumir a franquia e gerar cobrança conforme a tabela vigente da Cloudflare. O recurso requer permissão de microfone e suporte a captura de áudio no navegador.
+## Reproducible benchmarks
 
+Run:
 
-## Camada de governança e integridade
+```bash
+npm run benchmark
+```
 
-- Cada solicitação generativa recebe uma política comum, independente do provedor, em `functions/_governance.js`.
-- A política estabelece hierarquia de instruções, resistência a prompt injection, proveniência, integridade factual, tratamento de incerteza, limites de autonomia e engenharia multiplataforma.
-- Alegações atuais, previsões, afirmações sobre AGI/ASI e alegações controversas devem ser verificadas, definidas e atribuídas conforme o tipo de afirmação. O classificador é heurístico e não substitui pesquisa nem julgamento contextual.
-- Ferramentas de leitura são separadas de ações externas. Criação de rascunhos Gmail e controle de dispositivos exigem o campo `confirmed: true`, além de solicitação explícita do usuário. Ferramentas desconhecidas são negadas por padrão.
-- Fallback não deve violar orçamento, privacidade, preferência de modelo ou exigências de capacidade. O Alfred não deve alegar consciência, soberania literal ou autoaperfeiçoamento recursivo.
-- A portabilidade de engenharia exige identificar o ambiente antes de fornecer comandos e não pressupor PowerShell, Bash ou shell POSIX.
-- Testes da política ficam em `tests/governance.test.js`. A camada orienta o comportamento dos modelos; ela não constitui, sozinha, prova formal de segurança nem garante que um modelo seguirá todas as instruções.
+The script writes machine-readable and Markdown reports to `benchmarks/results/`. It measures:
+- Alfred Core local response latency (p50/p95);
+- deterministic retrieval/rule-case hit rate against the project-authored dataset;
+- conformance of governance helper outputs against expected policy cases.
+
+Latest successful run (2026-12-20, merge commit `7b3d0988408e326cb462b97fb6714be969b730d7`, Node.js v22.24.0, Linux x64):
+
+| Metric | Observed result |
+|---|---:|
+| Alfred Core latency p50 (125 individual calls) | 0.2611 ms |
+| Alfred Core latency p95 (125 individual calls) | 1.8023 ms |
+| Deterministic Core cases | 5/5 (100.00%) |
+| Governance helper conformance cases | 6/6 (100.00%) |
+
+The full per-case results are committed in [`benchmarks/results/latest.md`](benchmarks/results/latest.md) and [`benchmarks/results/latest.json`](benchmarks/results/latest.json). These smoke evaluations do not measure factual hallucination rate, model intelligence, semantic quality, adversarial robustness, or production latency. Do not compare results from different machines as if they were controlled experiments.
+
+## Security and threat model
+
+See [SECURITY.md](SECURITY.md) for the vulnerability disclosure policy, [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) for community standards, and [SUPPORT.md](SUPPORT.md) for support channels.
+
+- Local vault encryption protects stored credentials at rest. PBKDF2 derives an AES-256-GCM key from a user passphrase; the passphrase is not persisted.
+- An unlocked browser session, XSS, malicious extensions, compromised OS/browser, or a compromised deployment can still expose keys.
+- BYOK credentials cross the network to the ALFRED Worker over HTTPS and are forwarded to the selected provider. The proxy is stateless with respect to the key, not blind to it.
+- Provider keys, authentication cookies, private prompts and user content must not enter logs, analytics, D1 or public fixtures.
+- D1 stores application data and task checkpoints. The project is not end-to-end encrypted.
+- Governance is policy guidance and deterministic tool-risk checks, not a formal proof that every model response is safe or true.
+- Model consensus does not replace primary sources or independent factual verification.
+
+Report security issues privately to the repository owner; do not publish live credentials or exploit details in public issues. Before changing repository visibility, complete the [public release readiness checklist](docs/PUBLIC_RELEASE_CHECKLIST.md).
+
+## Limitations known
+
+- Alfred Core is a deterministic retrieval/rule system, not a fully offline generative language model.
+- The task coordinator validates and persists bounded task plans; it is not yet a fully distributed multi-agent runtime with independent specialist agents running in parallel for hours or days.
+- Council review is model-assisted and can fail, agree incorrectly, or inherit provider biases.
+- Tauri's native updater is pending signing-key provisioning and Windows validation.
+- The project has not yet published a peer-reviewed academic paper or an independently audited security assessment.
+- Provider APIs, free tiers, model names, limits and pricing change; users must check provider terms and dashboards.
+
+## Academic and research framing
+
+The project can be studied as an applied software architecture for model-agnostic governance, local credential control, deterministic fallback and tool-mediated task execution. Reproducible research should publish:
+- a fixed dataset and versioned evaluation protocol;
+- hardware, runtime, dependency and provider metadata;
+- raw outputs and failure cases, not only aggregate scores;
+- operational definitions for governance compliance and task success;
+- limitations, threat model and a reproducible deployment procedure.
+
+The repository alone does not establish novelty or academic validity. Any research claim should be situated against relevant literature and independently reviewed.
+
+## License
+
+This project includes an MIT license in [LICENSE](LICENSE). Review third-party dependencies, icons, fonts, datasets and embedded editorial material separately; the project license does not override third-party terms.
+
+## Português brasileiro
+
+O ALFRED é um projeto independente brasileiro que investiga uma interface de IA agnóstica de modelos, com governança no nível da aplicação, escolha de provedores, cofre local de credenciais, fallback determinístico e coordenação de tarefas.
+
+O objetivo técnico é reduzir a dependência cega de um único fornecedor: a política de uso e as permissões ficam na aplicação, enquanto modelos externos são componentes substituíveis. O Alfred Core oferece recuperação determinística offline, mas não é um LLM local. O Conselho compara saídas de modelos, mas consenso não prova verdade.
+
+Para conectar suas chaves, abra **Mais recursos → Cofre de APIs (BYOK)**, crie sua senha local, desbloqueie o cofre e salve as credenciais nos cards dos provedores. As chaves ficam criptografadas no IndexedDB e são encaminhadas ao backend apenas durante as chamadas HTTPS. Isso protege o armazenamento local, mas não constitui arquitetura zero-knowledge contra o servidor.
+
+O aplicativo Windows usa Tauri v2 e carrega a interface hospedada. Atualizações web podem ser obtidas ao recarregar; mudanças no executável exigem nova versão. O atualizador nativo assinado ainda depende da geração e proteção de chaves de assinatura.
+
+O projeto está em desenvolvimento ativo. Resultados de benchmarks, builds Windows, auditorias de segurança e alegações acadêmicas só serão publicados depois de efetivamente executados e documentados.

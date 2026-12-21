@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#09090b">
+<link rel="stylesheet" href="/theme.css?v=6">
+<link rel="stylesheet" href="/design-system.css?v=9">
+<title>ALFRED · Cofre BYOK</title>
+<style>
+:root{color-scheme:dark;font-family:Inter,system-ui,sans-serif;background:#09090b;color:#f4f4f5}
+*{box-sizing:border-box}body{margin:0;padding:32px 16px;background:radial-gradient(ellipse at top,#1b1730 0,#09090b 55%);min-height:100vh}
+main{max-width:900px;margin:auto}.top{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:28px}
+a{color:#c4b5fd}h1{font-size:clamp(28px,5vw,42px);margin:0 0 8px}p{color:#a1a1aa;line-height:1.6}
+.panel,.card{background:#141419;border:1px solid #30303a;border-radius:16px;padding:20px;margin:16px 0}
+label{display:block;font-size:13px;color:#d4d4d8;margin:12px 0 6px}
+input{width:100%;background:#09090b;color:#fff;border:1px solid #454552;border-radius:9px;padding:12px;font:inherit}.toggle-key{font-size:12px;padding:6px 10px;margin-top:6px}
+button{border:1px solid #51466e;background:#28213b;color:#fff;padding:10px 14px;border-radius:9px;cursor:pointer;font:inherit;margin:8px 8px 0 0}
+button.primary{background:#6d4aff;border-color:#8065ff}button.danger{border-color:#713d49;background:#351b22}
+button:disabled{opacity:.5;cursor:wait}.actions{display:flex;flex-wrap:wrap;align-items:center}.status{font-size:13px;color:#a1a1aa;min-height:20px}.status.ok{color:#86efac}.status.bad{color:#fda4af}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}.card{margin:0}.card h2{font-size:18px;margin:0}.card small{color:#a1a1aa}.card a{font-size:13px}.warning{border-left:3px solid #d6a64c;padding:8px 12px;background:#211d14;color:#e7d6ae;font-size:13px}
+</style>
+</head>
+<body>
+<main>
+  <div class="top"><div><a href="/">← Voltar ao Alfred</a><h1>Cofre local de APIs</h1><p>Traga suas próprias chaves (BYOK). As credenciais são criptografadas no navegador antes de serem gravadas no IndexedDB deste dispositivo.</p></div><strong>ALFRED</strong></div>
+  <section class="panel">
+    <h2>1 · Desbloquear ou criar o cofre</h2>
+    <p>Use uma senha longa e exclusiva. Ela não é enviada ao servidor e não pode ser recuperada pelo Alfred. Se esquecê-la, será necessário apagar o cofre e cadastrar as chaves novamente.</p>
+    <label for="vault-pass">Senha local (mínimo de 10 caracteres)</label>
+    <input id="vault-pass" type="password" autocomplete="new-password" placeholder="Crie ou informe sua senha local">
+    <div class="actions"><button class="primary" id="create-vault">Criar cofre</button><button id="unlock-vault">Desbloquear cofre</button><button id="lock-vault">Bloquear</button></div>
+    <div class="status" id="vault-status" role="status">Cofre bloqueado.</div>
+  </section>
+  <section class="panel">
+    <h2>2 · Conectar provedores</h2>
+    <p>Gere a chave exclusivamente no site oficial do provedor. Salve-a aqui; não a envie em mensagens nem em chamados de suporte.</p>
+    <div class="grid" id="provider-grid">
+      <article class="card" data-provider="gemini"><h2>Google Gemini</h2><a target="_blank" rel="noopener noreferrer" href="https://aistudio.google.com/app/apikey">Obter chave oficial ↗</a><label>Chave de API</label><input type="password" autocomplete="off" data-key placeholder="Cole sua chave"><button type="button" class="toggle-key">Mostrar chave</button><div class="actions"><button class="save primary">Salvar localmente</button><button class="test">Testar e ativar</button><button class="remove danger">Remover</button></div><div class="status">Não configurado</div></article>
+      <article class="card" data-provider="groq"><h2>Groq</h2><a target="_blank" rel="noopener noreferrer" href="https://console.groq.com/keys">Obter chave oficial ↗</a><label>Chave de API</label><input type="password" autocomplete="off" data-key placeholder="Cole sua chave"><div class="actions"><button class="save primary">Salvar localmente</button><button class="test">Testar e ativar</button><button class="remove danger">Remover</button></div><div class="status">Não configurado</div></article>
+      <article class="card" data-provider="openrouter"><h2>OpenRouter</h2><a target="_blank" rel="noopener noreferrer" href="https://openrouter.ai/settings/keys">Obter chave oficial ↗</a><label>Chave de API</label><input type="password" autocomplete="off" data-key placeholder="Cole sua chave"><div class="actions"><button class="save primary">Salvar localmente</button><button class="test">Testar e ativar</button><button class="remove danger">Remover</button></div><div class="status">Não configurado</div></article>
+      <article class="card" data-provider="cohere"><h2>Cohere</h2><a target="_blank" rel="noopener noreferrer" href="https://dashboard.cohere.com/api-keys">Obter chave oficial ↗</a><label>Chave de API</label><input type="password" autocomplete="off" data-key placeholder="Cole sua chave"><div class="actions"><button class="save primary">Salvar localmente</button><button class="test">Testar e ativar</button><button class="remove danger">Remover</button></div><div class="status">Não configurado</div></article>
+      <article class="card" data-provider="minimax"><h2>MiniMax</h2><a target="_blank" rel="noopener noreferrer" href="https://platform.minimaxi.com/user-center/basic-information/interface-key">Obter chave oficial ↗</a><label>Chave de API</label><input type="password" autocomplete="off" data-key placeholder="Cole sua chave"><div class="actions"><button class="save primary">Salvar localmente</button><button class="test">Testar e ativar</button><button class="remove danger">Remover</button></div><div class="status">Não configurado</div></article>
+    </div>
+  </section>
+  <section class="panel">
+    <div class="warning"><strong>Privacidade e limites:</strong> a chave fica criptografada no dispositivo em repouso. Ao usar um provedor, a chave é enviada por HTTPS no cabeçalho <code>X-Alfred-Provider-Key</code> ao backend do Alfred e encaminhada ao provedor em memória. O servidor precisa vê-la para autenticar a chamada. Isso não é zero-knowledge contra o servidor, nem protege contra XSS, extensões maliciosas ou dispositivo comprometido. O teste realiza uma chamada real e pode consumir cota do provedor.</div>
+    <p>O cofre local não sincroniza entre dispositivos. O Alfred não guarda a senha nem oferece recuperação. O estado “Online” confirma apenas que uma chamada de teste foi aceita naquele momento.</p>
+  </section>
+</main>
+<script src="/theme.js?v=2"></script>
+<script src="/i18n.js?v=6"></script>
+<script src="/navigation.js"></script>
+<script type="module">
+import { createKeyVault, ALFRED_KEY_VAULT_PROVIDERS } from "/key-vault.js";
+const vault=createKeyVault();
+const pass=document.getElementById("vault-pass");
+const vaultStatus=document.getElementById("vault-status");
+function status(el,text,kind=""){el.textContent=text;el.className="status "+kind;}
+function requireUnlocked(){if(!vault.isUnlocked())throw new Error("Desbloqueie o cofre primeiro.");}
+document.getElementById("create-vault").addEventListener("click",async()=>{try{await vault.initialize(pass.value);pass.value="";status(vaultStatus,"Cofre criado e desbloqueado neste dispositivo.","ok");await refreshCards();}catch(e){status(vaultStatus,e.message,"bad");}});
+document.getElementById("unlock-vault").addEventListener("click",async()=>{try{await vault.unlock(pass.value);pass.value="";status(vaultStatus,"Cofre desbloqueado.","ok");await refreshCards();}catch(e){status(vaultStatus,e.message,"bad");}});
+document.getElementById("lock-vault").addEventListener("click",()=>{vault.lock();status(vaultStatus,"Cofre bloqueado.");});
+async function refreshCards(){for(const card of document.querySelectorAll("[data-provider]")){const configured=await vault.hasKey(card.dataset.provider);status(card.querySelector(".status"),configured?"Chave salva localmente · cofre "+(vault.isUnlocked()?"desbloqueado":"bloqueado"):"Não configurado",configured?"ok":"");}}
+for(const card of document.querySelectorAll("[data-provider]")){
+ const provider=card.dataset.provider,input=card.querySelector("[data-key]"),state=card.querySelector(".status");
+ card.querySelector(".toggle-key").addEventListener("click",event=>{const visible=input.type==="text";input.type=visible?"password":"text";event.currentTarget.textContent=visible?"Mostrar chave":"Ocultar chave";});
+ card.querySelector(".save").addEventListener("click",async()=>{try{requireUnlocked();await vault.saveKey(provider,input.value);input.value="";status(state,"Chave criptografada e salva neste dispositivo.","ok");}catch(e){status(state,e.message,"bad");}});
+ card.querySelector(".remove").addEventListener("click",async()=>{try{await vault.removeKey(provider);input.value="";status(state,"Chave removida do cofre local.");}catch(e){status(state,e.message,"bad");}});
+ card.querySelector(".test").addEventListener("click",async event=>{
+   const button=event.currentTarget;button.disabled=true;
+   try{
+     requireUnlocked();
+     const key=await vault.getKey(provider);if(!key)throw new Error("Salve uma chave antes de testar.");
+     const models={gemini:"gemini-3.8-flash",groq:"qwen/qwen3.8-27b",openrouter:"openrouter/free",cohere:"command-r7b-12-2024",minimax:"MiniMax-Text-01"};
+     const started=performance.now();
+     const response=await fetch("/api/chat",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json","X-Alfred-Provider-Key":key},body:JSON.stringify({provider,model:models[provider],messages:[{role:"user",content:"Responda somente: conexão confirmada."}],systemPrompt:"Responda somente: conexão confirmada.",language:"pt-BR",disableTools:true,cognitiveProfile:"auto"})});
+     const data=await response.json().catch(()=>({}));
+     if(!response.ok)throw new Error(data.error||data.message||("HTTP "+response.status));
+     status(state,"Online · "+Math.round(performance.now()-started)+" ms","ok");
+   }catch(e){status(state,"Chave inválida ou indisponível · "+String(e.message||e).slice(0,150),"bad");}
+   finally{button.disabled=false;}
+ });
+}
+if(!ALFRED_KEY_VAULT_PROVIDERS.length)throw new Error("Lista de provedores do cofre vazia.");
+refreshCards().catch(e=>status(vaultStatus,e.message,"bad"));
+</script>
+</body>
+</html>

@@ -1125,6 +1125,7 @@ html,body,#app,.corpo-app,.area-chat,.mensagens,.barra-lateral,.barra-topo,
           <summary title="Mais recursos" aria-label="Mais recursos"><i data-lucide="plus" aria-hidden="true"></i> <span>Mais recursos</span></summary>
           <div class="painel-menu">
             <a href="/configuracoes.html"><i data-lucide="settings" aria-hidden="true"></i> Configurações</a>
+            <a href="/byok.html"><i data-lucide="key-round" aria-hidden="true"></i> Cofre de APIs (BYOK)</a>
             <a href="/codex.html"><i data-lucide="code-2" aria-hidden="true"></i> Programação</a>
           </div>
         </details>
@@ -1823,9 +1824,13 @@ async function verificarApi(nome) {
   };
 
   try {
+    await window.alfredByokReady;
+    const byokKey = await window.alfredByokGetKey?.(provider);
+    const chatHeaders = { "Content-Type": "application/json" };
+    if (byokKey) chatHeaders["X-Alfred-Provider-Key"] = byokKey;
     const r = await fetch("/api/chat", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: chatHeaders,
       credentials: "same-origin",
       signal: AbortSignal.timeout(nome === "antigravity" || nome === "omniroute" ? 60000 : nome === "cloudflare" ? 45000 : nome === "cohere" ? 20000 : 12000),
       body: JSON.stringify(payloadTeste),
@@ -2621,7 +2626,7 @@ async function consultarConselho(mensagens, contexto, modeloSintese) {
   const candidatos = ["cloudflare", "gemini", "groq", "openrouter", "cohere"];
   const disponiveis = candidatos.filter(p => estado.statusApis[p] === "ativo" && !atingiuLimite(p));
   if (disponiveis.length < 2) return { text: "O Conselho de IAs precisa de pelo menos dois provedores gratuitos ativos. No momento, só encontrei " + disponiveis.length + ". Você ainda pode conversar normalmente com o Alfred usando a seleção automática.", model: modeloSintese.model };
-  const selecionados = disponiveis.slice(0, 3);
+  const selecionados = disponiveis.slice(0, disponiveis.length >= 3 ? 2 : 1);
   const deadlineAt = Date.now() + 52000;
   toast("Análises independentes em paralelo…", "info");
   const respostas = await Promise.allSettled(selecionados.map(async provider => {
@@ -2634,14 +2639,36 @@ async function consultarConselho(mensagens, contexto, modeloSintese) {
   const boas = validas.filter(x=>x.text);
   if (!boas.length) return {text:"Nenhum provedor do Conselho conseguiu responder. Verifique as chaves e os limites das APIs.",model:modeloSintese.model};
   const relatorio = boas.map(x=>"ANÁLISE "+(PROVIDERS[x.provider]?.nome||x.provider)+" ("+x.model+"):\n"+x.text).join("\n\n---\n\n");
-  let critica = "Revisão cruzada não executada: tempo restante insuficiente.";
-  const revisor = disponiveis.find(p=>!boas.some(x=>x.provider===p)) || boas[0].provider;
-  if (Date.now() < deadlineAt - 12000) {
+  let critica = "Revisão cruzada não concluída: tempo restante insuficiente.";
+  const revisor = disponiveis.find(p=>!boas.some(x=>x.provider===p));
+  if (revisor && Date.now() < deadlineAt - 12000) {
     try {
+      await window.alfredByokReady;
       const reviewModel = resolverModelo(preferenciaParaProvider(revisor));
-      const review = await chamarBackend([{role:"user",content:"Faça uma revisão crítica concisa das análises abaixo para responder à pergunta original. Liste apenas: (1) pontos de convergência, (2) divergências concretas, (3) afirmações sem sustentação ou possíveis erros, (4) o que exige verificação externa. Não revele raciocínio privado passo a passo. Não trate maioria como prova.\n\nPERGUNTA ORIGINAL:\n"+(mensagens.filter(m=>m.role==="user").slice(-1)[0]?.content||"") +"\n\nANÁLISES:\n"+relatorio}],reviewModel,"",{permitirFallback:false,tentados:new Set(),deadlineAt});
-      if(review?.text) critica=String(review.text).slice(0,6500);
+      const reviewHeaders = { "Content-Type":"application/json" };
+      const reviewKey = await window.alfredByokGetKey(revisor);
+      if (reviewKey) reviewHeaders["X-Alfred-Provider-Key"] = reviewKey;
+      const reviewResponse = await fetch("/api/council", {
+        method:"POST", credentials:"same-origin", headers:reviewHeaders,
+        signal:AbortSignal.timeout(Math.min(18000,Math.max(1000,deadlineAt-Date.now()))),
+        body:JSON.stringify({
+          primaryProvider:boas[0].provider,
+          question:mensagens.filter(m=>m.role==="user").slice(-1)[0]?.content||"",
+          primaryResponse:relatorio.slice(0,18000),
+          verifierProvider:revisor,
+          verifierModel:reviewModel.model
+        })
+      });
+      const audit = await reviewResponse.json();
+      if (!reviewResponse.ok) throw new Error(audit.error || "Falha HTTP "+reviewResponse.status);
+      critica = [
+        "Auditoria estruturada: "+audit.status,
+        "Variação de confiança: "+Number(audit.confidenceDelta||0),
+        ...(Array.isArray(audit.issues)?audit.issues.map(issue=>"["+String(issue.severity||"medium")+"] "+String(issue.message||"")+(issue.evidence?" — "+String(issue.evidence):"")):[])
+      ].join("\n");
     } catch(error) { critica="Revisão cruzada indisponível: "+String(error?.message||error).slice(0,180); }
+  } else if (!revisor) {
+    critica = "Revisão cruzada não concluída: nenhum provedor independente adicional está disponível.";
   }
   const instrucao = "Você é o sintetizador do Conselho de IAs. Produza uma resposta final clara, útil e proporcional. Considere as análises independentes e a revisão crítica. Separe consenso de divergência, não invente checagens nem fontes, não use votação como prova e sinalize incertezas relevantes. Não exponha raciocínio privado passo a passo; apresente somente conclusões e justificativas verificáveis.\n\nANÁLISES INDEPENDENTES:\n"+relatorio+"\n\nREVISÃO CRUZADA:\n"+critica;
   const sintese = await chamarBackend(mensagens,modeloSintese,(contexto?contexto+"\n\n":"")+instrucao,{permitirFallback:true,tentados:new Set(),deadlineAt});
@@ -2921,7 +2948,7 @@ async function chamarBackend(mensagens, infoModelo, contextoBusca, opcoes = {}) 
       ];
       const continuacao = await fetch("/api/chat", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: chatHeaders,
         credentials: "same-origin",
         signal: AbortSignal.timeout(Math.min(provider === "openrouter" && model === "amazon/ergo-1.0" ? 65000 : 18000, Math.max(1000, deadlineAt - Date.now()))),
         body: JSON.stringify({ messages: historicoContinuacao, provider, model, systemPrompt: sistema, language: localStorage.getItem("alfred-language") || "pt-BR" })
@@ -4846,5 +4873,54 @@ if (document.body) observadorIcones.observe(document.body,{childList:true,subtre
 <script src="/clippy.js"></script>
 <script src="/alfred-core.js?v=2"></script>
 <script src="/alfred-evolution.js?v=1"></script>
+<script type="module">
+import { createKeyVault } from "/key-vault.js";
+window.alfredByokReady = (async () => {
+  try {
+    const vault = createKeyVault();
+    window.alfredByokGetKey = async provider => {
+      if (!await vault.hasKey(provider)) return null;
+      if (!vault.isUnlocked()) {
+        const passphrase = window.prompt("O cofre BYOK possui uma chave para este provedor. Digite sua senha local para desbloqueá-lo. A senha não será enviada ao servidor.");
+        if (!passphrase) throw new Error("Cofre BYOK bloqueado. A solicitação não foi enviada.");
+        await vault.unlock(passphrase);
+      }
+      return vault.getKey(provider);
+    };
+    window.alfredByokVault = vault;
+  } catch {
+    window.alfredByokVault = null;
+    window.alfredByokGetKey = async () => null;
+  }
+})();
+
+// In the Tauri shell, check the deployed Pages commit and refresh only while
+// the desktop window is in the background and the user has been idle.
+if (window.__TAURI__) {
+  let lastActivity = Date.now();
+  let knownRelease = null;
+  const activity = () => { lastActivity = Date.now(); };
+  for (const eventName of ["pointerdown","keydown","input","touchstart"]) {
+    window.addEventListener(eventName, activity, { passive:true });
+  }
+  async function checkDeployedRelease() {
+    if (knownRelease && (document.visibilityState !== "hidden" || Date.now() - lastActivity < 120000)) return;
+    try {
+      const response = await fetch("/api/version", { cache:"no-store", credentials:"same-origin" });
+      if (!response.ok) return;
+      const payload = await response.json();
+      const version = payload?.version;
+      if (!version) return;
+      if (knownRelease && version !== knownRelease) {
+        window.location.reload();
+        return;
+      }
+      knownRelease = version;
+    } catch {}
+  }
+  checkDeployedRelease();
+  window.setInterval(checkDeployedRelease, 180000);
+}
+</script>
 </body>
 </html>

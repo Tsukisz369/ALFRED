@@ -1,0 +1,21 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "ALFRED remote production origin permissions",
+  "windows": [
+    "main"
+  ],
+  "remote": {
+    "urls": [
+      "https://alfred.kimpierre.com.br/**"
+    ]
+  },
+  "permissions": [
+    "core:default",
+    "core:window:allow-show",
+    "core:window:allow-hide",
+    "core:window:allow-set-focus",
+    "global-shortcut:allow-register",
+    "global-shortcut:allow-is-registered"
+  ]
+}

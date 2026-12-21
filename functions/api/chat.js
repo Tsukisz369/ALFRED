@@ -10,6 +10,7 @@ import { isTrivialConversationMessage } from "../_trivial-message.js";
 import { classifyIntent, classifyCognitiveProfile } from "../_cognitive-engine.js";
 import { buildGovernancePrompt } from "../_governance.js";
 import { buildCoordinatorInstructions } from "../_agent-orchestrator.js";
+import { resolveProviderCredential } from "../_byok.js";
 /**
  * Alfred — Worker Backend (Cloudflare Pages Functions)
  * Arquivo: functions/api/chat.js
@@ -288,14 +289,16 @@ async function handleChatRequest(context, requestAudit = {}) {
     return new Response(JSON.stringify({ error: "Parâmetros ausentes" }), { status: 400, headers });
   }
 
-  // Chaves das APIs via variáveis de ambiente do Cloudflare
+  // BYOK é lido apenas da requisição HTTPS atual. Nunca persista nem registre este valor.
+  const credential = resolveProviderCredential({ request, provider, env });
+  if (!credential.ok) return json({ error: credential.error }, 400);
   const KEYS = {
-    gemini: env.GEMINI_API_KEY,
+    gemini: provider === "gemini" ? credential.key : env.GEMINI_API_KEY,
     antigravity: env.GEMINI_API_KEY,
-    groq: env.GROQ_API_KEY,
-    openrouter: env.OPENROUTER_API_KEY,
-    minimax: env.MINIMAX_API_KEY,
-    cohere: env.COHERE_API_KEY,
+    groq: provider === "groq" ? credential.key : env.GROQ_API_KEY,
+    openrouter: provider === "openrouter" ? credential.key : env.OPENROUTER_API_KEY,
+    minimax: provider === "minimax" ? credential.key : env.MINIMAX_API_KEY,
+    cohere: provider === "cohere" ? credential.key : env.COHERE_API_KEY,
     cloudflare: env.AI,
     omniroute: env.OMNIROUTE_API_KEY,
     openai_compatible: env.ALFRED_OPENAI_COMPATIBLE_API_KEY,
@@ -739,7 +742,7 @@ async function callGemini(key, model, messages, system, maxOutputTokens = 1800, 
     role: m.role === "assistant" ? "model" : "user",
     parts: [{ text: m.content }],
   }));
-  const url = "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent?key=" + encodeURIComponent(key);
+  const url = "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent";
   const toolCalls = [];
   const executedToolKeys = new Set();
   let totalTokens = 0;
@@ -753,7 +756,7 @@ async function callGemini(key, model, messages, system, maxOutputTokens = 1800, 
     const r = await fetch(url, {
       method: "POST",
       signal: AbortSignal.timeout(20000),
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", "x-goog-api-key": key },
       body: JSON.stringify({
         contents: history,
         systemInstruction: systemWithTools ? { parts: [{ text: systemWithTools }] } : undefined,

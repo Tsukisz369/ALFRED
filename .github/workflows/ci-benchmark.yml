@@ -1,0 +1,39 @@
+name: ALFRED validation and benchmark
+
+on:
+  push:
+    branches: [main, "release/byok-desktop-open-source"]
+    paths-ignore:
+      - "benchmarks/results/**"
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test-and-benchmark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install dependencies
+        run: npm install --ignore-scripts --no-audit --no-fund
+      - name: Audit npm dependency advisories
+        run: npm audit --audit-level=high
+      - name: Run complete test suite
+        run: npm test
+      - name: Run reproducible local benchmark
+        run: npm run benchmark
+      - name: Upload benchmark report
+        uses: actions/upload-artifact@v4
+        with:
+          name: alfred-benchmark-${{ github.sha }}
+          path: |
+            benchmarks/results/latest.json
+            benchmarks/results/latest.md
+            package-lock.json
+          if-no-files-found: error
