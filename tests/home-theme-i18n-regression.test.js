@@ -18,7 +18,7 @@ test("os rótulos centrais da página inicial e das configurações têm traduç
   for (const source of [
     "Notícias", "IA & Tecnologia", "Ciência", "Redação", "Imagem", "Código",
     "Mensagem para Alfred", "Programação", "Automático", "Memória de conversas:",
-    "tópicos no total", "Personalização", "Conta e integrações", "Centro de dados",
+    "tópicos no total", "Personalização", "Sistema e conta", "Centro de dados",
     "Relatar um bug", "Informações legais"
   ]) {
     assert.ok(i18n.includes(JSON.stringify(source)), "tradução local ausente: " + source);
