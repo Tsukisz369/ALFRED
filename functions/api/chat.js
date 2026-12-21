@@ -331,8 +331,8 @@ async function handleChatRequest(context, requestAudit = {}) {
       greeting: "Olá. Estou à disposição. O que deseja fazer?",
       thanks: "Às ordens. Fico à disposição.",
       help: "Posso conversar, pesquisar, analisar arquivos e imagens, trabalhar com o GitHub conectado, criar lembretes e acionar integrações autorizadas. Neste perfil, respondo somente por regras e intenções treinadas.",
-      open_developer: "Para abrir o ambiente de desenvolvimento, acesse /configuracoes/desenvolvedor.",
-      open_coding: "O workspace de programação está disponível em /codex.html."
+      open_developer: "O modo desenvolvedor não está disponível nesta versão do ALFRED.",
+      open_coding: "O ambiente de programação não está disponível nesta versão do ALFRED."
     };
     const trained = intent?.confidence >= 0.42 && typeof intent.response_text === "string" && intent.response_text.trim();
     const text = trained ? intent.response_text : builtinResponses[intent?.intent] || (intent?.confidence >= 0.42
