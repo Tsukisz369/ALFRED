@@ -30,5 +30,4 @@ This is a recording script, not a claim that a video has already been recorded. 
 - Captions/transcript.
 - Screenshots from the real app.
 - Commit SHA and installer SHA-256.
-- A note naming the Windows version and whether the recording used a clean profile.
 - Permission from any person whose voice, account or data appears.

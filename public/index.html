@@ -4978,33 +4978,7 @@ window.alfredByokReady = (async () => {
   }
 })();
 
-// In the Tauri shell, check the deployed Pages commit and refresh only while
-// the desktop window is in the background and the user has been idle.
-if (window.__TAURI__) {
-  let lastActivity = Date.now();
-  let knownRelease = null;
-  const activity = () => { lastActivity = Date.now(); };
-  for (const eventName of ["pointerdown","keydown","input","touchstart"]) {
-    window.addEventListener(eventName, activity, { passive:true });
-  }
-  async function checkDeployedRelease() {
-    if (knownRelease && (document.visibilityState !== "hidden" || Date.now() - lastActivity < 120000)) return;
-    try {
-      const response = await fetch("/api/version", { cache:"no-store", credentials:"same-origin" });
-      if (!response.ok) return;
-      const payload = await response.json();
-      const version = payload?.version;
-      if (!version) return;
-      if (knownRelease && version !== knownRelease) {
-        window.location.reload();
-        return;
-      }
-      knownRelease = version;
-    } catch {}
-  }
-  checkDeployedRelease();
-  window.setInterval(checkDeployedRelease, 180000);
-}
+
 </script>
 </body>
 </html>

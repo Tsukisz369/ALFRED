@@ -35,7 +35,7 @@ test("API cognitiva mantém apenas classificação autenticada usada pelo chat",
  assert.doesNotMatch(api,/alfred_self_updates|INSERT OR IGNORE INTO alfred_intent_examples|alfred_dialogue_states/);
 });
 test("migração de limpeza remove apenas tabelas descontinuadas",async()=>{
- const sql=await source("migrations/0010_remove_desktop_codex_self_update.sql");
+ const sql=await source("migrations/0010_remove_retired_workspace_tables.sql");
  assert.match(sql,/DROP TABLE IF EXISTS alfred_codex_sessions/);assert.match(sql,/DROP TABLE IF EXISTS alfred_self_updates/);
  assert.doesNotMatch(sql,/DROP TABLE IF EXISTS alfred_intents/);
 });
