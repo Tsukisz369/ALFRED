@@ -73,7 +73,7 @@ export function extractMissingSlots(required,entities,known={}) {
   }
   return {slots,missing:(Array.isArray(required)?required:[]).filter(name=>!slots[name])};
 }
-export function classifyCognitiveProfile(text,requested="auto") {
+export function classifyCognitiveProfile(text,requested="auto",options={}) {
   const q=String(text||"");const simple=q.length<100&&!/[\n{};]|\b(analise|compare|pesquise|implemente|arquitetura|projeto)\b/i.test(q);
   const experimentalPresets={
     human_level:{profile:"experimental",label:"Human-level-inspired · experimental"},
@@ -85,11 +85,12 @@ export function classifyCognitiveProfile(text,requested="auto") {
     divine:{profile:"experimental",label:"Divino · metáfora de profundidade, não capacidade"},
   };
   const preset=experimentalPresets[requested]||null;
-  // "auto" e "generativo" nunca significam perfil restrito: regras/NLU
-  // só podem substituir um LLM quando o usuário seleciona esse perfil explicitamente.
+  // "auto" e "generativo" nunca significam perfil restrito. O NLU estrito exige
+  // uma autorização explícita do frontend visível via allowStrictNlu.
   const normalizedRequested = String(requested || "auto").trim().toLowerCase();
+  const strictNluEnabled = options?.allowStrictNlu === true;
   const profile = preset?.profile || (
-    ["restricted", "domain_restricted"].includes(normalizedRequested) ? "restricted" :
+    ["restricted", "domain_restricted"].includes(normalizedRequested) && strictNluEnabled ? "restricted" :
     ["auto", "general", "generative", "contextual/generative", "contextual_generativo"].includes(normalizedRequested) ? "contextual" :
     ["contextual", "reasoning", "ensemble", "experimental"].includes(normalizedRequested) ? normalizedRequested :
     "contextual"

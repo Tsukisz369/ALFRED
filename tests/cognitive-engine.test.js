@@ -19,7 +19,9 @@ test("extração de entidades solicita somente os campos obrigatórios ausentes"
  assert.deepEqual(result.slots,{repository:"Tsukisz369/ALFRED",date:"amanhã",time:"19:30"});assert.deepEqual(result.missing,[]);
 });
 test("perfis cognitivos são estratégias transparentes, não alegações de consciência",()=>{
- assert.equal(classifyCognitiveProfile("oi","auto").profile,"restricted");
+ assert.equal(classifyCognitiveProfile("oi","auto").profile,"contextual");
+ assert.equal(classifyCognitiveProfile("oi","restricted").profile,"contextual");
+ assert.equal(classifyCognitiveProfile("oi","restricted",{allowStrictNlu:true}).profile,"restricted");
  assert.equal(classifyCognitiveProfile("explique com profundidade a epistemologia da História","reasoning").profile,"reasoning");
  assert.match(classifyCognitiveProfile("qualquer texto","experimental").description,/não representa consciência/i);
  assert.equal(classifyCognitiveProfile("qualquer texto","agi").profile,"experimental");

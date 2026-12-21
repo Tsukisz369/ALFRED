@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Alfred">
 <link rel="manifest" href="/manifest.webmanifest">
-<link rel="stylesheet" href="/learning-recommendation.css?v=29">
+<link rel="stylesheet" href="/learning-recommendation.css?v=30">
 <link rel="icon" href="/icons/alfred.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/icons/alfred.svg">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700&family=Space+Grotesk:wght@300;400;500;600;700&family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
@@ -912,13 +912,13 @@ html,body,#app,.corpo-app,.area-chat,.mensagens,.barra-lateral,.barra-topo,
 
 </style>
   <link rel="stylesheet" href="/design-system.css?v=8">
-  <link rel="stylesheet" href="/theme.css?v=28">
+  <link rel="stylesheet" href="/theme.css?v=30">
   <link rel="stylesheet" href="/platform-design.css?v=1">
-  <link rel="stylesheet" href="/alfred-evolution.css?v=28">
-  <link rel="stylesheet" href="/interface-refinement.css?v=28">
+  <link rel="stylesheet" href="/alfred-evolution.css?v=30">
+  <link rel="stylesheet" href="/interface-refinement.css?v=30">
 
 <style>.btn-live-screen.ativo{color:#052e1a!important;background:#86efac!important;border-radius:10px!important}.btn-live-screen{border:1px solid transparent!important}</style>
-<link rel="stylesheet" href="/alfred-design-system.css?v=28">
+<link rel="stylesheet" href="/alfred-design-system.css?v=30">
 <style id="alfred-oled-cascade-winner">
 /* ALFRED OLED cascade winner v2 — loaded last; presentation only. */
 /* ALFRED composer + sidebar final cascade v18. */
@@ -1742,7 +1742,7 @@ html[data-tema="claro"] .menu-modelos-painel-portal button.opcao-modelo.selecion
                   <button type="button" class="opcao-modelo" data-modelo="minimax">MiniMax Text-01</button>
                 </div>
               </details>
-              <select id="alfred-cognitive-profile" aria-label="Perfil cognitivo" title="Perfil cognitivo"><option value="auto">Cognição · Auto</option><option value="restricted">Algorítmico / Regras</option><option value="domain_restricted">Domínio restrito / NLU</option><option value="contextual">Contextual / Generativo</option><option value="general">IA geral · roteador amplo</option><option value="reasoning">Raciocínio / Estratégico</option><option value="ensemble">Ensemble / Conselho</option><option value="human_level">Human-level · experimental</option><option value="agi">AGI · experimental</option><option value="superintelligence">Superinteligência · experimental</option><option value="self_reflective">Autorrevisão · sem autoconsciência</option><option value="transcendent">Transcendente · experimental</option><option value="cosmic">Cósmico · experimental</option><option value="divine">Divino · metafórico</option></select>
+              <select id="alfred-cognitive-profile" aria-label="Perfil cognitivo" title="Perfil cognitivo"><option value="auto" selected>Cognição · Auto</option><option value="restricted">Algorítmico / Regras</option><option value="domain_restricted">Domínio restrito / NLU</option><option value="contextual">Contextual / Generativo</option><option value="general">IA geral · roteador amplo</option><option value="reasoning">Raciocínio / Estratégico</option><option value="ensemble">Ensemble / Conselho</option><option value="human_level">Human-level · experimental</option><option value="agi">AGI · experimental</option><option value="superintelligence">Superinteligência · experimental</option><option value="self_reflective">Autorrevisão · sem autoconsciência</option><option value="transcendent">Transcendente · experimental</option><option value="cosmic">Cósmico · experimental</option><option value="divine">Divino · metafórico</option></select>
               <button class="btn-voz btn-live-screen" id="btn-live-screen" type="button" title="Compartilhar tela" aria-label="Compartilhar tela"><i data-lucide="monitor-up" aria-hidden="true"></i></button>
               <button class="btn-voz" id="btn-microfone" title="Ditado por voz" aria-label="Ditado por voz"><i data-lucide="mic" aria-hidden="true"></i></button>
               <button class="btn-enviar" id="btn-enviar" title="Enviar mensagem" aria-label="Enviar mensagem"><i data-lucide="arrow-up" aria-hidden="true"></i></button>
@@ -2176,6 +2176,7 @@ function iniciarApp(usuario, usuarioId = "") {
   idUsuarioSaudacao = String(usuarioId || usuario || "");
   document.getElementById("tela-login").style.display = "none";
   document.getElementById("app").style.display = "flex";
+  obterConfiguracaoPerfilCognitivo();
   carregarContextoBibliotecaNoChat();
   configurarAvisoInstalacao();
   inicializarStatusApis();
@@ -2805,6 +2806,22 @@ function ehPedidoDeGeracaoDeImagem(texto) {
   });
 }
 
+// O seletor legado permanece no DOM por compatibilidade, mas está oculto. Um valor antigo
+// nunca pode ativar NLU estrito sem um controle visível e uma escolha explícita nesta sessão.
+function obterConfiguracaoPerfilCognitivo() {
+  const control = document.getElementById("alfred-cognitive-profile");
+  const style = control ? getComputedStyle(control) : null;
+  const rect = control?.getBoundingClientRect?.();
+  const visible = Boolean(control && control.getClientRects().length && style?.display !== "none" && style?.visibility !== "hidden" && rect?.width > 0 && rect?.height > 0);
+  if (!visible) {
+    if (control) control.value = "auto";
+    try { localStorage.removeItem("alfred-cognitive-profile"); } catch {}
+    return { profile:"auto", allowStrictNlu:false };
+  }
+  const profile = String(control.value || "auto").trim().toLowerCase();
+  return { profile, allowStrictNlu:["restricted","domain_restricted"].includes(profile) };
+}
+
 // ── ENVIAR MENSAGEM ───────────────────────────────────────
 async function enviarMensagem(texto) {
   const imagem = estado.imagemPendente;
@@ -2826,6 +2843,7 @@ async function enviarMensagem(texto) {
 
   adicionarMensagem({ role:"user", content:texto, image:imagemDataUrl, timestamp:Date.now() });
   estado.mensagens.push({ role:"user", content:imagem ? texto + " [Imagem anexada]" : texto });
+  sincronizarBoasVindas(true);
 
   const elPensando = adicionarPensando();
 
@@ -2833,7 +2851,9 @@ async function enviarMensagem(texto) {
     const pedidoImagem = !imagem && ehPedidoDeGeracaoDeImagem(texto);
     const modo = imagem ? "visao" : (estado.modoAtivo === "imagem" || pedidoImagem ? "imagem" : estado.modoAtivo);
     const mensagemTrivial = !imagem && !modo && ehMensagemTrivial(texto);
-    const perfilCognitivo = document.getElementById("alfred-cognitive-profile")?.value || "auto";
+    const perfilCognitivoConfig = obterConfiguracaoPerfilCognitivo();
+    const perfilCognitivo = perfilCognitivoConfig.profile;
+    const allowStrictNlu = perfilCognitivoConfig.allowStrictNlu;
     const selectModeloEl = document.getElementById("select-modelo");
     const pref = selectModeloEl ? selectModeloEl.value : estado.modeloSelecionado;
     estado.modeloSelecionado = pref;
@@ -3000,6 +3020,7 @@ async function enviarMensagem(texto) {
         tentados: new Set(),
         fallbackOrder: infoModelo.fallbackOrder,
         cognitiveProfile: perfilCognitivo,
+        allowStrictNlu,
         comFerramentas: exigeFerramenta,
         onStage: etapa => {
           atualizarPensando(elPensando, etapa.title, etapa.detail);
@@ -3028,8 +3049,12 @@ async function enviarMensagem(texto) {
 
     const modeloFinal = resposta.model || infoModelo.model;
     registrarEventoProcessamento("Resposta preparada", `Provedor: ${resposta.provider || infoModelo.provider}. Modelo: ${modeloFinal}. Caracteres: ${String(resposta.text || "").length}. Ferramentas registradas: ${Array.isArray(resposta.toolCalls) ? resposta.toolCalls.length : 0}.`, "ok");
-    const provedorFinal = resposta.provider || infoModelo.provider || (resposta.fromAnswerCache ? "memória de respostas" : "não identificado");
-    const nomeProvedorFinal = PROVIDERS[provedorFinal]?.nome || provedorFinal;
+    const modeloRespostaCodigo = String(resposta.model || "").toLowerCase();
+    const provedorFinal = resposta.provider || (resposta.fromAnswerCache || modeloRespostaCodigo.includes("knowledge-memory") ? "memoria" : /^alfred-(?:core|offline)/.test(modeloRespostaCodigo) ? "alfred-core" : infoModelo.provider || "não identificado");
+    const nomeProvedorFinal = provedorFinal === "rules" || resposta.model === "alfred-nlu-tfidf-v1"
+      ? "Alfred Core · Local (NLU)"
+      : provedorFinal === "memoria" ? "Memória de respostas" : (PROVIDERS[provedorFinal]?.nome || provedorFinal);
+    atualizarBarraStatus({ provider:provedorFinal, model:modeloFinal });
     const etapasPensamento = [...(elPensando?._thinkingTrace || [])];
     // Calcula o intervalo entre marcos reais do fluxo sem atribuir duração fictícia
     // a eventos sintéticos ou a ferramentas cujo executor não forneceu timing próprio.
@@ -3114,7 +3139,7 @@ async function enviarMensagem(texto) {
     return null;
   } finally {
     if (elPensando?._pensandoTimer) clearInterval(elPensando._pensandoTimer);
-    if (elPensando?.parentNode) elPensando.remove();
+    limparIndicadoresPensando();
     estado.pensando = false;
     if (btnEnviar) btnEnviar.disabled = false;
   }
@@ -3397,7 +3422,7 @@ async function chamarBackend(mensagens, infoModelo, contextoBusca, opcoes = {}) 
         const proximoModelo = resolverModelo(preferenciaParaProvider(provFallback));
         atualizarBarraStatus(proximoModelo);
         onStage({ title:"Alternativa de provedor", detail:"O limite de " + (PROVIDERS[provider]?.nome || provider) + " foi atingido. Próxima tentativa: " + (PROVIDERS[provFallback]?.nome || provFallback) + " · " + String(proximoModelo.model || "modelo padrão") + "." });
-        return chamarBackend(mensagens, proximoModelo, contextoBusca, { permitirFallback, tentados, fallbackOrder, onStage, deadlineAt, cognitiveProfile: opcoes.cognitiveProfile, comFerramentas: opcoes.comFerramentas });
+        return chamarBackend(mensagens, proximoModelo, contextoBusca, { permitirFallback, tentados, fallbackOrder, onStage, deadlineAt, cognitiveProfile: opcoes.cognitiveProfile, allowStrictNlu: opcoes.allowStrictNlu === true, comFerramentas: opcoes.comFerramentas });
       }
     }
     return await respostaDeContingencia(mensagens, contextoBusca);
@@ -3440,6 +3465,7 @@ async function chamarBackend(mensagens, infoModelo, contextoBusca, opcoes = {}) 
         forceContext7: /\bcontext7\b/i.test([...mensagens].reverse().find(m => m.role === "user")?.content || ""),
         skipMKQA: tentados.size > 1,
         cognitiveProfile: opcoes.cognitiveProfile || "auto",
+        allowStrictNlu: opcoes.allowStrictNlu === true,
       }),
     });
 
@@ -3468,7 +3494,7 @@ async function chamarBackend(mensagens, infoModelo, contextoBusca, opcoes = {}) 
     }
 
     registrarAuditoriaDoServidor(dados);
-    const perfilRestritoSolicitado = ["restricted", "domain_restricted"].includes(String(opcoes.cognitiveProfile || "auto").toLowerCase());
+    const perfilRestritoSolicitado = opcoes.allowStrictNlu === true && ["restricted", "domain_restricted"].includes(String(opcoes.cognitiveProfile || "auto").toLowerCase());
     const provedorEfetivoCodigo = String(dados.execution?.provider || dados.provider || provider).toLowerCase();
     const modeloEfetivoInformado = String(dados.execution?.model || dados.model || model);
     const provedorEfetivoInformado = provedorEfetivoCodigo === "rules" || modeloEfetivoInformado === "alfred-nlu-tfidf-v1"
@@ -3541,7 +3567,7 @@ async function chamarBackend(mensagens, infoModelo, contextoBusca, opcoes = {}) 
         const modeloAlternativo = resolverModelo(preferenciaParaProvider(proximo));
         atualizarBarraStatus(modeloAlternativo);
         onStage({ title:"Modelo indisponível", detail:(PROVIDERS[provider]?.nome || provider) + " · " + String(model) + " recusou a solicitação. Próxima tentativa: " + (PROVIDERS[proximo]?.nome || proximo) + " · " + String(modeloAlternativo.model || "modelo padrão") + "." });
-        return chamarBackend(mensagens, modeloAlternativo, contextoBusca, { permitirFallback, tentados, fallbackOrder, onStage, deadlineAt, cognitiveProfile: opcoes.cognitiveProfile, comFerramentas: opcoes.comFerramentas });
+        return chamarBackend(mensagens, modeloAlternativo, contextoBusca, { permitirFallback, tentados, fallbackOrder, onStage, deadlineAt, cognitiveProfile: opcoes.cognitiveProfile, allowStrictNlu: opcoes.allowStrictNlu === true, comFerramentas: opcoes.comFerramentas });
       }
     }
     if (pedidoJuridico && recusaGenerica) {
@@ -3602,7 +3628,7 @@ async function chamarBackend(mensagens, infoModelo, contextoBusca, opcoes = {}) 
         const proximoModelo = resolverModelo(preferenciaParaProvider(provFallback));
         atualizarBarraStatus(proximoModelo);
         onStage({ title:"Provedor alternativo", detail:(PROVIDERS[provider]?.nome || provider) + " · " + String(model) + " não respondeu. Próxima tentativa: " + (PROVIDERS[provFallback]?.nome || provFallback) + " · " + String(proximoModelo.model || "modelo padrão") + "." });
-        return chamarBackend(mensagens, proximoModelo, contextoBusca, { permitirFallback, tentados, fallbackOrder, onStage, deadlineAt, cognitiveProfile: opcoes.cognitiveProfile, comFerramentas: opcoes.comFerramentas });
+        return chamarBackend(mensagens, proximoModelo, contextoBusca, { permitirFallback, tentados, fallbackOrder, onStage, deadlineAt, cognitiveProfile: opcoes.cognitiveProfile, allowStrictNlu: opcoes.allowStrictNlu === true, comFerramentas: opcoes.comFerramentas });
       }
     }
 
@@ -3841,6 +3867,7 @@ function adicionarMensagem(msg) {
     conteudo.appendChild(acoes);
   }
   c.appendChild(el);
+  sincronizarBoasVindas(true);
   c.scrollTop = c.scrollHeight;
   return el;
 }
@@ -3918,10 +3945,10 @@ async function compartilharConversa() {
 
 function redesenharMensagens() {
   const c = document.getElementById("mensagens");
+  limparIndicadoresPensando();
   Array.from(c.children).forEach(ch => { if (ch.id !== "tela-boas-vindas") ch.remove(); });
-  const bv = document.getElementById("tela-boas-vindas");
-  if (bv) { const conversaAtiva = estado.mensagens.length > 0; bv.hidden = conversaAtiva; bv.style.display = conversaAtiva ? "none" : "flex"; }
   estado.mensagens.forEach((m, i) => adicionarMensagem({ ...m, _index:i }));
+  sincronizarBoasVindas();
 }
 
 function tentarNovamente(indice) {
@@ -3976,10 +4003,21 @@ function registrarDuracaoProcessamento(el) {
   if (texto) texto.textContent = "Processado em " + segundos + " segundos";
   clearInterval(el._pensandoTimer);
 }
+function limparIndicadoresPensando() {
+  const container = document.getElementById("mensagens");
+  if (!container) return;
+  container.querySelectorAll(".msg").forEach(node => {
+    if (node._pensandoTimer) { clearInterval(node._pensandoTimer); node._pensandoTimer = null; }
+    if (node.classList.contains("bolha-pensando") || node.querySelector(".pensando")) node.remove();
+  });
+  container.querySelectorAll(".pensando").forEach(node => node.remove());
+}
+
 function adicionarPensando() {
+  limparIndicadoresPensando();
   const c = document.getElementById("mensagens");
   const el = document.createElement("div");
-  el.className = "msg alfred";
+  el.className = "msg alfred bolha-pensando";
   el.innerHTML = `
     <div class="avatar-msg"><i data-lucide="brain" class="icone-marca" aria-hidden="true"></i></div>
     <div class="conteudo-msg">
@@ -4007,10 +4045,15 @@ function atualizarPensando(el, texto) {
   }
 }
 
-function esconderBoasVindas() {
-  const w = document.getElementById("tela-boas-vindas");
-  if (w) { w.hidden = true; w.style.display = "none"; }
+function sincronizarBoasVindas(forcarOculta = false) {
+  const welcome = document.getElementById("tela-boas-vindas");
+  if (!welcome) return;
+  const hasMessages = Boolean(forcarOculta || estado.mensagens.length > 0);
+  welcome.hidden = hasMessages;
+  welcome.style.setProperty("display", hasMessages ? "none" : "flex", "important");
 }
+
+function esconderBoasVindas() { sincronizarBoasVindas(true); }
 
 // ── MARKDOWN LEVE ─────────────────────────────────────────
 function renderMarkdown(txt) {
@@ -4187,10 +4230,10 @@ function carregarConversa(id) {
   estado.convAtualId = id;
   estado.mensagens = [...conv.mensagens];
   const c = document.getElementById("mensagens");
+  limparIndicadoresPensando();
   Array.from(c.children).forEach(ch => { if (ch.id !== "tela-boas-vindas") ch.remove(); });
-  const bv = document.getElementById("tela-boas-vindas");
-  if (bv) { bv.hidden = true; bv.style.display = "none"; }
   estado.mensagens.forEach((m, i) => adicionarMensagem({ ...m, _index:i }));
+  sincronizarBoasVindas();
   renderizarHistorico();
 }
 
@@ -4205,9 +4248,9 @@ function novaConversa() {
   estado.tituloRamificacao = null;
   estado.mensagens = [];
   const c = document.getElementById("mensagens");
+  limparIndicadoresPensando();
   Array.from(c.children).forEach(ch => { if (ch.id !== "tela-boas-vindas") ch.remove(); });
-  const bv = document.getElementById("tela-boas-vindas");
-  if (bv) { bv.hidden = false; bv.style.display = "flex"; }
+  sincronizarBoasVindas();
   renderizarHistorico();
 }
 
@@ -4223,9 +4266,17 @@ function nomeAmigavelModelo(modelo) {
   if(m.includes("sandbox"))return "Código";
   return "Alfred";
 }
-function atualizarBarraStatus(info) {
+function atualizarBarraStatus(info = {}) {
   const el = document.getElementById("status-modelo");
-  if (el) el.textContent = info.provider === "alfred-core" ? "Alfred Core · Offline" : (PROVIDERS[info.provider]?.nome || nomeAmigavelModelo(info.model));
+  if (!el) return;
+  const provider = String(info.provider || "").toLowerCase();
+  const model = String(info.model || "");
+  const effective = provider === "rules" || model === "alfred-nlu-tfidf-v1"
+    ? "Alfred Core · Local (NLU)"
+    : provider === "alfred-core" ? "Alfred Core · Offline"
+      : provider === "memoria" ? "Memória de respostas"
+        : (PROVIDERS[provider]?.nome || nomeAmigavelModelo(model));
+  el.textContent = effective;
 }
 
 function toast(msg, tipo="info") {
@@ -5442,10 +5493,10 @@ if (document.body) observadorIcones.observe(document.body,{childList:true,subtre
 
 </script>
 <script src="/platform-design.js?v=1" defer></script>
-<script src="/learning-recommendation.js?v=29" defer></script>
+<script src="/learning-recommendation.js?v=30" defer></script>
 <script src="/navigation.js"></script>
 <script src="/alfred-core.js?v=2"></script>
-<script src="/alfred-evolution.js?v=1"></script>
+<script src="/alfred-evolution.js?v=30"></script>
 
 <script id="alfred-model-menu-portal-v27">
 (() => {

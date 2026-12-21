@@ -12,7 +12,7 @@ export async function onRequestPost({request,env}){
  const text=clean(body.text);if(!text)return json({error:"Informe um texto."},400);
  try{
   const result=await classifyIntent(env.DB,user.id,text);
-  const profile=classifyCognitiveProfile(text,body.profile);
+  const profile=classifyCognitiveProfile(text,body.profile,{allowStrictNlu:body.allowStrictNlu===true});
   const required=Array.isArray(result.slots)?result.slots.filter(slot=>allowedSlots.has(slot)):[];
   const extracted=extractMissingSlots(required,result.entities||{},safeSlots(body.knownSlots));
   return json({result:{...result,...extracted},profile});

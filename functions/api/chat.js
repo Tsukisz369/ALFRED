@@ -283,6 +283,7 @@ async function handleChatRequest(context, requestAudit = {}) {
   }
 
   const { messages, provider, model, systemPrompt, language } = body;
+  const strictNluEnabled = body.allowStrictNlu === true && ["restricted", "domain_restricted"].includes(String(body.cognitiveProfile || "").trim().toLowerCase());
   marcarFase("validacao", { provider, model });
 
   if (!messages || !provider || !model) {
@@ -305,17 +306,17 @@ async function handleChatRequest(context, requestAudit = {}) {
   };
 
   if (!Object.prototype.hasOwnProperty.call(KEYS, provider)) return json({ error: "Provedor desconhecido." }, 400);
-  if (!["restricted","domain_restricted"].includes(body.cognitiveProfile) && provider === "cloudflare" && (!env.AI || typeof env.AI.run !== "function")) return json({ error: "Workers AI não está vinculado ao ambiente Cloudflare deste deployment." }, 503);
+  if (!strictNluEnabled && provider === "cloudflare" && (!env.AI || typeof env.AI.run !== "function")) return json({ error: "Workers AI não está vinculado ao ambiente Cloudflare deste deployment." }, 503);
   if (provider === "cloudflare") {
     try { resolverModeloCloudflare(model); }
     catch (error) { return json({ error: error.message }, 400); }
   }
-  if (!["restricted","domain_restricted"].includes(body.cognitiveProfile) && provider !== "cloudflare" && !KEYS[provider]) return json({ error: `A chave do provedor ${provider} não foi configurada no Cloudflare.` }, 503);
-  if (!["restricted","domain_restricted"].includes(body.cognitiveProfile) && provider === "omniroute") {
+  if (!strictNluEnabled && provider !== "cloudflare" && !KEYS[provider]) return json({ error: `A chave do provedor ${provider} não foi configurada no Cloudflare.` }, 503);
+  if (!strictNluEnabled && provider === "omniroute") {
     try { normalizarBaseOmniRoute(env.OMNIROUTE_BASE_URL); }
     catch (error) { return json({ error: error.message }, 503); }
   }
-  if (!["restricted","domain_restricted"].includes(body.cognitiveProfile) && provider === "openai_compatible") {
+  if (!strictNluEnabled && provider === "openai_compatible") {
     if (!env.ALFRED_OPENAI_COMPATIBLE_API_KEY || !env.ALFRED_OPENAI_COMPATIBLE_BASE_URL || !env.ALFRED_OPENAI_COMPATIBLE_MODEL) return json({ error: "Configure ALFRED_OPENAI_COMPATIBLE_BASE_URL, ALFRED_OPENAI_COMPATIBLE_API_KEY e ALFRED_OPENAI_COMPATIBLE_MODEL no Cloudflare." }, 503);
     try { const base = new URL(env.ALFRED_OPENAI_COMPATIBLE_BASE_URL); if (base.protocol !== "https:" || base.username || base.password || base.search || base.hash) throw new Error(); }
     catch { return json({ error: "A URL do provedor OpenAI-compatible deve ser HTTPS e não pode conter credenciais." }, 400); }
@@ -323,9 +324,8 @@ async function handleChatRequest(context, requestAudit = {}) {
   if (!Array.isArray(messages) || messages.length > 100 || messages.some(m => !m || !["user", "assistant"].includes(m.role) || typeof m.content !== "string" || m.content.length > 30000)) return json({ error: "Histórico de mensagens inválido." }, 400);
 
   const mensagemAtual = [...messages].reverse().find(message => message.role === "user")?.content || "";
-  const cognitive = classifyCognitiveProfile(mensagemAtual, body.cognitiveProfile || "auto");
-  const perfilRestritoExplicito = ["restricted", "domain_restricted"].includes(String(body.cognitiveProfile || "").trim().toLowerCase());
-  if (perfilRestritoExplicito && cognitive.profile === "restricted") {
+  const cognitive = classifyCognitiveProfile(mensagemAtual, strictNluEnabled ? body.cognitiveProfile : "auto", { allowStrictNlu: strictNluEnabled });
+  if (strictNluEnabled && cognitive.profile === "restricted") {
     let intent = null;
     try { intent = await classifyIntent(env.DB, user.id, mensagemAtual); } catch (error) { console.warn("NLU local indisponível; perfil restrito permanece sem LLM:", error?.message || error); }
     const builtinResponses = {
