@@ -11,6 +11,7 @@ import { classifyIntent, classifyCognitiveProfile } from "../_cognitive-engine.j
 import { buildGovernancePrompt } from "../_governance.js";
 import { buildCoordinatorInstructions } from "../_agent-orchestrator.js";
 import { createProviderTransport, resolveProviderAlias } from "../_provider-router.js";
+import { isContext7Configured } from "../_context7-client.js";
 import { shouldUseAgentRoles, buildAgentRolePlan, buildRoleInstructions, assessExecution } from "../_agent-roles.js";
 import { classifyIntelligenceRoute, selectIntelligentHistory } from "../_intelligence-router.js";
 import { openProviderTextStream, createAlfredSseResponse } from "../_chat-sse.js";
@@ -388,7 +389,7 @@ async function handleChatRequest(context, requestAudit = {}) {
   const promptFluxoDesenvolvimento = !mensagemConversacionalSimples && tarefaDeCodigo
     ? "\n\nFLUXO DE DESENVOLVIMENTO ALFRED (TDD): primeiro inspecione o código e reproduza o problema; defina critérios de aceitação; crie/ajuste um teste de regressão; implemente a menor correção coerente; execute o teste específico e depois a suíte relevante; verifique sintaxe, dados e deploy quando aplicável. Preserve mudanças existentes e evite refatorações não solicitadas. Em revisões, apresente achados primeiro com severidade, arquivo e evidência. Nunca declare testes ou deploy aprovados sem resultado observado."
     : "";
-  const context7Ativo = Boolean(String(env.CONTEXT7_API_KEY || "").trim());
+  const context7Ativo = isContext7Configured(env);
   const forceContext7 = !mensagemConversacionalSimples && body.forceContext7 === true && /\bcontext7\b/i.test(String(mensagemAtual));
   if (forceContext7 && !context7Ativo) {
     return json({ error: "CONTEXT7_API_KEY não está configurada. A consulta documental não foi executada.", context7Unavailable: true }, 424);
