@@ -139,7 +139,9 @@ export async function executarFerramentaAlfred(name, args = {}, context) {
     try {
       const result=await executarFerramentaAlfred(step.tool,{...step.args,...(step.requiresApproval?{confirmed:true}:{})},{...context,user:actor});
       const serialized=JSON.stringify(result??null);step.result=serialized.length>16000?{truncated:true,excerpt:serialized.slice(0,16000)}:result;
-      if(result&&typeof result==="object"&&result.error){step.status=step.requiresApproval?"needs_reconciliation":"failed";step.error=String(result.error).slice(0,700);step.errorCode=String(result.code||"").slice(0,80);}
+      if(result?.status==="awaiting_state_token"&&result.stateToken){
+        step.args={...step.args,stateToken:result.stateToken};step.status="pending";step.evidence=null;step.error=null;step.errorCode=null;
+      }else if(result&&typeof result==="object"&&result.error){step.status=step.requiresApproval?"needs_reconciliation":"failed";step.error=String(result.error).slice(0,700);step.errorCode=String(result.code||"").slice(0,80);}
       else{
         step.evidence={toolCallId:crypto.randomUUID(),recordedAt:new Date().toISOString(),d1Log:true};
         step.status="succeeded";step.completedAt=new Date().toISOString();step.error=null;step.errorCode=null;
