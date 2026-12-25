@@ -279,7 +279,7 @@ async function handleChatRequest(context, requestAudit = {}) {
   model = selectedRoute.model;
   if (provider === "venice" && env.VENICE_MODEL && !selectedRoute.configuredOverride) model = String(env.VENICE_MODEL);
   const providerTransport = createProviderTransport({ request, env });
-  if (provider === "venice" && !providerTransport.isConfigured("venice") && env.ALFRED_OPENAI_COMPATIBLE_API_KEY && env.ALFRED_OPENAI_COMPATIBLE_BASE_URL && env.ALFRED_OPENAI_COMPATIBLE_MODEL) {
+  if (provider === "venice" && !providerTransport.isConfigured("venice") && providerTransport.isConfigured("openai_compatible") && env.ALFRED_OPENAI_COMPATIBLE_BASE_URL && env.ALFRED_OPENAI_COMPATIBLE_MODEL) {
     provider = "openai_compatible";
     model = String(env.ALFRED_OPENAI_COMPATIBLE_MODEL);
   }
@@ -305,7 +305,7 @@ async function handleChatRequest(context, requestAudit = {}) {
     catch { return json({ error: "VENICE_BASE_URL deve ser uma URL HTTPS válida, sem credenciais." }, 400); }
   }
   if (!strictNluEnabled && provider === "openai_compatible") {
-    if (!env.ALFRED_OPENAI_COMPATIBLE_API_KEY || !env.ALFRED_OPENAI_COMPATIBLE_BASE_URL || !env.ALFRED_OPENAI_COMPATIBLE_MODEL) return json({ error: "Configure ALFRED_OPENAI_COMPATIBLE_BASE_URL, ALFRED_OPENAI_COMPATIBLE_API_KEY e ALFRED_OPENAI_COMPATIBLE_MODEL no Cloudflare." }, 503);
+    if (!providerTransport.isConfigured("openai_compatible") || !env.ALFRED_OPENAI_COMPATIBLE_BASE_URL || !env.ALFRED_OPENAI_COMPATIBLE_MODEL) return json({ error: "Configure ALFRED_OPENAI_COMPATIBLE_BASE_URL, ALFRED_OPENAI_COMPATIBLE_API_KEY e ALFRED_OPENAI_COMPATIBLE_MODEL no Cloudflare." }, 503);
     try { const base = new URL(env.ALFRED_OPENAI_COMPATIBLE_BASE_URL); if (base.protocol !== "https:" || base.username || base.password || base.search || base.hash) throw new Error(); }
     catch { return json({ error: "A URL do provedor OpenAI-compatible deve ser HTTPS e não pode conter credenciais." }, 400); }
   }
