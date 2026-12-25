@@ -1,7 +1,7 @@
 name: Alfred automated tests
 on:
   push:
-    branches: [main, "feat/**", "fix/**"]
+    branches: [main, "feat/**", "fix/**", "hotfix/**"]
   workflow_dispatch:
 jobs:
   test:
