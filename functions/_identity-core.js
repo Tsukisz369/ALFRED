@@ -48,10 +48,11 @@ export function getIdentityDayPeriod(profile, now) {
 }
 
 function identityName(profile) {
-  return safeText(
-    profile?.preferredName || profile?.displayName || profile?.name || profile?.full_name,
-    128,
-  );
+  const value = profile?.preferredName || profile?.displayName || profile?.name || profile?.full_name;
+  // Preserve spelling, spaces and capitalization; remove control characters only.
+  return typeof value === "string"
+    ? value.replace(/[\u0000-\u001F\u007F]/g, "").trim()
+    : "";
 }
 
 function identityAddress(profile, locale) {
@@ -134,34 +135,34 @@ const GENERIC_RESPONSE_PATTERNS = [
 ];
 
 export function isGenericRoboticResponse(value) {
-  const text = String(value || "").replace(/\\s+/g, " ").trim();
-  return Boolean(text) && GENERIC_RESPONSE_PATTERNS.some(pattern => pattern.test(text));
+  const text = String(value || "").replace(/\s+/g, " ").trim();
+  if (!text || text.length > 180) return false;
+  const greeting = "(?:ol[áa]|oi|bom dia|boa tarde|boa noite|welcome|bem-vindo|bienvenid[oa])";
+  const assistance = "(?:como posso (?:te )?(?:ajudar|auxiliar)(?: voc[eê])?(?: hoje)?|em que posso (?:ajudar|auxiliar)(?: hoje)?|how (?:can|may) i (?:help|assist)(?: you)?(?: today)?|en qu[eé] puedo ayudar(?:te)?(?: hoy)?)";
+  const pattern = new RegExp("^(?:" + greeting + "[,!. ]*)?(?:" + assistance + ")?[.!?… ]*$", "iu");
+  return pattern.test(text) && /[\p{L}]/u.test(text);
 }
 
-function restoreProfileName(value, profile, locale) {
-  const name = identityName(profile);
-  if (!name) return value;
-  const words = name.split(/\s+/).filter(Boolean);
-  if (!words.length) return value;
-  // Repair only a salutation followed by the profile's name tokens with a single
-  // leading character missing (the observed Gemini corruption), not arbitrary prose.
-  const honorific = localeKey(locale) === "en" ? "(?:Sir)" : localeKey(locale) === "es" ? "(?:Señor)" : "(?:Senhor|Sr\\.?)";
-  const token = "[\\p{L}\\p{M}][\\p{L}\\p{M}'’-]*";
-  const candidatePattern = new RegExp("\\b" + honorific + "(\\s+)" + words.map(() => token).join("\\s+"), "iu");
-  return String(value).replace(candidatePattern, match => {
-    const found = match.trim().split(/\s+/).slice(1);
-    const damaged = found.length === words.length && found.every((part, index) =>
-      part.toLocaleLowerCase() === words[index].slice(1).toLocaleLowerCase()
-    );
-    return damaged ? match.slice(0, match.search(/\s+/)) + " " + name : match;
-  });
+export function isStrictGreetingMessage(value) {
+  const text = String(value || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLocaleLowerCase();
+  if (!text || text.length > 32) return false;
+  return /^(?:oi|ola|bom dia|boa tarde|boa noite|hi|hello|hey|hola|buenos dias|buenas tardes|buenas noches)[.!?… ]*$/.test(text);
 }
 
-export function guardFastPathResponse(value, profile = {}, locale = "pt", now = new Date()) {
-  const original = String(value || "").trim();
-  const text = restoreProfileName(original, profile, locale);
-  if (!isGenericRoboticResponse(text)) return { text, intercepted: false, reason: null };
+export function guardFastPathResponse(value, profile = {}, locale = "pt", now = new Date(), userMessage = "") {
+  const text = String(value ?? "");
+  if (!isStrictGreetingMessage(userMessage) || !isGenericRoboticResponse(text)) {
+    return { text, intercepted: false, reason: null };
+  }
   return { text: buildContextualGreeting(profile, locale, now), intercepted: true, reason: "generic_greeting_replaced" };
+}
+
+export function buildGuardedResponse(value, profile = {}, locale = "pt", now = new Date(), userMessage = "") {
+  const guarded = guardFastPathResponse(value, profile, locale, now, userMessage);
+  return {
+    text: guarded.text,
+    responseGuard: { intercepted: guarded.intercepted, reason: guarded.reason },
+  };
 }
 
 /**
