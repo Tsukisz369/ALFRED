@@ -26,10 +26,10 @@ function heuristicAction(data,goal){
   const text=String(goal||"").toLowerCase();
   if(requiresConfirmation(text))return {type:"confirm"};
   const links=data.interactive.filter(item=>item.tag==="a"&&item.href&&!item.disabled).map(item=>({...item,score:scoreElement(item,goal)})).sort((a,b)=>b.score-a.score);
-  if(/\\b(abrir|acessar|ir para|visitar|seguir|continue|open|go to)\\b/.test(text)&&links[0]?.score>0){const target=validatePublicUrl(links[0].href);if(target)return {type:"navigate",url:target,label:links[0].text};}
-  if(/\\b(buscar|pesquisar|search|find)\\b/.test(text)){
+  if(/\b(abrir|acessar|ir para|visitar|seguir|continue|open|go to)\b/.test(text)&&links[0]?.score>0){const target=validatePublicUrl(links[0].href);if(target)return {type:"navigate",url:target,label:links[0].text};}
+  if(/\b(buscar|pesquisar|search|find)\b/.test(text)){
     const field=data.interactive.find(item=>["input","textarea"].includes(item.tag)&&!["hidden","password","email"].includes(item.type));
-    if(field)return {type:"type",selector:field.selector,text:String(goal).replace(/^.*?\\b(?:buscar|pesquisar|search|find)\\b\\s*/i,"").slice(0,180)};
+    if(field)return {type:"type",selector:field.selector,text:String(goal).replace(/^.*?\b(?:buscar|pesquisar|search|find)\b\s*/i,"").slice(0,180)};
   }
   return {type:"extract"};
 }
