@@ -307,6 +307,20 @@ async function handleChatRequest(context, requestAudit = {}) {
     if (provider === "openai_compatible" && env.ALFRED_OPENAI_COMPATIBLE_MODEL) model = String(env.ALFRED_OPENAI_COMPATIBLE_MODEL);
   }
   const providerTransport = createProviderTransport({ request, env });
+  // Saudações priorizam provedores com melhor aderência à persona; BYOK nunca é redirecionado.
+  if (mensagemTrivial && !requestHasByok) {
+    try {
+      if (providerTransport.isConfigured("gemini")) {
+        provider = "gemini";
+        model = String(env.ALFRED_GREETING_GEMINI_MODEL || "gemini-3.5-flash-lite");
+      } else if (providerTransport.isConfigured("groq")) {
+        provider = "groq";
+        model = String(env.ALFRED_GREETING_GROQ_MODEL || "openai/gpt-oss-20b");
+      }
+    } catch (error) {
+      console.warn("Greeting provider preference unavailable; keeping configured fast route:", error?.message || error);
+    }
+  }
   let veniceConfigured = false;
   try { if (provider === "venice") veniceConfigured = providerTransport.isConfigured("venice"); }
   catch (error) { return json({ error: error.message }, 400); }
