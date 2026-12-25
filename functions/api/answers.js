@@ -24,17 +24,17 @@ export async function onRequestGet({ request, env }) {
     const allowStrictNlu = url.searchParams.get("allowStrictNlu") === "true";
     if (question.length < 4) return json({ hit: false });
     const hash = await hashQuestion(question);
-    const row = await env.DB.prepare(`SELECT question,answer,model,sources_json,created_at
+    const row = await env.DB.prepare(`SELECT question,answer,model,provider,sources_json,created_at
       FROM alfred_answer_cache WHERE user_id=? AND question_hash=?
       AND julianday(created_at) >= julianday('now','-14 days') LIMIT 1`).bind(user.id, hash).first();
     if (!row) return json({ hit: false });
-    if (!isSafeAnswerCacheEntry({ answer:row.answer, model:row.model }, { allowStrictNlu })) {
+    if (!isSafeAnswerCacheEntry({ answer:row.answer, model:row.model, provider:row.provider, fallback:false })) {
       await env.DB.prepare("DELETE FROM alfred_answer_cache WHERE user_id=? AND question_hash=?").bind(user.id, hash).run();
       return json({ hit:false, discarded:true });
     }
     let sources = [];
     try { sources = JSON.parse(row.sources_json || "[]"); } catch {}
-    return json({ hit: true, text: row.answer, model: row.model || "alfred-answer-memory", sources, cachedAt: row.created_at });
+    return json({ hit: true, text: row.answer, model: row.model, provider: row.provider, sources, cachedAt: row.created_at });
   } catch (error) {
     return json({ error: "Não foi possível consultar as respostas anteriores.", detail: error.message }, 500);
   }
@@ -53,20 +53,21 @@ export async function onRequestPost({ request, env }) {
   const model = clean(body.model, 140);
   const provider = clean(body.provider, 80).toLowerCase();
   const fallback = body.fallback === true;
+  const status = body.status == null ? 200 : Number(body.status);
   const sources = Array.isArray(body.sources) ? body.sources.slice(0, 8) : [];
   if (question.length < 4 || answer.length < 10) return json({ error: "Pergunta ou resposta insuficiente para armazenar." }, 400);
-  if (!isSafeAnswerCacheWrite({ answer, model, provider, fallback })) return json({ ok:true, skipped:true, reason:"unsafe_answer" });
+  if (!isSafeAnswerCacheWrite({ answer, model, provider, fallback, status })) return json({ ok:true, skipped:true, reason:"unsafe_answer" });
   if (/\b(api[_ -]?key|senha|password|token secreto|chave privada)\b/i.test(question)) return json({ ok: true, skipped: true });
   try {
     const now = new Date().toISOString();
     const hash = await hashQuestion(question);
     await env.DB.prepare(`INSERT INTO alfred_answer_cache
-      (id,user_id,question_hash,question,answer,model,sources_json,created_at,last_used_at,hits)
-      VALUES (?,?,?,?,?,?,?,?,?,0)
+      (id,user_id,question_hash,question,answer,model,provider,sources_json,created_at,last_used_at,hits)
+      VALUES (?,?,?,?,?,?,?,?,?,?,0)
       ON CONFLICT(user_id,question_hash) DO UPDATE SET
-      question=excluded.question,answer=excluded.answer,model=excluded.model,
+      question=excluded.question,answer=excluded.answer,model=excluded.model,provider=excluded.provider,
       sources_json=excluded.sources_json,created_at=excluded.created_at,last_used_at=excluded.last_used_at,hits=0`)
-      .bind(crypto.randomUUID(), user.id, hash, question, answer, model || null, JSON.stringify(sources).slice(0, 9000), now, now).run();
+      .bind(crypto.randomUUID(), user.id, hash, question, answer, model, provider, JSON.stringify(sources).slice(0, 9000), now, now).run();
     return json({ ok: true, stored: true }, 201);
   } catch (error) {
     return json({ error: "Não foi possível guardar a resposta.", detail: error.message }, 500);
