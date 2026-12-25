@@ -1024,7 +1024,7 @@ async function callOpenAICompatibleWithTools({
       }
       const toolCallId = String(call?.id || ("alfred-tool-" + crypto.randomUUID())).slice(0, 200);
       const pending = result?.status === "awaiting_state_token";
-      toolCalls.push({ name: name || "ferramenta_desconhecida", ok, status: pending ? "pending" : ok ? "completed" : "failed", toolCallId: ok || pending ? toolCallId : undefined, evidence: ok ? { toolCallId } : undefined, errorCode: result?.code || undefined, summary: resumirResultadoFerramenta(name, result, args) });
+      toolCalls.push({ name: name || "ferramenta_desconhecida", ok, status: pending ? "prepared" : ok ? "completed" : "failed", toolCallId: ok || pending ? toolCallId : undefined, evidence: ok ? { toolCallId } : undefined, errorCode: result?.code || undefined, summary: resumirResultadoFerramenta(name, result, args) });
       const serialized = serializeToolResult(result, maxToolResultChars);
       history.push({
         role: "tool",
