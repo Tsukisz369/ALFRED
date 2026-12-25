@@ -301,6 +301,7 @@ async function handleChatRequest(context, requestAudit = {}) {
   // Optional provider: use the configured generic endpoint only when Venice has no key.
   if (provider === "venice" && !credential.key && env.ALFRED_OPENAI_COMPATIBLE_API_KEY && env.ALFRED_OPENAI_COMPATIBLE_BASE_URL && env.ALFRED_OPENAI_COMPATIBLE_MODEL) {
     provider = "openai_compatible";
+    model = String(env.ALFRED_OPENAI_COMPATIBLE_MODEL);
     credential = resolveProviderCredential({ request, provider, env });
   }
   const KEYS = {
