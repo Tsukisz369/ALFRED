@@ -1,7 +1,7 @@
 export function splitSpeechSentences(value) {
   const text = String(value || "").replace(/\r/g, "").trim();
   if (!text) return [];
-  const parts = text.match(/[^.!?\n]+[.!?]+(?:["'”’)]*)|[^.!?\n]+$/g) || [];
+  const parts = text.split(/(?<=[.!?])\\s+|\\n+/u);
   return parts.map(part => part.trim()).filter(Boolean);
 }
 
