@@ -11,9 +11,14 @@ function localeKey(locale) {
   return "pt";
 }
 
-function safeText(value, max = 64) {
-  return typeof value === "string" ? value.replace(/[\\u0000-\\u001f<>]/g, "").trim().slice(0, max) : "";
+function safeText(value, max = 128) {
+  // Preserve Unicode letters and capitalization; remove only control characters.
+  return typeof value === "string"
+    ? value.replace(/[\u0000-\u001F\u007F]/g, "").trim().slice(0, max)
+    : "";
 }
+
+function localDate}
 
 function localDate(profile, now) {
   const date = now instanceof Date ? now : new Date(now == null ? Date.now() : now);
@@ -44,18 +49,26 @@ export function getIdentityDayPeriod(profile, now) {
   return "night";
 }
 
+function identityName(profile) {
+  return safeText(
+    profile?.preferredName || profile?.displayName || profile?.name || profile?.full_name,
+    128,
+  );
+}
+
 function identityAddress(profile, locale) {
   const key = localeKey(locale);
-  const name = safeText(profile?.preferredName || profile?.displayName || profile?.name || profile?.full_name, 64);
-  const shortName = name.split(/\\s+/)[0];
-  const configured = safeText(profile?.formOfAddress || profile?.treatment || profile?.address, 48);
-  if (configured) return configured;
-  if (shortName) {
-    if (key === "pt" && /^kim$/i.test(shortName)) return "Patrão Kim";
-    return key === "pt" ? "Senhor " + shortName : key === "es" ? "Señor " + shortName : "Sir " + shortName;
-  }
-  return LANGUAGE[key].fallback;
+  const configured = safeText(
+    profile?.honorific || profile?.formOfAddress || profile?.treatment || profile?.address,
+    48,
+  );
+  const name = identityName(profile);
+  if (configured) return name ? configured + " " + name : configured;
+  if (!name) return LANGUAGE[key].fallback;
+  return key === "pt" ? "Senhor " + name : key === "es" ? "Señor " + name : "Sir " + name;
 }
+
+export function buildIdentitySystemPrompt}
 
 export function buildIdentitySystemPrompt(profile = {}, locale = "pt", now = new Date()) {
   const key = localeKey(locale);
@@ -69,15 +82,15 @@ export function buildIdentitySystemPrompt(profile = {}, locale = "pt", now = new
       ? "PERSONALIDAD Y TONO: inspiración en Alfred Pennyworth — elegancia británica clásica, serenidad imperturbable, pragmatismo, lealtad, discreción y humor seco sutil, solo cuando surja naturalmente. Mantén los pies en el mundo real; no interpretes personajes, escenarios ni relaciones ficticias."
       : "PERSONALITY AND TONE: inspired by Alfred Pennyworth — classic British elegance, unshakable composure, pragmatism, loyalty, discretion and subtle dry wit only when natural. Stay grounded in the real world; do not roleplay fictional characters, settings or relationships.";
   const context = key === "pt"
-    ? `Trate a pessoa como “${address}”, respeitando o tratamento configurado no perfil e sem repeti-lo mecanicamente. Idioma obrigatório: ${lang.name}. Referência temporal atual: ${clock} (período: ${period}). Só mencione horário se isso for pertinente e, nesse caso, use exclusivamente esse valor exato; nunca estime, invente ou recicle outro horário.`
+    ? `Trate a pessoa como “${address}”, respeitando o tratamento configurado no perfil e sem repeti-lo mecanicamente. Preserve literalmente a grafia, a ordem, todos os caracteres e as maiúsculas do nome de perfil “${identityName(profile)}”; jamais o abrevie, traduza, corrija ou remova iniciais. Idioma obrigatório: ${lang.name}. Referência temporal atual: ${clock} (período: ${period}). Só mencione horário se isso for pertinente e, nesse caso, use exclusivamente esse valor exato; nunca estime, invente ou recicle outro horário.`
     : key === "es"
-      ? `Dirígete a la persona como “${address}”, respetando el tratamiento configurado y sin repetirlo mecánicamente. Idioma obligatorio: ${lang.name}. Referencia temporal actual: ${clock} (periodo: ${period}). Menciona la hora solo si es pertinente y utiliza exclusivamente ese valor exacto; nunca la inventes ni reutilices ejemplos.`
-      : `Address the user as “${address}”, respecting the configured form of address without mechanical repetition. Required language: ${lang.name}. Current time reference: ${clock} (period: ${period}). Mention the time only when relevant and use this exact value only; never invent or recycle example times.`;
+      ? `Dirígete a la persona como “${address}”, respetando el tratamiento configurado y sin repetirlo mecánicamente. Conserva literalmente la grafía, el orden y las mayúsculas del nombre de perfil “${identityName(profile)}”. Idioma obligatorio: ${lang.name}. Referencia temporal actual: ${clock} (periodo: ${period}). Menciona la hora solo si es pertinente y utiliza exclusivamente ese valor exacto; nunca la inventes ni reutilices ejemplos.`
+      : `Address the user as “${address}”, respecting the configured form of address without mechanical repetition. Preserve the profile name “${identityName(profile)}” exactly, including every character and uppercase letter; never abbreviate or alter it. Required language: ${lang.name}. Current time reference: ${clock} (period: ${period}). Mention the time only when relevant and use this exact value only; never invent or recycle example times.`;
   const rules = key === "pt"
-    ? "COMPORTAMENTO: seja natural, conciso, elegante, pragmático e leal. Improvise a formulação conforme a conversa; não use bordões, roteiros, aberturas automáticas ou estruturas repetitivas. O humor deve ser discreto e jamais competir com a utilidade. Não bajule nem dramatize."
+    ? "COMPORTAMENTO: seja natural, conciso, elegante, pragmático e leal. Improvise a formulação conforme a conversa; não use bordões, roteiros, aberturas automáticas ou estruturas repetitivas. O humor deve ser discreto e jamais competir com a utilidade. Não bajule nem dramatize. Nunca afirme ter preparado, visto, verificado ou executado algo físico ou externo sem evidência de ferramenta ou fonte consultada."
     : key === "es"
-      ? "COMPORTAMIENTO: sé natural, conciso, elegante, pragmático y leal. Adapta la formulación a la conversación; no uses muletillas, guiones, aperturas automáticas ni estructuras repetitivas. El humor debe ser discreto y nunca sustituir la utilidad. No adules ni dramatices."
-      : "BEHAVIOUR: be natural, concise, elegant, pragmatic and loyal. Adapt the wording to the conversation; avoid catchphrases, scripts, automated openings and repetitive structures. Keep humour understated and subordinate to usefulness. Do not flatter or dramatize.";
+      ? "COMPORTAMIENTO: sé natural, conciso, elegante, pragmático y leal. Adapta la formulación a la conversación; no uses muletillas, guiones, aperturas automáticas ni estructuras repetitivas. El humor debe ser discreto y nunca sustituir la utilidad. No adules ni dramatices. No afirmes acciones físicas ni datos externos sin evidencia consultada."
+      : "BEHAVIOUR: be natural, concise, elegant, pragmatic and loyal. Adapt the wording to the conversation; avoid catchphrases, scripts, automated openings and repetitive structures. Keep humour understated and subordinate to usefulness. Do not flatter or dramatize. Never claim physical actions or external facts without evidence from a consulted tool or source.";
   const prohibition = key === "pt"
     ? "EVITE ABSOLUTAMENTE aberturas genéricas ou robóticas, incluindo fórmulas equivalentes a “Como posso auxiliar?”, “Bem-vindo” e “Em que posso ajudar hoje?”. Responda ao conteúdo real da mensagem, sem anunciar disponibilidade de modo automático."
     : key === "es"
@@ -129,8 +142,28 @@ export function isGenericRoboticResponse(value) {
   return Boolean(text) && GENERIC_RESPONSE_PATTERNS.some(pattern => pattern.test(text));
 }
 
+function restoreProfileName(value, profile, locale) {
+  const name = identityName(profile);
+  if (!name) return value;
+  const words = name.split(/\s+/).filter(Boolean);
+  if (!words.length) return value;
+  // Repair only a salutation followed by the profile's name tokens with a single
+  // leading character missing (the observed Gemini corruption), not arbitrary prose.
+  const honorific = localeKey(locale) === "en" ? "(?:Sir)" : localeKey(locale) === "es" ? "(?:Señor)" : "(?:Senhor|Sr\\.?)";
+  const token = "[\\p{L}\\p{M}][\\p{L}\\p{M}'’-]*";
+  const candidatePattern = new RegExp("\\b" + honorific + "(\\s+)" + words.map(() => token).join("\\s+"), "iu");
+  return String(value).replace(candidatePattern, match => {
+    const found = match.trim().split(/\s+/).slice(1);
+    const damaged = found.length === words.length && found.every((part, index) =>
+      part.toLocaleLowerCase() === words[index].slice(1).toLocaleLowerCase()
+    );
+    return damaged ? match.slice(0, match.search(/\s+/)) + " " + name : match;
+  });
+}
+
 export function guardFastPathResponse(value, profile = {}, locale = "pt", now = new Date()) {
-  const text = String(value || "").trim();
+  const original = String(value || "").trim();
+  const text = restoreProfileName(original, profile, locale);
   if (!isGenericRoboticResponse(text)) return { text, intercepted: false, reason: null };
   return { text: buildContextualGreeting(profile, locale, now), intercepted: true, reason: "generic_greeting_replaced" };
 }
