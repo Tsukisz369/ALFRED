@@ -27,7 +27,7 @@ export async function onRequestGet({ request, env }) {
     { id: "web_search", name: "Busca web", status: "available", endpoint: "/api/search", credential: "Provedores já configurados no Alfred" },
     { id: "context7", name: "Context7", status: env.CONTEXT7_API_KEY ? "configured" : "not_configured", endpoint: "tool:context7", credential: "CONTEXT7_API_KEY" },
     { id: "openai_compatible", name: "Provedor OpenAI-compatible", status: env.ALFRED_OPENAI_COMPATIBLE_BASE_URL && env.ALFRED_OPENAI_COMPATIBLE_API_KEY && env.ALFRED_OPENAI_COMPATIBLE_MODEL ? "configured" : "not_configured", endpoint: "/api/chat", credential: "ALFRED_OPENAI_COMPATIBLE_BASE_URL, ALFRED_OPENAI_COMPATIBLE_API_KEY, ALFRED_OPENAI_COMPATIBLE_MODEL" },
-    { id: "venice", name: "Venice.ai", status: env.VENICE_API_KEY ? "configured" : "not_configured", endpoint: "/api/chat", credential: "VENICE_API_KEY, VENICE_BASE_URL (opcional), VENICE_MODEL (opcional para seleção recomendada)" },
+    { id: "venice", name: "Venice.ai", status: env.VENICE_API_KEY ? "configured" : "not_configured", endpoint: "/api/chat", credential: "VENICE_API_KEY, VENICE_BASE_URL (opcional), VENICE_MODEL (opcional; padrão default)" },
     { id: "home_assistant", name: "Home Assistant", status: home ? "connected" : env.HOME_INTEGRATION_ENCRYPTION_KEY && env.ALFRED_HOME_ALLOWED_HOSTS ? "not_connected" : "not_configured", endpoint: "/api/home", credential: "HOME_INTEGRATION_ENCRYPTION_KEY, ALFRED_HOME_ALLOWED_HOSTS + conexão por usuário" },
     { id: "library", name: "Biblioteca Alfred", status: "available", endpoint: "/api/library", credential: "D1 por usuário" }
   ];
