@@ -1,5 +1,5 @@
 import { FilesetResolver, PoseLandmarker, HandLandmarker, ObjectDetector } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.22";
-import { computePoseAngles, normalizeLandmarks, hasSignificantChange } from "./vision-geometry.js";
+import { computePoseAngles, normalizeLandmarks, hasSignificantChange } from "./vision-geometry.js?v=1";
 
 const $=id=>document.getElementById(id);
 const video=$("camera"),canvas=$("overlay"),ctx=canvas.getContext("2d");
@@ -29,6 +29,9 @@ function drawConnections(landmarks,connections){
 const POSE_CONNECTIONS=[[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24],[23,25],[25,27],[24,26],[26,28]];
 const HAND_CONNECTIONS=[[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
 function render(results){
+ const source=$("image").src && !$("image").hidden ? $("image") : video;
+ const rect=source.getBoundingClientRect();
+ canvas.style.width=rect.width+"px";canvas.style.height=rect.height+"px";
  ctx.clearRect(0,0,canvas.width,canvas.height);
  const landmarks=results.pose?.landmarks?.[0]||[];
  drawConnections(landmarks,POSE_CONNECTIONS);
@@ -53,6 +56,7 @@ function captureKeyframe(reason){
 }
 async function loop(now){
  if(!stream||video.readyState<2){raf=requestAnimationFrame(loop);return;}
+ if(!pose||!hand||!objects){$("status").textContent="Modelos de visão indisponíveis.";return;}
  if(now-lastTick>=100){
   lastTick=now;canvas.width=video.videoWidth;canvas.height=video.videoHeight;
   const poseResult=pose.detectForVideo(video,now),handResult=hand.detectForVideo(video,now),objectResult=objects.detectForVideo(video,now);
@@ -61,7 +65,7 @@ async function loop(now){
  raf=requestAnimationFrame(loop);
 }
 $("start").addEventListener("click",async()=>{
- try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:"environment",width:{ideal:1280},height:{ideal:720}},audio:false});video.srcObject=stream;await video.play();$("image").removeAttribute("src");$("image").hidden=true;video.hidden=false;canvas.hidden=false;raf=requestAnimationFrame(loop);$("status").textContent="Câmera ativa — rastreamento local, sem transmissão contínua.";}catch(error){$("status").textContent="A câmera não pôde ser iniciada: "+String(error.message||error);}
+ try{if(!pose||!hand||!objects)throw new Error("Aguarde o carregamento dos modelos MediaPipe.");stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:"environment",width:{ideal:1280},height:{ideal:720}},audio:false});video.srcObject=stream;await video.play();$("image").removeAttribute("src");$("image").hidden=true;video.hidden=false;canvas.hidden=false;raf=requestAnimationFrame(loop);$("status").textContent="Câmera ativa — rastreamento local, sem transmissão contínua.";}catch(error){$("status").textContent="A câmera não pôde ser iniciada: "+String(error.message||error);}
 });
 $("stop").addEventListener("click",()=>{if(raf)cancelAnimationFrame(raf);stream?.getTracks().forEach(track=>track.stop());stream=null;video.srcObject=null;ctx.clearRect(0,0,canvas.width,canvas.height);$("status").textContent="Câmera interrompida.";});
 $("upload").addEventListener("change",async event=>{
