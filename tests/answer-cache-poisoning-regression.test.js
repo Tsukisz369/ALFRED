@@ -21,7 +21,7 @@ test("gravação rejeita fallback, provedores locais, erros HTTP e mensagens de 
 
 test("entrada envenenada preexistente é descartada e removida do D1", async () => {
   const calls = [];
-  const db = { prepare(sql) { calls.push(sql); return { bind(...args) { calls.push(args); return { async run() { calls.push("deleted"); } }; }; }; } };
+  const db = { prepare(sql) { calls.push(sql); return { bind(...args) { calls.push(args); return { run: async () => { calls.push("deleted"); } }; } }; } };
   const poisoned = { answer:"8 exemplos de entrevista...", model:"deterministic-research-synthesis", provider:"cloudflare" };
   assert.equal(await discardUnsafeCachedAnswer(db, "user-1", "hash-1", poisoned), true);
   assert.equal(calls[0], "DELETE FROM alfred_answer_cache WHERE user_id=? AND question_hash=?");
