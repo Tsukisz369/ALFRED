@@ -147,7 +147,11 @@ export async function executarFerramentaAlfred(name, args = {}, context) {
         step.status="succeeded";step.completedAt=new Date().toISOString();step.error=null;step.errorCode=null;
       }
     } catch(error) {
-      step.status=step.requiresApproval?"needs_reconciliation":"failed";step.error=String(error?.message||error).slice(0,700);step.errorCode=String(error?.code||"").slice(0,80);
+      step.error=String(error?.message||error).slice(0,700);step.errorCode=String(error?.code||"").slice(0,80);
+      if(error?.code==="stale_state"){
+        step.status="pending";step.approvedAt=null;step.evidence=null;
+        if(step.args&&typeof step.args==="object"){step.args={...step.args};delete step.args.stateToken;}
+      }else step.status=step.requiresApproval?"needs_reconciliation":"failed";
     }
     task.status=refreshTaskState(task);
     const finalPlan=JSON.stringify({version:task.version,steps:task.steps});
