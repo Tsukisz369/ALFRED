@@ -36,7 +36,7 @@ export function assessExecution({ text, toolCalls = [], plan } = {}) {
     if (!call?.ok || !item || !(item.toolCallId || item.httpStatus || item.url || item.d1Log)) return [];
     return [item];
   });
-  const failed = calls.filter(call => !call?.ok).length;
+  const failed = calls.filter(call => !call?.ok && call?.status !== "pending").length;
   const hasText = typeof text === "string" && text.trim().length > 0;
   const status = calls.length
     ? (evidence.length > 0 && failed === 0 ? "completed" : "unverified")
