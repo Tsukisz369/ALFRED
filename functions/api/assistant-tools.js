@@ -196,6 +196,13 @@ export async function executarFerramentaAlfred(name, args = {}, context) {
     const subject = String(args.subject || "").trim().slice(0, 300);
     const text = String(args.text || "").slice(0, 20000);
     if (!to || !subject || !text) throw new Error("Destinatário, assunto e corpo são obrigatórios para criar um rascunho.");
+    const actor = context.user || await getUser(context.request, context.env);
+    if (!actor) throw new Error("Sessão autenticada indisponível para vincular a ação.");
+    const intendedState = { to, subject, text };
+    if (!args.stateToken) {
+      return { status: "awaiting_state_token", stateToken: await createStateToken({ state: intendedState, scope: "gmail:create_draft", userId: actor.id }), message: "A intenção foi vinculada a um token temporário. Repita a mesma chamada, sem alterar destinatário, assunto ou corpo, incluindo stateToken." };
+    }
+    if (!await validateStateToken({ token: args.stateToken, state: intendedState, scope: "gmail:create_draft", userId: actor.id })) throw staleStateError("O conteúdo do rascunho mudou após a confirmação. Confirme novamente o conteúdo atual.");
     return callAccountPost(gmailPost, "/api/gmail", { to, subject, text }, context);
   }
   if (name === "youtube_search") {
