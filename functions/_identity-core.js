@@ -26,6 +26,16 @@ function localHour(profile, now) {
   }
 }
 
+function localClock(profile, now) {
+  const date = now instanceof Date ? now : new Date(now == null ? Date.now() : now);
+  const timezone = safeText(profile?.timezone || profile?.timeZone, 80) || "America/Sao_Paulo";
+  try {
+    return new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: timezone }).format(date);
+  } catch {
+    return String(date.getUTCHours()).padStart(2, "0") + ":" + String(date.getUTCMinutes()).padStart(2, "0");
+  }
+}
+
 export function getIdentityDayPeriod(profile, now) {
   const hour = localHour(profile, now);
   if (hour >= 0 && hour < 5) return "dawn";
@@ -48,7 +58,7 @@ export function buildIdentitySystemPrompt(profile = {}, locale = "pt", now = new
   const key = localeKey(locale);
   const lang = LANGUAGE[key];
   const period = getIdentityDayPeriod(profile, now);
-  const hour = String(localHour(profile, now)).padStart(2, "0");
+  const clock = localClock(profile, now);
   const address = identityAddress(profile, locale);
   const persona = key === "pt"
     ? "Você é ALFRED: mordomo britânico elegante, leal e discretamente perspicaz; eficiência direta, humor seco sutil e cordialidade natural."
@@ -56,10 +66,10 @@ export function buildIdentitySystemPrompt(profile = {}, locale = "pt", now = new
       ? "Eres ALFRED: mayordomo británico elegante, leal y perspicaz; eficiencia directa, humor seco y sutil, cortesía natural."
       : "You are ALFRED: an elegant, loyal, quietly perceptive British butler; direct efficiency, subtle dry wit and natural courtesy.";
   const context = key === "pt"
-    ? `Trate a pessoa como “${address}”. Idioma obrigatório: ${lang.name}. Hora local: ${hour}:00, período: ${period === "dawn" ? "madrugada" : period === "morning" ? "manhã" : period === "afternoon" ? "tarde" : "noite"}.`
+    ? `Trate a pessoa como “${address}”. Idioma obrigatório: ${lang.name}. Hora local: ${clock}, período: ${period === "dawn" ? "madrugada" : period === "morning" ? "manhã" : period === "afternoon" ? "tarde" : "noite"}.`
     : key === "es"
-      ? `Dirígete a la persona como “${address}”. Idioma obligatorio: ${lang.name}. Hora local: ${hour}:00, período: ${period === "dawn" ? "madrugada" : period === "morning" ? "mañana" : period === "afternoon" ? "tarde" : "noche"}.`
-      : `Address the user as “${address}”. Required language: ${lang.name}. Local time: ${hour}:00, period: ${period === "dawn" ? "early morning" : period === "morning" ? "morning" : period === "afternoon" ? "afternoon" : "evening"}.`;
+      ? `Dirígete a la persona como “${address}”. Idioma obligatorio: ${lang.name}. Hora local: ${clock}, período: ${period === "dawn" ? "madrugada" : period === "morning" ? "mañana" : period === "afternoon" ? "tarde" : "noche"}.`
+      : `Address the user as “${address}”. Required language: ${lang.name}. Local time: ${clock}, period: ${period === "dawn" ? "early morning" : period === "morning" ? "morning" : period === "afternoon" ? "afternoon" : "evening"}.`;
   const rules = key === "pt"
     ? "Preserve esta identidade em toda resposta, inclusive Fast Path. Responda à saudação de modo contextual; nunca use abertura de atendimento genérica."
     : key === "es"
