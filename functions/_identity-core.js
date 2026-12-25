@@ -137,10 +137,11 @@ const GENERIC_RESPONSE_PATTERNS = [
 export function isGenericRoboticResponse(value) {
   const text = String(value || "").replace(/\s+/g, " ").trim();
   if (!text || text.length > 180) return false;
-  const greeting = "(?:ol[áa]|oi|bom dia|boa tarde|boa noite|welcome|bem-vindo|bienvenid[oa])";
+  const greeting = "(?:(?:ol[áa]|oi|bom dia|boa tarde|boa noite|welcome|bem-vindo|bienvenid[oa])[,!. ]+)?";
   const assistance = "(?:como posso (?:te )?(?:ajudar|auxiliar)(?: voc[eê])?(?: hoje)?|em que posso (?:ajudar|auxiliar)(?: hoje)?|how (?:can|may) i (?:help|assist)(?: you)?(?: today)?|en qu[eé] puedo ayudar(?:te)?(?: hoy)?)";
-  const pattern = new RegExp("^(?:" + greeting + "[,!. ]*)?(?:" + assistance + ")?[.!?… ]*$", "iu");
-  return pattern.test(text) && /[\p{L}]/u.test(text);
+  const standaloneWelcome = "(?:welcome|bem-vindo|bienvenid[oa])";
+  return new RegExp("^(?:" + assistance + "|" + standaloneWelcome + ")[.!?… ]*$", "iu").test(text)
+    || new RegExp("^" + greeting + assistance + "[.!?… ]*$", "iu").test(text);
 }
 
 export function isStrictGreetingMessage(value) {
