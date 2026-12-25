@@ -35,7 +35,7 @@ function buildRequest(provider, model, env, messages, system, maxOutputTokens) {
   else if (provider === "openrouter") { url = "https://openrouter.ai/api/v1/chat/completions";  headers["HTTP-Referer"] = "https://www.kimpierre.com.br/alfred"; headers["X-Title"] = "Alfred Butler"; }
   else if (provider === "omniroute") { url = normalizarBaseOmniRoute(env.OMNIROUTE_BASE_URL) + "/chat/completions";  headers["HTTP-Referer"] = "https://alfred.kimpierre.com.br"; headers["X-Title"] = "Alfred Butler"; }
   else if (provider === "venice") { const base = new URL(env.VENICE_BASE_URL || "https://api.venice.ai/api/v1"); if (base.protocol !== "https:" || base.username || base.password || base.search || base.hash) throw new Error("VENICE_BASE_URL deve ser HTTPS e não pode conter credenciais."); url = base.toString().replace(/\/+$/, "") + (base.pathname.replace(/\/+$/, "").endsWith("/v1") ? "/chat/completions" : "/v1/chat/completions");  }
-  else if (provider === "openai_compatible") { const base = new URL(env.ALFRED_OPENAI_COMPATIBLE_BASE_URL); url = base.toString().replace(/\/+$/, "") + (base.pathname.replace(/\/+$/, "").endsWith("/v1") ? "/chat/completions" : "/v1/chat/completions"); headers.Authorization = "Bearer " + key; }
+  else if (provider === "openai_compatible") { const base = new URL(env.ALFRED_OPENAI_COMPATIBLE_BASE_URL); url = base.toString().replace(/\/+$/, "") + (base.pathname.replace(/\/+$/, "").endsWith("/v1") ? "/chat/completions" : "/v1/chat/completions"); }
   else return null;
   return { url, headers, body: { model, messages: history, max_tokens: maxOutputTokens, temperature: 0.2, stream: true, stream_options: { include_usage: true } } };
 }
