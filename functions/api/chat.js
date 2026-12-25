@@ -704,13 +704,12 @@ async function handleChatRequest(context, requestAudit = {}) {
   }
   const executionIdentity = buildExecutionIdentityResponse(lastUserMessage, provider, effectiveModel);
   const responseBeforeGuard = executionIdentity?.text || result.text;
-  const fastPathGuard = logicalAlias === "fast"
-    ? guardFastPathResponse(responseBeforeGuard, identityProfile, identityLocale, identityNow)
-    : { text: responseBeforeGuard, intercepted: false, reason: null };
-  const completion = assessExecution({ text: fastPathGuard.text, toolCalls: result.toolCalls || [], plan: agentRolePlan });
+  // Response Guard is route-invariant: no provider, NLU or Fast Path may bypass the Pennyworth clause.
+  const guardedResponse = guardFastPathResponse(responseBeforeGuard, identityProfile, identityLocale, identityNow);
+  const completion = assessExecution({ text: guardedResponse.text, toolCalls: result.toolCalls || [], plan: agentRolePlan });
   marcarFase("resposta_concluida", { provider, model: effectiveModel });
   return new Response(JSON.stringify({
-    text: fastPathGuard.text,
+    text: guardedResponse.text,
     tokens: result.tokens,
     usage: {
       totalTokens: Number(result.tokens || 0) || null,
