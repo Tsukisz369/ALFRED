@@ -37,13 +37,15 @@ export function assessExecution({ text, toolCalls = [], plan } = {}) {
     return [item];
   });
   const failed = calls.filter(call => !call?.ok && call?.status !== "pending").length;
+  const pending = calls.filter(call => call?.status === "pending").length;
   const hasText = typeof text === "string" && text.trim().length > 0;
   const status = calls.length
-    ? (evidence.length > 0 && failed === 0 ? "completed" : "unverified")
+    ? (pending > 0 ? "needs_evidence" : evidence.length > 0 && failed === 0 ? "completed" : "unverified")
     : "unverified";
   return {
     status,
     evidenceCount: evidence.length,
+    pendingToolCalls: pending,
     failedToolCalls: failed,
     plannedSteps: Array.isArray(plan?.steps) ? plan.steps.length : 0,
     verified: status === "completed" && hasText,
