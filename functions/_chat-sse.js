@@ -38,7 +38,7 @@ function buildRequest(provider, model, key, env, messages, system, maxOutputToke
   return { url, headers, body: { model, messages: history, max_tokens: maxOutputTokens, temperature: 0.2, stream: true, stream_options: { include_usage: true } } };
 }
 export async function openProviderTextStream({ provider, model, key, env, AI, messages, system, maxOutputTokens }) {
-  let response;
+  let response; let firstTokenTimer = null; let upstreamController = null;
   if (provider === "cloudflare") {
     if (!AI || typeof AI.run !== "function") return null;
     const resolved = resolverModeloCloudflare(model);
@@ -49,10 +49,14 @@ export async function openProviderTextStream({ provider, model, key, env, AI, me
     response = { ok: true, body: stream };
   } else {
     const request = buildRequest(provider, model, key, env, messages, system, maxOutputTokens); if (!request) return null;
-    response = await fetch(request.url, { method: "POST", headers: request.headers, body: JSON.stringify(request.body), signal: AbortSignal.timeout(60000) });
+    upstreamController = new AbortController();
+    firstTokenTimer = setTimeout(() => upstreamController.abort(), 12000);
+    try { response = await fetch(request.url, { method: "POST", headers: request.headers, body: JSON.stringify(request.body), signal: upstreamController.signal }); }
+    catch (error) { if (firstTokenTimer) clearTimeout(firstTokenTimer); throw error; }
   }
-  if (!response.ok || !response.body?.getReader) return null;
+  if (!response.ok || !response.body?.getReader) { if (firstTokenTimer) clearTimeout(firstTokenTimer); return null; }
   const reader = response.body.getReader(); const decoder = new TextDecoder(); let buffer = ""; let usage = null; let finished = false;
+  if (provider === "cloudflare") firstTokenTimer = setTimeout(() => { try { reader.cancel(); } catch {} }, 12000);
   const next = async () => {
     while (true) {
       const boundary = buffer.search(/\r?\n\r?\n/);
@@ -72,7 +76,11 @@ export async function openProviderTextStream({ provider, model, key, env, AI, me
       buffer += decoder.decode(item.value, { stream: true });
     }
   };
-  const first = await next(); if (first.done || !first.text) { try { await reader.cancel(); } catch {} return null; }
+  let first;
+  try { first = await next(); }
+  catch (error) { if (firstTokenTimer) clearTimeout(firstTokenTimer); try { await reader.cancel(); } catch {} throw error; }
+  if (firstTokenTimer) clearTimeout(firstTokenTimer);
+  if (first.done || !first.text) { try { await reader.cancel(); } catch {} return null; }
   return { reader, next, first, get usage() { return usage; }, cancel: () => reader.cancel() };
 }
 export function createAlfredSseResponse(stream, { provider, model, route, onComplete } = {}) {
