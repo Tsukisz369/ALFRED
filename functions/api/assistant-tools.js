@@ -239,7 +239,7 @@ export async function executarFerramentaAlfred(name, args = {}, context) {
         !await validateStateToken({ token: args.stateToken, state: observed.entities, scope: "home-assistant:entities", userId: actor.id })) {
       throw staleStateError();
     }
-    const body = { action: "call", service, entity_id: entityId, confirmed: args.confirmed === true };
+    const body = { action: "call", service, entity_id: entityId, confirmed: args.confirmed === true, stateToken: args.stateToken };
     if (service === "media_player.volume_set") {
       const volume = Number(args.volume_level);
       if (!Number.isFinite(volume) || volume < 0 || volume > 1) throw new Error("Volume deve estar entre 0 e 1.");
