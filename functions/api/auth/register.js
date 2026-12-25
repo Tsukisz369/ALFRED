@@ -12,6 +12,7 @@ export async function onRequestPost({ request, env }) {
   const password = String(body.password || "");
   const avatarData = String(body.avatar_data || "");
   const countryRegion = String(body.country_region || "").trim().slice(0,12).toUpperCase();
+  const preferredLanguage = ["pt-BR","en","es"].includes(String(body.preferred_language || "")) ? String(body.preferred_language) : "";
   const birthDate = /^\d{4}-\d{2}-\d{2}$/.test(String(body.birth_date || "")) ? String(body.birth_date) : "";
   if (avatarData && (!/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/]+=*$/.test(avatarData) || avatarData.length > 160000)) {
     return json({ error: "Imagem de perfil inválida. Use JPG, PNG ou WebP de até 120 KB." }, 400);
@@ -52,7 +53,7 @@ export async function onRequestPost({ request, env }) {
   if (!contextNames.has("country_region")) await env.DB.prepare("ALTER TABLE user_profiles ADD COLUMN country_region TEXT").run();
   if (!contextNames.has("birth_date")) await env.DB.prepare("ALTER TABLE user_profiles ADD COLUMN birth_date TEXT").run();\n  if (!contextNames.has("preferred_language")) await env.DB.prepare("ALTER TABLE user_profiles ADD COLUMN preferred_language TEXT").run();
   if (avatarData || countryRegion || birthDate || preferredLanguage) {
-    await env.DB.prepare("undefined").bind(id, avatarData || null, countryRegion, birthDate, preferredLanguage, new Date().toISOString()).run();
+    await env.DB.prepare("INSERT INTO user_profiles (user_id, avatar_data, country_region, birth_date, preferred_language, updated_at) VALUES (?, ?, ?, ?, ?, ?)").bind(id, avatarData || null, countryRegion, birthDate, preferredLanguage, new Date().toISOString()).run();
   }
   const cookie = await createSession(id, env.DB);
   return json({ user: { id, email, name } }, 201, { "Set-Cookie": cookie });
