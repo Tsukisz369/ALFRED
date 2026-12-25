@@ -1,86 +1,123 @@
 export function splitSpeechSentences(value) {
   const text = String(value || "").replace(/\r/g, "").trim();
   if (!text) return [];
-  const parts = text.split(/(?<=[.!?])\s+|\n+/u);
-  return parts.map(part => part.trim()).filter(Boolean);
+  const pattern = /[^.!?\n]+[.!?]+(?:["'”’)]*)|[^\n]+(?=\n)/g;
+  return [...text.matchAll(pattern)].map(match => match[0].trim()).filter(Boolean);
+}
+
+function consumeCompleteSentences(value) {
+  const text = String(value || "");
+  const pattern = /[^.!?\n]+[.!?]+(?:["'”’)]*)|[^\n]+(?=\n)/g;
+  const matches = [...text.matchAll(pattern)];
+  if (!matches.length) return { sentences: [], remainder: text };
+  const last = matches[matches.length - 1];
+  const consumed = last.index + last[0].length;
+  return { sentences: matches.map(match => match[0].trim()).filter(Boolean), remainder: text.slice(consumed).replace(/^\s+/, "") };
 }
 
 function initVoiceStream() {
-  if (!("speechSynthesis" in window) || document.getElementById("alfred-voice-stream-toggle")) return;
-  let enabled = false, recognition = null, speaking = false, lastText = "", observer = null;
+  const canSpeak = "speechSynthesis" in window && typeof SpeechSynthesisUtterance !== "undefined";
+  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if ((!canSpeak && !SpeechRecognition) || document.getElementById("alfred-voice-stream-toggle")) return;
+  let enabled = false, recognition = null, speaking = false, lastText = "", observer = null, pendingText = "";
   const queue = [];
-  const speaker = document.createElement("button");
-  speaker.id = "alfred-voice-stream-toggle";
-  speaker.type = "button";
-  speaker.textContent = "Voz: desligada";
-  speaker.setAttribute("aria-pressed", "false");
-  speaker.title = "Ativar ou interromper a leitura das respostas";
+  const activeLanguage = () => {
+    const lang = String(document.documentElement.lang || document.querySelector("[lang]")?.lang || "pt-BR").toLowerCase();
+    return lang.startsWith("en") ? "en-US" : lang.startsWith("es") ? "es-ES" : "pt-BR";
+  };
+  const speaker = canSpeak ? document.createElement("button") : null;
   const mic = document.createElement("button");
+  if (speaker) {
+    speaker.id = "alfred-voice-stream-toggle";
+    speaker.type = "button";
+    speaker.textContent = "Voz: desligada";
+    speaker.setAttribute("aria-pressed", "false");
+    speaker.title = "Ativar ou interromper a leitura das respostas";
+  }
   mic.id = "alfred-voice-stream-mic";
   mic.type = "button";
   mic.textContent = "Ouvir";
   mic.title = "Ditado por voz";
-  for (const button of [speaker, mic]) Object.assign(button.style, {
+  for (const button of [speaker, mic].filter(Boolean)) Object.assign(button.style, {
     position: "fixed", right: "16px", bottom: button === speaker ? "92px" : "54px",
     zIndex: "1000", background: "#000", color: "#ddd", border: "1px solid #333",
-    borderRadius: "999px", padding: "7px 11px", font: "12px inherit", cursor: "pointer",
+    borderRadius: "999px", padding: "7px 11px", fontSize: "12px",
+    fontFamily: "inherit", cursor: "pointer",
   });
-  document.body.append(speaker, mic);
-  function stop() { queue.length = 0; window.speechSynthesis.cancel(); speaking = false; }
+  document.body.append(...[speaker, mic].filter(Boolean));
+  function stop() {
+    queue.length = 0; pendingText = "";
+    if (canSpeak) window.speechSynthesis.cancel();
+    speaking = false;
+  }
   function pump() {
-    if (!enabled || speaking || !queue.length) return;
-    const text = queue.shift();
-    const utterance = new SpeechSynthesisUtterance(text);
-    const language = document.documentElement.lang || document.querySelector("[lang]")?.lang || "pt-BR";
-    utterance.lang = /^en/i.test(language) ? "en-US" : /^es/i.test(language) ? "es-ES" : "pt-BR";
+    if (!enabled || !canSpeak || speaking || !queue.length) return;
+    const utterance = new SpeechSynthesisUtterance(queue.shift());
+    utterance.lang = activeLanguage();
     utterance.onend = utterance.onerror = () => { speaking = false; pump(); };
     speaking = true;
     window.speechSynthesis.speak(utterance);
   }
   function enqueue(text) {
-    if (!enabled) return;
-    const sentences = splitSpeechSentences(text);
-    for (const sentence of sentences) if (sentence.length < 1800) queue.push(sentence);
+    if (!enabled || !canSpeak) return;
+    pendingText += String(text || "");
+    const parsed = consumeCompleteSentences(pendingText);
+    pendingText = parsed.remainder;
+    for (const sentence of parsed.sentences) if (sentence.length < 1800) queue.push(sentence);
     pump();
   }
-  speaker.addEventListener("click", () => {
+  if (speaker) speaker.addEventListener("click", () => {
     enabled = !enabled;
     speaker.textContent = enabled ? "Voz: ligada" : "Voz: desligada";
     speaker.setAttribute("aria-pressed", String(enabled));
     if (!enabled) stop();
   });
-  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (SpeechRecognition) {
     recognition = new SpeechRecognition();
-    recognition.lang = "pt-BR"; recognition.interimResults = false; recognition.maxAlternatives = 1;
+    recognition.interimResults = false;
+    recognition.maxAlternatives = 1;
     recognition.onstart = () => { stop(); mic.textContent = "Ouvindo…"; };
     recognition.onend = () => { mic.textContent = "Ouvir"; };
     recognition.onresult = event => {
       const text = String(event.results?.[0]?.[0]?.transcript || "").trim();
       const input = document.querySelector("#input-chat,textarea[name='message']");
-      if (input && text) { input.value = [input.value, text].filter(Boolean).join(" "); input.dispatchEvent(new Event("input", { bubbles: true })); input.focus(); }
+      if (input && text) {
+        input.value = [input.value, text].filter(Boolean).join(" ");
+        input.dispatchEvent(new Event("input", { bubbles: true }));
+        input.focus();
+      }
     };
-    mic.addEventListener("click", () => { try { recognition.start(); } catch { recognition.stop(); } });
+    mic.addEventListener("click", () => {
+      recognition.lang = activeLanguage();
+      try { recognition.start(); } catch { recognition.stop(); }
+    });
   } else {
-    mic.disabled = true; mic.title = "Reconhecimento de voz indisponível neste navegador";
-    mic.style.opacity = ".45";
+    mic.disabled = true; mic.title = "Reconhecimento de voz indisponível neste navegador"; mic.style.opacity = ".45";
   }
-  const root = document.querySelector("#chat-messages, #messages, main") || document.body;
+  const root = document.querySelector("#mensagens, #chat-messages, #messages, main") || document.body;
+  const selector = "[data-role='assistant'],.assistant-message,.mensagem-assistente,.message.assistant,.msg.alfred";
   observer = new MutationObserver(records => {
     for (const record of records) {
-      const changed = record.target instanceof HTMLElement ? record.target.closest("[data-role='assistant'],.assistant-message,.mensagem-assistente,.message.assistant") : null;
+      const target = record.target instanceof Element ? record.target : record.target.parentElement;
+      const changed = target?.closest(selector);
       const added = [...record.addedNodes].filter(node => node instanceof HTMLElement);
-      const candidates = [...(changed ? [changed] : []), ...added.flatMap(node => [node, ...node.querySelectorAll?.("[data-role='assistant'],.assistant-message,.mensagem-assistente,.message.assistant") || []])];
+      const candidates = [...(changed ? [changed] : []), ...added.flatMap(node => [node, ...node.querySelectorAll?.(selector) || []])];
       for (const item of candidates) {
-        const role = item.getAttribute?.("data-role") || "";
-        if (role !== "assistant" && !item.matches?.(".assistant-message,.mensagem-assistente,.message.assistant")) continue;
+        if (!item.matches?.(selector)) continue;
         const text = String(item.innerText || "").trim();
-        if (text && text !== lastText) { const delta = text.startsWith(lastText) ? text.slice(lastText.length) : text; lastText = text; enqueue(delta); }
+        if (text && text !== lastText) {
+          const delta = text.startsWith(lastText) ? text.slice(lastText.length) : text;
+          lastText = text;
+          enqueue(delta);
+        }
       }
     }
   });
   observer.observe(root, { childList: true, subtree: true, characterData: true });
   window.addEventListener("alfred:assistant-chunk", event => enqueue(event.detail?.text || ""));
+  window.addEventListener("alfred:assistant-complete", () => {
+    if (enabled && canSpeak && pendingText.trim()) { queue.push(pendingText.trim()); pendingText = ""; pump(); }
+  });
   window.addEventListener("pagehide", () => { stop(); observer?.disconnect(); recognition?.stop?.(); });
   window.AlfredVoiceStream = { enqueue, stop, splitSpeechSentences };
 }
