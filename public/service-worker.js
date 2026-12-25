@@ -17,7 +17,7 @@ const SHELL = [
   "/navigation.js",
   "/icons/alfred.svg",
   "/alfred-core.js?v=2",
-  "/voice-stream.js?v=1"
+
 ];
 const STATIC_ASSET = /\.(?:html|css|js|mjs|svg|png|webp|woff2?|ico)$/i;
 const isExcluded = pathname => /^\/(?:api|auth)(?:\/|$)/i.test(pathname);
