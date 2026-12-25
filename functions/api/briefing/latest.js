@@ -1,4 +1,4 @@
-import { json, getUser, sameOrigin } from "../_auth.js";
+import { json, getUser, sameOrigin } from "../../_auth.js";
 
 export async function onRequestGet({ request, env }) {
   if (!sameOrigin(request)) return json({ error: "Origem não autorizada." }, 403);
