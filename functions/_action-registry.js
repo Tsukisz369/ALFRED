@@ -22,10 +22,16 @@ export function connectorAvailability(connector, env = {}) {
   return configured ? { configured: true, code: null } : { configured: false, code: "not_configured" };
 }
 
-export function requireSignedWebhook(request, secret) {
-  if (!secret || typeof secret !== "string") return false;
+export async function requireSignedWebhook(request, secret, rawBody = "") {
+  if (!secret || typeof secret !== "string" || typeof rawBody !== "string") return false;
   const supplied = request?.headers?.get?.("X-Alfred-Signature") || "";
-  return supplied.length > 0 && supplied === secret;
+  if (!/^sha256=[a-f0-9]{64}$/i.test(supplied)) return false;
+  try {
+    const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+    const signature = new Uint8Array(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(rawBody)));
+    const expected = "sha256=" + [...signature].map(byte => byte.toString(16).padStart(2, "0")).join("");
+    return supplied.length === expected.length && [...supplied].every((char, index) => char === expected[index]);
+  } catch { return false; }
 }
 
 export function requireStateBoundMutation({ token, validateState } = {}) {
