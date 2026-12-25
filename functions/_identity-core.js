@@ -165,14 +165,3 @@ export function buildGuardedResponse(value, profile = {}, locale = "pt", now = n
   };
 }
 
-/**
- * Centraliza a guarda da resposta final e o metadado de auditoria.
- * A API consome um único objeto para evitar variáveis de guarda divergentes.
- */
-export function buildGuardedResponse(value, profile = {}, locale = "pt", now = new Date()) {
-  const guarded = guardFastPathResponse(value, profile, locale, now);
-  return {
-    text: guarded.text,
-    responseGuard: { intercepted: guarded.intercepted, reason: guarded.reason },
-  };
-}
