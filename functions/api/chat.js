@@ -568,7 +568,7 @@ async function handleChatRequest(context, requestAudit = {}) {
       result = await callOmniRoute(KEYS.omniroute, model, mensagensParaProvedor, systemPromptEfetivo, outputLimit, ferramentasDesativadas ? null : { request, env, forceContext7, disableWebSearch: pesquisaJaTemResultados });
     } else if (provider === "venice") {
       const base = new URL(env.VENICE_BASE_URL || "https://api.venice.ai/api/v1");
-      const endpoint = base.toString().replace(/\\/+$/, "") + (base.pathname.replace(/\\/+$/, "").endsWith("/v1") ? "/chat/completions" : "/v1/chat/completions");
+      const endpoint = base.toString().replace(/\/+$/, "") + (base.pathname.replace(/\/+$/, "").endsWith("/v1") ? "/chat/completions" : "/v1/chat/completions");
       result = await callOpenAICompatibleWithTools({
         provider: "Venice.ai", model, messages: mensagensParaProvedor, system: systemPromptEfetivo,
         maxOutputTokens: outputLimit,
