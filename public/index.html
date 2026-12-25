@@ -3029,6 +3029,7 @@ async function enviarMensagem(texto) {
       resposta = await consultarConselho(estado.mensagens, contextoBusca, infoModelo);
     } else {
       const mensagensParaResposta = mensagemTrivial ? [{ role:"user", content:texto }] : estado.mensagens;
+      let textoStreamingPreview = "";
       resposta = await chamarBackend(mensagensParaResposta, infoModelo, contextoBusca, {
         permitirFallback: true,
         tentados: new Set(),
@@ -3037,6 +3038,7 @@ async function enviarMensagem(texto) {
         allowStrictNlu,
         simpleConversation: conversaSimples,
         comFerramentas: exigeFerramenta,
+        onDelta: fragmento => { textoStreamingPreview += fragmento; atualizarPreviewStreaming(elPensando, textoStreamingPreview); },
         onStage: etapa => {
           atualizarPensando(elPensando, etapa.title, etapa.detail);
           const titulo = String(etapa?.title || "Etapa do provedor");
@@ -3401,13 +3403,39 @@ async function obterContextoCodigoAlfred(pergunta) {
   }
 }
 
+async function consumirRespostaSse(response, onDelta, onMeta) {
+  const reader = response.body?.getReader?.();
+  if (!reader) throw new Error("Este navegador não oferece leitura de streaming.");
+  const decoder = new TextDecoder(); let buffer = ""; let finalData = null; let sawDone = false;
+  const processFrame = frame => {
+    const data = String(frame || "").split(/\r?\n/).filter(line => line.startsWith("data:")).map(line => line.slice(5).trim()).join("\n");
+    if (!data) return;
+    let event; try { event = JSON.parse(data); } catch { return; }
+    if (event.type === "meta") { onMeta?.(event); return; }
+    if (event.type === "delta") { if (typeof event.text === "string" && event.text) onDelta?.(event.text); return; }
+    if (event.type === "error") throw new Error(event.message || "A geração foi interrompida.");
+    if (event.type === "done") { finalData = event; sawDone = true; }
+  };
+  try {
+    while (true) {
+      const item = await reader.read();
+      buffer += decoder.decode(item.value || new Uint8Array(), { stream: !item.done });
+      let match;
+      while ((match = buffer.match(/\r?\n\r?\n/))) { const index = match.index; const frame = buffer.slice(0, index); buffer = buffer.slice(index + match[0].length); processFrame(frame); }
+      if (item.done) break;
+    }
+    if (buffer.trim()) processFrame(buffer);
+  } finally { try { reader.releaseLock(); } catch {} }
+  if (!sawDone || !finalData) throw new Error("O fluxo SSE terminou sem evento done.");
+  return finalData;
+}
 async function chamarBackend(mensagens, infoModelo, contextoBusca, opcoes = {}) {
   const { provider, model } = infoModelo;
   const orcamentoModelo = provider === "openrouter" && model === "amazon/ergo-1.0" ? 90000 : PROVIDER_CHAIN_BUDGET_MS;
   const deadlineAt = Number.isFinite(opcoes.deadlineAt) ? opcoes.deadlineAt : Date.now() + orcamentoModelo;
   const permitirFallback = Boolean(opcoes.permitirFallback);
   const onStage = typeof opcoes.onStage === "function" ? opcoes.onStage : () => {};
-  const timeoutClienteMs = opcoes.comFerramentas === true ? 24000 : 13000;
+  const timeoutClienteMs = 40000;
 
     const registrarAuditoriaDoServidor = payload => {
       const qa = payload?.audit?.datasets?.mkqa;
@@ -3437,7 +3465,7 @@ async function chamarBackend(mensagens, infoModelo, contextoBusca, opcoes = {}) 
         const proximoModelo = resolverModelo(preferenciaParaProvider(provFallback));
         atualizarBarraStatus(proximoModelo);
         onStage({ title:"Alternativa de provedor", detail:"O limite de " + (PROVIDERS[provider]?.nome || provider) + " foi atingido. Próxima tentativa: " + (PROVIDERS[provFallback]?.nome || provFallback) + " · " + String(proximoModelo.model || "modelo padrão") + "." });
-        return chamarBackend(mensagens, proximoModelo, contextoBusca, { permitirFallback, tentados, fallbackOrder, onStage, deadlineAt, cognitiveProfile: opcoes.cognitiveProfile, allowStrictNlu: opcoes.allowStrictNlu === true, simpleConversation: opcoes.simpleConversation === true, comFerramentas: opcoes.comFerramentas });
+        return chamarBackend(mensagens, proximoModelo, contextoBusca, { permitirFallback, tentados, fallbackOrder, onStage, deadlineAt, cognitiveProfile: opcoes.cognitiveProfile, allowStrictNlu: opcoes.allowStrictNlu === true, simpleConversation: opcoes.simpleConversation === true, comFerramentas: opcoes.comFerramentas, onDelta: opcoes.onDelta, onMeta: opcoes.onMeta });
       }
     }
     return await respostaDeContingencia(mensagens, contextoBusca);
@@ -3471,21 +3499,31 @@ async function chamarBackend(mensagens, infoModelo, contextoBusca, opcoes = {}) 
 
   try {
     onStage({ title:"Enviando contexto ao provedor", detail:"Solicitação enviada para " + (PROVIDERS[provider]?.nome || provider) + ", modelo " + String(model) + "." });
-    const r = await fetch("/api/chat", {
+    const suportaSse = typeof ReadableStream !== "undefined" && typeof TextDecoder !== "undefined";
+    const payloadChat = {
+      messages: mensagens, provider, model, systemPrompt: sistema,
+      language: localStorage.getItem("alfred-language") || "pt-BR",
+      forceContext7: opcoes.simpleConversation !== true && /\bcontext7\b/i.test([...mensagens].reverse().find(m => m.role === "user")?.content || ""),
+      simpleConversation: opcoes.simpleConversation === true,
+      skipMKQA: tentados.size > 1 || opcoes.simpleConversation === true,
+      cognitiveProfile: opcoes.cognitiveProfile || "auto",
+      allowStrictNlu: opcoes.allowStrictNlu === true,
+      stream: suportaSse,
+    };
+    const fazerRequisicaoChat = stream => fetch("/api/chat", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", ...(stream ? { "Accept": "text/event-stream, application/json" } : {}) },
       credentials: "same-origin",
       signal: AbortSignal.timeout(Math.min(timeoutClienteMs, Math.max(1000, deadlineAt - Date.now()))),
-      body: JSON.stringify({
-        messages: mensagens, provider, model, systemPrompt: sistema,
-        language: localStorage.getItem("alfred-language") || "pt-BR",
-        forceContext7: opcoes.simpleConversation !== true && /\bcontext7\b/i.test([...mensagens].reverse().find(m => m.role === "user")?.content || ""),
-        simpleConversation: opcoes.simpleConversation === true,
-        skipMKQA: tentados.size > 1 || opcoes.simpleConversation === true,
-        cognitiveProfile: opcoes.cognitiveProfile || "auto",
-        allowStrictNlu: opcoes.allowStrictNlu === true,
-      }),
+      body: JSON.stringify({ ...payloadChat, stream }),
     });
+    let r;
+    try { r = await fazerRequisicaoChat(suportaSse); }
+    catch (networkError) {
+      if (!suportaSse) throw networkError;
+      onStage({ title: "Fallback JSON", detail: "Streaming indisponível na conexão; repetindo a solicitação no formato JSON compatível." });
+      r = await fazerRequisicaoChat(false);
+    }
 
     if (!r.ok) {
       const payloadErro = await r.clone().json().catch(() => null);
@@ -3505,10 +3543,29 @@ async function chamarBackend(mensagens, infoModelo, contextoBusca, opcoes = {}) 
     }
 
     let dados = {};
-    try {
-      dados = await r.json();
-    } catch {
-      throw new Error("Resposta inválida do servidor (JSON malformado)");
+    const contentType = String(r.headers.get("content-type") || "").toLowerCase();
+    if (contentType.includes("text/event-stream")) {
+      try {
+        dados = await consumirRespostaSse(r, fragmento => {
+          opcoes.streamingStarted = true;
+          opcoes.streamingPartial = String(opcoes.streamingPartial || "") + fragmento;
+          opcoes.onDelta?.(fragmento);
+        }, meta => opcoes.onMeta?.(meta));
+      } catch (streamError) {
+        if (opcoes.streamingStarted) {
+          onStage({ title: "Fluxo interrompido", detail: "A conexão foi interrompida após o início da resposta; preservando o texto já recebido." });
+          return { text: String(opcoes.streamingPartial || ""), provider, model, streamInterrupted: true };
+        }
+        try {
+          onStage({ title: "Fallback JSON", detail: "O navegador ou a rede não conseguiu consumir SSE; repetindo a solicitação no formato JSON." });
+          const fallbackResponse = await fazerRequisicaoChat(false);
+          if (!fallbackResponse.ok) throw streamError;
+          dados = await fallbackResponse.json();
+        } catch { throw streamError; }
+      }
+    } else {
+      try { dados = await r.json(); }
+      catch { throw new Error("Resposta inválida do servidor (JSON malformado)"); }
     }
 
     registrarAuditoriaDoServidor(dados);
@@ -4064,6 +4121,19 @@ function atualizarPensando(el, texto) {
     const segundos = Math.floor((Date.now() - (el._pensandoStartedAt || Date.now())) / 1000);
     atual.textContent = texto + " · " + segundos + "s";
   }
+}
+function atualizarPreviewStreaming(el, texto) {
+  if (!el || !texto) return;
+  const conteudo = el.querySelector(".conteudo-msg");
+  if (!conteudo) return;
+  const indicador = conteudo.querySelector(".pensando");
+  if (indicador) indicador.remove();
+  if (el._pensandoTimer) { clearInterval(el._pensandoTimer); el._pensandoTimer = null; }
+  let balao = conteudo.querySelector(".balao-msg");
+  if (!balao) { balao = document.createElement("div"); balao.className = "balao-msg"; conteudo.appendChild(balao); }
+  balao.innerHTML = renderMarkdown(texto);
+  const lista = document.getElementById("mensagens");
+  if (lista) lista.scrollTop = lista.scrollHeight;
 }
 
 function sincronizarBoasVindas(forcarOculta = false) {
