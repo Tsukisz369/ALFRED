@@ -23,7 +23,7 @@ const MODELS = [
   ["cohere:command-r7b-12-2024", "cohere", "Command R7B"],
   ["minimax:MiniMax-Text-01", "minimax", "MiniMax Text-01"],
   ["openai_compatible:configured", "openai_compatible", "Provedor OpenAI-compatible"],
-  ["venice:configured", "venice", "Venice.ai (modelo configurado)"]
+  ["venice:default", "venice", "Venice.ai · Default"]
 ];
 
 function availableModels(env) {
@@ -35,7 +35,7 @@ function availableModels(env) {
     if (provider === "cohere") return Boolean(env.COHERE_API_KEY);
     if (provider === "minimax") return Boolean(env.MINIMAX_API_KEY);
     if (provider === "openai_compatible") return Boolean(env.ALFRED_OPENAI_COMPATIBLE_BASE_URL && env.ALFRED_OPENAI_COMPATIBLE_API_KEY && env.ALFRED_OPENAI_COMPATIBLE_MODEL);
-    if (provider === "venice") return Boolean(env.VENICE_API_KEY && env.VENICE_MODEL);
+    if (provider === "venice") return Boolean(env.VENICE_API_KEY);
     return false;
   }).map(([model_id, provider, label]) => ({ model_id, provider, label }));
 }
