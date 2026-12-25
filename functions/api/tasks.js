@@ -82,7 +82,7 @@ async function handleAgentTaskPost(body,request,env,user){
    step.evidence={toolCallId:crypto.randomUUID(),recordedAt:new Date().toISOString(),d1Log:true};
    step.status="succeeded";step.completedAt=new Date().toISOString();step.error=null;step.errorCode=null;
   }
- }catch(error){step.error=String(error?.message||error).slice(0,700);step.errorCode=String(error?.code||"").slice(0,80);step.status=step.requiresApproval?"needs_reconciliation":"failed";}
+ }catch(error){step.error=String(error?.message||error).slice(0,700);step.errorCode=String(error?.code||"").slice(0,80);if(error?.code==="stale_state"){step.status="pending";step.approvedAt=null;step.evidence=null;if(step.args&&typeof step.args==="object"){step.args={...step.args};delete step.args.stateToken;}}else step.status=step.requiresApproval?"needs_reconciliation":"failed";}
  task.status=refreshTaskState(task);await saveAgentTask(env.DB,task,runningCheckpoint);
  return json({task:exposeAgentTask(task),executedStep:step.id,stepSucceeded:step.status==="succeeded"});
 }
