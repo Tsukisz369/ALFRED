@@ -27,7 +27,8 @@ export function resolveProviderAlias({ alias, selectedProvider, selectedModel, e
 
 export function createProviderTransport({ request, env = {} } = {}) {
   function credential(provider) {
-    const resolved = resolveProviderCredential({ request, provider, env });
+    const credentialProvider = provider === "antigravity" ? "gemini" : provider;
+    const resolved = resolveProviderCredential({ request, provider: credentialProvider, env });
     if (!resolved.ok) throw new Error(resolved.error || "Credencial do provedor indisponível.");
     if (resolved.key) return String(resolved.key).trim().replace(/^Bearer\s+/i, "");
     const envName = ENV_KEYS[provider];
