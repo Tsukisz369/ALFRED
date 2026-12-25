@@ -92,13 +92,15 @@ export async function authenticateAsset(db, request, assetId) {
   return db.prepare("SELECT * FROM fleet_assets WHERE id=? AND session_token_hash=?").bind(assetId, tokenHash).first();
 }
 
+const SIMULATOR_MANIFESTS = Object.freeze({
+  "MARK-SIM-01": { id:"MARK-SIM-01", name:"MARK I Simulation", class:"suit", protocolVersion:"1.0.0", capabilities:[{name:"move",riskLevel:"medium",parameters:{speed:{type:"number",min:0,max:8}}},{name:"diagnostics",riskLevel:"low",parameters:{}}], sensors:[{name:"battery",unit:"percent"},{name:"temperature",unit:"celsius"},{name:"integrity",unit:"ratio"}] },
+  "BATSUIT-SIM-01": { id:"BATSUIT-SIM-01", name:"Batsuit Simulation", class:"suit", protocolVersion:"1.0.0", capabilities:[{name:"stealth",riskLevel:"medium",parameters:{}},{name:"diagnostics",riskLevel:"low",parameters:{}}], sensors:[{name:"battery",unit:"percent"},{name:"temperature",unit:"celsius"},{name:"integrity",unit:"ratio"}] },
+  "CAVE-CORE-01": { id:"CAVE-CORE-01", name:"Cave Core Simulation", class:"station", protocolVersion:"1.0.0", capabilities:[{name:"diagnostics",riskLevel:"low",parameters:{}},{name:"facility_control",riskLevel:"high",parameters:{enabled:{type:"boolean"}}}], sensors:[{name:"temperature",unit:"celsius"},{name:"integrity",unit:"ratio"},{name:"heartbeat",unit:"timestamp"}] },
+  "DRONE-RECON-01": { id:"DRONE-RECON-01", name:"Recon Drone Simulation", class:"drone", protocolVersion:"1.0.0", capabilities:[{name:"hover",riskLevel:"high",parameters:{altitude:{type:"number",min:0,max:120}}},{name:"return_home",riskLevel:"medium",parameters:{}}], sensors:[{name:"battery",unit:"percent"},{name:"temperature",unit:"celsius"},{name:"altitude",unit:"meters"},{name:"heartbeat",unit:"timestamp"}] },
+});
 export function simulatedProfiles() {
-  return [
-    { id: "MARK-SIM-01", name: "MARK I Simulation", class: "suit", mode: "simulate", status: "simulated", capabilities: ["diagnostics", "mobility"], sensors: ["battery", "temperature", "integrity"] },
-    { id: "BATSUIT-SIM-01", name: "Batsuit Simulation", class: "suit", mode: "simulate", status: "simulated", capabilities: ["stealth", "diagnostics"], sensors: ["battery", "temperature", "integrity"] },
-    { id: "CAVE-CORE-01", name: "Cave Core Simulation", class: "station", mode: "simulate", status: "simulated", capabilities: ["diagnostics", "facility_control"], sensors: ["temperature", "integrity", "heartbeat"] },
-    { id: "DRONE-RECON-01", name: "Recon Drone Simulation", class: "drone", mode: "simulate", status: "simulated", capabilities: ["hover", "return_home"], sensors: ["battery", "temperature", "altitude", "heartbeat"] },
-  ];
+  return Object.values(SIMULATOR_MANIFESTS).map(manifest=>({id:manifest.id,name:manifest.name,class:manifest.class,mode:"simulate",status:"simulated",capabilities:manifest.capabilities.map(item=>item.name),sensors:manifest.sensors.map(item=>item.name)}));
 }
+export function simulatedProfileManifest(profileId) { return SIMULATOR_MANIFESTS[profileId] || null; }
 
 export { ASSET_CLASSES };
