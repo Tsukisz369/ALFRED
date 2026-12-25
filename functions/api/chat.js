@@ -498,6 +498,16 @@ async function handleChatRequest(context, requestAudit = {}) {
         const lastUserMessage = [...messages].reverse().find(message => message?.role === "user")?.content || "";
         return createAlfredSseResponse(upstreamStream, {
           provider, model, route: requestAudit.intelligenceRoute || intelligenceRoute.route,
+          onError: async ({ text }) => {
+            const partialTokens = Math.max(1, Math.ceil(String(text || "").length / 4));
+            if (groqReservation) { try { await reconciliarCotaGroq(env.DB, groqReservation, partialTokens); } catch (error) { console.warn("Falha ao reconciliar cota Groq após interrupção SSE:", error); } }
+            if (cloudflareReservation) {
+              try {
+                const partialNeurons = estimarNeuronasCloudflare(model, mensagensParaProvedor, systemPromptEfetivo, partialTokens);
+                await reconciliarCotaCloudflare(env.DB, cloudflareReservation, partialNeurons);
+              } catch (error) { console.warn("Falha ao reconciliar cota Cloudflare após interrupção SSE:", error); }
+            }
+          },
           onComplete: async ({ text, usage }) => {
             const totalTokens = Number(usage?.totalTokens || Math.ceil(String(text || "").length / 4)) || 1;
             const completionTokens = Number(usage?.completionTokens || Math.ceil(String(text || "").length / 4)) || 1;

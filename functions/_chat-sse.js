@@ -84,9 +84,9 @@ export async function openProviderTextStream({ provider, model, key, env, AI, me
   if (first.done || !first.text) { try { await reader.cancel(); } catch {} return null; }
   return { reader, next, first, get usage() { return usage; }, cancel: () => reader.cancel() };
 }
-export function createAlfredSseResponse(stream, { provider, model, route, onComplete } = {}) {
+export function createAlfredSseResponse(stream, { provider, model, route, onComplete, onError } = {}) {
   const encoder = new TextEncoder();
-  const headers = { "Content-Type": "text/event-stream; charset=utf-8", "Cache-Control": "no-cache, no-transform", "Connection": "keep-alive", "X-Accel-Buffering": "no" };
+  const headers = { "Content-Type": "text/event-stream; charset=utf-8", "Cache-Control": "no-cache, no-transform", "X-Accel-Buffering": "no" };
   return new Response(new ReadableStream({
     async start(controller) {
       const send = value => controller.enqueue(encoder.encode("data: " + JSON.stringify(value) + "\n\n"));
@@ -98,6 +98,7 @@ export function createAlfredSseResponse(stream, { provider, model, route, onComp
         const result = await onComplete?.({ text, usage });
         send({ type: "done", text: result?.text ?? text, tokens: result?.tokens ?? (usage?.totalTokens || null), neurons: result?.neurons, provider, model: result?.model || model, usage: result?.usage || usage, rateLimits: result?.rateLimits || null, finishReason: result?.finishReason || usage?.finishReason || null, audit: result?.audit || { intelligenceRoute: route }, execution: result?.execution || { provider, model, authoritative: true }, toolCalls: result?.toolCalls || [] });
       } catch (error) {
+        try { await onError?.({ error, text, usage }); } catch {}
         send({ type: "error", message: String(error?.message || "A conexão de geração foi interrompida.").slice(0, 500) });
       } finally { try { controller.close(); } catch {} }
     },
