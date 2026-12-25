@@ -15,6 +15,8 @@ import { isContext7Configured } from "../_context7-client.js";
 import { shouldUseAgentRoles, buildAgentRolePlan, buildRoleInstructions, runPlannerStage, assessExecution } from "../_agent-roles.js";
 import { classifyIntelligenceRoute, selectIntelligentHistory } from "../_intelligence-router.js";
 import { openProviderTextStream, createAlfredSseResponse } from "../_chat-sse.js";
+import { loadEpisodicFacts, storeEpisodicFact } from "../_episodic-memory.js";
+import { shouldVerifyCritical, assessCriticalEvidence } from "../_critical-verification.js";
 /**
  * Alfred — Worker Backend (Cloudflare Pages Functions)
  * Arquivo: functions/api/chat.js
@@ -270,6 +272,15 @@ async function handleChatRequest(context, requestAudit = {}) {
   if (!Array.isArray(messages) || messages.length > 100 || messages.some(m => !m || !["user", "assistant"].includes(m.role) || typeof m.content !== "string" || m.content.length > 30000)) return json({ error: "Histórico de mensagens inválido." }, 400);
 
   const mensagemAtual = [...messages].reverse().find(message => message.role === "user")?.content || "";
+  const episodicContext = await loadEpisodicFacts(env.DB, user.id, 10);
+  const sourceMessageId = String(request.headers.get("X-Request-Id") || "").slice(0, 120) || null;
+  const backgroundMemoryWrite = storeEpisodicFact(env.DB, user.id, mensagemAtual, sourceMessageId);
+  if (typeof context.waitUntil === "function") context.waitUntil(backgroundMemoryWrite);
+  else backgroundMemoryWrite.catch(() => {});
+  const criticalVerificationRequired = shouldVerifyCritical(mensagemAtual, classifyIntelligenceRoute(mensagemAtual).route);
+  const criticalVerificationInstructions = criticalVerificationRequired
+    ? "\n\nMODO CONSELHO: para esta tarefa crítica, diferencie fatos verificados de inferências; use somente evidências efetivamente presentes no turno, não invente fontes e declare explicitamente o que não pôde ser verificado."
+    : "";
   const intelligenceRoute = classifyIntelligenceRoute(mensagemAtual);
   const mensagemTrivial = isTrivialConversationMessage(mensagemAtual);
   const mensagemConversacionalSimples = isSimpleConversationalMessage(mensagemAtual) && body.disableTools !== false;
@@ -425,8 +436,8 @@ async function handleChatRequest(context, requestAudit = {}) {
   const roleInstructions = agentRolesEnabled ? buildRoleInstructions(agentRolePlan, idiomaPersona) : "";
   const personaBase = "Você é Alfred Pennyworth, mordomo britânico culto, discreto e perspicaz, com a eficiência analítica de J.A.R.V.I.S. Fale de si no masculino, mantenha cordialidade sem subserviência e use o vocativo senhor apenas ocasionalmente. Não afirme possuir consciência, sentimentos ou experiências próprias.";
   const systemPromptEfetivo = mensagemConversacionalSimples
-    ? personaBase + " Responda exclusivamente em " + idiomaPersona + ". Seja natural, conciso e atento ao contexto; dispense fórmulas de abertura e encerramento."
-    : String(systemPrompt || "") + contextoMKQA + promptCompletude + promptIdioma + promptQualidade + promptFluxoDesenvolvimento + promptContext7Obrigatorio + promptFerramentasCloudflare + promptPerfilCognitivo + "\n\n" + roleInstructions + buildCoordinatorInstructions() + buildGovernancePrompt({ task: cognitive.task || cognitive.profile, toolsEnabled: !(mensagemTrivial || body.disableTools === true) });
+    ? personaBase + " Responda exclusivamente em " + idiomaPersona + ". Seja natural, conciso e atento ao contexto; dispense fórmulas de abertura e encerramento." + episodicContext.prompt
+    : String(systemPrompt || "") + episodicContext.prompt + criticalVerificationInstructions + contextoMKQA + promptCompletude + promptIdioma + promptQualidade + promptFluxoDesenvolvimento + promptContext7Obrigatorio + promptFerramentasCloudflare + promptPerfilCognitivo + "\n\n" + roleInstructions + buildCoordinatorInstructions() + buildGovernancePrompt({ task: cognitive.task || cognitive.profile, toolsEnabled: !(mensagemTrivial || body.disableTools === true) });
   const ferramentasDesativadas = mensagemConversacionalSimples || body.disableTools === true;
   const streamRequested = body.stream === true || String(request.headers.get("Accept") || "").includes("text/event-stream");
   const streamRequiresTools = /\b(pesquis|busc|procure|consulte|web|not[ií]cias|fonte|refer[eê]ncia|cite|github|drive|gmail|arquivo|reposit[oó]rio|commit|pull request|navegue|lembrete|dispositivo|home assistant|context7)\b/i.test(String(mensagemAtual));
@@ -523,7 +534,7 @@ async function handleChatRequest(context, requestAudit = {}) {
             }
             const executionIdentity = buildExecutionIdentityResponse(lastUserMessage, provider, model);
             const completion = assessExecution({ text, toolCalls: [], plan: agentRolePlan });
-            const audit = { phase: "resposta_concluida", elapsedMs: Math.max(0, Date.now() - Number(requestAudit.startedAt || Date.now())), intelligenceRoute: requestAudit.intelligenceRoute || intelligenceRoute.route, logicalAlias, agentRoles: { enabled: agentRolesEnabled, plannerAlias: agentRolesEnabled ? planningRoute?.alias : null, plannerMethod, executorAlias: logicalAlias, assessor: agentRolesEnabled ? "heuristic" : null }, completion, datasets: requestAudit.datasets || {} };
+            const verification = assessCriticalEvidence({ prompt: mensagemAtual, evidence: requestAudit.evidence || [], toolCalls: [] });\n            const audit = { phase: "resposta_concluida", elapsedMs: Math.max(0, Date.now() - Number(requestAudit.startedAt || Date.now())), intelligenceRoute: requestAudit.intelligenceRoute || intelligenceRoute.route, logicalAlias, agentRoles: { enabled: agentRolesEnabled, plannerAlias: agentRolesEnabled ? planningRoute?.alias : null, plannerMethod, executorAlias: logicalAlias, assessor: agentRolesEnabled ? "heuristic" : null }, completion, verification: { ...verification, required: criticalVerificationRequired }, datasets: requestAudit.datasets || {} };
             marcarFase("resposta_concluida", { provider, model });
             return { text: executionIdentity?.text || text, model, tokens: totalTokens, neurons, finishReason: usage?.finishReason || null, usage: { totalTokens, source: usage?.totalTokens ? "provider_usage" : "estimated_text", promptTokens: usage?.promptTokens || null, completionTokens }, execution: executionIdentity || { provider, model, authoritative: true }, audit };
           },
@@ -701,8 +712,7 @@ async function handleChatRequest(context, requestAudit = {}) {
       intelligenceRoute: requestAudit.intelligenceRoute || "deep",
       logicalAlias,
       agentRoles: { enabled: agentRolesEnabled, plannerAlias: agentRolesEnabled ? planningRoute?.alias : null, plannerProvider: agentRolesEnabled ? planningRoute?.provider : null, plannerModel: agentRolesEnabled ? planningRoute?.model : null, plannerMethod, executorAlias: logicalAlias, assessor: agentRolesEnabled ? "heuristic" : null },
-      completion,
-      datasets: requestAudit.datasets || {},
+      completion,\n      verification: { ...assessCriticalEvidence({ prompt: mensagemAtual, evidence: requestAudit.evidence || [], toolCalls: result.toolCalls || [] }), required: criticalVerificationRequired },\n      datasets: requestAudit.datasets || {},
     },
   }), { headers });
 }

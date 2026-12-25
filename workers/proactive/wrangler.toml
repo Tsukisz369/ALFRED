@@ -8,4 +8,4 @@ database_name = "alfred-db"
 database_id = "99a7f057-9064-4685-9100-f49ca4b67edd"
 
 [triggers]
-crons = ["* * * * *"]
+crons = ["* * * * *", "0 9 * * *"]

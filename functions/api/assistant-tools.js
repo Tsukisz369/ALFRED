@@ -11,6 +11,7 @@ import { fetchContext7 } from "../_context7-client.js";
 import { validateTaskPlan, summarizeTask, getReadySteps, refreshTaskState, READ_ONLY_TOOLS, APPROVAL_TOOLS, storedTaskCheckpoint } from "../_agent-orchestrator.js";
 import { onRequestGet as gmailGet, onRequestPost as gmailPost } from "./gmail.js";
 import { onRequestGet as youtubeGet } from "./youtube.js";
+import { validateActionParams } from "../_action-registry.js";
 
 const MAX_TOOL_OUTPUT = 24000;
 const CODE_EXTENSIONS = /\.(?:js|mjs|cjs|ts|tsx|jsx|py|php|rb|go|rs|java|cs|cpp|c|h|sql|html|vue|svelte)$/i;
@@ -80,7 +81,8 @@ const HOME_SERVICES = new Set([
 
 export async function executarFerramentaAlfred(name, args = {}, context) {
   if (!context?.request || !context?.env) throw new Error("Contexto autenticado indisponível.");
-  if (!args || typeof args !== "object" || Array.isArray(args)) throw new Error("Argumentos da ferramenta inválidos.");
+  const validation = validateActionParams(name, args);
+  if (!validation.ok) { const error = new Error("Parâmetros da ferramenta inválidos."); error.code = validation.code; error.status = 400; throw error; }
   if (name === "agent_task_create") {
     const actor = context.user || await getUser(context.request, context.env);
     if (!actor) throw new Error("Sessão autenticada indisponível para criar a tarefa.");
