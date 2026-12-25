@@ -5296,6 +5296,18 @@ function atualizarTratamentoUI() {
   const paragraph=document.querySelector("#tela-boas-vindas p");if(paragraph&&greeting.description)paragraph.textContent=greeting.description;
   const chips=document.querySelector("#tela-boas-vindas .sugestoes");
   if(chips&&greeting.suggestions?.length){const icons=["calendar-days","utensils","message-square","target","book-open","globe-2"];chips.replaceChildren(...greeting.suggestions.map((item,i)=>{const b=document.createElement("button");b.className="chip-sugestao";b.dataset.msg=item;const icon=document.createElement("i");icon.dataset.lucide=icons[i%icons.length];icon.setAttribute("aria-hidden","true");b.append(icon,document.createTextNode(" "+item));return b;}));if(window.lucide?.createIcons)window.lucide.createIcons();}
+  if(!window.__alfredGlobalHolidayPending){
+    window.__alfredGlobalHolidayPending=true;
+    const args={profile:{...p,display_name:p.display_name||estado.usuario},region,timezone,locale};
+    window.AlfredContextualWelcome?.resolveGlobal(args).then(result=>{
+      if(!result||result.priority!==3)return;
+      const current=window.AlfredContextualWelcome.resolve(args);
+      if(current.localDate!==result.localDate)return;
+      const h=document.querySelector("#tela-boas-vindas h2");if(h)h.textContent=result.title;
+      const para=document.querySelector("#tela-boas-vindas p");if(para)para.textContent=result.description;
+      if(chips&&result.suggestions?.length){const icons=["calendar-days","utensils","message-square"];chips.replaceChildren(...result.suggestions.map((item,i)=>{const b=document.createElement("button");b.className="chip-sugestao";b.dataset.msg=item;const icon=document.createElement("i");icon.dataset.lucide=icons[i%icons.length];icon.setAttribute("aria-hidden","true");b.append(icon,document.createTextNode(" "+item));return b;}));if(window.lucide?.createIcons)window.lucide.createIcons();}
+    }).catch(()=>{}).finally(()=>{window.__alfredGlobalHolidayPending=false;});
+  }
 }
 function fecharPerfil() {
   document.getElementById("modal-perfil").classList.remove("aberto");
