@@ -351,16 +351,17 @@ export async function callCloudflareWorkersAI({
           args = rawArgs && typeof rawArgs === "object" && !Array.isArray(rawArgs) ? rawArgs : JSON.parse(String(rawArgs));
           if (!args || typeof args !== "object" || Array.isArray(args)) throw new Error("Argumentos da ferramenta devem ser um objeto.");
           resultData = await executeTool(name, args, toolContext);
-          ok = true;
+          ok = !(resultData && typeof resultData === "object" && resultData.error);
         } catch (error) {
-          resultData = { error: String(error?.message || error).slice(0, 500) };
+          resultData = { error: String(error?.message || error).slice(0, 500), code: error?.code || undefined };
         }
-        toolCalls.push({ name: name || "ferramenta_desconhecida", ok, summary: resumirResultadoFerramenta(name, resultData, args) });
+        const toolCallId = String(call?.id || ("cloudflare-tool-" + crypto.randomUUID())).slice(0, 200);
+        toolCalls.push({ name: name || "ferramenta_desconhecida", ok, toolCallId: ok ? toolCallId : undefined, evidence: ok ? { toolCallId } : undefined, errorCode: resultData?.code || undefined, summary: resumirResultadoFerramenta(name, resultData, args) });
         let content = JSON.stringify(resultData);
         if (content.length > 12000) content = JSON.stringify({ truncated: true, excerpt: content.slice(0, 11500) });
         history.push({
           role: "tool",
-          tool_call_id: String(call?.id || "cloudflare-tool-" + toolCalls.length).slice(0, 200),
+          tool_call_id: toolCallId,
           name: name || "ferramenta_desconhecida",
           content,
         });
