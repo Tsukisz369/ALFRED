@@ -4,7 +4,7 @@ async function ensureContextColumns(db) {
   const columns = await db.prepare("PRAGMA table_info(user_profiles)").all();
   const names = new Set((columns.results || []).map(column => column.name));
   if (!names.has("country_region")) await db.prepare("ALTER TABLE user_profiles ADD COLUMN country_region TEXT").run();
-  if (!names.has("birth_date")) await db.prepare("ALTER TABLE user_profiles ADD COLUMN birth_date TEXT").run();
+  if (!names.has("birth_date")) await db.prepare("ALTER TABLE user_profiles ADD COLUMN birth_date TEXT").run();\n  if (!names.has("preferred_language")) await db.prepare("ALTER TABLE user_profiles ADD COLUMN preferred_language TEXT").run();
 }
 
 function clean(value, max) {
@@ -17,10 +17,10 @@ export async function onRequestGet({ request, env }) {
   try {
     await ensureContextColumns(env.DB);
     const profile = await env.DB.prepare(
-      "SELECT display_name, gender_identity, treatment, occupation, education, interests, goals, about, avatar_data, country_region, birth_date, onboarding_completed, updated_at FROM user_profiles WHERE user_id = ?"
+      "SELECT display_name, gender_identity, treatment, occupation, education, interests, goals, about, avatar_data, country_region, birth_date, preferred_language, onboarding_completed, updated_at FROM user_profiles WHERE user_id = ?"
     ).bind(user.id).first();
     const cf = request.cf || {};
-    return json({ profile: profile ? { ...profile, onboarding_completed: Boolean(profile.onboarding_completed), context: { country: cf.country || "", region: cf.region || "", timezone: cf.timezone || "" } } : { country_region: "", birth_date: "", context: { country: cf.country || "", region: cf.region || "", timezone: cf.timezone || "" } } });
+    return json({ profile: profile ? { ...profile, onboarding_completed: Boolean(profile.onboarding_completed), context: { country: cf.country || "", region: cf.region || "", timezone: cf.timezone || "" } } : { country_region: "", birth_date: "", preferred_language: "", context: { country: cf.country || "", region: cf.region || "", timezone: cf.timezone || "" } } });
   } catch (error) {
     return json({ error: "Não foi possível carregar o perfil.", detail: error.message }, 500);
   }
@@ -63,8 +63,8 @@ export async function onRequestPut({ request, env }) {
   try {
     await env.DB.prepare(`
       INSERT INTO user_profiles
-      (user_id, display_name, gender_identity, treatment, occupation, education, interests, goals, about, avatar_data, country_region, birth_date, onboarding_completed, updated_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      (user_id, display_name, gender_identity, treatment, occupation, education, interests, goals, about, avatar_data, country_region, birth_date, preferred_language, onboarding_completed, updated_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       ON CONFLICT(user_id) DO UPDATE SET
         display_name=excluded.display_name,
         gender_identity=excluded.gender_identity,
@@ -76,10 +76,10 @@ export async function onRequestPut({ request, env }) {
         about=excluded.about,
         avatar_data=excluded.avatar_data,
         country_region=excluded.country_region,
-        birth_date=excluded.birth_date,
+        birth_date=excluded.birth_date,\n        preferred_language=excluded.preferred_language,
         onboarding_completed=excluded.onboarding_completed,
         updated_at=excluded.updated_at
-    `).bind(user.id, values.display_name, values.gender_identity, values.treatment, values.occupation, values.education, values.interests, values.goals, values.about, values.avatar_data, values.country_region, values.birth_date, values.onboarding_completed, values.updated_at).run();
+    `).bind(user.id, values.display_name, values.gender_identity, values.treatment, values.occupation, values.education, values.interests, values.goals, values.about, values.avatar_data, values.country_region, values.birth_date, values.preferred_language, values.onboarding_completed, values.updated_at).run();
     return json({ ok: true, profile: { ...values, onboarding_completed: Boolean(values.onboarding_completed) } });
   } catch (error) {
     return json({ error: "Não foi possível salvar o perfil.", detail: error.message }, 500);
