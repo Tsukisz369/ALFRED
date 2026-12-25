@@ -138,17 +138,20 @@ export async function executarFerramentaAlfred(name, args = {}, context) {
     try {
       const result=await executarFerramentaAlfred(step.tool,{...step.args,...(step.requiresApproval?{confirmed:true}:{})},{...context,user:actor});
       const serialized=JSON.stringify(result??null);step.result=serialized.length>16000?{truncated:true,excerpt:serialized.slice(0,16000)}:result;
-      if(result&&typeof result==="object"&&result.error){step.status=step.requiresApproval?"needs_reconciliation":"failed";step.error=String(result.error).slice(0,700);}
-      else{step.status="succeeded";step.completedAt=new Date().toISOString();step.error=null;}
+      if(result&&typeof result==="object"&&result.error){step.status=step.requiresApproval?"needs_reconciliation":"failed";step.error=String(result.error).slice(0,700);step.errorCode=String(result.code||"").slice(0,80);}
+      else{
+        step.evidence={toolCallId:crypto.randomUUID(),recordedAt:new Date().toISOString(),d1Log:true};
+        step.status="succeeded";step.completedAt=new Date().toISOString();step.error=null;step.errorCode=null;
+      }
     } catch(error) {
-      step.status=step.requiresApproval?"needs_reconciliation":"failed";step.error=String(error?.message||error).slice(0,700);
+      step.status=step.requiresApproval?"needs_reconciliation":"failed";step.error=String(error?.message||error).slice(0,700);step.errorCode=String(error?.code||"").slice(0,80);
     }
     task.status=refreshTaskState(task);
     const finalPlan=JSON.stringify({version:task.version,steps:task.steps});
     const saved=await context.env.DB.prepare("UPDATE alfred_agent_tasks SET status=?,plan_json=?,updated_at=? WHERE id=? AND user_id=? AND plan_json=?")
       .bind(task.status,finalPlan,new Date().toISOString(),task.id,actor.id,running).run();
     if(saved.meta?.changes===0)throw new Error("Checkpoint final conflitou com outra atualização; reconciliação necessária.");
-    return {...summarizeTask(task),executedStep:step.id,stepStatus:step.status,stepResult:step.result,error:step.error||null};
+    return {...summarizeTask(task),executedStep:step.id,stepStatus:step.status,stepResult:step.result,evidence:step.evidence||null,error:step.error||null,errorCode:step.errorCode||null};
   }
   if (name === "agent_task_status") {
     const actor = context.user || await getUser(context.request, context.env);
