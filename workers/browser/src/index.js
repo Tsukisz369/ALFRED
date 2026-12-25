@@ -62,6 +62,12 @@ async function runAgent(env,{url,goal,maxSteps}){
   try{
     browser=await puppeteer.launch(env.BROWSER);const page=await browser.newPage();
     page.setDefaultNavigationTimeout(STEP_TIMEOUT);page.setDefaultTimeout(STEP_TIMEOUT);
+    await page.setRequestInterception(true);
+    page.on("request", request => {
+      const requestUrl = request.url();
+      if (!validatePublicUrl(requestUrl)) return request.abort().catch(() => {});
+      return request.continue().catch(() => {});
+    });
     await page.setViewport({width:1280,height:800,deviceScaleFactor:1});
     await page.goto(currentUrl,{waitUntil:"domcontentloaded",timeout:STEP_TIMEOUT});
     let result="",status="max_steps_reached";
