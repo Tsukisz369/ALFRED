@@ -2076,8 +2076,6 @@ document.getElementById("btn-alternar-auth").addEventListener("click", () => {
   document.getElementById("grupo-foto-cadastro").hidden = !modoCadastro;
   document.getElementById("grupo-contexto-cadastro").hidden = !modoCadastro;
   window.AlfredAuthI18n?.render();
-  document.getElementById("btn-auth").textContent = modoCadastro ? "Criar minha conta →" : "Fazer Login →";
-  document.getElementById("btn-alternar-auth").textContent = modoCadastro ? "Já tenho uma conta" : "Criar uma conta";
   campoSenha.autocomplete = modoCadastro ? "new-password" : "current-password";
   erroLogin.style.display = "none";
   prepararTurnstile();
