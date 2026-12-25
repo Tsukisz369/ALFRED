@@ -19,7 +19,7 @@ function initVoiceStream() {
   const canSpeak = "speechSynthesis" in window && typeof SpeechSynthesisUtterance !== "undefined";
   const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
   if ((!canSpeak && !SpeechRecognition) || document.getElementById("alfred-voice-stream-toggle")) return;
-  let enabled = false, recognition = null, speaking = false, lastText = "", observer = null, pendingText = "";
+  let enabled = false, recognition = null, mediaRecorder = null, recordingStream = null, speaking = false, lastText = "", observer = null, pendingText = "";
   const queue = [];
   const activeLanguage = () => {
     const lang = String(document.documentElement.lang || document.querySelector("[lang]")?.lang || "pt-BR").toLowerCase();
@@ -72,27 +72,67 @@ function initVoiceStream() {
     speaker.setAttribute("aria-pressed", String(enabled));
     if (!enabled) stop();
   });
+  const insertTranscript = text => {
+    const input = document.querySelector("#input-chat,textarea[name='message']");
+    if (input && text) {
+      input.value = [input.value, text].filter(Boolean).join(" ");
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+      input.focus();
+    }
+  };
   if (SpeechRecognition) {
     recognition = new SpeechRecognition();
     recognition.interimResults = false;
     recognition.maxAlternatives = 1;
     recognition.onstart = () => { stop(); mic.textContent = "Ouvindo…"; };
     recognition.onend = () => { mic.textContent = "Ouvir"; };
-    recognition.onresult = event => {
-      const text = String(event.results?.[0]?.[0]?.transcript || "").trim();
-      const input = document.querySelector("#input-chat,textarea[name='message']");
-      if (input && text) {
-        input.value = [input.value, text].filter(Boolean).join(" ");
-        input.dispatchEvent(new Event("input", { bubbles: true }));
-        input.focus();
-      }
-    };
+    recognition.onresult = event => insertTranscript(String(event.results?.[0]?.[0]?.transcript || "").trim());
     mic.addEventListener("click", () => {
       recognition.lang = activeLanguage();
       try { recognition.start(); } catch { recognition.stop(); }
     });
+  } else if ("MediaRecorder" in window && navigator.mediaDevices?.getUserMedia) {
+    mic.title = "Ditado alternativo via Cloudflare Whisper";
+    mic.addEventListener("click", async () => {
+      if (mediaRecorder?.state === "recording") {
+        mediaRecorder.stop();
+        mic.textContent = "Transcrevendo…";
+        return;
+      }
+      try {
+        stop();
+        recordingStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        const mimeType = MediaRecorder.isTypeSupported("audio/webm;codecs=opus") ? "audio/webm;codecs=opus" : "audio/webm";
+        mediaRecorder = new MediaRecorder(recordingStream, { mimeType });
+        const chunks = [];
+        mediaRecorder.ondataavailable = event => { if (event.data?.size) chunks.push(event.data); };
+        mediaRecorder.onstop = async () => {
+          recordingStream?.getTracks().forEach(track => track.stop());
+          recordingStream = null;
+          try {
+            const blob = new Blob(chunks, { type: mediaRecorder.mimeType || "audio/webm" });
+            if (blob.size < 1000) throw new Error("Gravação muito curta para transcrever.");
+            const form = new FormData();
+            form.append("audio", blob, "alfred-voice.webm");
+            const response = await fetch("/api/voice/transcribe", { method: "POST", body: form, credentials: "same-origin" });
+            const result = await response.json().catch(() => ({}));
+            if (!response.ok) throw new Error(result.error || "Transcrição indisponível.");
+            insertTranscript(String(result.text || "").trim());
+          } catch (error) {
+            mic.title = String(error.message || error).slice(0, 180);
+          } finally { mic.textContent = "Ouvir"; }
+        };
+        mediaRecorder.start();
+        mic.textContent = "Parar gravação";
+      } catch (error) {
+        recordingStream?.getTracks().forEach(track => track.stop());
+        recordingStream = null;
+        mic.title = String(error.message || error).slice(0, 180);
+        mic.textContent = "Ouvir";
+      }
+    });
   } else {
-    mic.disabled = true; mic.title = "Reconhecimento de voz indisponível neste navegador"; mic.style.opacity = ".45";
+    mic.disabled = true; mic.title = "Ditado por voz indisponível neste navegador"; mic.style.opacity = ".45";
   }
   const root = document.querySelector("#mensagens, #chat-messages, #messages, main") || document.body;
   const selector = "[data-role='assistant'],.assistant-message,.mensagem-assistente,.message.assistant,.msg.alfred";
@@ -118,7 +158,7 @@ function initVoiceStream() {
   window.addEventListener("alfred:assistant-complete", () => {
     if (enabled && canSpeak && pendingText.trim()) { queue.push(pendingText.trim()); pendingText = ""; pump(); }
   });
-  window.addEventListener("pagehide", () => { stop(); observer?.disconnect(); recognition?.stop?.(); });
+  window.addEventListener("pagehide", () => { stop(); observer?.disconnect(); recognition?.stop?.(); mediaRecorder?.state === "recording" && mediaRecorder.stop(); recordingStream?.getTracks().forEach(track => track.stop()); });
   window.AlfredVoiceStream = { enqueue, stop, splitSpeechSentences };
 }
 
