@@ -506,7 +506,8 @@ async function handleChatRequest(context, requestAudit = {}) {
               catch (error) { console.warn("[ALFRED_LEARNING_TRACE]", String(error?.message || error).slice(0, 240)); }
             }
             const executionIdentity = buildExecutionIdentityResponse(lastUserMessage, provider, model);
-            const audit = { phase: "resposta_concluida", elapsedMs: Math.max(0, Date.now() - Number(requestAudit.startedAt || Date.now())), intelligenceRoute: requestAudit.intelligenceRoute || intelligenceRoute.route, datasets: requestAudit.datasets || {} };
+            const completion = assessExecution({ text, toolCalls: [], plan: agentRolePlan });
+            const audit = { phase: "resposta_concluida", elapsedMs: Math.max(0, Date.now() - Number(requestAudit.startedAt || Date.now())), intelligenceRoute: requestAudit.intelligenceRoute || intelligenceRoute.route, logicalAlias, agentRoles: { enabled: agentRolesEnabled, plannerAlias: agentRolesEnabled ? planningRoute?.alias : null, executorAlias: logicalAlias, assessor: agentRolesEnabled ? "heuristic" : null }, completion, datasets: requestAudit.datasets || {} };
             marcarFase("resposta_concluida", { provider, model });
             return { text: executionIdentity?.text || text, model, tokens: totalTokens, neurons, finishReason: usage?.finishReason || null, usage: { totalTokens, source: usage?.totalTokens ? "provider_usage" : "estimated_text", promptTokens: usage?.promptTokens || null, completionTokens }, execution: executionIdentity || { provider, model, authoritative: true }, audit };
           },
@@ -660,6 +661,7 @@ async function handleChatRequest(context, requestAudit = {}) {
     }
   }
   const executionIdentity = buildExecutionIdentityResponse(lastUserMessage, provider, effectiveModel);
+  const completion = assessExecution({ text: result.text, toolCalls: result.toolCalls || [], plan: agentRolePlan });
   marcarFase("resposta_concluida", { provider, model: effectiveModel });
   return new Response(JSON.stringify({
     text: executionIdentity?.text || result.text,
@@ -681,6 +683,9 @@ async function handleChatRequest(context, requestAudit = {}) {
       phase: requestAudit.phase,
       elapsedMs: Math.max(0, Date.now() - Number(requestAudit.startedAt || Date.now())),
       intelligenceRoute: requestAudit.intelligenceRoute || "deep",
+      logicalAlias,
+      agentRoles: { enabled: agentRolesEnabled, plannerAlias: agentRolesEnabled ? planningRoute?.alias : null, plannerProvider: agentRolesEnabled ? planningRoute?.provider : null, plannerModel: agentRolesEnabled ? planningRoute?.model : null, executorAlias: logicalAlias, assessor: agentRolesEnabled ? "heuristic" : null },
+      completion,
       datasets: requestAudit.datasets || {},
     },
   }), { headers });
