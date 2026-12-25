@@ -5291,7 +5291,7 @@ function atualizarAvataresUsuario() {
 function atualizarTratamentoUI() {
   const p=estado.perfil||{},context=p.context||{};
   const timezone=context.timezone||Intl.DateTimeFormat().resolvedOptions().timeZone||"UTC";
-  const locale=p.preferred_language||window.AlfredAuthI18n?.language()||navigator.language||"pt-BR";
+  const locale=window.AlfredAuthI18n?.language()||p.preferred_language||navigator.language||"pt-BR";
   const region=p.country_region||[context.country,context.region].filter(Boolean).join("-")||"";
   const greeting=window.AlfredContextualWelcome?.resolve({profile:{...p,display_name:p.display_name||estado.usuario},region,timezone,locale})||{title:"Às suas ordens, "+(p.treatment||"Senhor")+".",suggestions:[]};
   const heading=document.querySelector("#tela-boas-vindas h2");if(heading)heading.textContent=greeting.title;
@@ -5312,7 +5312,7 @@ async function carregarPerfil() {
     const data = await r.json();
     estado.perfil = data.profile;
     if (estado.perfil?.display_name) estado.usuario = estado.perfil.display_name;
-    window.AlfredAuthI18n?.sync();
+    window.AlfredAuthI18n?.sync(estado.perfil?.preferred_language);
     atualizarTratamentoUI();
     atualizarAvataresUsuario();
     if (estado.perfil?.onboarding_completed) saudarPrimeiroAcesso();
