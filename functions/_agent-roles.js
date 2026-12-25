@@ -36,7 +36,7 @@ export function assessExecution({ text, toolCalls = [], plan } = {}) {
     if (!call?.ok || !item || !(item.toolCallId || item.httpStatus || item.url || item.d1Log)) return [];
     return [item];
   });
-  const failed = calls.filter(call => !call?.ok && call?.status !== "pending").length;
+  const failed = calls.filter(call => !call?.ok && call?.status !== "pending" && call?.status !== "prepared").length;
   const pending = calls.filter(call => call?.status === "pending").length;
   const hasText = typeof text === "string" && text.trim().length > 0;
   const status = calls.length
