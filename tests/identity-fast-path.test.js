@@ -16,7 +16,7 @@ test("Identity Core always carries persona, treatment, locale and local day peri
   assert.match(prompt, /mordomo britânico elegante/i);
   assert.match(prompt, /Senhor Kim/);
   assert.match(prompt, /português brasileiro/);
-  assert.match(prompt, /04:00/);
+  assert.match(prompt, /04:05/);
   assert.match(prompt, /madrugada/);
   assert.match(prompt, /Bem-vindo\. Como posso auxiliar\?/);
   assert.match(prompt, /Como posso ajudar hoje\?/);
@@ -29,6 +29,7 @@ test("Identity Core respects English and Spanish locale and period", () => {
   assert.match(english, /Required language: English/);
   assert.match(english, /Sir Kim/);
   assert.match(english, /early morning/);
+  assert.match(english, /04:05/);
   assert.match(spanish, /Idioma obligatorio: español/);
   assert.match(spanish, /Señor Kim/);
   assert.match(spanish, /madrugada/);
