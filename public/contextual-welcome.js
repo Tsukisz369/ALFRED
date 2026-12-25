@@ -18,7 +18,7 @@ function render(){
  if(window.lucide?.createIcons)window.lucide.createIcons();
 }
 document.addEventListener("click",e=>{const b=e.target.closest("[data-auth-lang]");if(!b)return;const l=b.dataset.authLang;localStorage.setItem("alfred-language",l);window.AlfredI18n?.setLanguage(l).catch(()=>{});render()});
-window.AlfredAuthI18n={language,render,sync(){window.AlfredI18n?.setLanguage(language()).catch(()=>{});render()}};
+window.AlfredAuthI18n={language,render,sync(preferred){if(!localStorage.getItem("alfred-language")&&["pt-BR","en","es"].includes(preferred))localStorage.setItem("alfred-language",preferred);window.AlfredI18n?.setLanguage(language()).catch(()=>{});render()}};
 render();
 })();
 (function(){
