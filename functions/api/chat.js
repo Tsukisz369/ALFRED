@@ -277,7 +277,11 @@ async function handleChatRequest(context, requestAudit = {}) {
   const selectedRoute = resolveProviderAlias({ alias: logicalAlias, selectedProvider: provider, selectedModel: model, env });
   provider = selectedRoute.provider;
   model = selectedRoute.model;
-  if (provider === "venice" && env.VENICE_MODEL && !selectedRoute.configuredOverride) model = String(env.VENICE_MODEL);
+  const aliasModelEnv = logicalAlias === "fast" ? "ALFRED_FAST_MODEL" : "ALFRED_GENERAL_MODEL";
+  if (!env[aliasModelEnv]) {
+    if (provider === "venice" && env.VENICE_MODEL) model = String(env.VENICE_MODEL);
+    if (provider === "openai_compatible" && env.ALFRED_OPENAI_COMPATIBLE_MODEL) model = String(env.ALFRED_OPENAI_COMPATIBLE_MODEL);
+  }
   const providerTransport = createProviderTransport({ request, env });
   if (provider === "venice" && !providerTransport.isConfigured("venice") && providerTransport.isConfigured("openai_compatible") && env.ALFRED_OPENAI_COMPATIBLE_BASE_URL && env.ALFRED_OPENAI_COMPATIBLE_MODEL) {
     provider = "openai_compatible";
@@ -556,7 +560,7 @@ async function handleChatRequest(context, requestAudit = {}) {
       const endpoint = base.toString().replace(/\/+$/, "") + (base.pathname.replace(/\/+$/, "").endsWith("/v1") ? "/chat/completions" : "/v1/chat/completions");
       result = await callOpenAICompatibleWithTools({
         provider: "OpenAI-compatible",
-        model: env.ALFRED_OPENAI_COMPATIBLE_MODEL || model,
+        model,
         messages: mensagensParaProvedor,
         system: systemPromptEfetivo,
         maxOutputTokens: outputLimit,
