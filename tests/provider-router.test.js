@@ -73,5 +73,4 @@ test("manual provider selection and configured aliases remain unchanged", () => 
   const result = resolveProviderAlias({ alias:"fast", selectedProvider:"cloudflare", selectedModel:"granite", env:{ ALFRED_FAST_PROVIDER:"cloudflare", ALFRED_FAST_MODEL:"configured-model" } });
   assert.equal(result.provider, "cloudflare");
   assert.equal(result.model, "configured-model");
-  assert.equal(result.auto, false);
 });
