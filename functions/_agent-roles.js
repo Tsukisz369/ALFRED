@@ -89,14 +89,14 @@ function parsePlannerPlan(value, fallbackPlan) {
   } catch { return fallbackPlan; }
 }
 
-export async function runPlannerStage({ prompt, route, providerTransport, env = {}, fallbackPlan } = {}) {
+export async function runPlannerStage({ prompt, route, providerTransport, env = {}, fallbackPlan, language = "Português brasileiro" } = {}) {
   const fallback = fallbackPlan || buildAgentRolePlan(prompt);
   if (!env.ALFRED_PLANNING_PROVIDER || !env.ALFRED_PLANNING_MODEL || !route?.provider || !route?.model) {
     return { plan: fallback, method: "deterministic", alias: "planning" };
   }
   const provider = route.provider;
   const model = route.model;
-  const system = "You are the Planner role. Decompose the user's request into at most six concise, objective execution steps. Return only JSON: {\"steps\":[\"step 1\",\"step 2\"]}. Do not solve the task, call tools, reveal private reasoning, or add prose.";
+  const system = "You are the Planner role. Decompose the user's request into at most six concise, objective execution steps. Write every step in " + language + ". Return only JSON: {\"steps\":[\"step 1\",\"step 2\"]}. Do not solve the task, call tools, reveal private reasoning, or add prose.";
   const user = String(prompt || "").slice(0, 6000);
   try {
     let output = "";
