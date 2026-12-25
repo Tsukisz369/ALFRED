@@ -70,7 +70,7 @@ async function runAgent(env,{url,goal,maxSteps}){
       evidence.push({step,action:"observe",url:observed.url,title:observed.title,stateHash:token.hash,observedAt:new Date(token.observedAt).toISOString(),visibleElements:observed.interactive.length,excerpt:observed.text.slice(0,700)});
       const action=await chooseAction(env.BROWSER,observed,targetGoal);
       if(action.type==="confirm"){status="needs_confirmation";result="A meta requer autenticação, envio, pagamento ou exclusão. Nenhuma ação foi executada.";break;}
-      if(action.type==="extract"){result=observed.text.slice(0,MAX_TEXT_LENGTH);status=result?"completed":"error";break;}
+      if(action.type==="extract"){const beforeExtract=await snapshot(page);if(!(await validateObservedState(token,beforeExtract))){evidence.push({step,action:"extract",status:"stale_state"});if(step<limit)continue;status="error";result="A página mudou antes da extração; limite de reobservação atingido.";break;}result=beforeExtract.text.slice(0,MAX_TEXT_LENGTH);status=result?"completed":"error";break;}
       const before=await snapshot(page);
       if(!(await validateObservedState(token,before))){evidence.push({step,action:action.type,status:"stale_state"});status="error";result="Estado da página mudou; execução abortada para nova observação.";break;}
       if(action.type==="navigate"){
