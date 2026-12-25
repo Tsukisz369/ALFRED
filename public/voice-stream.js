@@ -67,9 +67,10 @@ function initVoiceStream() {
   }
   const root = document.querySelector("#chat-messages, #messages, main") || document.body;
   observer = new MutationObserver(records => {
-    for (const record of records) for (const node of record.addedNodes) {
-      if (!(node instanceof HTMLElement)) continue;
-      const candidates = [node, ...node.querySelectorAll?.("[data-role='assistant'],.assistant-message,.mensagem-assistente,.message.assistant") || []];
+    for (const record of records) {
+      const changed = record.target instanceof HTMLElement ? record.target.closest("[data-role='assistant'],.assistant-message,.mensagem-assistente,.message.assistant") : null;
+      const added = [...record.addedNodes].filter(node => node instanceof HTMLElement);
+      const candidates = [...(changed ? [changed] : []), ...added.flatMap(node => [node, ...node.querySelectorAll?.("[data-role='assistant'],.assistant-message,.mensagem-assistente,.message.assistant") || []])];
       for (const item of candidates) {
         const role = item.getAttribute?.("data-role") || "";
         if (role !== "assistant" && !item.matches?.(".assistant-message,.mensagem-assistente,.message.assistant")) continue;
