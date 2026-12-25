@@ -90,31 +90,38 @@ export function buildContextualGreeting(profile = {}, locale = "pt", now = new D
   const key = localeKey(locale);
   const period = getIdentityDayPeriod(profile, now);
   const address = identityAddress(profile, locale);
-  if (key === "en") {
-    const salutation = period === "dawn" ? "Good to see you" : period === "morning" ? "Good morning" : period === "afternoon" ? "Good afternoon" : "Good evening";
-    return `${salutation}, ${address}.`;
-  }
-  if (key === "es") {
-    const salutation = period === "dawn" ? "Me alegra verle" : period === "morning" ? "Buenos días" : period === "afternoon" ? "Buenas tardes" : "Buenas noches";
-    return `${salutation}, ${address}.`;
-  }
-  const salutation = period === "dawn" ? "É um prazer revê-lo" : period === "morning" ? "Bom dia" : period === "afternoon" ? "Boa tarde" : "Boa noite";
-  return `${salutation}, ${address}.`;
+  const pools = {
+    pt: {
+      dawn: ["Ainda cedo, {address}.", "A madrugada segue tranquila, {address}.", "É bom revê-lo, {address}."],
+      morning: ["Bom dia, {address}.", "Uma boa manhã, {address}.", "Manhã em ordem, {address}."],
+      afternoon: ["Boa tarde, {address}.", "Uma tarde tranquila, {address}.", "É bom tê-lo por aqui, {address}."],
+      night: ["Boa noite, {address}.", "Uma noite serena, {address}.", "Tudo em ordem por aqui, {address}."],
+    },
+    en: {
+      dawn: ["Up rather early, {address}.", "A quiet start to the day, {address}.", "Good to see you, {address}."],
+      morning: ["Good morning, {address}.", "A pleasant morning, {address}.", "Good to have you here, {address}."],
+      afternoon: ["Good afternoon, {address}.", "A calm afternoon, {address}.", "Good to see you, {address}."],
+      night: ["Good evening, {address}.", "A peaceful evening, {address}.", "Good to have you back, {address}."],
+    },
+    es: {
+      dawn: ["Aún es temprano, {address}.", "La madrugada está tranquila, {address}.", "Me alegra verle, {address}."],
+      morning: ["Buenos días, {address}.", "Una buena mañana, {address}.", "Me alegra tenerle aquí, {address}."],
+      afternoon: ["Buenas tardes, {address}.", "Una tarde tranquila, {address}.", "Me alegra verle, {address}."],
+      night: ["Buenas noches, {address}.", "Una noche serena, {address}.", "Me alegra tenerle de vuelta, {address}."],
+    },
+  };
+  const date = now instanceof Date ? now : new Date(now == null ? Date.now() : now);
+  const options = pools[key][period];
+  const index = Math.abs(Math.floor(date.getTime() / 60000)) % options.length;
+  return options[index].replace("{address}", address);
 }
 
 const GENERIC_RESPONSE_PATTERNS = [
-  /bem-vindo[.!,\\s]*como posso auxiliar/i,
-  /bem-vindo(?:\\s+de volta)?[.!\\s,]*/,
-  /como posso (?:ajudar|auxiliar)(?:\\s+(?:hoje|agora|voc[eê]|o senhor|a senhora))?\\s*[?!.]*$/i,
-  /em que posso (?:ajudar|auxiliar|ser [uú]til)(?:\\s+(?:hoje|agora))?\\s*[?!.]*$/i,
-  /ol[aá][!.,\\s]*como voc[eê] est[aá]\\??/i,
-  /ol[aá][!.,\\s]*em que posso ser [uú]til/i,
-  /welcome[.!,\\s]*(?:how may i assist|how can i help)/i,
-  /how can i help you today/i,
-  /hello[!.,\\s]*how can i be of service/i,
-  /bienvenid[oa][.!,\\s]*¿?(?:en qu[eé]|c[oó]mo puedo ayudar)/i,
-  /¿?c[oó]mo puedo ayudarte hoy\\??/i,
-  /hola[!.,\\s]*¿?en qu[eé] puedo ayudarte/i,
+  /como\s+posso\s+(?:te\s+|lhe\s+|o\s+)?(?:ajudar|auxiliar|ser\s+útil)(?:\s+voc[eê])?(?:\s+hoje)?/i,
+  /bem[\s-]?vindo/i,
+  /em\s+que\s+posso\s+(?:ajudar|auxiliar|ser\s+útil)/i,
+  /how\s+(?:can|may)\s+i\s+(?:help|assist)/i,
+  /en\s+qu[eé]\s+puedo\s+ayudar/i,
 ];
 
 export function isGenericRoboticResponse(value) {
