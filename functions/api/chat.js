@@ -502,7 +502,7 @@ async function handleChatRequest(context, requestAudit = {}) {
   // Se o provedor não oferecer stream utilizável antes do primeiro delta, a execução JSON original continua.
   if (streamSafe) {
     try {
-      const upstreamStream = await openProviderTextStream({ provider, model, key: null, providerTransport, alias: logicalAlias, env, AI: env.AI, messages: mensagensParaProvedor, system: systemPromptEfetivo, maxOutputTokens: outputLimit });
+      const upstreamStream = await openProviderTextStream({ provider, model, providerTransport, alias: logicalAlias, env, AI: env.AI, messages: mensagensParaProvedor, system: systemPromptEfetivo, maxOutputTokens: outputLimit });
       if (upstreamStream) {
         marcarFase("streaming_ao_provedor", { provider, model });
         const lastUserMessage = [...messages].reverse().find(message => message?.role === "user")?.content || "";
@@ -943,7 +943,7 @@ async function callOpenAICompatibleWithTools({
   let lastRateLimits = null;
 
   for (let round = 0; round <= (toolsEnabled ? maxRounds : 0); round++) {
-    const response = await fetch(endpoint, {
+    const response = await providerTransport.fetch(credentialAlias, credentialProvider, endpoint, {
       method: "POST",
       signal: AbortSignal.timeout(provider === "OpenRouter" && model === "amazon/ergo-1.0" ? 65000 : 20000),
       headers: { "Content-Type": "application/json", ...headers },
