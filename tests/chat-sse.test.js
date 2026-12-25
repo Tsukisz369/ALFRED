@@ -6,6 +6,7 @@ test("parses OpenAI-compatible SSE text deltas and completion", () => {
  const delta = parseProviderSseFrame('data: {"choices":[{"delta":{"content":"Olá"}}]}', "groq");
  assert.equal(delta.text, "Olá"); assert.equal(delta.done, false);
  assert.equal(parseProviderSseFrame("data: [DONE]", "groq").done, true);
+ assert.equal(parseProviderSseFrame(": keep-alive", "groq").done, false);
 });
 test("parses Gemini and Cohere provider event payloads", () => {
  const gemini = parseProviderSseFrame('data: {"candidates":[{"content":{"parts":[{"text":"Gemini"}]}}]}', "gemini");

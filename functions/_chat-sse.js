@@ -11,7 +11,8 @@ function extractUsage(payload) {
 }
 export function parseProviderSseFrame(frame, provider) {
   const data = String(frame || "").split(/\r?\n/).filter(line => line.startsWith("data:")).map(line => line.slice(5).trim()).join("\n");
-  if (!data || data === "[DONE]") return { done: true, text: "", usage: null };
+  if (!data) return { done: false, text: "", usage: null };
+  if (data === "[DONE]") return { done: true, text: "", usage: null };
   let payload; try { payload = JSON.parse(data); } catch { return { done: false, text: "", usage: null }; }
   const type = String(payload?.type || payload?.event || "");
   if (type === "message-end" || type === "message_stop" || type === "content-end") return { done: true, text: "", usage: extractUsage(payload) };
