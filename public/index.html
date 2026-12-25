@@ -5512,7 +5512,7 @@ botaoInstalacao?.addEventListener("click",async()=>{
 });
 document.getElementById("install-app-dismiss")?.addEventListener("click",()=>ocultarAvisoInstalacao(true));
 if("serviceWorker" in navigator && location.protocol==="https:"){
-  window.addEventListener("load",()=>navigator.serviceWorker.register("/service-worker.js?v=40",{scope:"/"}).catch(error=>console.warn("PWA indisponível:",error)));
+  window.addEventListener("load",()=>navigator.serviceWorker.register("/service-worker.js?v=41",{scope:"/"}).catch(error=>console.warn("PWA indisponível:",error)));
 }
 window.matchMedia("(display-mode: standalone)").addEventListener?.("change",()=>{atualizarModoAplicativo();if(appInstalado())ocultarAvisoInstalacao(false);});
 
@@ -5667,6 +5667,6 @@ if (document.body) observadorIcones.observe(document.body,{childList:true,subtre
  trigger.setAttribute("aria-haspopup","menu");trigger.setAttribute("aria-expanded","false");
 })();
 </script>
-<script type="module" src="/voice-stream.js?v=1"></script>
+<script type="module" src="/voice-stream.js?v=41"></script>
 </body>
 </html>

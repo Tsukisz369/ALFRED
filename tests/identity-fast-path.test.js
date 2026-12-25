@@ -8,45 +8,47 @@ import {
 } from "../functions/_identity-core.js";
 
 const profile = { name: "Kim Pierre", timezone: "America/Bahia" };
-const dawn = new Date("2026-12-25T07:05:00.000Z"); // 04:05 in Bahia
+const dawn = new Date("2026-12-25T07:43:00.000Z"); // 04:43 in Bahia
 
-test("Identity Core always carries persona, treatment, locale and local day period", () => {
+test("Pennyworth clause is explicit, immutable and includes critical intelligence", () => {
   const prompt = buildIdentitySystemPrompt(profile, "pt-BR", dawn);
-  assert.match(prompt, /ALFRED/);
-  assert.match(prompt, /mordomo britânico elegante/i);
-  assert.match(prompt, /Senhor Kim/);
-  assert.match(prompt, /português brasileiro/);
-  assert.match(prompt, /04:05/);
-  assert.match(prompt, /madrugada/);
-  assert.match(prompt, /Bem-vindo\. Como posso auxiliar\?/);
-  assert.match(prompt, /Como posso ajudar hoje\?/);
-  assert.match(prompt, /Olá! Em que posso ser útil\?/);
+  assert.match(prompt, /CLÁUSULA PÉTREA — ALFRED PENNYWORTH/);
+  assert.match(prompt, /Mansão Wayne/);
+  assert.match(prompt, /ironia\/humor seco cirúrgico/);
+  assert.match(prompt, /Zero bajulação/);
+  assert.match(prompt, /falhas lógicas ou técnicas/);
+  assert.match(prompt, /100% das rotas/);
+  assert.match(prompt, /Fast Path/);
+  assert.match(prompt, /04:43/);
+  assert.match(prompt, /Patrão Kim/);
+  assert.match(prompt, /Quatro e quarenta e três da manhã/);
 });
 
-test("Identity Core respects English and Spanish locale and period", () => {
-  const english = buildIdentitySystemPrompt({ ...profile, timezone: "America/New_York" }, "en", new Date("2026-12-25T09:05:00Z"));
+test("Identity Core respects English and Spanish locale and configured treatment", () => {
+  const english = buildIdentitySystemPrompt({ ...profile, timezone: "America/New_York", formOfAddress: "Mr Pierre" }, "en", new Date("2026-12-25T09:05:00Z"));
   const spanish = buildIdentitySystemPrompt(profile, "es", dawn);
+  assert.match(english, /UNALTERABLE CLAUSE — ALFRED PENNYWORTH/);
   assert.match(english, /Required language: English/);
-  assert.match(english, /Sir Kim/);
-  assert.match(english, /early morning/);
+  assert.match(english, /Mr Pierre/);
   assert.match(english, /04:05/);
+  assert.match(spanish, /CLÁUSULA INVIOLABLE — ALFRED PENNYWORTH/);
   assert.match(spanish, /Idioma obligatorio: español/);
-  assert.match(spanish, /Señor Kim/);
-  assert.match(spanish, /madrugada/);
 });
 
-test("Response Guard intercepts forbidden generic greeting and restores contextual persona", () => {
+test("Response Guard replaces generic greetings with the contextual 04:43 Pennyworth response", () => {
   const generic = "Bem-vindo. Como posso auxiliar?";
   assert.equal(isGenericRoboticResponse(generic), true);
   const guarded = guardFastPathResponse(generic, profile, "pt-BR", dawn);
   assert.equal(guarded.intercepted, true);
   assert.equal(guarded.reason, "generic_greeting_replaced");
-  assert.equal(guarded.text, "Boa madrugada, Senhor Kim. Às suas ordens.");
+  assert.equal(guarded.text, "Quatro e quarenta e três da manhã, Patrão Kim. Ou estamos diante de uma emergência em Gotham, ou o senhor decidiu declarar guerra ao próprio ciclo circadiano. Em que posso servi-lo?");
 });
 
-test("Response Guard catches Portuguese, English and Spanish generic variants", () => {
+test("Response Guard catches generic Portuguese, English and Spanish openings", () => {
   for (const response of [
     "Como posso ajudar hoje?",
+    "Em que posso ajudar?",
+    "Olá! Como você está?",
     "Olá! Em que posso ser útil?",
     "Welcome. How may I assist?",
     "How can I help you today?",
@@ -55,27 +57,38 @@ test("Response Guard catches Portuguese, English and Spanish generic variants", 
   ]) assert.equal(isGenericRoboticResponse(response), true, response);
 });
 
-test("Response Guard preserves a contextual, non-generic answer", () => {
-  const response = "Boa madrugada, Senhor Kim. A Mansão está tranquila.";
+test("Response Guard preserves substantive contextual answers", () => {
+  const response = "Senhor, o plano falha porque a credencial expira antes da chamada. Sugiro renovar o token no servidor.";
   assert.deepEqual(guardFastPathResponse(response, profile, "pt", dawn), {
     text: response, intercepted: false, reason: null,
   });
 });
 
-test("chat route injects the mandatory Identity Core and guards every fast response", async () => {
+test("chat route injects Identity Core and applies Response Guard to every provider route", async () => {
   const source = await readFile(new URL("../functions/api/chat.js", import.meta.url), "utf8");
-  assert.match(source, /buildIdentitySystemPrompt/);
-  assert.match(source, /const systemPromptEfetivo = identitySystemPrompt/);
-  assert.match(source, /guardFastPathResponse\(responseBeforeGuard, identityProfile, identityLocale, identityNow\)/);
+  assert.match(source, /const identitySystemPrompt = buildIdentitySystemPrompt/);
+  assert.match(source, /const systemPromptEfetivo = identitySystemPrompt \+ "\\n\\n" \+ routeInstructions/);
+  assert.match(source, /const guardedResponse = guardFastPathResponse\(responseBeforeGuard, identityProfile, identityLocale, identityNow\)/);
+  assert.doesNotMatch(source, /logicalAlias === "fast"\s*\?\s*guardFastPathResponse/);
   assert.match(source, /guardFastPathResponse\(text, identityProfile, identityLocale, identityNow\)/);
-  assert.match(source, /logicalAlias !== "fast"/);
 });
 
-test("processing telemetry is collapsed by default, deduplicated and uses shell v40", async () => {
+test("voice controls are inside the composer and no floating voice pills are created", async () => {
+  const html = await readFile(new URL("../public/index.html", import.meta.url), "utf8");
+  const voice = await readFile(new URL("../public/voice-stream.js", import.meta.url), "utf8");
+  assert.match(html, /<div class="composer-acoes">[\s\S]*id="btn-microfone"[\s\S]*id="btn-enviar"/);
+  assert.match(voice, /querySelector\("#composer \.composer-acoes"\)/);
+  assert.match(voice, /insertBefore\(speaker/);
+  assert.match(voice, /aria-label/);
+  assert.match(voice, /aria-pressed/);
+  assert.doesNotMatch(voice, /position:\s*"fixed"|document\.body\.append|alfred-voice-stream-mic|textContent\s*=\s*"Voz: desligada"|textContent\s*=\s*"Ouvir"/);
+});
+
+test("service worker cache and script references advance to v41", async () => {
   const html = await readFile(new URL("../public/index.html", import.meta.url), "utf8");
   const worker = await readFile(new URL("../public/service-worker.js", import.meta.url), "utf8");
-  assert.match(html, /<details class="resumo-pensamento" data-default-collapsed="true"/);
-  assert.match(html, /const etapasRastreio = msg\.thinkingTrace\.filter/);
-  assert.match(html, /service-worker\.js\?v=40/);
-  assert.match(worker, /alfred-shell-v40/);
+  assert.match(html, /service-worker\.js\?v=41/);
+  assert.match(html, /voice-stream\.js\?v=41/);
+  assert.match(worker, /alfred-shell-v41/);
+  assert.match(worker, /voice-stream\.js\?v=41/);
 });

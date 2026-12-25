@@ -455,7 +455,8 @@ async function handleChatRequest(context, requestAudit = {}) {
   const ferramentasDesativadas = mensagemConversacionalSimples || body.disableTools === true;
   const streamRequested = body.stream === true || String(request.headers.get("Accept") || "").includes("text/event-stream");
   const streamRequiresTools = /\b(pesquis|busc|procure|consulte|web|not[ií]cias|fonte|refer[eê]ncia|cite|github|drive|gmail|arquivo|reposit[oó]rio|commit|pull request|navegue|lembrete|dispositivo|home assistant|context7)\b/i.test(String(mensagemAtual));
-  const streamSafe = streamRequested && logicalAlias !== "fast" && !forceContext7 && !pedidoPesquisaAcademica && !streamRequiresTools;
+  // Streaming cannot be post-guarded before tokens reach the client; keep responses buffered so the Pennyworth Response Guard is universal.
+  const streamSafe = false;
   marcarFase("preparacao_do_provedor", { provider, model });
   let groqReservation = null;
   let cloudflareReservation = null;
@@ -704,13 +705,12 @@ async function handleChatRequest(context, requestAudit = {}) {
   }
   const executionIdentity = buildExecutionIdentityResponse(lastUserMessage, provider, effectiveModel);
   const responseBeforeGuard = executionIdentity?.text || result.text;
-  const fastPathGuard = logicalAlias === "fast"
-    ? guardFastPathResponse(responseBeforeGuard, identityProfile, identityLocale, identityNow)
-    : { text: responseBeforeGuard, intercepted: false, reason: null };
-  const completion = assessExecution({ text: fastPathGuard.text, toolCalls: result.toolCalls || [], plan: agentRolePlan });
+  // Response Guard is route-invariant: no provider, NLU or Fast Path may bypass the Pennyworth clause.
+  const guardedResponse = guardFastPathResponse(responseBeforeGuard, identityProfile, identityLocale, identityNow);
+  const completion = assessExecution({ text: guardedResponse.text, toolCalls: result.toolCalls || [], plan: agentRolePlan });
   marcarFase("resposta_concluida", { provider, model: effectiveModel });
   return new Response(JSON.stringify({
-    text: fastPathGuard.text,
+    text: guardedResponse.text,
     tokens: result.tokens,
     usage: {
       totalTokens: Number(result.tokens || 0) || null,
