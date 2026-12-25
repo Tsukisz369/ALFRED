@@ -74,18 +74,20 @@ async function safeQuery(promise, fallback) {
 }
 
 async function collectPullRequests(env) {
-  if (!env.GITHUB_TOKEN) return { skipped: true, reason: "token_missing", open: [] };
+  if (!env.GITHUB_TOKEN) return { skipped: true, reason: "token_missing", open: [], checks: [] };
+  const headers = { Authorization: "Bearer " + env.GITHUB_TOKEN, Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "ALFRED-Proactive" };
   try {
-    const response = await fetch("https://api.github.com/repos/Tsukisz369/ALFRED/pulls?state=open&per_page=8", {
-      headers: { Authorization: "Bearer " + env.GITHUB_TOKEN, Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "ALFRED-Proactive" },
-      signal: AbortSignal.timeout(2500),
-    });
-    if (!response.ok) return { skipped: true, reason: "github_unavailable", open: [] };
-    const prs = await response.json();
-    return { skipped: false, open: (Array.isArray(prs) ? prs : []).map(pr => ({ number: pr.number, title: String(pr.title || "").slice(0, 180), url: pr.html_url, updatedAt: pr.updated_at, head: pr.head?.ref, base: pr.base?.ref })) };
-  } catch { return { skipped: true, reason: "github_timeout", open: [] }; }
+    const [pullResponse, runsResponse] = await Promise.all([
+      fetch("https://api.github.com/repos/Tsukisz369/ALFRED/pulls?state=open&per_page=8", { headers, signal: AbortSignal.timeout(2500) }),
+      fetch("https://api.github.com/repos/Tsukisz369/ALFRED/actions/runs?per_page=5", { headers, signal: AbortSignal.timeout(2500) }),
+    ]);
+    const prs = pullResponse.ok ? await pullResponse.json() : [];
+    const runs = runsResponse.ok ? await runsResponse.json() : { workflow_runs: [] };
+    const open = (Array.isArray(prs) ? prs : []).map(pr => ({ number: pr.number, title: String(pr.title || "").slice(0, 180), url: pr.html_url, updatedAt: pr.updated_at, head: pr.head?.ref, base: pr.base?.ref }));
+    const checks = (Array.isArray(runs?.workflow_runs) ? runs.workflow_runs : []).map(run => ({ name: String(run.name || run.path || "workflow").slice(0, 120), status: run.status, conclusion: run.conclusion || null, updatedAt: run.updated_at, url: run.html_url, branch: run.head_branch }));
+    return { skipped: !pullResponse.ok && !runsResponse.ok, reason: !pullResponse.ok && !runsResponse.ok ? "github_unavailable" : null, open, checks };
+  } catch { return { skipped: true, reason: "github_timeout", open: [], checks: [] }; }
 }
-
 async function collectWeather(env) {
   const lat = Number(env.BRIEFING_LATITUDE), lon = Number(env.BRIEFING_LONGITUDE);
   if (!Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) return null;
@@ -104,7 +106,7 @@ export function buildBriefing({ pendingTasks = [], pullRequests = { skipped: tru
     generatedAt,
     summary: { pendingTasks: pendingTasks.length, openPullRequests: pullRequests.open?.length || 0 },
     pendingTasks: pendingTasks.slice(0, 20).map(task => ({ id: task.id, title: String(task.title || "Tarefa pendente").slice(0, 180), type: task.task_type || "task", dueAt: task.next_run_at || null })),
-    repository: { name: "Tsukisz369/ALFRED", pullRequests: pullRequests.open || [], skipped: Boolean(pullRequests.skipped), reason: pullRequests.reason || null },
+    repository: { name: "Tsukisz369/ALFRED", pullRequests: pullRequests.open || [], recentChecks: pullRequests.checks || [], skipped: Boolean(pullRequests.skipped), reason: pullRequests.reason || null },
     weather,
   };
 }
