@@ -1,5 +1,5 @@
 import { callCloudflareWorkersAI, resolverModeloCloudflare, reservarCotaCloudflare, reconciliarCotaCloudflare, estimarNeuronasCloudflare } from "../_cloudflare-ai.js";
-import { normalizarBaseOmniRoute, normalizarChaveOmniRoute } from "../_chat-omniroute.js";
+import { normalizarBaseOmniRoute } from "../_chat-omniroute.js";
 import { json, getUser, rateLimit } from "../_auth.js";
 import { executarFerramentaAlfred } from "./assistant-tools.js";
 import { resumirResultadoFerramenta } from "../_tool-audit.js";
@@ -857,7 +857,8 @@ async function callGemini(providerTransport, alias, model, messages, system, max
         try {
           result = await executarFerramentaAlfred(call.name, call.args || {}, toolContext);
           const toolCallId = String(call.id || ("alfred-tool-" + crypto.randomUUID())).slice(0, 200);
-          toolCalls.push({ name: call.name, ok: true, toolCallId, evidence: { toolCallId }, summary: resumirResultadoFerramenta(call.name, result, call.args || {}) });
+          const ok = !(result && typeof result === "object" && result.error);
+          toolCalls.push({ name: call.name, ok, toolCallId: ok ? toolCallId : undefined, evidence: ok ? { toolCallId } : undefined, errorCode: result?.code || undefined, summary: resumirResultadoFerramenta(call.name, result, call.args || {}) });
         } catch (error) {
           result = { error: String(error?.message || error).slice(0, 500) };
           toolCalls.push({ name: call.name, ok: false, summary: resumirResultadoFerramenta(call.name, result, call.args || {}) });
@@ -1006,7 +1007,7 @@ async function callOpenAICompatibleWithTools({
           } else {
             executedToolKeys.add(fingerprint);
             result = await executarFerramentaAlfred(name, args, toolContext);
-            ok = true;
+            ok = !(result && typeof result === "object" && result.error);
           }
         } catch (error) {
           result = { error: String(error?.message || error).slice(0, 500) };
