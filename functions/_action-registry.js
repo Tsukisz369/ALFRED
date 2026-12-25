@@ -25,12 +25,12 @@ export function connectorAvailability(connector, env = {}) {
 export async function requireSignedWebhook(request, secret, rawBody = "") {
   if (!secret || typeof secret !== "string" || typeof rawBody !== "string") return false;
   const supplied = request?.headers?.get?.("X-Alfred-Signature") || "";
-  if (!/^sha256=[a-f0-9]{64}$/i.test(supplied)) return false;
+  const match = supplied.match(/^sha256=([a-f0-9]{64})$/i);
+  if (!match) return false;
   try {
-    const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
-    const signature = new Uint8Array(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(rawBody)));
-    const expected = "sha256=" + [...signature].map(byte => byte.toString(16).padStart(2, "0")).join("");
-    return supplied.length === expected.length && [...supplied].every((char, index) => char === expected[index]);
+    const signature = new Uint8Array(match[1].match(/.{2}/g).map(byte => parseInt(byte, 16)));
+    const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["verify"]);
+    return await crypto.subtle.verify("HMAC", key, signature, new TextEncoder().encode(rawBody));
   } catch { return false; }
 }
 
