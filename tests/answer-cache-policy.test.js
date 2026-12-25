@@ -4,9 +4,9 @@ import { isSafeAnswerCacheEntry, isSafeAnswerCacheWrite } from "../functions/_an
 
 test("cache descarta resposta NLU quando o modo estrito não foi autorizado", () => {
   const answer = "O perfil Restrito / Algorítmico não encontrou uma regra ou intenção treinada com confiança suficiente.";
-  assert.equal(isSafeAnswerCacheEntry({ answer, model:"alfred-nlu-tfidf-v1" }), false);
-  assert.equal(isSafeAnswerCacheEntry({ answer, model:"cloudflare-granite" }), false);
-  assert.equal(isSafeAnswerCacheEntry({ answer, model:"cloudflare-granite" }, { allowStrictNlu:true }), true);
+  assert.equal(isSafeAnswerCacheEntry({ answer, model:"alfred-nlu-tfidf-v1", provider:"cloudflare" }), false);
+  assert.equal(isSafeAnswerCacheEntry({ answer, model:"cloudflare-granite", provider:"cloudflare" }), false);
+  assert.equal(isSafeAnswerCacheEntry({ answer, model:"cloudflare-granite", provider:"cloudflare" }, { allowStrictNlu:true }), true);
 });
 
 test("cache nunca grava respostas rules/NLU, fallback ou erro", () => {

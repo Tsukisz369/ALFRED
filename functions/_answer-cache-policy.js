@@ -1,14 +1,18 @@
 const RESTRICTED_NLU_MARKERS = /O perfil Restrito|alfred-nlu-tfidf-v1/i;
-const FALLBACK_MODEL_MARKERS = /^alfred-(?:offline|knowledge-memory|orientacao|core)(?:$|[-/])/i;
-const ERROR_RESPONSE_MARKERS = /^(?:peço perdão.*não consegui concluir|não foi possível concluir|falha interna no processamento|os provedores de ia estão indisponíveis)/i;
+const FALLBACK_MODEL_MARKERS = /^(?:deterministic-research-synthesis|local-conversation|alfred-(?:offline|knowledge-memory|orientacao|core)(?:$|[-/]))/i;
+const FALLBACK_PROVIDER_MARKERS = /^(?:rules|local|fallback|memoria|alfred-core)$/i;
+const ERROR_RESPONSE_MARKERS = /^(?:peço perdão.*não consegui concluir|não foi possível concluir|não foi possível (?:realizar|responder|processar)|falha interna no processamento|os provedores de ia estão indisponíveis|serviço temporariamente indisponível|não consegui (?:concluir|processar)|ocorreu um erro ao processar)/i;
 
-export function isSafeAnswerCacheEntry({ answer = "", model = "", provider = "", fallback = false } = {}, { allowStrictNlu = false } = {}) {
+export function isSafeAnswerCacheEntry({ answer = "", model = "", provider = "", fallback = false, status = 200 } = {}, { allowStrictNlu = false } = {}) {
   const text = String(answer || "").trim();
   const modelId = String(model || "").trim();
   const providerId = String(provider || "").trim().toLowerCase();
-  if (!text || fallback === true || FALLBACK_MODEL_MARKERS.test(modelId)) return false;
+  const httpStatus = Number(status);
+  if (!text || !modelId || !providerId || fallback === true) return false;
+  if (Number.isFinite(httpStatus) && (httpStatus < 200 || httpStatus >= 300)) return false;
+  if (FALLBACK_MODEL_MARKERS.test(modelId) || FALLBACK_PROVIDER_MARKERS.test(providerId)) return false;
+  if (/deterministic-research-synthesis|local-conversation/i.test(text)) return false;
   if (RESTRICTED_NLU_MARKERS.test(modelId) || RESTRICTED_NLU_MARKERS.test(text)) return allowStrictNlu === true;
-  if (providerId === "rules") return false;
   if (ERROR_RESPONSE_MARKERS.test(text)) return false;
   return true;
 }
