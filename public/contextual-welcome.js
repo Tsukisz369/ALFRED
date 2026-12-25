@@ -34,7 +34,7 @@ function resolve({profile={},region="",timezone="UTC",locale="pt-BR"}){
  let date;try{date=localDate(new Date(),timezone)}catch{date=localDate(new Date(),"UTC")}
  let code=String(region||"").toUpperCase().replace("_","-");const aliases={BAHIA:"BA",PERNAMBUCO:"PE",CEARA:"CE",CEARÁ:"CE",MARANHAO:"MA",MARANHÃO:"MA",PARAIBA:"PB",PARAÍBA:"PB",PIAUI:"PI",PIAUÍ:"PI",SERGIPE:"SE",ALAGOAS:"AL",RIOGRANDEDONORTE:"RN"};
  if(code.startsWith("BR-")){const r=code.slice(3).replace(/[\s-]/g,"");if(aliases[r])code="BR-"+aliases[r]}
- const country=code.split("-")[0],state=code.split("-")[1]||"",name=String(profile.display_name||"").trim(),treatment=String(profile.treatment||"").trim(),who=name||treatment;
+ const country=code.split("-")[0],state=code.split("-")[1]||"",name=String(profile.display_name||"").trim(),rawTreatment=String(profile.treatment||"").trim(),treatment=rawTreatment==="Você"?"":rawTreatment,who=name||treatment;
  const w={
  "pt-BR":{birthday:n=>"Feliz aniversário, "+n+"!",christmas:n=>"Feliz Natal"+(n?", "+n:"")+".",joao:n=>"Feliz São João"+(n?", "+n:"")+"!",year:n=>"Feliz Ano Novo"+(n?", "+n:"")+"!",morning:"Bom dia",afternoon:"Boa tarde",night:"Boa noite",desc:"Sou Alfred — seu assistente de inteligência pessoal. Preparei algumas sugestões para esta ocasião."},
  en:{birthday:n=>"Happy birthday, "+n+"!",christmas:n=>"Merry Christmas"+(n?", "+n:"")+".",joao:n=>"Happy São João"+(n?", "+n:"")+"!",year:n=>"Happy New Year"+(n?", "+n:"")+"!",morning:"Good morning",afternoon:"Good afternoon",night:"Good evening",desc:"I am Alfred, your personal intelligence assistant. I have prepared a few suggestions for the occasion."},
