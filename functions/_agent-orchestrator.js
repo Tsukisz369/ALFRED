@@ -97,7 +97,7 @@ export function summarizeTask(task) {
   return {
     id: task.id, goal: task.goal, status: task.status,
     totalSteps: steps.length,
-    completedSteps: steps.filter(step=>step.status==="succeeded").length,
+    completedSteps: steps.filter(step=>step.status==="succeeded" && step.evidence && (step.evidence.toolCallId || step.evidence.d1Log || step.evidence.httpStatus || step.evidence.url)).length,
     pendingSteps: steps.filter(step=>step.status==="pending").length,
     approvalSteps: steps.filter(step=>step.status==="waiting_approval").length,
     reconciliationSteps: steps.filter(step=>step.status==="needs_reconciliation").length,
