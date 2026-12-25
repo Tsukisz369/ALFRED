@@ -32,3 +32,12 @@ test("credential resolver is stateless and does not persist credentials", () => 
   assert.equal(JSON.stringify(env).includes("ephemeral-secret"), false);
   assert.deepEqual(Object.keys(env), []);
 });
+
+test("Venice accepts an ephemeral BYOK key and uses VENICE_API_KEY as server fallback", () => {
+  const byok = resolveProviderCredential({ request: requestWithKey("venice-client-key"), provider: "venice", env: { VENICE_API_KEY: "venice-server-key" } });
+  assert.deepEqual(byok, { ok: true, key: "venice-client-key", source: "client", byok: true });
+  const configured = resolveProviderCredential({ request: requestWithKey(null), provider: "venice", env: { VENICE_API_KEY: "venice-server-key" } });
+  assert.deepEqual(configured, { ok: true, key: "venice-server-key", source: "environment", byok: false });
+  const missing = resolveProviderCredential({ request: requestWithKey(null), provider: "venice", env: {} });
+  assert.deepEqual(missing, { ok: true, key: null, source: "missing", byok: false });
+});
