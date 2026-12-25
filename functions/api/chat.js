@@ -455,7 +455,8 @@ async function handleChatRequest(context, requestAudit = {}) {
   const ferramentasDesativadas = mensagemConversacionalSimples || body.disableTools === true;
   const streamRequested = body.stream === true || String(request.headers.get("Accept") || "").includes("text/event-stream");
   const streamRequiresTools = /\b(pesquis|busc|procure|consulte|web|not[ií]cias|fonte|refer[eê]ncia|cite|github|drive|gmail|arquivo|reposit[oó]rio|commit|pull request|navegue|lembrete|dispositivo|home assistant|context7)\b/i.test(String(mensagemAtual));
-  // Streaming cannot be post-guarded before tokens reach the client; keep responses buffered so the Pennyworth Response Guard is universal.\n  const streamSafe = false;
+  // Streaming cannot be post-guarded before tokens reach the client; keep responses buffered so the Pennyworth Response Guard is universal.
+  const streamSafe = false;
   marcarFase("preparacao_do_provedor", { provider, model });
   let groqReservation = null;
   let cloudflareReservation = null;
