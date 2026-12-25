@@ -3435,7 +3435,7 @@ async function chamarBackend(mensagens, infoModelo, contextoBusca, opcoes = {}) 
   const deadlineAt = Number.isFinite(opcoes.deadlineAt) ? opcoes.deadlineAt : Date.now() + orcamentoModelo;
   const permitirFallback = Boolean(opcoes.permitirFallback);
   const onStage = typeof opcoes.onStage === "function" ? opcoes.onStage : () => {};
-  const timeoutClienteMs = opcoes.comFerramentas === true ? 24000 : 13000;
+  const timeoutClienteMs = 40000;
 
     const registrarAuditoriaDoServidor = payload => {
       const qa = payload?.audit?.datasets?.mkqa;
