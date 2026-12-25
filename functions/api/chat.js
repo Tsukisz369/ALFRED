@@ -12,6 +12,7 @@ import { buildGovernancePrompt } from "../_governance.js";
 import { buildCoordinatorInstructions } from "../_agent-orchestrator.js";
 import { resolveProviderCredential } from "../_byok.js";
 import { classifyIntelligenceRoute, selectIntelligentHistory } from "../_intelligence-router.js";
+import { openProviderTextStream, createAlfredSseResponse } from "../_chat-sse.js";
 /**
  * Alfred — Worker Backend (Cloudflare Pages Functions)
  * Arquivo: functions/api/chat.js
@@ -426,6 +427,9 @@ async function handleChatRequest(context, requestAudit = {}) {
     ? "Você é Alfred, mordomo polido do Senhor/Patrão Kim; fale de si sempre no masculino e responda naturalmente em português brasileiro. Seja conciso, cordial e não invente contexto."
     : String(systemPrompt || "") + contextoMKQA + promptCompletude + promptIdioma + promptQualidade + promptFluxoDesenvolvimento + promptContext7Obrigatorio + promptFerramentasCloudflare + promptPerfilCognitivo + "\n\n" + buildCoordinatorInstructions() + buildGovernancePrompt({ task: cognitive.task || cognitive.profile, toolsEnabled: !(mensagemTrivial || body.disableTools === true) });
   const ferramentasDesativadas = mensagemConversacionalSimples || body.disableTools === true;
+  const streamRequested = body.stream === true || String(request.headers.get("Accept") || "").includes("text/event-stream");
+  const streamRequiresTools = /\b(pesquis|busc|procure|consulte|web|not[ií]cias|fonte|refer[eê]ncia|cite|github|drive|gmail|arquivo|reposit[oó]rio|commit|pull request|navegue|lembrete|dispositivo|home assistant|context7)\b/i.test(String(mensagemAtual));
+  const streamSafe = streamRequested && !forceContext7 && !pedidoPesquisaAcademica && !streamRequiresTools;
   marcarFase("preparacao_do_provedor", { provider, model });
   let groqReservation = null;
   let cloudflareReservation = null;
@@ -484,6 +488,36 @@ async function handleChatRequest(context, requestAudit = {}) {
     }), { status: 429, headers });
   }
 
+  // SSE é ativado apenas por solicitação explícita e quando a tarefa não exige tool-calling.
+  // Se o provedor não oferecer stream utilizável antes do primeiro delta, a execução JSON original continua.
+  if (streamSafe) {
+    try {
+      const upstreamStream = await openProviderTextStream({ provider, model, key: KEYS[provider], env, AI: env.AI, messages: mensagensParaProvedor, system: systemPromptEfetivo, maxOutputTokens: outputLimit });
+      if (upstreamStream) {
+        marcarFase("streaming_ao_provedor", { provider, model });
+        const lastUserMessage = [...messages].reverse().find(message => message?.role === "user")?.content || "";
+        return createAlfredSseResponse(upstreamStream, {
+          provider, model, route: requestAudit.intelligenceRoute || intelligenceRoute.route,
+          onComplete: async ({ text, usage }) => {
+            const totalTokens = Number(usage?.totalTokens || Math.ceil(String(text || "").length / 4)) || 1;
+            if (groqReservation) { try { await reconciliarCotaGroq(env.DB, groqReservation, totalTokens); } catch (error) { console.warn("Falha ao reconciliar cota Groq após SSE:", error); } }
+            if (provider !== "groq" && provider !== "cloudflare" && env.ALFRED_KV) { try { await env.ALFRED_KV.put(usageKey, String(currentUsage + totalTokens), { expirationTtl: 60 * 60 * 25 }); } catch {} }
+            if (env.DB) {
+              const traceTask = summarizeTraceInput(lastUserMessage);
+              try { await recordTrace(env.DB, { provider, model_id: String(model), task_type: traceTask.task_type, latency_ms: Date.now() - Number(requestAudit.startedAt || Date.now()), success: true }); }
+              catch (error) { console.warn("[ALFRED_LEARNING_TRACE]", String(error?.message || error).slice(0, 240)); }
+            }
+            const executionIdentity = buildExecutionIdentityResponse(lastUserMessage, provider, model);
+            const audit = { phase: "resposta_concluida", elapsedMs: Math.max(0, Date.now() - Number(requestAudit.startedAt || Date.now())), intelligenceRoute: requestAudit.intelligenceRoute || intelligenceRoute.route, datasets: requestAudit.datasets || {} };
+            marcarFase("resposta_concluida", { provider, model });
+            return { text: executionIdentity?.text || text, model, usage: { totalTokens, source: usage?.totalTokens ? "provider_usage" : "estimated_text", promptTokens: usage?.promptTokens || null, completionTokens: usage?.completionTokens || null }, execution: executionIdentity || { provider, model, authoritative: true }, audit };
+          },
+        });
+      }
+    } catch (streamError) {
+      console.warn("Streaming indisponível antes do primeiro token; mantendo resposta JSON:", String(streamError?.message || streamError).slice(0, 240));
+    }
+  }
   // ── Chamadas às APIs ──
   marcarFase("chamada_ao_provedor", { provider, model });
   let result;
