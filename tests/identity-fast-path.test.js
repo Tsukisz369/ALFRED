@@ -89,5 +89,5 @@ test("service worker cache and script references advance to v41", async () => {
   const worker = await readFile(new URL("../public/service-worker.js", import.meta.url), "utf8");
   assert.match(html, /service-worker\.js\?v=41/);
   assert.match(html, /voice-stream\.js\?v=41/);
-  assert.match(worker, /alfred-shell-v41/);
+  assert.match(worker, /alfred-shell-v41/);\n  assert.match(worker, /voice-stream\\.js\\?v=41/);
 });
