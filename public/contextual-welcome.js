@@ -5,12 +5,12 @@ const dict={
 en:{login:"Log in",create:"Create an account",createNow:"Create my account →",have:"I already have an account",name:"What should we call you?",yourName:"Your name",email:"Email",password:"Password (10 characters minimum)",region:"Country / region (optional)",birth:"Date of birth (optional)",profileRegion:"Country / region",profileBirth:"Date of birth"},
 es:{login:"Iniciar sesión",create:"Crear una cuenta",createNow:"Crear mi cuenta →",have:"Ya tengo una cuenta",name:"¿Cómo debemos llamarte?",yourName:"Tu nombre",email:"Correo electrónico",password:"Contraseña (mínimo 10 caracteres)",region:"País / región (opcional)",birth:"Fecha de nacimiento (opcional)",profileRegion:"País / región",profileBirth:"Fecha de nacimiento"}
 };
-function language(){const v=localStorage.getItem("alfred-language");return v==="en"||v==="es"?v:"pt-BR"}
+function language(){const v=localStorage.getItem("alfred-language");if(v==="en"||v==="es"||v==="pt-BR")return v;const nav=(navigator.language||"pt-BR").toLowerCase();return nav.startsWith("en")?"en":nav.startsWith("es")?"es":"pt-BR"}
 function render(){
  const l=language(),d=dict[l],$=id=>document.getElementById(id),label=(id,v)=>{const e=document.querySelector('label[for="'+id+'"]');if(e)e.textContent=v};
  const main=$("btn-auth"),toggle=$("btn-alternar-auth");
- if(main)main.innerHTML=(modoCadastro?d.createNow:d.login)+' <i data-lucide="arrow-right" aria-hidden="true"></i>';
- if(toggle)toggle.textContent=modoCadastro?d.have:d.create;
+ const signup=$("grupo-nome")?.style.display==="block";\n if(main)main.innerHTML=(signup?d.createNow:d.login)+' <i data-lucide="arrow-right" aria-hidden="true"></i>';
+ if(toggle)toggle.textContent=signup?d.have:d.create;
  label("campo-nome",d.name);$("campo-nome")?.setAttribute("placeholder",d.yourName);label("campo-usuario",d.email);label("campo-senha",d.password);
  label("cadastro-regiao",d.region);label("cadastro-aniversario",d.birth);label("perfil-regiao",d.profileRegion);label("perfil-aniversario",d.profileBirth);
  document.querySelectorAll("[data-auth-lang]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.authLang===l)));
