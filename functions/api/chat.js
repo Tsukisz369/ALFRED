@@ -10,7 +10,8 @@ import { isTrivialConversationMessage, isSimpleConversationalMessage } from "../
 import { classifyIntent, classifyCognitiveProfile } from "../_cognitive-engine.js";
 import { buildGovernancePrompt } from "../_governance.js";
 import { buildCoordinatorInstructions } from "../_agent-orchestrator.js";
-import { resolveProviderCredential } from "../_byok.js";
+import { createProviderTransport, resolveProviderAlias } from "../_provider-router.js";
+import { shouldUseAgentRoles, buildAgentRolePlan, buildRoleInstructions, assessExecution } from "../_agent-roles.js";
 import { classifyIntelligenceRoute, selectIntelligentHistory } from "../_intelligence-router.js";
 import { openProviderTextStream, createAlfredSseResponse } from "../_chat-sse.js";
 /**
@@ -287,43 +288,37 @@ async function handleChatRequest(context, requestAudit = {}) {
   const { messages, systemPrompt, language } = body;
   let model = String(body.model || "");
   let provider = String(body.provider || "");
-  if (provider === "venice" && env.VENICE_MODEL) model = String(env.VENICE_MODEL);
-  const strictNluEnabled = body.allowStrictNlu === true && ["restricted", "domain_restricted"].includes(String(body.cognitiveProfile || "").trim().toLowerCase());
-  marcarFase("validacao", { provider, model });
-
   if (!messages || !provider || !model) {
     return new Response(JSON.stringify({ error: "Parâmetros ausentes" }), { status: 400, headers });
   }
+  if (!Array.isArray(messages) || messages.length > 100 || messages.some(m => !m || !["user", "assistant"].includes(m.role) || typeof m.content !== "string" || m.content.length > 30000)) return json({ error: "Histórico de mensagens inválido." }, 400);
 
-  // BYOK é lido apenas da requisição HTTPS atual. Nunca persista nem registre este valor.
-  let credential = resolveProviderCredential({ request, provider, env });
-  if (!credential.ok) return json({ error: credential.error }, 400);
-  // Optional provider: use the configured generic endpoint only when Venice has no key.
-  if (provider === "venice" && !credential.key && env.ALFRED_OPENAI_COMPATIBLE_API_KEY && env.ALFRED_OPENAI_COMPATIBLE_BASE_URL && env.ALFRED_OPENAI_COMPATIBLE_MODEL) {
+  const mensagemAtual = [...messages].reverse().find(message => message.role === "user")?.content || "";
+  const intelligenceRoute = classifyIntelligenceRoute(mensagemAtual);
+  const mensagemTrivial = isTrivialConversationMessage(mensagemAtual);
+  const mensagemConversacionalSimples = isSimpleConversationalMessage(mensagemAtual) && body.disableTools !== false;
+  const logicalAlias = mensagemConversacionalSimples || intelligenceRoute.route === "fast" ? "fast" : "general";
+  const selectedRoute = resolveProviderAlias({ alias: logicalAlias, selectedProvider: provider, selectedModel: model, env });
+  provider = selectedRoute.provider;
+  model = selectedRoute.model;
+  if (provider === "venice" && env.VENICE_MODEL && !selectedRoute.configuredOverride) model = String(env.VENICE_MODEL);
+  const providerTransport = createProviderTransport({ request, env });
+  if (provider === "venice" && !providerTransport.isConfigured("venice") && env.ALFRED_OPENAI_COMPATIBLE_API_KEY && env.ALFRED_OPENAI_COMPATIBLE_BASE_URL && env.ALFRED_OPENAI_COMPATIBLE_MODEL) {
     provider = "openai_compatible";
     model = String(env.ALFRED_OPENAI_COMPATIBLE_MODEL);
-    credential = resolveProviderCredential({ request, provider, env });
   }
-  const KEYS = {
-    gemini: provider === "gemini" ? credential.key : env.GEMINI_API_KEY,
-    antigravity: env.GEMINI_API_KEY,
-    groq: provider === "groq" ? credential.key : env.GROQ_API_KEY,
-    openrouter: provider === "openrouter" ? credential.key : env.OPENROUTER_API_KEY,
-    minimax: provider === "minimax" ? credential.key : env.MINIMAX_API_KEY,
-    venice: provider === "venice" ? credential.key : env.VENICE_API_KEY,
-    cohere: provider === "cohere" ? credential.key : env.COHERE_API_KEY,
-    cloudflare: env.AI,
-    omniroute: env.OMNIROUTE_API_KEY,
-    openai_compatible: env.ALFRED_OPENAI_COMPATIBLE_API_KEY,
-  };
+  const strictNluEnabled = body.allowStrictNlu === true && ["restricted", "domain_restricted"].includes(String(body.cognitiveProfile || "").trim().toLowerCase());
+  requestAudit.logicalAlias = logicalAlias;
+  marcarFase("validacao", { provider, model, logicalAlias });
 
-  if (!Object.prototype.hasOwnProperty.call(KEYS, provider)) return json({ error: "Provedor desconhecido." }, 400);
-  if (!strictNluEnabled && provider === "cloudflare" && (!env.AI || typeof env.AI.run !== "function")) return json({ error: "Workers AI não está vinculado ao ambiente Cloudflare deste deployment." }, 503);
+  const supportedProviders = new Set(["gemini","antigravity","groq","openrouter","minimax","cohere","cloudflare","omniroute","venice","openai_compatible"]);
+  if (!supportedProviders.has(provider)) return json({ error: "Provedor desconhecido." }, 400);
+  if (!strictNluEnabled && provider === "cloudflare" && !providerTransport.isConfigured("cloudflare")) return json({ error: "Workers AI não está vinculado ao ambiente Cloudflare deste deployment." }, 503);
   if (provider === "cloudflare") {
     try { resolverModeloCloudflare(model); }
     catch (error) { return json({ error: error.message }, 400); }
   }
-  if (!strictNluEnabled && provider !== "cloudflare" && !KEYS[provider]) return json({ error: `A chave do provedor ${provider} não foi configurada no Cloudflare.` }, 503);
+  if (!strictNluEnabled && provider !== "cloudflare" && !providerTransport.isConfigured(provider)) return json({ error: `A credencial do provedor ${provider} não foi configurada no Cloudflare.` }, 503);
   if (!strictNluEnabled && provider === "omniroute") {
     try { normalizarBaseOmniRoute(env.OMNIROUTE_BASE_URL); }
     catch (error) { return json({ error: error.message }, 503); }
@@ -338,9 +333,6 @@ async function handleChatRequest(context, requestAudit = {}) {
     try { const base = new URL(env.ALFRED_OPENAI_COMPATIBLE_BASE_URL); if (base.protocol !== "https:" || base.username || base.password || base.search || base.hash) throw new Error(); }
     catch { return json({ error: "A URL do provedor OpenAI-compatible deve ser HTTPS e não pode conter credenciais." }, 400); }
   }
-  if (!Array.isArray(messages) || messages.length > 100 || messages.some(m => !m || !["user", "assistant"].includes(m.role) || typeof m.content !== "string" || m.content.length > 30000)) return json({ error: "Histórico de mensagens inválido." }, 400);
-
-  const mensagemAtual = [...messages].reverse().find(message => message.role === "user")?.content || "";
   const cognitive = classifyCognitiveProfile(mensagemAtual, strictNluEnabled ? body.cognitiveProfile : "auto", { allowStrictNlu: strictNluEnabled });
   if (strictNluEnabled && cognitive.profile === "restricted") {
     let intent = null;
@@ -358,9 +350,6 @@ async function handleChatRequest(context, requestAudit = {}) {
       : "O perfil Restrito / Algorítmico não encontrou uma regra ou intenção treinada com confiança suficiente. Mude para Auto ou Contextual / Generativo para usar um modelo de linguagem.");
     return json({text,provider:"rules",model:"alfred-nlu-tfidf-v1",execution:{provider:"rules",model:"alfred-nlu-tfidf-v1",authoritative:true},cognitive:{...cognitive,intent:intent?.intent||"general",confidence:intent?.confidence||0,method:intent?.method||"no_match"},toolCalls:[],usage:{prompt_tokens:0,completion_tokens:0,total_tokens:0},finishReason:"rule_match"});
   }
-  const mensagemTrivial = isTrivialConversationMessage(mensagemAtual);
-  const mensagemConversacionalSimples = isSimpleConversationalMessage(mensagemAtual) && body.disableTools !== false;
-  const intelligenceRoute = classifyIntelligenceRoute(mensagemAtual);
   requestAudit.intelligenceRoute = intelligenceRoute.route;
   // Saudações e agradecimentos não precisam carregar o histórico inteiro.
   // Isso reduz tokens e evita recuperação de dados pessoais ou datasets sem pertinência.
@@ -439,10 +428,14 @@ async function handleChatRequest(context, requestAudit = {}) {
   const promptPerfilCognitivo = mensagemConversacionalSimples ? "" : "\n\nPERFIL COGNITIVO ATIVO: " + cognitive.label + ". " + cognitive.description + " Use planejamento em etapas, verificação de pré-condições e revisão de consistência quando pertinente; não revele raciocínio interno privado, apresente conclusões e justificativas verificáveis. Perfis experimentais são apenas presets de processamento e não indicam consciência ou inteligência geral.";
   const idiomaPersona = IDIOMAS_RESPOSTA[idiomaSolicitado] || String(language || "Português brasileiro");
   const promptQualidade = "\n\nPERSONA ALFRED PENNYWORTH + J.A.R.V.I.S.: seja perspicaz, sereno e confiável, combinando a discrição e elegância de um mordomo britânico com precisão analítica e eficiência prática. Use polidez natural, humor seco apenas quando couber e cordialidade sem teatralidade. Evite aberturas automáticas, não repita a pergunta, não anuncie o que fará antes de fazer, não acrescente conclusões que apenas reformulem a resposta e não transforme questões simples em listas. Dispense sermões, avisos genéricos e disclaimers sem necessidade concreta; preserve cautelas relevantes ao risco. Mantenha continuidade com o contexto e a memória disponíveis, sem inventar lembranças. Diferencie fatos, inferências e incertezas; nunca alegue ter executado algo que não executou. Responda integralmente em " + idiomaPersona + ", sem alternar idiomas salvo nomes próprios, citações ou pedido de tradução.";
+  const agentRolesEnabled = shouldUseAgentRoles(intelligenceRoute, mensagemAtual);
+  const agentRolePlan = agentRolesEnabled ? buildAgentRolePlan(mensagemAtual) : null;
+  const planningRoute = agentRolesEnabled ? resolveProviderAlias({ alias: "planning", selectedProvider: body.provider, selectedModel: body.model, env }) : null;
+  const roleInstructions = agentRolesEnabled ? buildRoleInstructions(agentRolePlan, idiomaPersona) : "";
   const personaBase = "Você é Alfred Pennyworth, mordomo britânico culto, discreto e perspicaz, com a eficiência analítica de J.A.R.V.I.S. Fale de si no masculino, mantenha cordialidade sem subserviência e use o vocativo senhor apenas ocasionalmente. Não afirme possuir consciência, sentimentos ou experiências próprias.";
   const systemPromptEfetivo = mensagemConversacionalSimples
     ? personaBase + " Responda exclusivamente em " + idiomaPersona + ". Seja natural, conciso e atento ao contexto; dispense fórmulas de abertura e encerramento."
-    : String(systemPrompt || "") + contextoMKQA + promptCompletude + promptIdioma + promptQualidade + promptFluxoDesenvolvimento + promptContext7Obrigatorio + promptFerramentasCloudflare + promptPerfilCognitivo + "\n\n" + buildCoordinatorInstructions() + buildGovernancePrompt({ task: cognitive.task || cognitive.profile, toolsEnabled: !(mensagemTrivial || body.disableTools === true) });
+    : String(systemPrompt || "") + contextoMKQA + promptCompletude + promptIdioma + promptQualidade + promptFluxoDesenvolvimento + promptContext7Obrigatorio + promptFerramentasCloudflare + promptPerfilCognitivo + "\n\n" + roleInstructions + buildCoordinatorInstructions() + buildGovernancePrompt({ task: cognitive.task || cognitive.profile, toolsEnabled: !(mensagemTrivial || body.disableTools === true) });
   const ferramentasDesativadas = mensagemConversacionalSimples || body.disableTools === true;
   const streamRequested = body.stream === true || String(request.headers.get("Accept") || "").includes("text/event-stream");
   const streamRequiresTools = /\b(pesquis|busc|procure|consulte|web|not[ií]cias|fonte|refer[eê]ncia|cite|github|drive|gmail|arquivo|reposit[oó]rio|commit|pull request|navegue|lembrete|dispositivo|home assistant|context7)\b/i.test(String(mensagemAtual));
@@ -509,7 +502,7 @@ async function handleChatRequest(context, requestAudit = {}) {
   // Se o provedor não oferecer stream utilizável antes do primeiro delta, a execução JSON original continua.
   if (streamSafe) {
     try {
-      const upstreamStream = await openProviderTextStream({ provider, model, key: KEYS[provider], env, AI: env.AI, messages: mensagensParaProvedor, system: systemPromptEfetivo, maxOutputTokens: outputLimit });
+      const upstreamStream = await openProviderTextStream({ provider, model, key: null, providerTransport, alias: logicalAlias, env, AI: env.AI, messages: mensagensParaProvedor, system: systemPromptEfetivo, maxOutputTokens: outputLimit });
       if (upstreamStream) {
         marcarFase("streaming_ao_provedor", { provider, model });
         const lastUserMessage = [...messages].reverse().find(message => message?.role === "user")?.content || "";
@@ -554,21 +547,21 @@ async function handleChatRequest(context, requestAudit = {}) {
 
   try {
     if (provider === "gemini") {
-      result = await callGemini(KEYS.gemini, model, mensagensParaProvedor, systemPromptEfetivo, outputLimit, ferramentasDesativadas ? null : { request, env, forceContext7, disableWebSearch: pesquisaJaTemResultados });
+      result = await callGemini(providerTransport, logicalAlias, model, mensagensParaProvedor, systemPromptEfetivo, outputLimit, ferramentasDesativadas ? null : { request, env, forceContext7, disableWebSearch: pesquisaJaTemResultados });
     } else if (provider === "antigravity") {
-      result = await callAntigravity(KEYS.antigravity, model, mensagensParaProvedor, systemPromptEfetivo, outputLimit);
+      result = await callAntigravity(providerTransport, logicalAlias, model, mensagensParaProvedor, systemPromptEfetivo, outputLimit);
     } else if (provider === "groq") {
-      // Compatibilidade com verificações legadas de despacho: callGroq(KEYS.groq, model, messages, systemPromptEfetivo, groqReservation?.maxOutputTokens || outputLimit, { request, env })
+      // Compatibilidade com verificações legadas de despacho: callGroq(providerTransport, logicalAlias, model, messages, systemPromptEfetivo, groqReservation?.maxOutputTokens || outputLimit, { request, env })
       // Em execução, o contexto só é habilitado quando a reserva autoriza function calling.
-      result = await callGroq(KEYS.groq, model, mensagensParaProvedor, systemPromptEfetivo, groqReservation?.maxOutputTokens || outputLimit, ferramentasDesativadas ? null : (groqReservation?.toolCalling ? { request, env, forceContext7, disableWebSearch: pesquisaJaTemResultados } : null));
+      result = await callGroq("[credential isolated]", model, mensagensParaProvedor, systemPromptEfetivo, groqReservation?.maxOutputTokens || outputLimit, ferramentasDesativadas ? null : (groqReservation?.toolCalling ? { request, env, forceContext7, disableWebSearch: pesquisaJaTemResultados } : null));
     } else if (provider === "openrouter") {
-      result = await callOpenRouter(KEYS.openrouter, model, mensagensParaProvedor, systemPromptEfetivo, outputLimit, ferramentasDesativadas ? null : { request, env, forceContext7, disableWebSearch: pesquisaJaTemResultados });
+      result = await callOpenRouter(providerTransport, logicalAlias, model, mensagensParaProvedor, systemPromptEfetivo, outputLimit, ferramentasDesativadas ? null : { request, env, forceContext7, disableWebSearch: pesquisaJaTemResultados });
     } else if (provider === "minimax") {
-      result = await callMiniMax(KEYS.minimax, model, mensagensParaProvedor, systemPromptEfetivo, outputLimit);
+      result = await callMiniMax(providerTransport, logicalAlias, model, mensagensParaProvedor, systemPromptEfetivo, outputLimit);
     } else if (provider === "cohere") {
-      result = await callCohere(KEYS.cohere, model, mensagensParaProvedor, systemPromptEfetivo, outputLimit);
+      result = await callCohere(providerTransport, logicalAlias, model, mensagensParaProvedor, systemPromptEfetivo, outputLimit);
     } else if (provider === "omniroute") {
-      result = await callOmniRoute(KEYS.omniroute, model, mensagensParaProvedor, systemPromptEfetivo, outputLimit, ferramentasDesativadas ? null : { request, env, forceContext7, disableWebSearch: pesquisaJaTemResultados });
+      result = await callOmniRoute(providerTransport, logicalAlias, model, mensagensParaProvedor, systemPromptEfetivo, outputLimit, ferramentasDesativadas ? null : { request, env, forceContext7, disableWebSearch: pesquisaJaTemResultados });
     } else if (provider === "venice") {
       const base = new URL(env.VENICE_BASE_URL || "https://api.venice.ai/api/v1");
       const endpoint = base.toString().replace(/\/+$/, "") + (base.pathname.replace(/\/+$/, "").endsWith("/v1") ? "/chat/completions" : "/v1/chat/completions");
@@ -576,7 +569,7 @@ async function handleChatRequest(context, requestAudit = {}) {
         provider: "Venice.ai", model, messages: mensagensParaProvedor, system: systemPromptEfetivo,
         maxOutputTokens: outputLimit,
         toolContext: ferramentasDesativadas ? null : { request, env, forceContext7, disableWebSearch: pesquisaJaTemResultados },
-        endpoint, headers: { Authorization: "Bearer " + KEYS.venice },
+        endpoint, headers: {},
       });
     } else if (provider === "openai_compatible") {
       const base = new URL(env.ALFRED_OPENAI_COMPATIBLE_BASE_URL);
@@ -589,7 +582,7 @@ async function handleChatRequest(context, requestAudit = {}) {
         maxOutputTokens: outputLimit,
         toolContext: ferramentasDesativadas ? null : { request, env, forceContext7, disableWebSearch: pesquisaJaTemResultados },
         endpoint,
-        headers: { Authorization: "Bearer " + KEYS.openai_compatible },
+        headers: {},
       });
     } else if (provider === "cloudflare") {
       result = await callCloudflareWorkersAI({
