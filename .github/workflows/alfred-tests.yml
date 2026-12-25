@@ -24,8 +24,8 @@ jobs:
       - name: Check JavaScript module files
         run: find functions -name '*.mjs' -print0 | while IFS= read -r -d '' file; do node --check "$file"; done
       - name: Check Python files
-        run: python -m py_compile tools/check_inline_scripts.py tools/test_evolution_sql.py
+        run: python -m py_compile scripts/tools/check_inline_scripts.py scripts/tools/test_evolution_sql.py
       - name: Check inline scripts on every page
-        run: python tools/check_inline_scripts.py
+        run: python scripts/tools/check_inline_scripts.py
       - name: Test D1 evolution migrations and user isolation
-        run: python tools/test_evolution_sql.py
+        run: python scripts/tools/test_evolution_sql.py
