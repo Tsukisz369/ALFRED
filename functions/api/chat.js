@@ -17,7 +17,7 @@ import { classifyIntelligenceRoute, selectIntelligentHistory } from "../_intelli
 import { openProviderTextStream, createAlfredSseResponse } from "../_chat-sse.js";
 import { loadEpisodicFacts, storeEpisodicFact } from "../_episodic-memory.js";
 import { shouldVerifyCritical, assessCriticalEvidence } from "../_critical-verification.js";
-import { buildIdentitySystemPrompt, buildContextualGreeting, buildGuardedResponse } from "../_identity-core.js";
+import { buildIdentitySystemPrompt } from "../_identity-core.js";
 /**
  * Alfred — Worker Backend (Cloudflare Pages Functions)
  * Arquivo: functions/api/chat.js
@@ -366,7 +366,6 @@ async function handleChatRequest(context, requestAudit = {}) {
     let intent = null;
     try { intent = await classifyIntent(env.DB, user.id, mensagemAtual); } catch (error) { console.warn("NLU local indisponível; perfil restrito permanece sem LLM:", error?.message || error); }
     const builtinResponses = {
-      greeting: buildContextualGreeting(identityProfile, identityLocale, identityNow),
       thanks: "Às ordens. Fico à disposição.",
       help: "Posso conversar, pesquisar, analisar arquivos e imagens, trabalhar com o GitHub conectado, criar lembretes e acionar integrações autorizadas. Neste perfil, respondo somente por regras e intenções treinadas.",
       open_developer: "O modo desenvolvedor não está disponível nesta versão do ALFRED.",
@@ -376,8 +375,7 @@ async function handleChatRequest(context, requestAudit = {}) {
     const text = trained ? intent.response_text : builtinResponses[intent?.intent] || (intent?.confidence >= 0.42
       ? "Reconheci a intenção “" + intent.intent + "” com confiança " + intent.confidence + ", mas ainda não há uma ação determinística vinculada a ela. Treine uma resposta ou vincule um conector nas configurações."
       : "O perfil Restrito / Algorítmico não encontrou uma regra ou intenção treinada com confiança suficiente. Mude para Auto ou Contextual / Generativo para usar um modelo de linguagem.");
-    const guardedRuleText = buildGuardedResponse(text, identityProfile, identityLocale, identityNow, mensagemAtual).text;
-    return json({text:guardedRuleText,provider:"rules",model:"alfred-nlu-tfidf-v1",execution:{provider:"rules",model:"alfred-nlu-tfidf-v1",authoritative:true},cognitive:{...cognitive,intent:intent?.intent||"general",confidence:intent?.confidence||0,method:intent?.method||"no_match"},toolCalls:[],usage:{prompt_tokens:0,completion_tokens:0,total_tokens:0},finishReason:"rule_match"});
+    return json({text,provider:"rules",model:"alfred-nlu-tfidf-v1",execution:{provider:"rules",model:"alfred-nlu-tfidf-v1",authoritative:true},cognitive:{...cognitive,intent:intent?.intent||"general",confidence:intent?.confidence||0,method:intent?.method||"no_match"},toolCalls:[],usage:{prompt_tokens:0,completion_tokens:0,total_tokens:0},finishReason:"rule_match"});
   }
   requestAudit.intelligenceRoute = intelligenceRoute.route;
   // Saudações e agradecimentos não precisam carregar o histórico inteiro.
@@ -723,13 +721,10 @@ async function handleChatRequest(context, requestAudit = {}) {
     }
   }
   const executionIdentity = buildExecutionIdentityResponse(lastUserMessage, provider, effectiveModel);
-  const responseBeforeGuard = executionIdentity?.text || result.text;
-  // Response Guard is route-invariant: no provider, NLU or Fast Path may bypass the Pennyworth clause.
-  const guardedResponse = buildGuardedResponse(responseBeforeGuard, identityProfile, identityLocale, identityNow, mensagemAtual);
-  const completion = assessExecution({ text: guardedResponse.text, toolCalls: result.toolCalls || [], plan: agentRolePlan });
+  const completion = assessExecution({ text: result.text, toolCalls: result.toolCalls || [], plan: agentRolePlan });
   marcarFase("resposta_concluida", { provider, model: effectiveModel });
   return new Response(JSON.stringify({
-    text: guardedResponse.text,
+    text: result.text,
     tokens: result.tokens,
     usage: {
       totalTokens: Number(result.tokens || 0) || null,
@@ -751,7 +746,6 @@ async function handleChatRequest(context, requestAudit = {}) {
       logicalAlias,
       agentRoles: { enabled: agentRolesEnabled, plannerAlias: agentRolesEnabled ? planningRoute?.alias : null, plannerProvider: agentRolesEnabled ? planningRoute?.provider : null, plannerModel: agentRolesEnabled ? planningRoute?.model : null, plannerMethod, executorAlias: logicalAlias, assessor: agentRolesEnabled ? "heuristic" : null },
       completion,
-      responseGuard: guardedResponse.responseGuard,
       verification: { ...assessCriticalEvidence({ prompt: mensagemAtual, evidence: requestAudit.evidence || [], toolCalls: result.toolCalls || [] }), required: criticalVerificationRequired },
       datasets: requestAudit.datasets || {},
     },
