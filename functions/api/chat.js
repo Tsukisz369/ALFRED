@@ -376,7 +376,7 @@ async function handleChatRequest(context, requestAudit = {}) {
     const text = trained ? intent.response_text : builtinResponses[intent?.intent] || (intent?.confidence >= 0.42
       ? "Reconheci a intenção “" + intent.intent + "” com confiança " + intent.confidence + ", mas ainda não há uma ação determinística vinculada a ela. Treine uma resposta ou vincule um conector nas configurações."
       : "O perfil Restrito / Algorítmico não encontrou uma regra ou intenção treinada com confiança suficiente. Mude para Auto ou Contextual / Generativo para usar um modelo de linguagem.");
-    const guardedRuleText = buildGuardedResponse(text, identityProfile, identityLocale, identityNow).text;
+    const guardedRuleText = buildGuardedResponse(text, identityProfile, identityLocale, identityNow, mensagemAtual).text;
     return json({text:guardedRuleText,provider:"rules",model:"alfred-nlu-tfidf-v1",execution:{provider:"rules",model:"alfred-nlu-tfidf-v1",authoritative:true},cognitive:{...cognitive,intent:intent?.intent||"general",confidence:intent?.confidence||0,method:intent?.method||"no_match"},toolCalls:[],usage:{prompt_tokens:0,completion_tokens:0,total_tokens:0},finishReason:"rule_match"});
   }
   requestAudit.intelligenceRoute = intelligenceRoute.route;
@@ -408,10 +408,11 @@ async function handleChatRequest(context, requestAudit = {}) {
   const mensagemNormalizadaPesquisa = String(mensagemAtual).toLocaleLowerCase("pt-BR").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
   const pedidoPesquisaAcademica = /\b(fontes? academ|artigos? academ|bibliografia|teses?|dissertacoes?|estudos? historiograficos?|pesquise fontes?)\b/.test(mensagemNormalizadaPesquisa);
   marcarFase("consulta_mkqa", { provider, model });
-  if (mensagemConversacionalSimples) {
+  const perguntaSobreConversa = mensagemAtual.length <= 280 && /\b(?:chat|conversa|resposta|respondeu|cortou|cortada|nome|alfred|vc|você)\b/i.test(mensagemAtual);
+  if (mensagemConversacionalSimples || mensagemTrivial || perguntaSobreConversa) {
     auditoriaMKQA = {
-      dataset: "MKQA", attempted: false, status: "skipped_trivial_message",
-      reason: "Conversa breve: recuperação de dataset não acrescentaria valor nem justificaria embeddings.",
+      dataset: "MKQA", attempted: false, status: "skipped_conversational_message",
+      reason: "Mensagem conversacional ou sobre o próprio chat: MKQA não é pertinente e embeddings não se justificam.",
       language: idiomaSolicitado, matches: 0, candidates: 0, method: null,
     };
   } else if (body.skipMKQA !== true && pedidoPesquisaAcademica) {
@@ -724,7 +725,7 @@ async function handleChatRequest(context, requestAudit = {}) {
   const executionIdentity = buildExecutionIdentityResponse(lastUserMessage, provider, effectiveModel);
   const responseBeforeGuard = executionIdentity?.text || result.text;
   // Response Guard is route-invariant: no provider, NLU or Fast Path may bypass the Pennyworth clause.
-  const guardedResponse = buildGuardedResponse(responseBeforeGuard, identityProfile, identityLocale, identityNow);
+  const guardedResponse = buildGuardedResponse(responseBeforeGuard, identityProfile, identityLocale, identityNow, mensagemAtual);
   const completion = assessExecution({ text: guardedResponse.text, toolCalls: result.toolCalls || [], plan: agentRolePlan });
   marcarFase("resposta_concluida", { provider, model: effectiveModel });
   return new Response(JSON.stringify({
