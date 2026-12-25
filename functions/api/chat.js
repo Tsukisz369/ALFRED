@@ -12,7 +12,7 @@ import { buildGovernancePrompt } from "../_governance.js";
 import { buildCoordinatorInstructions } from "../_agent-orchestrator.js";
 import { createProviderTransport, resolveProviderAlias } from "../_provider-router.js";
 import { isContext7Configured } from "../_context7-client.js";
-import { shouldUseAgentRoles, buildAgentRolePlan, buildRoleInstructions, assessExecution } from "../_agent-roles.js";
+import { shouldUseAgentRoles, buildAgentRolePlan, buildRoleInstructions, runPlannerStage, assessExecution } from "../_agent-roles.js";
 import { classifyIntelligenceRoute, selectIntelligentHistory } from "../_intelligence-router.js";
 import { openProviderTextStream, createAlfredSseResponse } from "../_chat-sse.js";
 /**
@@ -405,8 +405,10 @@ async function handleChatRequest(context, requestAudit = {}) {
   const idiomaPersona = IDIOMAS_RESPOSTA[idiomaSolicitado] || String(language || "Português brasileiro");
   const promptQualidade = "\n\nPERSONA ALFRED PENNYWORTH + J.A.R.V.I.S.: seja perspicaz, sereno e confiável, combinando a discrição e elegância de um mordomo britânico com precisão analítica e eficiência prática. Use polidez natural, humor seco apenas quando couber e cordialidade sem teatralidade. Evite aberturas automáticas, não repita a pergunta, não anuncie o que fará antes de fazer, não acrescente conclusões que apenas reformulem a resposta e não transforme questões simples em listas. Dispense sermões, avisos genéricos e disclaimers sem necessidade concreta; preserve cautelas relevantes ao risco. Mantenha continuidade com o contexto e a memória disponíveis, sem inventar lembranças. Diferencie fatos, inferências e incertezas; nunca alegue ter executado algo que não executou. Responda integralmente em " + idiomaPersona + ", sem alternar idiomas salvo nomes próprios, citações ou pedido de tradução.";
   const agentRolesEnabled = shouldUseAgentRoles(intelligenceRoute, mensagemAtual);
-  const agentRolePlan = agentRolesEnabled ? buildAgentRolePlan(mensagemAtual) : null;
   const planningRoute = agentRolesEnabled ? resolveProviderAlias({ alias: "planning", selectedProvider: body.provider, selectedModel: body.model, env }) : null;
+  const plannerResult = agentRolesEnabled ? await runPlannerStage({ prompt: mensagemAtual, route: planningRoute, providerTransport, env, fallbackPlan: buildAgentRolePlan(mensagemAtual) }) : null;
+  const agentRolePlan = plannerResult?.plan || null;
+  const plannerMethod = plannerResult?.method || null;
   const roleInstructions = agentRolesEnabled ? buildRoleInstructions(agentRolePlan, idiomaPersona) : "";
   const personaBase = "Você é Alfred Pennyworth, mordomo britânico culto, discreto e perspicaz, com a eficiência analítica de J.A.R.V.I.S. Fale de si no masculino, mantenha cordialidade sem subserviência e use o vocativo senhor apenas ocasionalmente. Não afirme possuir consciência, sentimentos ou experiências próprias.";
   const systemPromptEfetivo = mensagemConversacionalSimples
@@ -508,7 +510,7 @@ async function handleChatRequest(context, requestAudit = {}) {
             }
             const executionIdentity = buildExecutionIdentityResponse(lastUserMessage, provider, model);
             const completion = assessExecution({ text, toolCalls: [], plan: agentRolePlan });
-            const audit = { phase: "resposta_concluida", elapsedMs: Math.max(0, Date.now() - Number(requestAudit.startedAt || Date.now())), intelligenceRoute: requestAudit.intelligenceRoute || intelligenceRoute.route, logicalAlias, agentRoles: { enabled: agentRolesEnabled, plannerAlias: agentRolesEnabled ? planningRoute?.alias : null, executorAlias: logicalAlias, assessor: agentRolesEnabled ? "heuristic" : null }, completion, datasets: requestAudit.datasets || {} };
+            const audit = { phase: "resposta_concluida", elapsedMs: Math.max(0, Date.now() - Number(requestAudit.startedAt || Date.now())), intelligenceRoute: requestAudit.intelligenceRoute || intelligenceRoute.route, logicalAlias, agentRoles: { enabled: agentRolesEnabled, plannerAlias: agentRolesEnabled ? planningRoute?.alias : null, plannerMethod, executorAlias: logicalAlias, assessor: agentRolesEnabled ? "heuristic" : null }, completion, datasets: requestAudit.datasets || {} };
             marcarFase("resposta_concluida", { provider, model });
             return { text: executionIdentity?.text || text, model, tokens: totalTokens, neurons, finishReason: usage?.finishReason || null, usage: { totalTokens, source: usage?.totalTokens ? "provider_usage" : "estimated_text", promptTokens: usage?.promptTokens || null, completionTokens }, execution: executionIdentity || { provider, model, authoritative: true }, audit };
           },
@@ -685,7 +687,7 @@ async function handleChatRequest(context, requestAudit = {}) {
       elapsedMs: Math.max(0, Date.now() - Number(requestAudit.startedAt || Date.now())),
       intelligenceRoute: requestAudit.intelligenceRoute || "deep",
       logicalAlias,
-      agentRoles: { enabled: agentRolesEnabled, plannerAlias: agentRolesEnabled ? planningRoute?.alias : null, plannerProvider: agentRolesEnabled ? planningRoute?.provider : null, plannerModel: agentRolesEnabled ? planningRoute?.model : null, executorAlias: logicalAlias, assessor: agentRolesEnabled ? "heuristic" : null },
+      agentRoles: { enabled: agentRolesEnabled, plannerAlias: agentRolesEnabled ? planningRoute?.alias : null, plannerProvider: agentRolesEnabled ? planningRoute?.provider : null, plannerModel: agentRolesEnabled ? planningRoute?.model : null, plannerMethod, executorAlias: logicalAlias, assessor: agentRolesEnabled ? "heuristic" : null },
       completion,
       datasets: requestAudit.datasets || {},
     },
