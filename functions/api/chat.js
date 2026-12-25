@@ -860,7 +860,7 @@ async function callGemini(providerTransport, alias, model, messages, system, max
           const ok = !(result && typeof result === "object" && result.error);
           toolCalls.push({ name: call.name, ok, toolCallId: ok ? toolCallId : undefined, evidence: ok ? { toolCallId } : undefined, errorCode: result?.code || undefined, summary: resumirResultadoFerramenta(call.name, result, call.args || {}) });
         } catch (error) {
-          result = { error: String(error?.message || error).slice(0, 500) };
+          result = { error: String(error?.message || error).slice(0, 500), code: error?.code || undefined };
           toolCalls.push({ name: call.name, ok: false, summary: resumirResultadoFerramenta(call.name, result, call.args || {}) });
         }
       }
