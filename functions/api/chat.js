@@ -714,7 +714,8 @@ async function handleChatRequest(context, requestAudit = {}) {
       logicalAlias,
       agentRoles: { enabled: agentRolesEnabled, plannerAlias: agentRolesEnabled ? planningRoute?.alias : null, plannerProvider: agentRolesEnabled ? planningRoute?.provider : null, plannerModel: agentRolesEnabled ? planningRoute?.model : null, plannerMethod, executorAlias: logicalAlias, assessor: agentRolesEnabled ? "heuristic" : null },
       completion,
-      verification: { ...assessCriticalEvidence({ prompt: mensagemAtual, evidence: requestAudit.evidence || [], toolCalls: result.toolCalls || [] }), required: criticalVerificationRequired },\n      datasets: requestAudit.datasets || {},
+      verification: { ...assessCriticalEvidence({ prompt: mensagemAtual, evidence: requestAudit.evidence || [], toolCalls: result.toolCalls || [] }), required: criticalVerificationRequired },
+      datasets: requestAudit.datasets || {},
     },
   }), { headers });
 }
