@@ -6,6 +6,8 @@ import { onRequestGet as corpusGet } from "./corpus.js";
 import { onRequestGet as homeGet, onRequestPost as homePost } from "./home.js";
 import { assessToolRisk } from "../_governance.js";
 import { getUser } from "../_auth.js";
+import { createStateToken, validateStateToken, staleStateError } from "../_state-guard.js";
+import { fetchContext7 } from "../_context7-client.js";
 import { validateTaskPlan, summarizeTask, getReadySteps, refreshTaskState, READ_ONLY_TOOLS, APPROVAL_TOOLS, storedTaskCheckpoint } from "../_agent-orchestrator.js";
 import { onRequestGet as gmailGet, onRequestPost as gmailPost } from "./gmail.js";
 import { onRequestGet as youtubeGet } from "./youtube.js";
@@ -52,7 +54,7 @@ async function callAccountGet(handler, path, context) {
   const response = await handler({ request, env: context.env });
   let data = {};
   try { data = await response.json(); } catch {}
-  if (!response.ok) throw new Error(data.error || data.detail || "A integração recusou a consulta.");
+  if (!response.ok) { const error = new Error(data.error || data.detail || "A integração recusou a consulta."); error.code = data.code || undefined; error.status = response.status; throw error; }
   return data;
 }
 
@@ -65,7 +67,7 @@ async function callAccountPost(handler, path, body, context) {
   const response = await handler({ request, env: context.env });
   let data = {};
   try { data = await response.json(); } catch {}
-  if (!response.ok) throw new Error(data.error || data.detail || "A integração recusou o comando.");
+  if (!response.ok) { const error = new Error(data.error || data.detail || "A integração recusou o comando."); error.code = data.code || undefined; error.status = response.status; throw error; }
   return data;
 }
 
@@ -102,7 +104,7 @@ export async function executarFerramentaAlfred(name, args = {}, context) {
     const row = await context.env.DB.prepare("SELECT id,user_id,goal,status,plan_json,updated_at FROM alfred_agent_tasks WHERE id=? AND user_id=?").bind(taskId,actor.id).first();
     if (!row) throw new Error("Tarefa não encontrada.");
     const plan = JSON.parse(row.plan_json);
-    const task = {id:row.id,userId:actor.id,goal:row.goal,status:row.status,steps:plan.steps,version:plan.version||1,updatedAt:row.updated_at};
+    const task = {id:row.id,userId:actor.id,goal:row.goal,status:row.status==="completed"?refreshTaskState({steps:plan.steps}):row.status,steps:plan.steps,version:plan.version||1,updatedAt:row.updated_at};
     if (["completed","cancelled","failed","needs_reconciliation"].includes(task.status)) return {...summarizeTask(task),message:"A tarefa não está em estado executável."};
     const stranded = task.steps.find(step=>step.status==="running");
     if (stranded) {
@@ -122,13 +124,13 @@ export async function executarFerramentaAlfred(name, args = {}, context) {
     const step=ready.find(item=>!args.step_id||item.id===String(args.step_id))||null;
     if(!step)throw new Error("A etapa solicitada não está pronta.");
     if(!READ_ONLY_TOOLS.has(step.tool)&&!APPROVAL_TOOLS.has(step.tool))throw new Error("Ferramenta não permitida.");
-    if(step.requiresApproval&&args.confirmed!==true){
+    if(step.requiresApproval&&!step.approvedAt&&args.confirmed!==true){
       step.status="waiting_approval";task.status="waiting_approval";
       await context.env.DB.prepare("UPDATE alfred_agent_tasks SET status=?,plan_json=?,updated_at=? WHERE id=? AND user_id=?").bind(task.status,JSON.stringify({version:task.version,steps:task.steps}),new Date().toISOString(),task.id,actor.id).run();
       return {...summarizeTask(task),approvalRequired:{stepId:step.id,tool:step.tool,title:step.title},message:"Aguardando confirmação explícita para esta ação externa."};
     }
     const expected=storedTaskCheckpoint(row); // exact persisted checkpoint, before in-memory approval transitions
-    if(step.requiresApproval)step.approvedAt=new Date().toISOString();
+    if(step.requiresApproval&&!step.approvedAt)step.approvedAt=new Date().toISOString();
     step.status="running";step.startedAt=new Date().toISOString();step.attempts+=1;task.status="running";
     const running=JSON.stringify({version:task.version,steps:task.steps});
     const claim=await context.env.DB.prepare("UPDATE alfred_agent_tasks SET status=?,plan_json=?,updated_at=? WHERE id=? AND user_id=? AND plan_json=?")
@@ -137,17 +139,26 @@ export async function executarFerramentaAlfred(name, args = {}, context) {
     try {
       const result=await executarFerramentaAlfred(step.tool,{...step.args,...(step.requiresApproval?{confirmed:true}:{})},{...context,user:actor});
       const serialized=JSON.stringify(result??null);step.result=serialized.length>16000?{truncated:true,excerpt:serialized.slice(0,16000)}:result;
-      if(result&&typeof result==="object"&&result.error){step.status=step.requiresApproval?"needs_reconciliation":"failed";step.error=String(result.error).slice(0,700);}
-      else{step.status="succeeded";step.completedAt=new Date().toISOString();step.error=null;}
+      if(result?.status==="awaiting_state_token"&&result.stateToken){
+        step.args={...step.args,stateToken:result.stateToken};step.status="pending";step.evidence=null;step.error=null;step.errorCode=null;
+      }else if(result&&typeof result==="object"&&result.error){step.status=step.requiresApproval?"needs_reconciliation":"failed";step.error=String(result.error).slice(0,700);step.errorCode=String(result.code||"").slice(0,80);}
+      else{
+        step.evidence={toolCallId:crypto.randomUUID(),recordedAt:new Date().toISOString(),d1Log:true};
+        step.status="succeeded";step.completedAt=new Date().toISOString();step.error=null;step.errorCode=null;
+      }
     } catch(error) {
-      step.status=step.requiresApproval?"needs_reconciliation":"failed";step.error=String(error?.message||error).slice(0,700);
+      step.error=String(error?.message||error).slice(0,700);step.errorCode=String(error?.code||"").slice(0,80);
+      if(error?.code==="stale_state"){
+        step.status="pending";step.approvedAt=null;step.evidence=null;
+        if(step.args&&typeof step.args==="object"){step.args={...step.args};delete step.args.stateToken;}
+      }else step.status=step.requiresApproval?"needs_reconciliation":"failed";
     }
     task.status=refreshTaskState(task);
     const finalPlan=JSON.stringify({version:task.version,steps:task.steps});
     const saved=await context.env.DB.prepare("UPDATE alfred_agent_tasks SET status=?,plan_json=?,updated_at=? WHERE id=? AND user_id=? AND plan_json=?")
       .bind(task.status,finalPlan,new Date().toISOString(),task.id,actor.id,running).run();
     if(saved.meta?.changes===0)throw new Error("Checkpoint final conflitou com outra atualização; reconciliação necessária.");
-    return {...summarizeTask(task),executedStep:step.id,stepStatus:step.status,stepResult:step.result,error:step.error||null};
+    return {...summarizeTask(task),executedStep:step.id,stepStatus:step.status,stepResult:step.result,evidence:step.evidence||null,error:step.error||null,errorCode:step.errorCode||null};
   }
   if (name === "agent_task_status") {
     const actor = context.user || await getUser(context.request, context.env);
@@ -157,8 +168,8 @@ export async function executarFerramentaAlfred(name, args = {}, context) {
     const row = await context.env.DB.prepare("SELECT id,user_id,goal,status,plan_json,updated_at FROM alfred_agent_tasks WHERE id=? AND user_id=?").bind(id,actor.id).first();
     if (!row) throw new Error("Tarefa não encontrada.");
     const plan = JSON.parse(row.plan_json);
-    const task = {id:row.id,goal:row.goal,status:row.status,steps:plan.steps,updatedAt:row.updated_at};
-    return {...summarizeTask(task),steps:plan.steps.map(({id,title,tool,status,error,attempts})=>({id,title,tool,status,error,attempts}))};
+    const task = {id:row.id,goal:row.goal,status:row.status==="completed"?refreshTaskState({steps:plan.steps}):row.status,steps:plan.steps,updatedAt:row.updated_at};
+    return {...summarizeTask(task),steps:plan.steps.map(({id,title,tool,status,error,errorCode,evidence,attempts})=>({id,title,tool,status,error,errorCode,evidence,attempts}))};
   }
 
 
@@ -191,7 +202,14 @@ export async function executarFerramentaAlfred(name, args = {}, context) {
     const subject = String(args.subject || "").trim().slice(0, 300);
     const text = String(args.text || "").slice(0, 20000);
     if (!to || !subject || !text) throw new Error("Destinatário, assunto e corpo são obrigatórios para criar um rascunho.");
-    return callAccountPost(gmailPost, "/api/gmail", { to, subject, text }, context);
+    const actor = context.user || await getUser(context.request, context.env);
+    if (!actor) throw new Error("Sessão autenticada indisponível para vincular a ação.");
+    const intendedState = { to, subject, text };
+    if (!args.stateToken) {
+      return { status: "awaiting_state_token", stateToken: await createStateToken({ state: intendedState, scope: "gmail:create_draft", userId: actor.id }), message: "A intenção foi vinculada a um token temporário. Repita a mesma chamada, sem alterar destinatário, assunto ou corpo, incluindo stateToken." };
+    }
+    if (!await validateStateToken({ token: args.stateToken, state: intendedState, scope: "gmail:create_draft", userId: actor.id })) throw staleStateError("O conteúdo do rascunho mudou após a confirmação. Confirme novamente o conteúdo atual.");
+    return callAccountPost(gmailPost, "/api/gmail", { to, subject, text, stateToken: args.stateToken }, context);
   }
   if (name === "youtube_search") {
     const query = String(args.query || "").trim().slice(0, 180);
@@ -204,7 +222,12 @@ export async function executarFerramentaAlfred(name, args = {}, context) {
     return callAccountGet(youtubeGet, "/api/youtube?action=transcript&id=" + encodeURIComponent(id), context);
   }
   if (name === "home_list_devices") {
-    return callAccountGet(homeGet, "/api/home?action=entities", context);
+    const actor = context.user || await getUser(context.request, context.env);
+    if (!actor) throw new Error("Sessão autenticada indisponível para observar os dispositivos.");
+    const data = await callAccountGet(homeGet, "/api/home?action=entities", context);
+    if (data.connected !== true || !Array.isArray(data.entities)) throw new Error("Home Assistant não está conectado ou não retornou o estado dos dispositivos.");
+    const stateToken = await createStateToken({ state: data.entities, scope: "home-assistant:entities", userId: actor.id });
+    return { ...data, stateToken };
   }
   if (name === "home_control_device") {
     const service = String(args.service || "");
@@ -215,7 +238,14 @@ export async function executarFerramentaAlfred(name, args = {}, context) {
     }
     const authorization = assessToolRisk(name, args);
     if (!authorization.authorized) throw new Error("O controle de dispositivos exige confirmação explícita para esta ação exata.");
-    const body = { action: "call", service, entity_id: entityId, confirmed: args.confirmed === true };
+    const actor = context.user || await getUser(context.request, context.env);
+    if (!actor) throw new Error("Sessão autenticada indisponível para validar o estado observado.");
+    const observed = await callAccountGet(homeGet, "/api/home?action=entities", context);
+    if (observed.connected !== true || !Array.isArray(observed.entities) ||
+        !await validateStateToken({ token: args.stateToken, state: observed.entities, scope: "home-assistant:entities", userId: actor.id })) {
+      throw staleStateError();
+    }
+    const body = { action: "call", service, entity_id: entityId, confirmed: args.confirmed === true, stateToken: args.stateToken };
     if (service === "media_player.volume_set") {
       const volume = Number(args.volume_level);
       if (!Number.isFinite(volume) || volume < 0 || volume > 1) throw new Error("Volume deve estar entre 0 e 1.");
@@ -264,17 +294,14 @@ export async function executarFerramentaAlfred(name, args = {}, context) {
   }
 
   if (name === "context7_resolve_library" || name === "context7_query_docs") {
-    const apiKey = String(context.env.CONTEXT7_API_KEY || "").trim();
-    if (!apiKey) throw new Error("Context7 exige a Secret CONTEXT7_API_KEY. Configure uma chave da conta Context7 para ativar a documentação no Alfred.");
-    const headers = { Accept: "application/json", Authorization: "Bearer " + apiKey };
-    const timeout = { signal: AbortSignal.timeout(12000), headers };
+    const timeout = { signal: AbortSignal.timeout(12000), headers: { Accept: "application/json" } };
     if (name === "context7_resolve_library") {
       const libraryName = String(args.libraryName || "").trim().slice(0, 120);
       const query = String(args.query || "").trim().slice(0, 500);
       if (!libraryName || !query) throw new Error("Informe libraryName e uma pergunta técnica para localizar a biblioteca.");
       const url = new URL("https://context7.com/api/v2/libs/search");
       url.search = new URLSearchParams({ libraryName, query });
-      const response = await fetch(url, timeout);
+      const response = await fetchContext7(context.env, url, timeout);
       const data = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(data.message || "Context7 respondeu HTTP " + response.status);
       const results = Array.isArray(data.results) ? data.results : [];

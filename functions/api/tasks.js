@@ -10,10 +10,12 @@ const AGENT_TASKS_SQL = `CREATE TABLE IF NOT EXISTS alfred_agent_tasks (
 async function ensureAgentTasks(db){if(!db)throw new Error("D1 indisponível.");await db.prepare(AGENT_TASKS_SQL).run();}
 function decodeAgentTask(row){
  if(!row)return null;let plan;try{plan=JSON.parse(row.plan_json);}catch{throw new Error("Checkpoint corrompido; execução interrompida.");}
- return {id:row.id,userId:row.user_id,goal:row.goal,status:row.status,steps:plan.steps,version:plan.version||1,createdAt:row.created_at,updatedAt:row.updated_at};
+ const task={id:row.id,userId:row.user_id,goal:row.goal,status:row.status,steps:plan.steps,version:plan.version||1,createdAt:row.created_at,updatedAt:row.updated_at};
+ if(task.status==="completed")task.status=refreshTaskState(task);
+ return task;
 }
 function exposeAgentTask(task){
- return {...summarizeTask(task),steps:task.steps.map(({id,title,description,tool,dependsOn,requiresApproval,status,attempts,error,result,approvedAt,startedAt,completedAt})=>({id,title,description,tool,dependsOn,requiresApproval,status,attempts,error,result,approvedAt,startedAt,completedAt}))};
+ return {...summarizeTask(task),steps:task.steps.map(({id,title,description,tool,dependsOn,requiresApproval,status,attempts,error,errorCode,result,evidence,approvedAt,startedAt,completedAt})=>({id,title,description,tool,dependsOn,requiresApproval,status,attempts,error,errorCode,result,evidence,approvedAt,startedAt,completedAt}))};
 }
 async function loadAgentTask(db,id,userId){
  const row=await db.prepare("SELECT * FROM alfred_agent_tasks WHERE id=? AND user_id=?").bind(id,userId).first();return decodeAgentTask(row);
@@ -71,13 +73,16 @@ async function handleAgentTaskPost(body,request,env,user){
  try{
   const result=await executarFerramentaAlfred(step.tool,{...step.args,...(step.requiresApproval?{confirmed:true}:{})},{request,env,user});
   const serialized=JSON.stringify(result??null);step.result=serialized.length>16000?{truncated:true,excerpt:serialized.slice(0,16000)}:result;
-  if(result&&typeof result==="object"&&result.error){
+  if(result?.status==="awaiting_state_token"&&result.stateToken){
+   step.args={...step.args,stateToken:result.stateToken};step.status="pending";step.evidence=null;step.error=null;step.errorCode=null;
+  }else if(result&&typeof result==="object"&&result.error){
    step.status=step.requiresApproval?"needs_reconciliation":"failed";
-   step.error=String(result.error).slice(0,700);
+   step.error=String(result.error).slice(0,700);step.errorCode=String(result.code||"").slice(0,80);
   }else{
-   step.status="succeeded";step.completedAt=new Date().toISOString();step.error=null;
+   step.evidence={toolCallId:crypto.randomUUID(),recordedAt:new Date().toISOString(),d1Log:true};
+   step.status="succeeded";step.completedAt=new Date().toISOString();step.error=null;step.errorCode=null;
   }
- }catch(error){step.error=String(error?.message||error).slice(0,700);step.status=step.requiresApproval?"needs_reconciliation":"failed";}
+ }catch(error){step.error=String(error?.message||error).slice(0,700);step.errorCode=String(error?.code||"").slice(0,80);if(error?.code==="stale_state"){step.status="pending";step.approvedAt=null;step.evidence=null;if(step.args&&typeof step.args==="object"){step.args={...step.args};delete step.args.stateToken;}}else step.status=step.requiresApproval?"needs_reconciliation":"failed";}
  task.status=refreshTaskState(task);await saveAgentTask(env.DB,task,runningCheckpoint);
  return json({task:exposeAgentTask(task),executedStep:step.id,stepSucceeded:step.status==="succeeded"});
 }

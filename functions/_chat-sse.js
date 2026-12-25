@@ -1,4 +1,4 @@
-import { normalizarBaseOmniRoute, normalizarChaveOmniRoute } from "./_chat-omniroute.js";
+import { normalizarBaseOmniRoute } from "./_chat-omniroute.js";
 import { resolverModeloCloudflare } from "./_cloudflare-ai.js";
 function extractText(payload, provider) {
   if (provider === "gemini") return (payload?.candidates?.[0]?.content?.parts || []).map(part => part?.text || "").join("");
@@ -18,28 +18,28 @@ export function parseProviderSseFrame(frame, provider) {
   if (type === "message-end" || type === "message_stop" || type === "content-end") return { done: true, text: "", usage: extractUsage(payload) };
   return { done: false, text: String(extractText(payload, provider) || ""), usage: extractUsage(payload) };
 }
-function buildRequest(provider, model, key, env, messages, system, maxOutputTokens) {
+function buildRequest(provider, model, env, messages, system, maxOutputTokens) {
   const history = []; if (system) history.push({ role: "system", content: String(system).slice(0, 30000) });
   history.push(...messages.map(item => ({ role: item.role, content: item.content })));
   if (provider === "gemini") {
-    return { url: "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":streamGenerateContent?alt=sse", headers: { "Content-Type": "application/json", "x-goog-api-key": key }, body: { contents: messages.map(item => ({ role: item.role === "assistant" ? "model" : "user", parts: [{ text: item.content }] })), systemInstruction: system ? { parts: [{ text: system }] } : undefined, generationConfig: { maxOutputTokens, temperature: 0.2 } } };
+    return { url: "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":streamGenerateContent?alt=sse", headers: { "Content-Type": "application/json" }, body: { contents: messages.map(item => ({ role: item.role === "assistant" ? "model" : "user", parts: [{ text: item.content }] })), systemInstruction: system ? { parts: [{ text: system }] } : undefined, generationConfig: { maxOutputTokens, temperature: 0.2 } } };
   }
-  if (provider === "cohere") return { url: "https://api.cohere.com/v2/chat", headers: { "Content-Type": "application/json", Authorization: "Bearer " + key }, body: { model, messages: history, max_tokens: maxOutputTokens, temperature: 0.2, stream: true } };
+  if (provider === "cohere") return { url: "https://api.cohere.com/v2/chat", headers: { "Content-Type": "application/json" }, body: { model, messages: history, max_tokens: maxOutputTokens, temperature: 0.2, stream: true } };
   if (provider === "minimax") {
     const msgs = []; if (system) msgs.push({ role: "system", name: "alfred_sys", content: system });
     messages.forEach(item => msgs.push({ ...item, name: item.role === "assistant" ? "alfred" : "user" }));
-    return { url: "https://api.minimax.io/v1/text/chatcompletion_v2", headers: { "Content-Type": "application/json", Authorization: "Bearer " + key }, body: { model, messages: msgs, max_tokens: maxOutputTokens, temperature: 0.2, stream: true } };
+    return { url: "https://api.minimax.io/v1/text/chatcompletion_v2", headers: { "Content-Type": "application/json" }, body: { model, messages: msgs, max_tokens: maxOutputTokens, temperature: 0.2, stream: true } };
   }
   let url = ""; const headers = { "Content-Type": "application/json" };
-  if (provider === "groq") { url = "https://api.groq.com/openai/v1/chat/completions"; headers.Authorization = "Bearer " + key; }
-  else if (provider === "openrouter") { url = "https://openrouter.ai/api/v1/chat/completions"; headers.Authorization = "Bearer " + normalizarChaveOmniRoute(key); headers["HTTP-Referer"] = "https://www.kimpierre.com.br/alfred"; headers["X-Title"] = "Alfred Butler"; }
-  else if (provider === "omniroute") { url = normalizarBaseOmniRoute(env.OMNIROUTE_BASE_URL) + "/chat/completions"; headers.Authorization = "Bearer " + normalizarChaveOmniRoute(key); headers["HTTP-Referer"] = "https://alfred.kimpierre.com.br"; headers["X-Title"] = "Alfred Butler"; }
-  else if (provider === "venice") { const base = new URL(env.VENICE_BASE_URL || "https://api.venice.ai/api/v1"); if (base.protocol !== "https:" || base.username || base.password || base.search || base.hash) throw new Error("VENICE_BASE_URL deve ser HTTPS e não pode conter credenciais."); url = base.toString().replace(/\/+$/, "") + (base.pathname.replace(/\/+$/, "").endsWith("/v1") ? "/chat/completions" : "/v1/chat/completions"); headers.Authorization = "Bearer " + key; }
-  else if (provider === "openai_compatible") { const base = new URL(env.ALFRED_OPENAI_COMPATIBLE_BASE_URL); url = base.toString().replace(/\/+$/, "") + (base.pathname.replace(/\/+$/, "").endsWith("/v1") ? "/chat/completions" : "/v1/chat/completions"); headers.Authorization = "Bearer " + key; }
+  if (provider === "groq") { url = "https://api.groq.com/openai/v1/chat/completions";  }
+  else if (provider === "openrouter") { url = "https://openrouter.ai/api/v1/chat/completions";  headers["HTTP-Referer"] = "https://www.kimpierre.com.br/alfred"; headers["X-Title"] = "Alfred Butler"; }
+  else if (provider === "omniroute") { url = normalizarBaseOmniRoute(env.OMNIROUTE_BASE_URL) + "/chat/completions";  headers["HTTP-Referer"] = "https://alfred.kimpierre.com.br"; headers["X-Title"] = "Alfred Butler"; }
+  else if (provider === "venice") { const base = new URL(env.VENICE_BASE_URL || "https://api.venice.ai/api/v1"); if (base.protocol !== "https:" || base.username || base.password || base.search || base.hash) throw new Error("VENICE_BASE_URL deve ser HTTPS e não pode conter credenciais."); url = base.toString().replace(/\/+$/, "") + (base.pathname.replace(/\/+$/, "").endsWith("/v1") ? "/chat/completions" : "/v1/chat/completions");  }
+  else if (provider === "openai_compatible") { const base = new URL(env.ALFRED_OPENAI_COMPATIBLE_BASE_URL); url = base.toString().replace(/\/+$/, "") + (base.pathname.replace(/\/+$/, "").endsWith("/v1") ? "/chat/completions" : "/v1/chat/completions"); }
   else return null;
   return { url, headers, body: { model, messages: history, max_tokens: maxOutputTokens, temperature: 0.2, stream: true, stream_options: { include_usage: true } } };
 }
-export async function openProviderTextStream({ provider, model, key, env, AI, messages, system, maxOutputTokens }) {
+export async function openProviderTextStream({ provider, model, providerTransport, alias = "general", env, AI, messages, system, maxOutputTokens }) {
   let response; let firstTokenTimer = null; let upstreamController = null;
   if (provider === "cloudflare") {
     if (!AI || typeof AI.run !== "function") return null;
@@ -50,10 +50,10 @@ export async function openProviderTextStream({ provider, model, key, env, AI, me
     if (!stream?.getReader) return null;
     response = { ok: true, body: stream };
   } else {
-    const request = buildRequest(provider, model, key, env, messages, system, maxOutputTokens); if (!request) return null;
+    const request = buildRequest(provider, model, env, messages, system, maxOutputTokens); if (!request) return null;
     upstreamController = new AbortController();
     firstTokenTimer = setTimeout(() => upstreamController.abort(), 12000);
-    try { response = await fetch(request.url, { method: "POST", headers: request.headers, body: JSON.stringify(request.body), signal: upstreamController.signal }); }
+    try { response = await providerTransport.fetch(alias, provider, request.url, { method: "POST", headers: request.headers, body: JSON.stringify(request.body), signal: upstreamController.signal }); }
     catch (error) { if (firstTokenTimer) clearTimeout(firstTokenTimer); throw error; }
   }
   if (!response.ok || !response.body?.getReader) { if (firstTokenTimer) clearTimeout(firstTokenTimer); return null; }

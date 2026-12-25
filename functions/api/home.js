@@ -1,4 +1,5 @@
 import { json, getUser, sameOrigin, rateLimit } from "../_auth.js";
+import { validateStateToken } from "../_state-guard.js";
 
 const ALLOWED_SERVICES = new Set([
   "media_player.turn_on","media_player.turn_off","media_player.media_play_pause","media_player.media_stop",
@@ -42,6 +43,10 @@ export function allowedBaseUrl(value,env) {
   if(!allowed.includes(url.hostname.toLowerCase()))return null;
   return url.origin;
 }
+function normalizeHomeEntities(states) {
+  return (Array.isArray(states)?states:[]).filter(item=>/^(media_player|remote|light|switch)\.[a-z0-9_]+$/.test(item.entity_id||""))
+    .map(item=>({entity_id:item.entity_id,name:item.attributes?.friendly_name||item.entity_id,state:item.state,domain:item.entity_id.split(".")[0]}));
+}
 export function isAllowedEntityService(service,entityId) {
   return ALLOWED_SERVICES.has(service)
     && /^(media_player|remote|light|switch)\.[a-z0-9_]+$/.test(entityId||"")
@@ -71,8 +76,7 @@ export async function onRequestGet({request,env}) {
   if(url.searchParams.get("action")!=="entities")return json({connected:true,host:new URL(row.base_url).hostname});
   try{
     const token=await decryptToken(row,env),states=await haFetch(row.base_url,token,"/api/states");
-    const entities=(Array.isArray(states)?states:[]).filter(item=>/^(media_player|remote|light|switch)\.[a-z0-9_]+$/.test(item.entity_id||""))
-      .map(item=>({entity_id:item.entity_id,name:item.attributes?.friendly_name||item.entity_id,state:item.state,domain:item.entity_id.split(".")[0]}));
+    const entities=normalizeHomeEntities(states);
     return json({connected:true,entities});
   }catch(error){return json({error:"Não foi possível consultar os dispositivos Home Assistant.",detail:String(error.message||error).slice(0,300)},502);}
 }
@@ -112,6 +116,12 @@ export async function onRequestPost({request,env}) {
     const row=await loadIntegration(user.id,env);if(!row)return json({error:"Home Assistant não conectado."},409);
     try{
       const token=await decryptToken(row,env);
+      if (body.stateToken) {
+        const states = await haFetch(row.base_url,token,"/api/states");
+        const currentEntities = normalizeHomeEntities(states);
+        const valid = await validateStateToken({ token: body.stateToken, state: currentEntities, scope: "home-assistant:entities", userId: user.id });
+        if (!valid) return json({ error: "O estado dos dispositivos mudou. Releia a lista antes de tentar novamente.", code: "stale_state" }, 409);
+      }
       await haFetch(row.base_url,token,"/api/services/"+service.replace(".","/"),{method:"POST",body:JSON.stringify(payload)});
       return json({ok:true,service,entity_id:entityId});
     }catch(error){return json({error:"O Home Assistant não confirmou o comando.",detail:String(error.message||error).slice(0,300)},502);}
