@@ -1047,8 +1047,6 @@ async function callOpenRouter(providerTransport, alias, model, messages, system,
 
 async function callOmniRoute(providerTransport, alias, model, messages, system, maxOutputTokens = 1800, toolContext = null) {
   const baseUrl = normalizarBaseOmniRoute(toolContext?.env?.OMNIROUTE_BASE_URL);
-  const token = String(key || "").trim().replace(/^Bearer\s+/i, "");
-  if (!token) throw new Error("OMNIROUTE_API_KEY está vazia no ambiente do Cloudflare.");
   return callOpenAICompatibleWithTools({
     provider: "OmniRoute", model, messages, system, maxOutputTokens, toolContext, providerTransport, credentialAlias: alias, credentialProvider: "omniroute",
     endpoint: baseUrl + "/chat/completions",
