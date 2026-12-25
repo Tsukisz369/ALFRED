@@ -1,4 +1,5 @@
 import { json, sameOrigin, getUser, rateLimit } from "../_auth.js";
+import { validateStateToken } from "../_state-guard.js";
 
 const REDIRECT = "https://alfred.kimpierre.com.br/api/gmail/callback";
 const SCOPES = ["https://www.googleapis.com/auth/gmail.readonly", "https://www.googleapis.com/auth/gmail.compose"];
@@ -85,6 +86,7 @@ export async function onRequestPost({ request, env }) {
   let body; try { body = await request.json(); } catch { return json({ error: "JSON inválido." }, 400); }
   const to = String(body.to || "").trim().slice(0, 320), subject = String(body.subject || "").trim().slice(0, 300), text = String(body.text || "").slice(0, 20000);
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to) || !subject || !text) return json({ error: "Destinatário, assunto e conteúdo são obrigatórios." }, 400);
+  if (body.stateToken && !await validateStateToken({ token: body.stateToken, state: { to, subject, text }, scope: "gmail:create_draft", userId: user.id })) return json({ error: "O conteúdo do rascunho mudou após a confirmação. Gere um novo token e confirme novamente.", code: "stale_state" }, 409);
   try {
     const tokens = await tokensFor(user, env); if (!tokens) return json({ error: "Gmail não conectado." }, 409);
     const raw = "To: " + to + "\r\nSubject: " + subject.replace(/[\r\n]/g, " ") + "\r\nMIME-Version: 1.0\r\nContent-Type: text/plain; charset=UTF-8\r\n\r\n" + text;
