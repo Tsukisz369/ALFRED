@@ -3765,9 +3765,9 @@ function adicionarMensagem(msg) {
       const titulo = String(etapa?.title || "");
       const detalhe = String(etapa?.detail || "");
       if (!/provedor|provider|modelo|model/i.test(titulo + " " + detalhe)) return true;
-      const chave = (titulo + "|" + detalhe).toLocaleLowerCase("pt-BR").replace(/\\s+/g, " ").trim();
+      const chave = (titulo + "|" + detalhe).toLocaleLowerCase("pt-BR").replace(/\s+/g, " ").trim();
       return !lista.slice(Math.max(0,index-3),index).some(anterior =>
-        (String(anterior?.title || "") + "|" + String(anterior?.detail || "")).toLocaleLowerCase("pt-BR").replace(/\\s+/g, " ").trim() === chave
+        (String(anterior?.title || "") + "|" + String(anterior?.detail || "")).toLocaleLowerCase("pt-BR").replace(/\s+/g, " ").trim() === chave
       );
     });
     pensamentoHTML = '<details class="resumo-pensamento" data-default-collapsed="true" aria-label="Detalhes do processamento, recolhidos por padrão"><summary><i data-lucide="brain"></i><span>Processado em ' + tempo + '</span><i data-lucide="chevron-right" class="seta-pensamento"></i></summary><div class="etapas-pensamento">' + etapasRastreio.map((etapa,i) => {
