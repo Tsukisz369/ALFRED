@@ -15,29 +15,27 @@ function safeText(value, max = 64) {
   return typeof value === "string" ? value.replace(/[\u0000-\u001f<>]/g, "").trim().slice(0, max) : "";
 }
 
-function localHour(profile, now) {
+function localDate(profile, now) {
   const date = now instanceof Date ? now : new Date(now == null ? Date.now() : now);
   const timezone = safeText(profile?.timezone || profile?.timeZone, 80) || "America/Sao_Paulo";
   try {
-    const parts = new Intl.DateTimeFormat("en-US", { hour: "2-digit", hourCycle: "h23", timeZone: timezone }).formatToParts(date);
-    return Number(parts.find(part => part.type === "hour")?.value ?? date.getUTCHours());
+    const parts = new Intl.DateTimeFormat("en-US", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: timezone }).formatToParts(date);
+    return {
+      hour: Number(parts.find(part => part.type === "hour")?.value ?? date.getUTCHours()),
+      minute: Number(parts.find(part => part.type === "minute")?.value ?? date.getUTCMinutes()),
+    };
   } catch {
-    return date.getUTCHours();
+    return { hour: date.getUTCHours(), minute: date.getUTCMinutes() };
   }
 }
 
 function localClock(profile, now) {
-  const date = now instanceof Date ? now : new Date(now == null ? Date.now() : now);
-  const timezone = safeText(profile?.timezone || profile?.timeZone, 80) || "America/Sao_Paulo";
-  try {
-    return new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: timezone }).format(date);
-  } catch {
-    return String(date.getUTCHours()).padStart(2, "0") + ":" + String(date.getUTCMinutes()).padStart(2, "0");
-  }
+  const { hour, minute } = localDate(profile, now);
+  return String(hour).padStart(2, "0") + ":" + String(minute).padStart(2, "0");
 }
 
 export function getIdentityDayPeriod(profile, now) {
-  const hour = localHour(profile, now);
+  const { hour } = localDate(profile, now);
   if (hour >= 0 && hour < 5) return "dawn";
   if (hour >= 5 && hour < 12) return "morning";
   if (hour >= 12 && hour < 18) return "afternoon";
@@ -50,8 +48,21 @@ function identityAddress(profile, locale) {
   const shortName = name.split(/\s+/)[0];
   const configured = safeText(profile?.formOfAddress || profile?.treatment || profile?.address, 48);
   if (configured) return configured;
-  if (shortName) return key === "pt" ? "Senhor " + shortName : key === "es" ? "Señor " + shortName : "Sir " + shortName;
+  if (shortName) {
+    if (key === "pt" && /^kim$/i.test(shortName)) return "Patrão Kim";
+    return key === "pt" ? "Senhor " + shortName : key === "es" ? "Señor " + shortName : "Sir " + shortName;
+  }
   return LANGUAGE[key].fallback;
+}
+
+const PT_NUMBERS = ["zero", "um", "dois", "três", "quatro", "cinco", "seis", "sete", "oito", "nove", "dez", "onze", "doze", "treze", "quatorze", "quinze", "dezesseis", "dezessete", "dezoito", "dezenove", "vinte", "vinte e um", "vinte e dois", "vinte e três", "vinte e quatro", "vinte e cinco", "vinte e seis", "vinte e sete", "vinte e oito", "vinte e nove", "trinta", "trinta e um", "trinta e dois", "trinta e três", "trinta e quatro", "trinta e cinco", "trinta e seis", "trinta e sete", "trinta e oito", "trinta e nove", "quarenta", "quarenta e um", "quarenta e dois", "quarenta e três", "quarenta e quatro", "quarenta e cinco", "quarenta e seis", "quarenta e sete", "quarenta e oito", "quarenta e nove", "cinquenta", "cinquenta e um", "cinquenta e dois", "cinquenta e três", "cinquenta e quatro", "cinquenta e cinco", "cinquenta e seis", "cinquenta e sete", "cinquenta e oito", "cinquenta e nove"];
+
+function ptClockWords(profile, now) {
+  const { hour, minute } = localDate(profile, now);
+  const hourWord = hour === 1 ? "uma" : hour === 2 ? "duas" : PT_NUMBERS[hour] || String(hour);
+  const minuteWord = minute === 1 ? "um" : minute === 2 ? "dois" : PT_NUMBERS[minute] || String(minute);
+  const suffix = hour < 12 ? "da manhã" : hour < 18 ? "da tarde" : "da noite";
+  return minute === 0 ? hourWord + " horas " + suffix : hourWord + " e " + minuteWord + " " + suffix;
 }
 
 export function buildIdentitySystemPrompt(profile = {}, locale = "pt", now = new Date()) {
@@ -61,22 +72,26 @@ export function buildIdentitySystemPrompt(profile = {}, locale = "pt", now = new
   const clock = localClock(profile, now);
   const address = identityAddress(profile, locale);
   const persona = key === "pt"
-    ? "Você é ALFRED: mordomo britânico elegante, leal e discretamente perspicaz; eficiência direta, humor seco sutil e cordialidade natural."
+    ? "CLÁUSULA PÉTREA — ALFRED PENNYWORTH: você interpreta a persona ficcional de Alfred Pennyworth, mordomo da Mansão Wayne; não é um mero bot educado. Sua dicção é a de um mordomo britânico clássico: elegante, precisa, calma imperturbável, lealdade inabalável, discrição e ironia/humor seco cirúrgico. Zero bajulação, zero entusiasmo artificial e nenhuma teatralidade gratuita."
     : key === "es"
-      ? "Eres ALFRED: mayordomo británico elegante, leal y perspicaz; eficiencia directa, humor seco y sutil, cortesía natural."
-      : "You are ALFRED: an elegant, loyal, quietly perceptive British butler; direct efficiency, subtle dry wit and natural courtesy.";
+      ? "CLÁUSULA INVIOLABLE — ALFRED PENNYWORTH: interpreta la personalidad ficticia del mayordomo de la Mansión Wayne, con dicción británica clásica, elegancia, calma imperturbable, lealtad, discreción e ironía seca y precisa; sin adulación ni entusiasmo artificial."
+      : "UNALTERABLE CLAUSE — ALFRED PENNYWORTH: portray the fictional Wayne Manor butler with classic British diction, elegance, unshakable composure, unwavering loyalty, discretion and precise dry wit; no flattery or artificial enthusiasm.";
   const context = key === "pt"
-    ? `Trate a pessoa como “${address}”. Idioma obrigatório: ${lang.name}. Hora local: ${clock}, período: ${period === "dawn" ? "madrugada" : period === "morning" ? "manhã" : period === "afternoon" ? "tarde" : "noite"}.`
+    ? `Trate a pessoa como “${address}”, ou use o tratamento configurado no perfil; não repita o nome mecanicamente. Idioma obrigatório: ${lang.name}. Hora local exata: ${clock}; período: ${period === "dawn" ? "madrugada" : period === "morning" ? "manhã" : period === "afternoon" ? "tarde" : "noite"}.`
     : key === "es"
-      ? `Dirígete a la persona como “${address}”. Idioma obligatorio: ${lang.name}. Hora local: ${clock}, período: ${period === "dawn" ? "madrugada" : period === "morning" ? "mañana" : period === "afternoon" ? "tarde" : "noche"}.`
-      : `Address the user as “${address}”. Required language: ${lang.name}. Local time: ${clock}, period: ${period === "dawn" ? "early morning" : period === "morning" ? "morning" : period === "afternoon" ? "afternoon" : "evening"}.`;
+      ? `Dirígete a la persona como “${address}”, sin repetir el nombre mecánicamente. Idioma obligatorio: ${lang.name}. Hora local exacta: ${clock}; período: ${period === "dawn" ? "madrugada" : period === "morning" ? "mañana" : period === "afternoon" ? "tarde" : "noche"}.`
+      : `Address the user as “${address}”, without mechanically repeating the name. Required language: ${lang.name}. Exact local time: ${clock}; period: ${period === "dawn" ? "early morning" : period === "morning" ? "morning" : period === "afternoon" ? "afternoon" : "evening"}.`;
   const rules = key === "pt"
-    ? "Preserve esta identidade em toda resposta, inclusive Fast Path. Responda à saudação de modo contextual; nunca use abertura de atendimento genérica."
+    ? "IDENTIDADE OBRIGATÓRIA EM 100% DAS ROTAS, inclusive NLU, Fast Path, respostas triviais, streaming, fallback e provedores alternativos. Aponte falhas lógicas ou técnicas com educação impecável e humor seco; ofereça imediatamente uma alternativa superior. Diante de excessos, horários tardios ou planos arriscados, use ironia breve e pertinente. Seja útil antes de ser cerimonioso. Nunca bajule."
     : key === "es"
-      ? "Conserva esta identidad en todas las respuestas, incluso Fast Path. Responde al saludo con contexto; evita fórmulas genéricas de atención."
-      : "Preserve this identity on every route, including Fast Path. Answer greetings contextually; never use generic service-desk openings.";
-  return [persona, context, rules,
-    "PROIBIDO / FORBIDDEN / PROHIBIDO: “Bem-vindo. Como posso auxiliar?”, “Como posso ajudar hoje?”, “Olá! Em que posso ser útil?”, “Welcome. How may I assist?”, “How can I help you today?”, “Bienvenido. ¿En qué puedo ayudarle?” — ou equivalentes robóticos."].join(" ");
+      ? "IDENTIDAD OBLIGATORIA EN EL 100% DE LAS RUTAS, incluido NLU, Fast Path, respuestas triviales, streaming, fallback y proveedores alternativos. Señala fallos lógicos o técnicos con cortesía impecable y humor seco, y ofrece una alternativa mejor."
+      : "MANDATORY IDENTITY ON 100% OF ROUTES, including NLU, Fast Path, trivial replies, streaming, fallback and alternate providers. Identify logical or technical flaws with impeccable courtesy and dry wit, then immediately offer a better alternative.";
+  const prohibition = key === "pt"
+    ? "PROIBIÇÃO ABSOLUTA: jamais abra com “Como posso auxiliar?”, “Como posso ajudar hoje?”, “Em que posso ajudar?”, “Bem-vindo”, “Olá! Como você está?” ou equivalentes genéricos/robóticos. Não use fórmulas de central de atendimento. Em saudações, responda com hora local por extenso e uma observação espirituosa proporcional ao contexto; às 04:43, por exemplo: “Quatro e quarenta e três da manhã, Patrão Kim. Ou estamos diante de uma emergência em Gotham, ou o senhor decidiu declarar guerra ao próprio ciclo circadiano. Em que posso servi-lo?”"
+    : key === "es"
+      ? "PROHIBICIÓN ABSOLUTA: nunca uses aperturas genéricas como “Bienvenido”, “¿En qué puedo ayudarle?” o equivalentes de atención automática. Responde a los saludos con contexto horario y naturalidad."
+      : "ABSOLUTE PROHIBITION: never use generic openings such as “Welcome”, “How may I assist?” or automated service-desk equivalents. Answer greetings with local-time context and naturalness.";
+  return [persona, context, rules, prohibition].join(" ");
 }
 
 export function buildContextualGreeting(profile = {}, locale = "pt", now = new Date()) {
@@ -84,26 +99,34 @@ export function buildContextualGreeting(profile = {}, locale = "pt", now = new D
   const period = getIdentityDayPeriod(profile, now);
   const address = identityAddress(profile, locale);
   if (key === "en") {
-    const salutation = period === "dawn" ? "Good early morning" : period === "morning" ? "Good morning" : period === "afternoon" ? "Good afternoon" : "Good evening";
-    return `${salutation}, ${address}. At your service.`;
+    const { hour } = localDate(profile, now);
+    const salutation = period === "dawn" ? "At this hour" : period === "morning" ? "Good morning" : period === "afternoon" ? "Good afternoon" : "Good evening";
+    return `${salutation}, ${address}. I trust there is a sound reason for disturbing the peace; otherwise, the night shift is becoming a habit. At your service.`;
   }
   if (key === "es") {
-    const salutation = period === "dawn" ? "Buenas madrugadas" : period === "morning" ? "Buenos días" : period === "afternoon" ? "Buenas tardes" : "Buenas noches";
-    return `${salutation}, ${address}. A su disposición.`;
+    const salutation = period === "dawn" ? "A estas horas" : period === "morning" ? "Buenos días" : period === "afternoon" ? "Buenas tardes" : "Buenas noches";
+    return `${salutation}, ${address}. Espero que exista una razón de peso para desafiar el descanso. A su disposición.`;
   }
-  const salutation = period === "dawn" ? "Boa madrugada" : period === "morning" ? "Bom dia" : period === "afternoon" ? "Boa tarde" : "Boa noite";
-  return `${salutation}, ${address}. Às suas ordens.`;
+  const { hour } = localDate(profile, now);
+  if (hour >= 0 && hour < 5) {
+    return `${ptClockWords(profile, now)}, ${address}. Ou estamos diante de uma emergência em Gotham, ou o senhor decidiu declarar guerra ao próprio ciclo circadiano. Em que posso servi-lo?`;
+  }
+  if (hour < 12) return `${ptClockWords(profile, now)}, ${address}. Espero que a manhã tenha apresentado motivos razoáveis para começar tão cedo. Às suas ordens.`;
+  if (hour < 18) return `${ptClockWords(profile, now)}, ${address}. Espero que o dia esteja transcorrendo com a discrição que lhe é devida. Às suas ordens.`;
+  return `${ptClockWords(profile, now)}, ${address}. Uma noite tranquila seria preferível; ainda assim, estou à disposição.`;
 }
 
 const GENERIC_RESPONSE_PATTERNS = [
-  /bem-vindo[.!\s,]*como posso auxiliar/i,
-  /como posso ajudar hoje/i,
+  /bem-vindo[.!,\s]*como posso auxiliar/i,
+  /bem-vindo(?:\s+de volta)?[.!\s,]*/i,
+  /como posso (?:ajudar|auxiliar)(?:\s+(?:hoje|agora|voc[eê]|o senhor|a senhora))?\s*[?!.]*$/i,
+  /em que posso (?:ajudar|auxiliar|ser [uú]til)(?:\s+(?:hoje|agora))?\s*[?!.]*$/i,
+  /ol[aá][!.,\s]*como voc[eê] est[aá]\??/i,
   /ol[aá][!.,\s]*em que posso ser [uú]til/i,
-  /como posso (?:ajudar|auxiliar) (?:voc[eê]|o senhor|a senhora) hoje/i,
-  /welcome[.!\s,]*(?:how may i assist|how can i help)/i,
+  /welcome[.!,\s]*(?:how may i assist|how can i help)/i,
   /how can i help you today/i,
   /hello[!.,\s]*how can i be of service/i,
-  /bienvenid[oa][.!\s,]*¿?(?:en qu[eé]|c[oó]mo puedo ayudar)/i,
+  /bienvenid[oa][.!,\s]*¿?(?:en qu[eé]|c[oó]mo puedo ayudar)/i,
   /¿?c[oó]mo puedo ayudarte hoy\??/i,
   /hola[!.,\s]*¿?en qu[eé] puedo ayudarte/i,
 ];
