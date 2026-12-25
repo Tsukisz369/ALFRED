@@ -1,4 +1,4 @@
-const CACHE_NAME = "alfred-shell-v41";
+const CACHE_NAME = "alfred-shell-v42";
 const CACHE_PREFIX = "alfred-shell-";
 const SHELL = [
   "/",
@@ -17,7 +17,7 @@ const SHELL = [
   "/navigation.js",
   "/icons/alfred.svg",
   "/alfred-core.js?v=2",
-  "/voice-stream.js?v=41",
+  "/voice-stream.js?v=42",
 
 ];
 const STATIC_ASSET = /\.(?:html|css|js|mjs|svg|png|webp|woff2?|ico)$/i;
