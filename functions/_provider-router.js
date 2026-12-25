@@ -12,17 +12,50 @@ const ENV_KEYS = Object.freeze({
   venice: "VENICE_API_KEY", openai_compatible: "ALFRED_OPENAI_COMPATIBLE_API_KEY",
   omniroute: "OMNIROUTE_API_KEY",
 });
+const AUTO_PROVIDER_ORDER = Object.freeze([
+  { provider: "gemini", envKey: "GEMINI_API_KEY", model: env => String(env.ALFRED_AUTO_GEMINI_MODEL || env.ALFRED_GREETING_GEMINI_MODEL || "gemini-3.5-flash-lite") },
+  { provider: "groq", envKey: "GROQ_API_KEY", model: env => String(env.ALFRED_AUTO_GROQ_MODEL || "openai/gpt-oss-20b") },
+  { provider: "cohere", envKey: "COHERE_API_KEY", model: env => String(env.ALFRED_AUTO_COHERE_MODEL || "command-r7b-12-2024") },
+  { provider: "cloudflare", envKey: null, model: env => String(env.ALFRED_AUTO_CLOUDFLARE_MODEL || "@cf/ibm-granite/granite-4.0-h-micro") },
+]);
+
+export function resolveAutoProvider({ env = {} } = {}) {
+  for (const candidate of AUTO_PROVIDER_ORDER) {
+    const configured = candidate.provider === "cloudflare"
+      ? Boolean(env.AI && typeof env.AI.run === "function")
+      : Boolean(String(env[candidate.envKey] || "").trim());
+    if (configured) return Object.freeze({
+      provider: candidate.provider,
+      model: candidate.model(env),
+      fallbackOrder: AUTO_PROVIDER_ORDER.map(item => item.provider),
+    });
+  }
+  return Object.freeze({ provider: "", model: "", fallbackOrder: AUTO_PROVIDER_ORDER.map(item => item.provider) });
+}
+
 const GOOGLE_PROVIDERS = new Set(["gemini", "antigravity"]);
 const BYOK_PROVIDERS = new Set(["gemini", "groq", "openrouter", "cohere", "minimax", "venice", "openai_compatible", "omniroute"]);
 
 export function resolveProviderAlias({ alias, selectedProvider, selectedModel, env = {} } = {}) {
   const logical = Object.prototype.hasOwnProperty.call(ALIASES, alias) ? alias : "general";
+  if (String(selectedProvider || "").trim().toLowerCase() === "auto") {
+    const automatic = resolveAutoProvider({ env });
+    return Object.freeze({
+      alias: logical,
+      provider: automatic.provider,
+      model: automatic.model,
+      configuredOverride: false,
+      auto: true,
+      fallbackOrder: automatic.fallbackOrder,
+    });
+  }
   const [providerEnv, modelEnv] = ALIASES[logical];
   return Object.freeze({
     alias: logical,
     provider: String(env[providerEnv] || selectedProvider || "").trim(),
     model: String(env[modelEnv] || selectedModel || "").trim(),
     configuredOverride: Boolean(env[providerEnv] || env[modelEnv]),
+    auto: false,
   });
 }
 
