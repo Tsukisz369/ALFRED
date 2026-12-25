@@ -55,7 +55,8 @@ function captureKeyframe(reason){
  $("keyframes").textContent=String(keyframes.length);
 }
 async function loop(now){
- if(!stream||video.readyState<2){raf=requestAnimationFrame(loop);return;}
+ if(!stream)return;
+ if(video.readyState<2){raf=requestAnimationFrame(loop);return;}
  if(!pose||!hand||!objects){$("status").textContent="Modelos de visão indisponíveis.";return;}
  if(now-lastTick>=100){
   lastTick=now;canvas.width=video.videoWidth;canvas.height=video.videoHeight;
