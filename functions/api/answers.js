@@ -13,6 +13,12 @@ async function hashQuestion(value) {
   return [...new Uint8Array(digest)].map(x => x.toString(16).padStart(2, "0")).join("");
 }
 
+export async function discardUnsafeCachedAnswer(db, userId, questionHash, row, allowStrictNlu = false) {
+  if (isSafeAnswerCacheEntry({ answer:row?.answer, model:row?.model, provider:row?.provider, fallback:false }, { allowStrictNlu })) return false;
+  await db.prepare("DELETE FROM alfred_answer_cache WHERE user_id=? AND question_hash=?").bind(userId, questionHash).run();
+  return true;
+}
+
 export async function onRequestGet({ request, env }) {
   const user = await getUser(request, env);
   if (!user) return json({ error: "Não autenticado." }, 401);
@@ -28,8 +34,7 @@ export async function onRequestGet({ request, env }) {
       FROM alfred_answer_cache WHERE user_id=? AND question_hash=?
       AND julianday(created_at) >= julianday('now','-14 days') LIMIT 1`).bind(user.id, hash).first();
     if (!row) return json({ hit: false });
-    if (!isSafeAnswerCacheEntry({ answer:row.answer, model:row.model, provider:row.provider, fallback:false })) {
-      await env.DB.prepare("DELETE FROM alfred_answer_cache WHERE user_id=? AND question_hash=?").bind(user.id, hash).run();
+    if (await discardUnsafeCachedAnswer(env.DB, user.id, hash, row, allowStrictNlu)) {
       return json({ hit:false, discarded:true });
     }
     let sources = [];
