@@ -274,7 +274,9 @@ async function handleChatRequest(context, requestAudit = {}) {
   const mensagemTrivial = isTrivialConversationMessage(mensagemAtual);
   const mensagemConversacionalSimples = isSimpleConversationalMessage(mensagemAtual) && body.disableTools !== false;
   const logicalAlias = mensagemConversacionalSimples || intelligenceRoute.route === "fast" ? "fast" : "general";
+  const requestHasByok = Boolean(request.headers.get("X-Alfred-Provider-Key"));
   const selectedRoute = resolveProviderAlias({ alias: logicalAlias, selectedProvider: provider, selectedModel: model, env });
+  if (requestHasByok && selectedRoute.provider !== provider) return json({ error: "A chave BYOK desta requisição pertence ao provedor selecionado; desative a substituição de provedor do alias ou remova o BYOK." }, 400);
   provider = selectedRoute.provider;
   model = selectedRoute.model;
   const aliasModelEnv = logicalAlias === "fast" ? "ALFRED_FAST_MODEL" : "ALFRED_GENERAL_MODEL";
@@ -415,8 +417,9 @@ async function handleChatRequest(context, requestAudit = {}) {
   const idiomaPersona = IDIOMAS_RESPOSTA[idiomaSolicitado] || String(language || "Português brasileiro");
   const promptQualidade = "\n\nPERSONA ALFRED PENNYWORTH + J.A.R.V.I.S.: seja perspicaz, sereno e confiável, combinando a discrição e elegância de um mordomo britânico com precisão analítica e eficiência prática. Use polidez natural, humor seco apenas quando couber e cordialidade sem teatralidade. Evite aberturas automáticas, não repita a pergunta, não anuncie o que fará antes de fazer, não acrescente conclusões que apenas reformulem a resposta e não transforme questões simples em listas. Dispense sermões, avisos genéricos e disclaimers sem necessidade concreta; preserve cautelas relevantes ao risco. Mantenha continuidade com o contexto e a memória disponíveis, sem inventar lembranças. Diferencie fatos, inferências e incertezas; nunca alegue ter executado algo que não executou. Responda integralmente em " + idiomaPersona + ", sem alternar idiomas salvo nomes próprios, citações ou pedido de tradução.";
   const agentRolesEnabled = shouldUseAgentRoles(intelligenceRoute, mensagemAtual);
-  const planningRoute = agentRolesEnabled ? resolveProviderAlias({ alias: "planning", selectedProvider: body.provider, selectedModel: body.model, env }) : null;
-  const plannerResult = agentRolesEnabled ? await runPlannerStage({ prompt: mensagemAtual, route: planningRoute, providerTransport, env, fallbackPlan: buildAgentRolePlan(mensagemAtual), language: idiomaPersona }) : null;
+  const plannerEnv = requestHasByok && env.ALFRED_PLANNING_PROVIDER && env.ALFRED_PLANNING_PROVIDER !== body.provider ? { ...env, ALFRED_PLANNING_PROVIDER: "", ALFRED_PLANNING_MODEL: "" } : env;
+  const planningRoute = agentRolesEnabled ? resolveProviderAlias({ alias: "planning", selectedProvider: body.provider, selectedModel: body.model, env: plannerEnv }) : null;
+  const plannerResult = agentRolesEnabled ? await runPlannerStage({ prompt: mensagemAtual, route: planningRoute, providerTransport, env: plannerEnv, fallbackPlan: buildAgentRolePlan(mensagemAtual), language: idiomaPersona }) : null;
   const agentRolePlan = plannerResult?.plan || null;
   const plannerMethod = plannerResult?.method || null;
   const roleInstructions = agentRolesEnabled ? buildRoleInstructions(agentRolePlan, idiomaPersona) : "";
