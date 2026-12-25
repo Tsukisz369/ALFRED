@@ -866,7 +866,7 @@ async function callGemini(providerTransport, alias, model, messages, system, max
           const toolCallId = String(call.id || ("alfred-tool-" + crypto.randomUUID())).slice(0, 200);
           const pending = result?.status === "awaiting_state_token";
           const ok = !(result && typeof result === "object" && result.error) && !pending;
-          toolCalls.push({ name: call.name, ok, status: pending ? "pending" : ok ? "completed" : "failed", toolCallId: ok || pending ? toolCallId : undefined, evidence: ok ? { toolCallId } : undefined, errorCode: result?.code || undefined, summary: resumirResultadoFerramenta(call.name, result, call.args || {}) });
+          toolCalls.push({ name: call.name, ok, status: pending ? "prepared" : ok ? "completed" : "failed", toolCallId: ok || pending ? toolCallId : undefined, evidence: ok ? { toolCallId } : undefined, errorCode: result?.code || undefined, summary: resumirResultadoFerramenta(call.name, result, call.args || {}) });
         } catch (error) {
           result = { error: String(error?.message || error).slice(0, 500), code: error?.code || undefined };
           toolCalls.push({ name: call.name, ok: false, summary: resumirResultadoFerramenta(call.name, result, call.args || {}) });
