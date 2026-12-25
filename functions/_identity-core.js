@@ -18,8 +18,6 @@ function safeText(value, max = 128) {
     : "";
 }
 
-function localDate}
-
 function localDate(profile, now) {
   const date = now instanceof Date ? now : new Date(now == null ? Date.now() : now);
   const timezone = safeText(profile?.timezone || profile?.timeZone, 80) || "America/Sao_Paulo";
@@ -67,8 +65,6 @@ function identityAddress(profile, locale) {
   if (!name) return LANGUAGE[key].fallback;
   return key === "pt" ? "Senhor " + name : key === "es" ? "Señor " + name : "Sir " + name;
 }
-
-export function buildIdentitySystemPrompt}
 
 export function buildIdentitySystemPrompt(profile = {}, locale = "pt", now = new Date()) {
   const key = localeKey(locale);
