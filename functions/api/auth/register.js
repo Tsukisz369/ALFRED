@@ -50,9 +50,9 @@ export async function onRequestPost({ request, env }) {
   const contextColumns = await env.DB.prepare("PRAGMA table_info(user_profiles)").all();
   const contextNames = new Set((contextColumns.results || []).map(column => column.name));
   if (!contextNames.has("country_region")) await env.DB.prepare("ALTER TABLE user_profiles ADD COLUMN country_region TEXT").run();
-  if (!contextNames.has("birth_date")) await env.DB.prepare("ALTER TABLE user_profiles ADD COLUMN birth_date TEXT").run();
-  if (avatarData || countryRegion || birthDate) {
-    await env.DB.prepare("INSERT INTO user_profiles (user_id, avatar_data, country_region, birth_date, updated_at) VALUES (?, ?, ?, ?, ?)").bind(id, avatarData || null, countryRegion, birthDate, new Date().toISOString()).run();
+  if (!contextNames.has("birth_date")) await env.DB.prepare("ALTER TABLE user_profiles ADD COLUMN birth_date TEXT").run();\n  if (!contextNames.has("preferred_language")) await env.DB.prepare("ALTER TABLE user_profiles ADD COLUMN preferred_language TEXT").run();
+  if (avatarData || countryRegion || birthDate || preferredLanguage) {
+    await env.DB.prepare("undefined").bind(id, avatarData || null, countryRegion, birthDate, preferredLanguage, new Date().toISOString()).run();
   }
   const cookie = await createSession(id, env.DB);
   return json({ user: { id, email, name } }, 201, { "Set-Cookie": cookie });
