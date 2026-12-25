@@ -13,6 +13,7 @@ const ENV_KEYS = Object.freeze({
   omniroute: "OMNIROUTE_API_KEY",
 });
 const GOOGLE_PROVIDERS = new Set(["gemini", "antigravity"]);
+const BYOK_PROVIDERS = new Set(["gemini", "groq", "openrouter", "cohere", "minimax", "venice", "openai_compatible", "omniroute"]);
 
 export function resolveProviderAlias({ alias, selectedProvider, selectedModel, env = {} } = {}) {
   const logical = Object.prototype.hasOwnProperty.call(ALIASES, alias) ? alias : "general";
@@ -36,14 +37,16 @@ export function createProviderTransport({ request, env = {} } = {}) {
   }
   return Object.freeze({
     isConfigured(provider) {
-      if (provider === "cloudflare") {
-        const supplied = String(request?.headers?.get("X-Alfred-Provider-Key") || "");
-        if (supplied) throw new Error("BYOK não é compatível com este provedor.");
-        return Boolean(env.AI && typeof env.AI.run === "function");
-      }
       const supplied = String(request?.headers?.get("X-Alfred-Provider-Key") || "");
+      if (supplied) {
+        const normalizedProvider = provider === "antigravity" ? "gemini" : provider;
+        if (!BYOK_PROVIDERS.has(normalizedProvider)) throw new Error("BYOK não é compatível com este provedor.");
+        if (supplied.length > 4096 || supplied !== supplied.trim() || /[\\r\\n\\0]/.test(supplied)) throw new Error("Cabeçalho BYOK inválido.");
+        return true;
+      }
+      if (provider === "cloudflare") return Boolean(env.AI && typeof env.AI.run === "function");
       const envName = ENV_KEYS[provider === "antigravity" ? "gemini" : provider];
-      return Boolean(supplied || (envName && env[envName]));
+      return Boolean(envName && env[envName]);
     },
     async fetch(alias, provider, input, init = {}) {
       if (!["planning", "general", "fast"].includes(alias)) throw new Error("Alias de execução inválido.");
