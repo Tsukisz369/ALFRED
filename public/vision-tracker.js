@@ -69,7 +69,9 @@ $("start").addEventListener("click",async()=>{
 });
 $("stop").addEventListener("click",()=>{if(raf)cancelAnimationFrame(raf);stream?.getTracks().forEach(track=>track.stop());stream=null;video.srcObject=null;ctx.clearRect(0,0,canvas.width,canvas.height);$("status").textContent="Câmera interrompida.";});
 $("upload").addEventListener("change",async event=>{
- const file=event.target.files?.[0];if(!file||!/^image\/(jpeg|png|webp)$/.test(file.type))return;
+ const file=event.target.files?.[0];if(!file||!/^image\\/(jpeg|png|webp)$/.test(file.type))return;
+ if(!pose||!hand||!objects){$("status").textContent="Modelos de visão indisponíveis.";return;}
+ if(raf)cancelAnimationFrame(raf);stream?.getTracks().forEach(track=>track.stop());stream=null;video.srcObject=null;
  $("image").src=URL.createObjectURL(file);$("image").hidden=false;video.hidden=true;canvas.hidden=false;
  await $("image").decode();canvas.width=$("image").naturalWidth;canvas.height=$("image").naturalHeight;
  const poseResult=pose.detect($("image")),handResult=hand.detect($("image")),objectResult=objects.detect($("image"));
