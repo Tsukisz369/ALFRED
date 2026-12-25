@@ -3958,7 +3958,7 @@ function adicionarMensagem(msg) {
     conteudo.appendChild(acoes);
   }
   c.appendChild(el);
-  if (eAlfred) window.dispatchEvent(new CustomEvent("alfred:assistant-complete"));
+  if (eAlfred) queueMicrotask(() => window.dispatchEvent(new CustomEvent("alfred:assistant-complete")));
   sincronizarBoasVindas(true);
   c.scrollTop = c.scrollHeight;
   return el;
