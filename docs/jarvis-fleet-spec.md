@@ -7,7 +7,7 @@ This extension builds on the Fleet Control Plane already merged in PR #160. All 
 - `POST /api/fleet/discover` accepts `openapi`, `mqtt_discovery`, `ros2_manifest`, and `manifest_url`.
 - Document-based discovery synthesizes a HAL candidate and registers it as `pending_approval`, always with `mode: simulate`.
 - `manifest_url` validates HTTPS and rejects obvious local/private host forms, but outbound retrieval deliberately returns `not_configured`: hostname validation alone cannot prevent DNS rebinding. Configure a DNS-pinned egress proxy before enabling remote fetch.
-- `POST /api/fleet/assets/approve` requires `confirmation === assetId`; approval only promotes the candidate to an active simulation, never to physical/live actuation.
+- `POST /api/fleet/assets/approve` requires `confirmation === assetId`; approval promotes the candidate to an active simulation and issues a fresh one-time session token; it never enables physical/live actuation.
 
 ## Bridge synthesis
 
