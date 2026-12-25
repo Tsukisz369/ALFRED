@@ -103,7 +103,7 @@ export async function executarFerramentaAlfred(name, args = {}, context) {
     const row = await context.env.DB.prepare("SELECT id,user_id,goal,status,plan_json,updated_at FROM alfred_agent_tasks WHERE id=? AND user_id=?").bind(taskId,actor.id).first();
     if (!row) throw new Error("Tarefa não encontrada.");
     const plan = JSON.parse(row.plan_json);
-    const task = {id:row.id,userId:actor.id,goal:row.goal,status:row.status,steps:plan.steps,version:plan.version||1,updatedAt:row.updated_at};
+    const task = {id:row.id,userId:actor.id,goal:row.goal,status:row.status==="completed"?refreshTaskState({steps:plan.steps}):row.status,steps:plan.steps,version:plan.version||1,updatedAt:row.updated_at};
     if (["completed","cancelled","failed","needs_reconciliation"].includes(task.status)) return {...summarizeTask(task),message:"A tarefa não está em estado executável."};
     const stranded = task.steps.find(step=>step.status==="running");
     if (stranded) {
@@ -161,7 +161,7 @@ export async function executarFerramentaAlfred(name, args = {}, context) {
     const row = await context.env.DB.prepare("SELECT id,user_id,goal,status,plan_json,updated_at FROM alfred_agent_tasks WHERE id=? AND user_id=?").bind(id,actor.id).first();
     if (!row) throw new Error("Tarefa não encontrada.");
     const plan = JSON.parse(row.plan_json);
-    const task = {id:row.id,goal:row.goal,status:row.status,steps:plan.steps,updatedAt:row.updated_at};
+    const task = {id:row.id,goal:row.goal,status:row.status==="completed"?refreshTaskState({steps:plan.steps}):row.status,steps:plan.steps,updatedAt:row.updated_at};
     return {...summarizeTask(task),steps:plan.steps.map(({id,title,tool,status,error,attempts})=>({id,title,tool,status,error,attempts}))};
   }
 
