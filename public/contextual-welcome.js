@@ -12,7 +12,7 @@ function render(){
  const signup=$("grupo-nome")?.style.display==="block";
  if(main)main.innerHTML=(signup?d.createNow:d.login)+' <i data-lucide="arrow-right" aria-hidden="true"></i>';
  if(toggle)toggle.textContent=signup?d.have:d.create;
- label("campo-nome",d.name);$("campo-nome")?.setAttribute("placeholder",d.yourName);label("campo-usuario",d.email);label("campo-senha",d.password);
+ label("campo-nome",d.name);$("campo-nome")?.setAttribute("placeholder",d.yourName);label("campo-usuario",d.email);$("campo-usuario")?.setAttribute("placeholder",l==="pt-BR"?"voce@exemplo.com":"you@example.com");label("campo-senha",d.password);
  label("cadastro-regiao",d.region);label("cadastro-aniversario",d.birth);label("perfil-regiao",d.profileRegion);label("perfil-aniversario",d.profileBirth);
  document.querySelectorAll("[data-auth-lang]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.authLang===l)));
  if(window.lucide?.createIcons)window.lucide.createIcons();
