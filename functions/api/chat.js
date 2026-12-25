@@ -540,7 +540,7 @@ async function handleChatRequest(context, requestAudit = {}) {
     } else if (provider === "cohere") {
       result = await callCohere(providerTransport, logicalAlias, model, mensagensParaProvedor, systemPromptEfetivo, outputLimit);
     } else if (provider === "omniroute") {
-      result = await callOmniRoute(providerTransport, logicalAlias, model, mensagensParaProvedor, systemPromptEfetivo, outputLimit, ferramentasDesativadas ? null : { request, env, forceContext7, disableWebSearch: pesquisaJaTemResultados });
+      result = await callOmniRoute(providerTransport, logicalAlias, model, mensagensParaProvedor, systemPromptEfetivo, outputLimit, ferramentasDesativadas ? null : { request, env, forceContext7, disableWebSearch: pesquisaJaTemResultados }, env);
     } else if (provider === "venice") {
       const base = new URL(env.VENICE_BASE_URL || "https://api.venice.ai/api/v1");
       const endpoint = base.toString().replace(/\/+$/, "") + (base.pathname.replace(/\/+$/, "").endsWith("/v1") ? "/chat/completions" : "/v1/chat/completions");
@@ -1057,8 +1057,8 @@ async function callOpenRouter(providerTransport, alias, model, messages, system,
   });
 }
 
-async function callOmniRoute(providerTransport, alias, model, messages, system, maxOutputTokens = 1800, toolContext = null) {
-  const baseUrl = normalizarBaseOmniRoute(toolContext?.env?.OMNIROUTE_BASE_URL);
+async function callOmniRoute(providerTransport, alias, model, messages, system, maxOutputTokens = 1800, toolContext = null, env = {}) {
+  const baseUrl = normalizarBaseOmniRoute(env.OMNIROUTE_BASE_URL);
   return callOpenAICompatibleWithTools({
     provider: "OmniRoute", model, messages, system, maxOutputTokens, toolContext, providerTransport, credentialAlias: alias, credentialProvider: "omniroute",
     endpoint: baseUrl + "/chat/completions",
