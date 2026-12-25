@@ -6,6 +6,7 @@ import { onRequestGet as corpusGet } from "./corpus.js";
 import { onRequestGet as homeGet, onRequestPost as homePost } from "./home.js";
 import { assessToolRisk } from "../_governance.js";
 import { getUser } from "../_auth.js";
+import { createStateToken, validateStateToken, staleStateError } from "../_state-guard.js";
 import { validateTaskPlan, summarizeTask, getReadySteps, refreshTaskState, READ_ONLY_TOOLS, APPROVAL_TOOLS, storedTaskCheckpoint } from "../_agent-orchestrator.js";
 import { onRequestGet as gmailGet, onRequestPost as gmailPost } from "./gmail.js";
 import { onRequestGet as youtubeGet } from "./youtube.js";
@@ -204,7 +205,12 @@ export async function executarFerramentaAlfred(name, args = {}, context) {
     return callAccountGet(youtubeGet, "/api/youtube?action=transcript&id=" + encodeURIComponent(id), context);
   }
   if (name === "home_list_devices") {
-    return callAccountGet(homeGet, "/api/home?action=entities", context);
+    const actor = context.user || await getUser(context.request, context.env);
+    if (!actor) throw new Error("Sessão autenticada indisponível para observar os dispositivos.");
+    const data = await callAccountGet(homeGet, "/api/home?action=entities", context);
+    if (data.connected !== true || !Array.isArray(data.entities)) throw new Error("Home Assistant não está conectado ou não retornou o estado dos dispositivos.");
+    const stateToken = await createStateToken({ state: data.entities, scope: "home-assistant:entities", userId: actor.id });
+    return { ...data, stateToken };
   }
   if (name === "home_control_device") {
     const service = String(args.service || "");
@@ -215,6 +221,13 @@ export async function executarFerramentaAlfred(name, args = {}, context) {
     }
     const authorization = assessToolRisk(name, args);
     if (!authorization.authorized) throw new Error("O controle de dispositivos exige confirmação explícita para esta ação exata.");
+    const actor = context.user || await getUser(context.request, context.env);
+    if (!actor) throw new Error("Sessão autenticada indisponível para validar o estado observado.");
+    const observed = await callAccountGet(homeGet, "/api/home?action=entities", context);
+    if (observed.connected !== true || !Array.isArray(observed.entities) ||
+        !await validateStateToken({ token: args.stateToken, state: observed.entities, scope: "home-assistant:entities", userId: actor.id })) {
+      throw staleStateError();
+    }
     const body = { action: "call", service, entity_id: entityId, confirmed: args.confirmed === true };
     if (service === "media_player.volume_set") {
       const volume = Number(args.volume_level);
