@@ -16,7 +16,7 @@ const SHELL = [
   "/contextual-welcome.js?v=2",
   "/navigation.js",
   "/icons/alfred.svg",
-  "/alfred-core.js?v=2",
+  "/alfred-core.js?v=2",\n  "/voice-stream.js?v=41",
 
 ];
 const STATIC_ASSET = /\.(?:html|css|js|mjs|svg|png|webp|woff2?|ico)$/i;
