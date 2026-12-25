@@ -55,7 +55,6 @@ export function resolveProviderAlias({ alias, selectedProvider, selectedModel, e
     provider: String(env[providerEnv] || selectedProvider || "").trim(),
     model: String(env[modelEnv] || selectedModel || "").trim(),
     configuredOverride: Boolean(env[providerEnv] || env[modelEnv]),
-    auto: false,
   });
 }
 
