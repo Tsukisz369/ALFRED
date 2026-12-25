@@ -1,4 +1,4 @@
-const CACHE_NAME = "alfred-shell-v33";
+const CACHE_NAME = "alfred-shell-v34";
 const CACHE_PREFIX = "alfred-shell-";
 const SHELL = [
   "/",
@@ -12,7 +12,8 @@ const SHELL = [
   "/learning-recommendation.css?v=31",
   "/learning-recommendation.js?v=31",
   "/theme.js?v=2",
-  "/i18n.js?v=7",
+  "/i18n.js?v=8",
+  "/contextual-welcome.js?v=1",
   "/navigation.js",
   "/icons/alfred.svg",
   "/alfred-core.js?v=2"

@@ -911,6 +911,7 @@ html,body,#app,.corpo-app,.area-chat,.mensagens,.barra-lateral,.barra-topo,
   #app .composer-menu>summary::after,#app .menu-modelos>summary::after{content:""}
 }
 
+.auth-language{display:flex;justify-content:center;align-items:center;gap:9px;margin:-16px 0 18px;color:var(--fg-3);font:11px var(--fonte-mono)}.auth-language button{border:0;background:transparent;color:var(--fg-2);font:inherit;letter-spacing:.08em;cursor:pointer;padding:3px 5px}.auth-language button[aria-pressed="true"]{color:var(--fg-0)}
 </style>
   <link rel="stylesheet" href="/design-system.css?v=8">
   <link rel="stylesheet" href="/theme.css?v=31">
@@ -1535,6 +1536,7 @@ html[data-tema="claro"] .menu-modelos-painel-portal button.opcao-modelo.selecion
       <p>Assistente de Inteligência Pessoal</p>
     </div>
     <form id="form-login">
+      <div class="auth-language" aria-label="Interface language"><button type="button" data-auth-lang="pt-BR">PT</button><span>|</span><button type="button" data-auth-lang="en">EN</button><span>|</span><button type="button" data-auth-lang="es">ES</button></div>
       <div class="grupo-form" id="grupo-nome" style="display:none">
         <label for="campo-nome">Como devemos chamá-lo?</label>
         <input id="campo-nome" type="text" autocomplete="name" placeholder="Seu nome">
@@ -1549,6 +1551,10 @@ html[data-tema="claro"] .menu-modelos-painel-portal button.opcao-modelo.selecion
             <small id="foto-cadastro-status">Escolha uma imagem e confirme antes de criar a conta.</small>
           </div>
         </div>
+      </div>
+      <div class="grupo-form" id="grupo-contexto-cadastro" hidden>
+        <label for="cadastro-regiao">País / região (opcional)</label><input id="cadastro-regiao" maxlength="12" placeholder="BR-BA, BR, US, PT" autocomplete="country">
+        <label for="cadastro-aniversario" style="margin-top:10px">Data de nascimento (opcional)</label><input id="cadastro-aniversario" type="date" autocomplete="bday">
       </div>
       <div class="grupo-form">
         <label for="campo-usuario">E-mail</label>
@@ -1602,6 +1608,8 @@ html[data-tema="claro"] .menu-modelos-painel-portal button.opcao-modelo.selecion
       </div>
     </div>
     <div class="grade-perfil">
+      <div class="grupo-form"><label for="perfil-regiao">País / região</label><input id="perfil-regiao" maxlength="12" placeholder="BR-BA, BR, US, PT"></div>
+      <div class="grupo-form"><label for="perfil-aniversario">Data de nascimento</label><input id="perfil-aniversario" type="date"></div>
       <div class="grupo-form"><label for="perfil-nome">Como prefere ser chamado(a)?</label><input id="perfil-nome" maxlength="60" autocomplete="name" placeholder="Nome ou apelido"></div>
       <div class="grupo-form"><label for="perfil-genero">Como você define seu gênero?</label><select id="perfil-genero"><option value="">Prefiro não informar</option><option>Mulher</option><option>Homem</option><option>Pessoa não-binária</option><option>Agênero</option><option>Outro</option></select></div>
       <div class="grupo-form"><label for="perfil-tratamento">Forma de tratamento/pronome</label><select id="perfil-tratamento"><option value="Você">Você</option><option value="Senhor">Senhor</option><option value="Senhora">Senhora</option><option value="Senhorita">Senhorita</option><option value="Senhorio">Senhorio</option><option value="Mestre">Mestre</option><option value="Doutor">Doutor</option><option value="Doutora">Doutora</option><option value="Chefe">Chefe</option><option value="Chefa">Chefa</option></select></div>
@@ -1778,7 +1786,8 @@ html[data-tema="claro"] .menu-modelos-painel-portal button.opcao-modelo.selecion
 <script src="/composer.js"></script>
 <script src="/model-menu.js"></script>
 <script src="/theme.js?v=2"></script>
-<script src="/i18n.js?v=7"></script>
+<script src="/i18n.js?v=8"></script>
+<script src="/contextual-welcome.js?v=1"></script>
 <script src="https://unpkg.com/lucide@1.77.0/dist/umd/lucide.js"></script>
 <script>
 /* ================================================================
@@ -2065,8 +2074,8 @@ document.getElementById("btn-alternar-auth").addEventListener("click", () => {
   modoCadastro = !modoCadastro;
   document.getElementById("grupo-nome").style.display = modoCadastro ? "block" : "none";
   document.getElementById("grupo-foto-cadastro").hidden = !modoCadastro;
-  document.getElementById("btn-auth").textContent = modoCadastro ? "Criar minha conta →" : "Fazer Login →";
-  document.getElementById("btn-alternar-auth").textContent = modoCadastro ? "Já tenho uma conta" : "Criar uma conta";
+  document.getElementById("grupo-contexto-cadastro").hidden = !modoCadastro;
+  window.AlfredAuthI18n?.render();
   campoSenha.autocomplete = modoCadastro ? "new-password" : "current-password";
   erroLogin.style.display = "none";
   prepararTurnstile();
@@ -2078,6 +2087,9 @@ formLogin.addEventListener("submit", async (e) => {
   const payload = { email: campoEmail.value.trim(), password: campoSenha.value };
   if (modoCadastro) {
     payload.name = campoNome.value.trim();
+    payload.country_region = document.getElementById("cadastro-regiao").value.trim();
+    payload.birth_date = document.getElementById("cadastro-aniversario").value;
+    payload.preferred_language = window.AlfredAuthI18n?.language() || "pt-BR";
     if (fotoCadastroSelecionada && !fotoCadastroConfirmada) {
       erroLogin.textContent = "Confirme a prévia da foto ou remova a seleção antes de continuar.";
       erroLogin.style.display = "block"; return;
@@ -2098,6 +2110,7 @@ formLogin.addEventListener("submit", async (e) => {
     const data = await r.json();
     if (!r.ok) throw new Error(data.error || "Não foi possível autenticar.");
     erroLogin.style.display = "none";
+    localStorage.setItem("alfred-language", window.AlfredAuthI18n?.language() || "pt-BR");
     estado.logado = true;
     estado.usuario = data.user.name;
     iniciarApp(data.user.name, data.user.id || data.user.email);
@@ -5251,6 +5264,8 @@ function abrirPerfil() {
   mostrarPreviaFoto("foto-perfil-preview", "foto-perfil-placeholder", p.avatar_data || "");
   document.getElementById("titulo-perfil").textContent = p.onboarding_completed ? "Meu perfil e preferências" : "Vamos personalizar o Alfred";
   document.getElementById("perfil-nome").value = p.display_name || estado.usuario || "";
+  document.getElementById("perfil-regiao").value = p.country_region || "";
+  document.getElementById("perfil-aniversario").value = p.birth_date || "";
   document.getElementById("perfil-genero").value = p.gender_identity || "";
   document.getElementById("perfil-tratamento").value = p.treatment || "Você";
   document.getElementById("perfil-profissao").value = p.occupation || "";
@@ -5272,10 +5287,15 @@ function atualizarAvataresUsuario() {
   if (window.lucide?.createIcons) window.lucide.createIcons();
 }
 function atualizarTratamentoUI() {
-  const p=estado.perfil||{};
-  const tratamento=p.treatment||"Você";
-  const boasVindas=document.querySelector("#tela-boas-vindas h2");
-  if(boasVindas) boasVindas.textContent="Às suas ordens, "+tratamento+".";
+  const p=estado.perfil||{},context=p.context||{};
+  const timezone=context.timezone||Intl.DateTimeFormat().resolvedOptions().timeZone||"UTC";
+  const locale=window.AlfredAuthI18n?.language()||p.preferred_language||navigator.language||"pt-BR";
+  const region=p.country_region||[context.country,context.region].filter(Boolean).join("-")||"";
+  const greeting=window.AlfredContextualWelcome?.resolve({profile:{...p,display_name:p.display_name||estado.usuario},region,timezone,locale})||{title:"Às suas ordens, "+(p.treatment||"Senhor")+".",suggestions:[]};
+  const heading=document.querySelector("#tela-boas-vindas h2");if(heading)heading.textContent=greeting.title;
+  const paragraph=document.querySelector("#tela-boas-vindas p");if(paragraph&&greeting.description)paragraph.textContent=greeting.description;
+  const chips=document.querySelector("#tela-boas-vindas .sugestoes");
+  if(chips&&greeting.suggestions?.length){const icons=["calendar-days","utensils","message-square","target","book-open","globe-2"];chips.replaceChildren(...greeting.suggestions.map((item,i)=>{const b=document.createElement("button");b.className="chip-sugestao";b.dataset.msg=item;const icon=document.createElement("i");icon.dataset.lucide=icons[i%icons.length];icon.setAttribute("aria-hidden","true");b.append(icon,document.createTextNode(" "+item));return b;}));if(window.lucide?.createIcons)window.lucide.createIcons();}
 }
 function fecharPerfil() {
   document.getElementById("modal-perfil").classList.remove("aberto");
@@ -5290,6 +5310,7 @@ async function carregarPerfil() {
     const data = await r.json();
     estado.perfil = data.profile;
     if (estado.perfil?.display_name) estado.usuario = estado.perfil.display_name;
+    window.AlfredAuthI18n?.sync(estado.perfil?.preferred_language);
     atualizarTratamentoUI();
     atualizarAvataresUsuario();
     if (estado.perfil?.onboarding_completed) saudarPrimeiroAcesso();
@@ -5300,6 +5321,9 @@ async function salvarPerfil() {
   btn.disabled = true; btn.textContent = "Salvando…";
   const payload = {
     display_name: document.getElementById("perfil-nome").value,
+    country_region: document.getElementById("perfil-regiao").value.trim(),
+    birth_date: document.getElementById("perfil-aniversario").value,
+    preferred_language: window.AlfredAuthI18n?.language() || "pt-BR",
     gender_identity: document.getElementById("perfil-genero").value,
     treatment: document.getElementById("perfil-tratamento").value,
     occupation: document.getElementById("perfil-profissao").value,
