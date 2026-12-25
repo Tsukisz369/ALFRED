@@ -138,6 +138,9 @@ async function runMorningBriefing(env, now = new Date()) {
 }
 
 export default {
-  async scheduled(controller, env, ctx) {\n    ctx.waitUntil(runScheduled(env));\n    if (controller.cron === "0 9 * * *") ctx.waitUntil(runMorningBriefing(env));\n  },
+  async scheduled(controller, env, ctx) {
+    ctx.waitUntil(runScheduled(env));
+    if (controller.cron === "0 9 * * *") ctx.waitUntil(runMorningBriefing(env));
+  },
   async fetch() { return new Response("Not found",{status:404,headers:{"Cache-Control":"no-store"}}); }
 };
