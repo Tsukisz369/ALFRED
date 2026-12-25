@@ -9,7 +9,8 @@ function language(){const v=localStorage.getItem("alfred-language");if(v==="en"|
 function render(){
  const l=language(),d=dict[l],$=id=>document.getElementById(id),label=(id,v)=>{const e=document.querySelector('label[for="'+id+'"]');if(e)e.textContent=v};
  const main=$("btn-auth"),toggle=$("btn-alternar-auth");
- const signup=$("grupo-nome")?.style.display==="block";\n if(main)main.innerHTML=(signup?d.createNow:d.login)+' <i data-lucide="arrow-right" aria-hidden="true"></i>';
+ const signup=$("grupo-nome")?.style.display==="block";
+ if(main)main.innerHTML=(signup?d.createNow:d.login)+' <i data-lucide="arrow-right" aria-hidden="true"></i>';
  if(toggle)toggle.textContent=signup?d.have:d.create;
  label("campo-nome",d.name);$("campo-nome")?.setAttribute("placeholder",d.yourName);label("campo-usuario",d.email);label("campo-senha",d.password);
  label("cadastro-regiao",d.region);label("cadastro-aniversario",d.birth);label("perfil-regiao",d.profileRegion);label("perfil-aniversario",d.profileBirth);
