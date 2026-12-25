@@ -49,6 +49,7 @@ export async function onRequestPut({ request, env }) {
     avatar_data: avatarData || null,
     country_region: clean(body.country_region, 12).toUpperCase(),
     birth_date: /^\d{4}-\d{2}-\d{2}$/.test(clean(body.birth_date, 10)) ? clean(body.birth_date, 10) : "",
+    preferred_language: ["pt-BR","en","es"].includes(clean(body.preferred_language, 8)) ? clean(body.preferred_language, 8) : "",
     display_name: clean(body.display_name, 60) || clean(user.name, 60),
     gender_identity: gender,
     treatment: treatment || "Você",
@@ -76,7 +77,8 @@ export async function onRequestPut({ request, env }) {
         about=excluded.about,
         avatar_data=excluded.avatar_data,
         country_region=excluded.country_region,
-        birth_date=excluded.birth_date,\n        preferred_language=excluded.preferred_language,
+        birth_date=excluded.birth_date,
+        preferred_language=excluded.preferred_language,
         onboarding_completed=excluded.onboarding_completed,
         updated_at=excluded.updated_at
     `).bind(user.id, values.display_name, values.gender_identity, values.treatment, values.occupation, values.education, values.interests, values.goals, values.about, values.avatar_data, values.country_region, values.birth_date, values.preferred_language, values.onboarding_completed, values.updated_at).run();
