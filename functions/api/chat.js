@@ -276,7 +276,7 @@ async function handleChatRequest(context, requestAudit = {}) {
     locale: submittedProfile.locale || user.locale || identityLocale,
     timezone: body.timezone || submittedProfile.timezone || user.timezone || user.timeZone || "America/Sao_Paulo",
   };
-  const identitySystemPrompt = buildIdentitySystemPrompt(identityProfile, identityLocale, identityNow);
+  const identitySystemPrompt = buildIdentitySystemPrompt(identityProfile, identityLocale);
   let model = String(body.model || "");
   let provider = String(body.provider || "");
   if (!messages || !provider || !model) {
