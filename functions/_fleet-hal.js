@@ -28,7 +28,7 @@ export function validateManifest(manifest) {
       const params = capability.parameters || {};
       if (!params || typeof params !== "object" || Array.isArray(params) || Object.keys(params).length > 32) { errors.push("capability_parameters_invalid"); continue; }
       for (const [key, spec] of Object.entries(params)) {
-        if (!/^[A-Za-z][A-Za-z0-9_]{0,63}$/.test(key) || !spec || typeof spec !== "object") { errors.push("parameter_invalid"); continue; }
+        if (!/^[A-Za-z][A-Za-z0-9_]{0,63}$/.test(key) || !spec || typeof spec !== "object" || Array.isArray(spec)) { errors.push("parameter_invalid"); continue; }
         if (spec.min !== undefined && !Number.isFinite(spec.min)) errors.push("parameter_min_invalid");
         if (spec.max !== undefined && !Number.isFinite(spec.max)) errors.push("parameter_max_invalid");
         if (spec.min !== undefined && spec.max !== undefined && spec.min > spec.max) errors.push("parameter_range_invalid");
