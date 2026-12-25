@@ -46,3 +46,32 @@ test("BYOK remains request-scoped and is not written into the environment", asyn
     assert.deepEqual(env, {});
   } finally { globalThis.fetch = original; }
 });
+
+test("auto route prioritizes Gemini, then Groq, then Cohere, with Granite last", () => {
+  const env = {
+    GEMINI_API_KEY: "gemini-secret",
+    GROQ_API_KEY: "groq-secret",
+    COHERE_API_KEY: "cohere-secret",
+    AI: { run() {} },
+    ALFRED_FAST_PROVIDER: "cloudflare",
+    ALFRED_FAST_MODEL: "@cf/ibm-granite/granite-4.0-h-micro",
+  };
+  assert.deepEqual(resolveProviderAlias({ alias:"fast", selectedProvider:"auto", selectedModel:"auto", env }), {
+    alias:"fast",
+    provider:"gemini",
+    model:"gemini-3.5-flash-lite",
+    configuredOverride:false,
+    auto:true,
+    fallbackOrder:["gemini","groq","cohere","cloudflare"],
+  });
+  assert.deepEqual(resolveProviderAlias({ alias:"general", selectedProvider:"auto", selectedModel:"auto", env:{ GROQ_API_KEY:"g", COHERE_API_KEY:"c", AI:{run(){}} } }).provider, "groq");
+  assert.equal(resolveProviderAlias({ alias:"fast", selectedProvider:"auto", selectedModel:"auto", env:{ COHERE_API_KEY:"c", AI:{run(){}} } }).provider, "cohere");
+  assert.equal(resolveProviderAlias({ alias:"fast", selectedProvider:"auto", selectedModel:"auto", env:{ AI:{run(){}} } }).provider, "cloudflare");
+});
+
+test("manual provider selection and configured aliases remain unchanged", () => {
+  const result = resolveProviderAlias({ alias:"fast", selectedProvider:"cloudflare", selectedModel:"granite", env:{ ALFRED_FAST_PROVIDER:"cloudflare", ALFRED_FAST_MODEL:"configured-model" } });
+  assert.equal(result.provider, "cloudflare");
+  assert.equal(result.model, "configured-model");
+  assert.equal(result.auto, false);
+});
