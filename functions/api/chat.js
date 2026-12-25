@@ -266,7 +266,6 @@ async function handleChatRequest(context, requestAudit = {}) {
 
   const { messages, systemPrompt, language } = body;
   const identityLocale = typeof language === "string" ? language : "pt-BR";
-  const identityNow = new Date(Number(requestAudit.startedAt) || Date.now());
   const submittedProfile = body.profile && typeof body.profile === "object" ? body.profile : {};
   const identityProfile = {
     // Authenticated account data is authoritative; display preferences are per-user.
