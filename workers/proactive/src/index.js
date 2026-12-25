@@ -63,7 +63,84 @@ async function runScheduled(env, now = new Date()) {
   }
   return { processed, failed, scanned: (due.results || []).length, at: iso };
 }
+
+async function ensureBriefingTable(env) {
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS proactive_briefings (id TEXT PRIMARY KEY,user_id TEXT NOT NULL,briefing_json TEXT NOT NULL,generated_at TEXT NOT NULL)").run();
+  await env.DB.prepare("CREATE INDEX IF NOT EXISTS idx_proactive_briefings_user_latest ON proactive_briefings(user_id,generated_at DESC)").run();
+}
+
+async function safeQuery(promise, fallback) {
+  try { return await promise; } catch { return fallback; }
+}
+
+async function collectPullRequests(env) {
+  if (!env.GITHUB_TOKEN) return { skipped: true, reason: "token_missing", open: [], checks: [] };
+  const headers = { Authorization: "Bearer " + env.GITHUB_TOKEN, Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "ALFRED-Proactive" };
+  try {
+    const [pullResponse, runsResponse] = await Promise.all([
+      fetch("https://api.github.com/repos/Tsukisz369/ALFRED/pulls?state=open&per_page=8", { headers, signal: AbortSignal.timeout(2500) }),
+      fetch("https://api.github.com/repos/Tsukisz369/ALFRED/actions/runs?per_page=5", { headers, signal: AbortSignal.timeout(2500) }),
+    ]);
+    const prs = pullResponse.ok ? await pullResponse.json() : [];
+    const runs = runsResponse.ok ? await runsResponse.json() : { workflow_runs: [] };
+    const open = (Array.isArray(prs) ? prs : []).map(pr => ({ number: pr.number, title: String(pr.title || "").slice(0, 180), url: pr.html_url, updatedAt: pr.updated_at, head: pr.head?.ref, base: pr.base?.ref }));
+    const checks = (Array.isArray(runs?.workflow_runs) ? runs.workflow_runs : []).map(run => ({ name: String(run.name || run.path || "workflow").slice(0, 120), status: run.status, conclusion: run.conclusion || null, updatedAt: run.updated_at, url: run.html_url, branch: run.head_branch }));
+    return { skipped: !pullResponse.ok && !runsResponse.ok, reason: !pullResponse.ok && !runsResponse.ok ? "github_unavailable" : null, open, checks };
+  } catch { return { skipped: true, reason: "github_timeout", open: [], checks: [] }; }
+}
+async function collectWeather(env) {
+  const lat = Number(env.BRIEFING_LATITUDE), lon = Number(env.BRIEFING_LONGITUDE);
+  if (!Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) return null;
+  try {
+    const url = "https://api.open-meteo.com/v1/forecast?latitude=" + lat + "&longitude=" + lon + "&current=temperature_2m,precipitation,weather_code&timezone=auto";
+    const response = await fetch(url, { signal: AbortSignal.timeout(2000) });
+    if (!response.ok) return null;
+    const data = await response.json();
+    return data.current ? { temperatureC: data.current.temperature_2m, precipitationMm: data.current.precipitation, weatherCode: data.current.weather_code, observedAt: data.current.time } : null;
+  } catch { return null; }
+}
+
+export function buildBriefing({ pendingTasks = [], pullRequests = { skipped: true, open: [] }, weather = null, generatedAt = new Date().toISOString() } = {}) {
+  return {
+    schemaVersion: 1,
+    generatedAt,
+    summary: { pendingTasks: pendingTasks.length, openPullRequests: pullRequests.open?.length || 0 },
+    pendingTasks: pendingTasks.slice(0, 20).map(task => ({ id: task.id, title: String(task.title || "Tarefa pendente").slice(0, 180), type: task.task_type || "task", dueAt: task.next_run_at || null })),
+    repository: { name: "Tsukisz369/ALFRED", pullRequests: pullRequests.open || [], recentChecks: pullRequests.checks || [], skipped: Boolean(pullRequests.skipped), reason: pullRequests.reason || null },
+    weather,
+  };
+}
+
+async function runMorningBriefing(env, now = new Date()) {
+  const generatedAt = now.toISOString();
+  await ensureBriefingTable(env);
+  const usersResult = await safeQuery(env.DB.prepare("SELECT id FROM users ORDER BY id LIMIT 500").all(), { results: [] });
+  const [pullRequests, weather] = await Promise.all([collectPullRequests(env), collectWeather(env)]);
+  let saved = 0;
+  for (const row of usersResult.results || []) {
+    const tasksResult = await safeQuery(env.DB.prepare("SELECT id,title,task_type,next_run_at FROM alfred_tasks WHERE user_id=? AND active=1 ORDER BY next_run_at ASC LIMIT 20").bind(row.id).all(), { results: [] });
+    const briefing = buildBriefing({ pendingTasks: tasksResult.results || [], pullRequests, weather, generatedAt });
+    const id = crypto.randomUUID();
+    await env.DB.prepare("INSERT INTO proactive_briefings(id,user_id,briefing_json,generated_at) VALUES(?,?,?,?)")
+      .bind(id, row.id, JSON.stringify(briefing), generatedAt).run();
+    saved++;
+    if (env.BRIEFING_WEBHOOK_URL && env.BRIEFING_WEBHOOK_SECRET) {
+      try {
+        const payload = JSON.stringify({ userId: row.id, briefing });
+        const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(env.BRIEFING_WEBHOOK_SECRET), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+        const signature = new Uint8Array(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(payload)));
+        const digest = [...signature].map(byte => byte.toString(16).padStart(2, "0")).join("");
+        await fetch(env.BRIEFING_WEBHOOK_URL, { method: "POST", headers: { "Content-Type": "application/json", "X-Alfred-Signature": "sha256=" + digest }, body: payload, signal: AbortSignal.timeout(2000) });
+      } catch { /* optional signed delivery never blocks persistence */ }
+    }
+  }
+  return { saved, generatedAt };
+}
+
 export default {
-  async scheduled(controller, env, ctx) { ctx.waitUntil(runScheduled(env)); },
+  async scheduled(controller, env, ctx) {
+    ctx.waitUntil(runScheduled(env));
+    if (controller.cron === "0 9 * * *") ctx.waitUntil(runMorningBriefing(env));
+  },
   async fetch() { return new Response("Not found",{status:404,headers:{"Cache-Control":"no-store"}}); }
 };

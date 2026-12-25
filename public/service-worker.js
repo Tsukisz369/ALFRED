@@ -1,4 +1,4 @@
-const CACHE_NAME = "alfred-shell-v35";
+const CACHE_NAME = "alfred-shell-v39";
 const CACHE_PREFIX = "alfred-shell-";
 const SHELL = [
   "/",
@@ -16,7 +16,8 @@ const SHELL = [
   "/contextual-welcome.js?v=2",
   "/navigation.js",
   "/icons/alfred.svg",
-  "/alfred-core.js?v=2"
+  "/alfred-core.js?v=2",
+  "/voice-stream.js?v=1"
 ];
 const STATIC_ASSET = /\.(?:html|css|js|mjs|svg|png|webp|woff2?|ico)$/i;
 const isExcluded = pathname => /^\/(?:api|auth)(?:\/|$)/i.test(pathname);
