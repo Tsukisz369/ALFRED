@@ -4,7 +4,7 @@ on:
   push:
     branches: [main, "release/byok-desktop-open-source"]
     paths-ignore:
-      - "benchmarks/results/**"
+      - "scripts/benchmarks/results/**"
   pull_request:
   workflow_dispatch:
 
@@ -33,7 +33,7 @@ jobs:
         with:
           name: alfred-benchmark-${{ github.sha }}
           path: |
-            benchmarks/results/latest.json
-            benchmarks/results/latest.md
+            scripts/benchmarks/results/latest.json
+            scripts/benchmarks/results/latest.md
             package-lock.json
           if-no-files-found: error

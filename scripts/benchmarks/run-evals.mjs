@@ -52,8 +52,8 @@ const result = {
   governanceCases:governanceOutcomes,
   limitations:["Local deterministic smoke evaluation only.","Does not measure external model latency, factual hallucination rate, semantic quality, adversarial robustness, or production traffic.","Latency is measured in the current Node.js environment and is not comparable across machines without matching hardware and runtime."]
 };
-const jsonPath=resolve(root,"benchmarks/results/latest.json");
-const mdPath=resolve(root,"benchmarks/results/latest.md");
+const jsonPath=resolve(root,"scripts/benchmarks/results/latest.json");
+const mdPath=resolve(root,"scripts/benchmarks/results/latest.md");
 await mkdir(dirname(jsonPath),{recursive:true});
 await writeFile(jsonPath,JSON.stringify(result,null,2)+"\n");
 const pct=value=>(value*100).toFixed(2)+"%";
