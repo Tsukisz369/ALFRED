@@ -85,7 +85,8 @@ $("analyze").addEventListener("click",async()=>{
  try{
   const [header,data]=frame.dataUrl.split(",");
   const mime=header.match(/data:([^;]+)/)?.[1]||"image/jpeg";
-  const prompt="Analise o keyframe e os dados biomecânicos anexos. Responda em JSON válido com: object (objeto identificado e função, sem inventar), graspPoints (affordances/pontos de pega), currentMovement (análise do movimento observado), replicationSteps (instruções passo a passo), uncertainty (limitações). Dados articulares: "+JSON.stringify({angles:frame.angles,coordinates:frame.coordinates,objects:frame.objects});
+  const compactCoordinates={pose:frame.coordinates.pose.map(point=>[point.index,Number(point.x.toFixed(3)),Number(point.y.toFixed(3)),Number(point.z.toFixed(3))]),hands:frame.coordinates.hands.map(hand=>hand.map(point=>[point.index,Number(point.x.toFixed(3)),Number(point.y.toFixed(3)),Number(point.z.toFixed(3))]))};
+  const prompt="Analise o keyframe e os dados biomecânicos anexos. Responda em JSON válido com: object (objeto identificado e função, sem inventar), graspPoints (affordances/pontos de pega), currentMovement (análise do movimento observado), replicationSteps (instruções passo a passo), uncertainty (limitações). Dados articulares compactos: "+JSON.stringify({angles:frame.angles,coordinates:compactCoordinates,objects:frame.objects});
   const response=await fetch("/api/vision",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({prompt,mime_type:mime,data})});
   const result=await response.json();if(!response.ok)throw new Error(result.error||"Análise multimodal indisponível.");
   $("analysis").textContent=result.text||JSON.stringify(result);$("status").textContent="Análise concluída. Keyframe enviado: "+new Date(frame.timestamp).toLocaleTimeString();
