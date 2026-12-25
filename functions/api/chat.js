@@ -920,6 +920,7 @@ async function callOpenAICompatibleWithTools({
   baseMessages.push(...messages);
   const history = [...baseMessages];
   const toolCalls = [];
+  const executedToolKeys = new Set();
   let totalTokens = 0;
   let toolsEnabled = Boolean(toolContext);
   let lastRateLimits = null;
