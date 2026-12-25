@@ -240,31 +240,6 @@ export function extrairCabecalhosLimiteGroq(headers) {
   };
 }
 
-async function callOpenAICompatible(baseUrl, token, model, messages, systemPrompt, maxOutputTokens) {
-  let base;
-  try { base = new URL(String(baseUrl || "")); } catch { throw new Error("ALFRED_OPENAI_COMPATIBLE_BASE_URL inválida."); }
-  if (base.protocol !== "https:" || base.username || base.password || base.search || base.hash) throw new Error("O provedor OpenAI-compatible exige uma URL HTTPS válida, sem credenciais embutidas.");
-  const endpoint = base.toString().replace(/\/+$/, "") + (base.pathname.replace(/\/+$/, "").endsWith("/v1") ? "/chat/completions" : "/v1/chat/completions");
-  const history = [];
-  if (systemPrompt) history.push({ role: "system", content: String(systemPrompt).slice(0, 30000) });
-  for (const item of messages) history.push({ role: item.role, content: item.content });
-  const response = await providerTransport.fetch(credentialAlias, credentialProvider, endpoint, {
-    method: "POST", signal: AbortSignal.timeout(9500),
-    headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
-    body: JSON.stringify({ model, messages: history, max_tokens: Math.max(128, Math.min(10000, Number(maxOutputTokens) || 1800)), temperature: 0.2 })
-  });
-  const data = await response.json().catch(() => ({}));
-  if (!response.ok) {
-    const error = new Error(String(data.error?.message || data.message || "Provedor OpenAI-compatible respondeu HTTP " + response.status).slice(0, 600));
-    error.provider = "openai_compatible"; error.model = model; error.upstreamStatus = response.status;
-    throw error;
-  }
-  const text = data.choices?.[0]?.message?.content;
-  if (typeof text !== "string" || !text.trim()) throw new Error("O provedor OpenAI-compatible não retornou texto.");
-  const usage = data.usage || {};
-  return { text: text.trim(), model: data.model || model, tokens: Number(usage.total_tokens || 0), usage };
-}
-
 async function handleChatRequest(context, requestAudit = {}) {
   const { request, env } = context;
   const marcarFase = (phase, extra = {}) => Object.assign(requestAudit, { phase, ...extra });
