@@ -83,7 +83,7 @@ export async function onRequestPut({ request, env }) {
         onboarding_completed=excluded.onboarding_completed,
         updated_at=excluded.updated_at
     `).bind(user.id, values.display_name, values.gender_identity, values.treatment, values.occupation, values.education, values.interests, values.goals, values.about, values.avatar_data, values.country_region, values.birth_date, values.preferred_language, values.onboarding_completed, values.updated_at).run();
-    return json({ ok: true, profile: { ...values, onboarding_completed: Boolean(values.onboarding_completed) } });
+    const cf = request.cf || {};\n    return json({ ok: true, profile: { ...values, onboarding_completed: Boolean(values.onboarding_completed), context: { country: cf.country || "", region: cf.region || "", timezone: cf.timezone || "" } } });
   } catch (error) {
     return json({ error: "Não foi possível salvar o perfil.", detail: error.message }, 500);
   }
