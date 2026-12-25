@@ -13,7 +13,8 @@ async function snapshot(page) {
       .filter(visible).slice(0,60).map((element,index)=>{
         const tag=element.tagName.toLowerCase(),id=/^[A-Za-z][\w-]{0,60}$/.test(element.id||"")?"#"+element.id:"";
         const name=element.getAttribute("name");
-        const selector=id||(name&&/^[\w-]{1,60}$/.test(name)?tag+'[name="'+name+'"]':tag+":nth-of-type("+([...element.parentElement.children].filter(x=>x.tagName===element.tagName).indexOf(element)+1)+")");
+        const path=[];let cursor=element;while(cursor&&cursor!==document.body){const cursorTag=cursor.tagName.toLowerCase();const siblings=[...cursor.parentElement.children].filter(x=>x.tagName===cursor.tagName);path.unshift(cursorTag+":nth-of-type("+(siblings.indexOf(cursor)+1)+")");cursor=cursor.parentElement;}
+        const selector=id||("body > "+path.join(" > "));
         return {index:index+1,tag,role:element.getAttribute("role")||"",text:clean(element.innerText||element.getAttribute("aria-label")||element.getAttribute("placeholder")||element.value),type:clean(element.getAttribute("type")),selector,href:tag==="a"?element.href:null,disabled:Boolean(element.disabled)};
       });
     return {title:document.title,url:location.href,text:clean(document.body?.innerText).slice(0,12000),interactive};
@@ -66,8 +67,8 @@ async function runAgent(env,{url,goal,maxSteps}){
         result=(await snapshot(page)).text.slice(0,MAX_TEXT_LENGTH);status="needs_confirmation";break;
       }
     }
-    return {status,result,finalUrl:page.url(),stepsExecuted:evidence.length,evidence};
-  }catch(error){return {status:"error",error:String(error?.message||error).slice(0,500),finalUrl:currentUrl,stepsExecuted:evidence.length,evidence};}
+    return {status,result,finalUrl:page.url(),stepsExecuted:evidence.reduce((max,item)=>Math.max(max,Number(item.step)||0),0),evidence};
+  }catch(error){return {status:"error",error:String(error?.message||error).slice(0,500),finalUrl:currentUrl,stepsExecuted:evidence.reduce((max,item)=>Math.max(max,Number(item.step)||0),0),evidence};}
   finally{if(browser)await browser.close().catch(()=>{});}
 }
 export default {
