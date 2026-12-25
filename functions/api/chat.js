@@ -283,22 +283,28 @@ async function handleChatRequest(context, requestAudit = {}) {
     if (provider === "openai_compatible" && env.ALFRED_OPENAI_COMPATIBLE_MODEL) model = String(env.ALFRED_OPENAI_COMPATIBLE_MODEL);
   }
   const providerTransport = createProviderTransport({ request, env });
-  if (provider === "venice" && !providerTransport.isConfigured("venice") && providerTransport.isConfigured("openai_compatible") && env.ALFRED_OPENAI_COMPATIBLE_BASE_URL && env.ALFRED_OPENAI_COMPATIBLE_MODEL) {
+  let veniceConfigured = false;
+  try { if (provider === "venice") veniceConfigured = providerTransport.isConfigured("venice"); }
+  catch (error) { return json({ error: error.message }, 400); }
+  if (provider === "venice" && !veniceConfigured && providerTransport.isConfigured("openai_compatible") && env.ALFRED_OPENAI_COMPATIBLE_BASE_URL && env.ALFRED_OPENAI_COMPATIBLE_MODEL) {
     provider = "openai_compatible";
     model = String(env.ALFRED_OPENAI_COMPATIBLE_MODEL);
   }
+  let providerConfigured = false;
+  try { providerConfigured = providerTransport.isConfigured(provider); }
+  catch (error) { return json({ error: error.message }, 400); }
   const strictNluEnabled = body.allowStrictNlu === true && ["restricted", "domain_restricted"].includes(String(body.cognitiveProfile || "").trim().toLowerCase());
   requestAudit.logicalAlias = logicalAlias;
   marcarFase("validacao", { provider, model, logicalAlias });
 
   const supportedProviders = new Set(["gemini","antigravity","groq","openrouter","minimax","cohere","cloudflare","omniroute","venice","openai_compatible"]);
   if (!supportedProviders.has(provider)) return json({ error: "Provedor desconhecido." }, 400);
-  if (!strictNluEnabled && provider === "cloudflare" && !providerTransport.isConfigured("cloudflare")) return json({ error: "Workers AI não está vinculado ao ambiente Cloudflare deste deployment." }, 503);
+  if (!strictNluEnabled && provider === "cloudflare" && !providerConfigured) return json({ error: "Workers AI não está vinculado ao ambiente Cloudflare deste deployment." }, 503);
   if (provider === "cloudflare") {
     try { resolverModeloCloudflare(model); }
     catch (error) { return json({ error: error.message }, 400); }
   }
-  if (!strictNluEnabled && provider !== "cloudflare" && !providerTransport.isConfigured(provider)) return json({ error: `A credencial do provedor ${provider} não foi configurada no Cloudflare.` }, 503);
+  if (!strictNluEnabled && provider !== "cloudflare" && !providerConfigured) return json({ error: `A credencial do provedor ${provider} não foi configurada no Cloudflare.` }, 503);
   if (!strictNluEnabled && provider === "omniroute") {
     try { normalizarBaseOmniRoute(env.OMNIROUTE_BASE_URL); }
     catch (error) { return json({ error: error.message }, 503); }
@@ -309,7 +315,7 @@ async function handleChatRequest(context, requestAudit = {}) {
     catch { return json({ error: "VENICE_BASE_URL deve ser uma URL HTTPS válida, sem credenciais." }, 400); }
   }
   if (!strictNluEnabled && provider === "openai_compatible") {
-    if (!providerTransport.isConfigured("openai_compatible") || !env.ALFRED_OPENAI_COMPATIBLE_BASE_URL || !env.ALFRED_OPENAI_COMPATIBLE_MODEL) return json({ error: "Configure ALFRED_OPENAI_COMPATIBLE_BASE_URL, ALFRED_OPENAI_COMPATIBLE_API_KEY e ALFRED_OPENAI_COMPATIBLE_MODEL no Cloudflare." }, 503);
+    if (!providerConfigured || !env.ALFRED_OPENAI_COMPATIBLE_BASE_URL || !env.ALFRED_OPENAI_COMPATIBLE_MODEL) return json({ error: "Configure ALFRED_OPENAI_COMPATIBLE_BASE_URL, ALFRED_OPENAI_COMPATIBLE_API_KEY e ALFRED_OPENAI_COMPATIBLE_MODEL no Cloudflare." }, 503);
     try { const base = new URL(env.ALFRED_OPENAI_COMPATIBLE_BASE_URL); if (base.protocol !== "https:" || base.username || base.password || base.search || base.hash) throw new Error(); }
     catch { return json({ error: "A URL do provedor OpenAI-compatible deve ser HTTPS e não pode conter credenciais." }, 400); }
   }
