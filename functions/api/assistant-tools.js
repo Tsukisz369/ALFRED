@@ -54,7 +54,7 @@ async function callAccountGet(handler, path, context) {
   const response = await handler({ request, env: context.env });
   let data = {};
   try { data = await response.json(); } catch {}
-  if (!response.ok) throw new Error(data.error || data.detail || "A integração recusou a consulta.");
+  if (!response.ok) { const error = new Error(data.error || data.detail || "A integração recusou a consulta."); error.code = data.code || undefined; error.status = response.status; throw error; }
   return data;
 }
 
@@ -67,7 +67,7 @@ async function callAccountPost(handler, path, body, context) {
   const response = await handler({ request, env: context.env });
   let data = {};
   try { data = await response.json(); } catch {}
-  if (!response.ok) throw new Error(data.error || data.detail || "A integração recusou o comando.");
+  if (!response.ok) { const error = new Error(data.error || data.detail || "A integração recusou o comando."); error.code = data.code || undefined; error.status = response.status; throw error; }
   return data;
 }
 
