@@ -5293,7 +5293,7 @@ function atualizarTratamentoUI() {
   const timezone=context.timezone||Intl.DateTimeFormat().resolvedOptions().timeZone||"UTC";
   const locale=p.preferred_language||window.AlfredAuthI18n?.language()||navigator.language||"pt-BR";
   const region=p.country_region||[context.country,context.region].filter(Boolean).join("-")||"";
-  const greeting=window.AlfredContextualWelcome?.resolve({profile:p,region,timezone,locale})||{title:"Às suas ordens, "+(p.treatment||"Senhor")+".",suggestions:[]};
+  const greeting=window.AlfredContextualWelcome?.resolve({profile:{...p,display_name:p.display_name||estado.usuario},region,timezone,locale})||{title:"Às suas ordens, "+(p.treatment||"Senhor")+".",suggestions:[]};
   const heading=document.querySelector("#tela-boas-vindas h2");if(heading)heading.textContent=greeting.title;
   const paragraph=document.querySelector("#tela-boas-vindas p");if(paragraph&&greeting.description)paragraph.textContent=greeting.description;
   const chips=document.querySelector("#tela-boas-vindas .sugestoes");
