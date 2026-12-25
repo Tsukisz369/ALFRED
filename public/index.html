@@ -2090,7 +2090,7 @@ formLogin.addEventListener("submit", async (e) => {
   if (modoCadastro) {
     payload.name = campoNome.value.trim();
     payload.country_region = document.getElementById("cadastro-regiao").value.trim();
-    payload.birth_date = document.getElementById("cadastro-aniversario").value;
+    payload.birth_date = document.getElementById("cadastro-aniversario").value;\n    payload.preferred_language = window.AlfredAuthI18n?.language() || "pt-BR";
     if (fotoCadastroSelecionada && !fotoCadastroConfirmada) {
       erroLogin.textContent = "Confirme a prévia da foto ou remova a seleção antes de continuar.";
       erroLogin.style.display = "block"; return;
@@ -5290,7 +5290,7 @@ function atualizarAvataresUsuario() {
 function atualizarTratamentoUI() {
   const p=estado.perfil||{},context=p.context||{};
   const timezone=context.timezone||Intl.DateTimeFormat().resolvedOptions().timeZone||"UTC";
-  const locale=window.AlfredAuthI18n?.language()||navigator.language||"pt-BR";
+  const locale=p.preferred_language||window.AlfredAuthI18n?.language()||navigator.language||"pt-BR";
   const region=p.country_region||[context.country,context.region].filter(Boolean).join("-")||"";
   const greeting=window.AlfredContextualWelcome?.resolve({profile:p,region,timezone,locale})||{title:"Às suas ordens, "+(p.treatment||"Senhor")+".",suggestions:[]};
   const heading=document.querySelector("#tela-boas-vindas h2");if(heading)heading.textContent=greeting.title;
@@ -5323,7 +5323,7 @@ async function salvarPerfil() {
   const payload = {
     display_name: document.getElementById("perfil-nome").value,
     country_region: document.getElementById("perfil-regiao").value.trim(),
-    birth_date: document.getElementById("perfil-aniversario").value,
+    birth_date: document.getElementById("perfil-aniversario").value,\n    preferred_language: window.AlfredAuthI18n?.language() || "pt-BR",
     gender_identity: document.getElementById("perfil-genero").value,
     treatment: document.getElementById("perfil-tratamento").value,
     occupation: document.getElementById("perfil-profissao").value,
