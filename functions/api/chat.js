@@ -17,7 +17,7 @@ import { classifyIntelligenceRoute, selectIntelligentHistory } from "../_intelli
 import { openProviderTextStream, createAlfredSseResponse } from "../_chat-sse.js";
 import { loadEpisodicFacts, storeEpisodicFact } from "../_episodic-memory.js";
 import { shouldVerifyCritical, assessCriticalEvidence } from "../_critical-verification.js";
-import { buildIdentitySystemPrompt, buildContextualGreeting, guardFastPathResponse } from "../_identity-core.js";
+import { buildIdentitySystemPrompt, buildContextualGreeting, guardFastPathResponse, buildGuardedResponse } from "../_identity-core.js";
 /**
  * Alfred — Worker Backend (Cloudflare Pages Functions)
  * Arquivo: functions/api/chat.js
@@ -321,7 +321,8 @@ async function handleChatRequest(context, requestAudit = {}) {
   requestAudit.logicalAlias = logicalAlias;
   marcarFase("validacao", { provider, model, logicalAlias });
 
-  const supportedProviders = new Set(["gemini","antigravity","groq","openrouter","minimax","cohere","cloudflare","omniroute","venice","openai_compatible"]);
+  if (provider === "minimax" || /^MiniMax-Text-01$/i.test(String(model))) return json({ error: "O modelo MiniMax-Text-01 foi descontinuado e está desabilitado no Alfred." }, 410);
+  const supportedProviders = new Set(["gemini","antigravity","groq","openrouter","cohere","cloudflare","omniroute","venice","openai_compatible"]);
   if (!supportedProviders.has(provider)) return json({ error: "Provedor desconhecido." }, 400);
   if (!strictNluEnabled && provider === "cloudflare" && !providerConfigured) return json({ error: "Workers AI não está vinculado ao ambiente Cloudflare deste deployment." }, 503);
   if (provider === "cloudflare") {
@@ -572,7 +573,7 @@ async function handleChatRequest(context, requestAudit = {}) {
     } else if (provider === "groq") {
       // Compatibilidade com verificações legadas de despacho: callGroq(providerTransport, logicalAlias, model, messages, systemPromptEfetivo, groqReservation?.maxOutputTokens || outputLimit, { request, env })
       // Em execução, o contexto só é habilitado quando a reserva autoriza function calling.
-      result = await callGroq("[credential isolated]", model, mensagensParaProvedor, systemPromptEfetivo, groqReservation?.maxOutputTokens || outputLimit, ferramentasDesativadas ? null : (groqReservation?.toolCalling ? { request, env, forceContext7, disableWebSearch: pesquisaJaTemResultados } : null));
+      result = await callGroq(providerTransport, logicalAlias, model, mensagensParaProvedor, systemPromptEfetivo, groqReservation?.maxOutputTokens || outputLimit, ferramentasDesativadas ? null : (groqReservation?.toolCalling ? { request, env, forceContext7, disableWebSearch: pesquisaJaTemResultados } : null));
     } else if (provider === "openrouter") {
       result = await callOpenRouter(providerTransport, logicalAlias, model, mensagensParaProvedor, systemPromptEfetivo, outputLimit, ferramentasDesativadas ? null : { request, env, forceContext7, disableWebSearch: pesquisaJaTemResultados });
     } else if (provider === "minimax") {
@@ -706,7 +707,7 @@ async function handleChatRequest(context, requestAudit = {}) {
   const executionIdentity = buildExecutionIdentityResponse(lastUserMessage, provider, effectiveModel);
   const responseBeforeGuard = executionIdentity?.text || result.text;
   // Response Guard is route-invariant: no provider, NLU or Fast Path may bypass the Pennyworth clause.
-  const guardedResponse = guardFastPathResponse(responseBeforeGuard, identityProfile, identityLocale, identityNow);
+  const guardedResponse = buildGuardedResponse(responseBeforeGuard, identityProfile, identityLocale, identityNow);
   const completion = assessExecution({ text: guardedResponse.text, toolCalls: result.toolCalls || [], plan: agentRolePlan });
   marcarFase("resposta_concluida", { provider, model: effectiveModel });
   return new Response(JSON.stringify({
@@ -732,7 +733,7 @@ async function handleChatRequest(context, requestAudit = {}) {
       logicalAlias,
       agentRoles: { enabled: agentRolesEnabled, plannerAlias: agentRolesEnabled ? planningRoute?.alias : null, plannerProvider: agentRolesEnabled ? planningRoute?.provider : null, plannerModel: agentRolesEnabled ? planningRoute?.model : null, plannerMethod, executorAlias: logicalAlias, assessor: agentRolesEnabled ? "heuristic" : null },
       completion,
-      responseGuard: { intercepted: fastPathGuard.intercepted, reason: fastPathGuard.reason },
+      responseGuard: guardedResponse.responseGuard,
       verification: { ...assessCriticalEvidence({ prompt: mensagemAtual, evidence: requestAudit.evidence || [], toolCalls: result.toolCalls || [] }), required: criticalVerificationRequired },
       datasets: requestAudit.datasets || {},
     },
