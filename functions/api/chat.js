@@ -345,6 +345,7 @@ async function handleChatRequest(context, requestAudit = {}) {
   const mensagemTrivial = isTrivialConversationMessage(mensagemAtual);
   const mensagemConversacionalSimples = isSimpleConversationalMessage(mensagemAtual) && body.disableTools !== false;
   const intelligenceRoute = classifyIntelligenceRoute(mensagemAtual);
+  requestAudit.intelligenceRoute = intelligenceRoute.route;
   // Saudações e agradecimentos não precisam carregar o histórico inteiro.
   // Isso reduz tokens e evita recuperação de dados pessoais ou datasets sem pertinência.
   const mensagensParaProvedor = mensagemTrivial
@@ -636,6 +637,7 @@ async function handleChatRequest(context, requestAudit = {}) {
     audit: {
       phase: requestAudit.phase,
       elapsedMs: Math.max(0, Date.now() - Number(requestAudit.startedAt || Date.now())),
+      intelligenceRoute: requestAudit.intelligenceRoute || "deep",
       datasets: requestAudit.datasets || {},
     },
   }), { headers });
