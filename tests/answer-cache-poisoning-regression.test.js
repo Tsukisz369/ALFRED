@@ -14,6 +14,7 @@ test("deterministic-research-synthesis e local-conversation nunca são gravados"
 test("gravação rejeita fallback, provedores locais, erros HTTP e mensagens de contingência", () => {
   assert.equal(isSafeAnswerCacheWrite({ answer:"Resposta suficientemente longa.", model:"granite-4", provider:"cloudflare", fallback:true }), false);
   assert.equal(isSafeAnswerCacheWrite({ answer:"Resposta suficientemente longa.", model:"granite-4", provider:"local" }), false);
+  assert.equal(isSafeAnswerCacheWrite({ answer:"Resposta suficientemente longa.", model:"granite-4", provider:"unknown-provider" }), false);
   assert.equal(isSafeAnswerCacheWrite({ answer:"Resposta suficientemente longa.", model:"granite-4", provider:"cloudflare", status:503 }), false);
   assert.equal(isSafeAnswerCacheWrite({ answer:"Os provedores de IA estão indisponíveis.", model:"granite-4", provider:"cloudflare" }), false);
   assert.equal(isSafeAnswerCacheWrite({ answer:"Resposta real e completa do modelo.", model:"@cf/ibm-granite/granite-4.0-h-micro", provider:"cloudflare" }), true);
