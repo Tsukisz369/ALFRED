@@ -62,7 +62,8 @@ function ptClockWords(profile, now) {
   const hourWord = hour === 1 ? "uma" : hour === 2 ? "duas" : PT_NUMBERS[hour] || String(hour);
   const minuteWord = minute === 1 ? "um" : minute === 2 ? "dois" : PT_NUMBERS[minute] || String(minute);
   const suffix = hour < 12 ? "da manhã" : hour < 18 ? "da tarde" : "da noite";
-  return minute === 0 ? hourWord + " horas " + suffix : hourWord + " e " + minuteWord + " " + suffix;
+  const phrase = minute === 0 ? hourWord + " horas " + suffix : hourWord + " e " + minuteWord + " " + suffix;
+  return phrase.charAt(0).toUpperCase() + phrase.slice(1);
 }
 
 export function buildIdentitySystemPrompt(profile = {}, locale = "pt", now = new Date()) {
