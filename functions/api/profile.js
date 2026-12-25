@@ -4,7 +4,8 @@ async function ensureContextColumns(db) {
   const columns = await db.prepare("PRAGMA table_info(user_profiles)").all();
   const names = new Set((columns.results || []).map(column => column.name));
   if (!names.has("country_region")) await db.prepare("ALTER TABLE user_profiles ADD COLUMN country_region TEXT").run();
-  if (!names.has("birth_date")) await db.prepare("ALTER TABLE user_profiles ADD COLUMN birth_date TEXT").run();\n  if (!names.has("preferred_language")) await db.prepare("ALTER TABLE user_profiles ADD COLUMN preferred_language TEXT").run();
+  if (!names.has("birth_date")) await db.prepare("ALTER TABLE user_profiles ADD COLUMN birth_date TEXT").run();
+  if (!names.has("preferred_language")) await db.prepare("ALTER TABLE user_profiles ADD COLUMN preferred_language TEXT").run();
 }
 
 function clean(value, max) {
