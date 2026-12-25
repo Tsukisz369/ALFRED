@@ -124,10 +124,14 @@ async function runMorningBriefing(env, now = new Date()) {
     await env.DB.prepare("INSERT INTO proactive_briefings(id,user_id,briefing_json,generated_at) VALUES(?,?,?,?)")
       .bind(id, row.id, JSON.stringify(briefing), generatedAt).run();
     saved++;
-    if (env.BRIEFING_WEBHOOK_URL) {
+    if (env.BRIEFING_WEBHOOK_URL && env.BRIEFING_WEBHOOK_SECRET) {
       try {
-        await fetch(env.BRIEFING_WEBHOOK_URL, { method: "POST", headers: { "Content-Type": "application/json", ...(env.BRIEFING_WEBHOOK_SECRET ? { "X-Alfred-Signature": env.BRIEFING_WEBHOOK_SECRET } : {}) }, body: JSON.stringify({ userId: row.id, briefing }), signal: AbortSignal.timeout(2000) });
-      } catch { /* optional delivery never blocks persistence */ }
+        const payload = JSON.stringify({ userId: row.id, briefing });
+        const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(env.BRIEFING_WEBHOOK_SECRET), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+        const signature = new Uint8Array(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(payload)));
+        const digest = [...signature].map(byte => byte.toString(16).padStart(2, "0")).join("");
+        await fetch(env.BRIEFING_WEBHOOK_URL, { method: "POST", headers: { "Content-Type": "application/json", "X-Alfred-Signature": "sha256=" + digest }, body: payload, signal: AbortSignal.timeout(2000) });
+      } catch { /* optional signed delivery never blocks persistence */ }
     }
   }
   return { saved, generatedAt };
