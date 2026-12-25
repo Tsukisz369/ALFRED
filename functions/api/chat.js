@@ -269,10 +269,13 @@ async function handleChatRequest(context, requestAudit = {}) {
   const identityNow = new Date(Number(requestAudit.startedAt) || Date.now());
   const submittedProfile = body.profile && typeof body.profile === "object" ? body.profile : {};
   const identityProfile = {
-    name: user.name,
-    preferredName: submittedProfile.preferredName || submittedProfile.displayName,
-    formOfAddress: submittedProfile.formOfAddress || submittedProfile.treatment,
-    timezone: body.timezone || submittedProfile.timezone || "America/Sao_Paulo",
+    // Authenticated account data is authoritative; display preferences are per-user.
+    name: user.name || user.preferredName || submittedProfile.name || submittedProfile.full_name || "",
+    preferredName: submittedProfile.preferredName || submittedProfile.displayName || user.preferredName || "",
+    honorific: submittedProfile.honorific || user.honorific || "",
+    formOfAddress: submittedProfile.formOfAddress || submittedProfile.treatment || user.formOfAddress || "",
+    locale: submittedProfile.locale || user.locale || identityLocale,
+    timezone: body.timezone || submittedProfile.timezone || user.timezone || user.timeZone || "America/Sao_Paulo",
   };
   const identitySystemPrompt = buildIdentitySystemPrompt(identityProfile, identityLocale, identityNow);
   let model = String(body.model || "");
