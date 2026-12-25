@@ -169,7 +169,7 @@ export async function executarFerramentaAlfred(name, args = {}, context) {
     if (!row) throw new Error("Tarefa não encontrada.");
     const plan = JSON.parse(row.plan_json);
     const task = {id:row.id,goal:row.goal,status:row.status==="completed"?refreshTaskState({steps:plan.steps}):row.status,steps:plan.steps,updatedAt:row.updated_at};
-    return {...summarizeTask(task),steps:plan.steps.map(({id,title,tool,status,error,attempts})=>({id,title,tool,status,error,attempts}))};
+    return {...summarizeTask(task),steps:plan.steps.map(({id,title,tool,status,error,errorCode,evidence,attempts})=>({id,title,tool,status,error,errorCode,evidence,attempts}))};
   }
 
 
