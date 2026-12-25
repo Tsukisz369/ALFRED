@@ -7,6 +7,7 @@ import { onRequestGet as homeGet, onRequestPost as homePost } from "./home.js";
 import { assessToolRisk } from "../_governance.js";
 import { getUser } from "../_auth.js";
 import { createStateToken, validateStateToken, staleStateError } from "../_state-guard.js";
+import { fetchContext7 } from "../_context7-client.js";
 import { validateTaskPlan, summarizeTask, getReadySteps, refreshTaskState, READ_ONLY_TOOLS, APPROVAL_TOOLS, storedTaskCheckpoint } from "../_agent-orchestrator.js";
 import { onRequestGet as gmailGet, onRequestPost as gmailPost } from "./gmail.js";
 import { onRequestGet as youtubeGet } from "./youtube.js";
@@ -280,17 +281,14 @@ export async function executarFerramentaAlfred(name, args = {}, context) {
   }
 
   if (name === "context7_resolve_library" || name === "context7_query_docs") {
-    const apiKey = String(context.env.CONTEXT7_API_KEY || "").trim();
-    if (!apiKey) throw new Error("Context7 exige a Secret CONTEXT7_API_KEY. Configure uma chave da conta Context7 para ativar a documentação no Alfred.");
-    const headers = { Accept: "application/json", Authorization: "Bearer " + apiKey };
-    const timeout = { signal: AbortSignal.timeout(12000), headers };
+    const timeout = { signal: AbortSignal.timeout(12000), headers: { Accept: "application/json" } };
     if (name === "context7_resolve_library") {
       const libraryName = String(args.libraryName || "").trim().slice(0, 120);
       const query = String(args.query || "").trim().slice(0, 500);
       if (!libraryName || !query) throw new Error("Informe libraryName e uma pergunta técnica para localizar a biblioteca.");
       const url = new URL("https://context7.com/api/v2/libs/search");
       url.search = new URLSearchParams({ libraryName, query });
-      const response = await fetch(url, timeout);
+      const response = await fetchContext7(context.env, url, timeout);
       const data = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(data.message || "Context7 respondeu HTTP " + response.status);
       const results = Array.isArray(data.results) ? data.results : [];
