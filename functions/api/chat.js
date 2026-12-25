@@ -284,8 +284,10 @@ async function handleChatRequest(context, requestAudit = {}) {
     return new Response(JSON.stringify({ error: "Body inválido" }), { status: 400, headers });
   }
 
-  const { messages, model, systemPrompt, language } = body;
+  const { messages, systemPrompt, language } = body;
+  let model = String(body.model || "");
   let provider = String(body.provider || "");
+  if (provider === "venice" && env.VENICE_MODEL) model = String(env.VENICE_MODEL);
   const strictNluEnabled = body.allowStrictNlu === true && ["restricted", "domain_restricted"].includes(String(body.cognitiveProfile || "").trim().toLowerCase());
   marcarFase("validacao", { provider, model });
 
