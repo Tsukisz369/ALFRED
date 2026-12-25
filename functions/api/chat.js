@@ -851,7 +851,8 @@ async function callGemini(providerTransport, alias, model, messages, system, max
       } else {
         try {
           result = await executarFerramentaAlfred(call.name, call.args || {}, toolContext);
-          toolCalls.push({ name: call.name, ok: true, summary: resumirResultadoFerramenta(call.name, result, call.args || {}) });
+          const toolCallId = String(call.id || ("alfred-tool-" + crypto.randomUUID())).slice(0, 200);
+          toolCalls.push({ name: call.name, ok: true, toolCallId, evidence: { toolCallId }, summary: resumirResultadoFerramenta(call.name, result, call.args || {}) });
         } catch (error) {
           result = { error: String(error?.message || error).slice(0, 500) };
           toolCalls.push({ name: call.name, ok: false, summary: resumirResultadoFerramenta(call.name, result, call.args || {}) });
@@ -1006,11 +1007,12 @@ async function callOpenAICompatibleWithTools({
           result = { error: String(error?.message || error).slice(0, 500) };
         }
       }
-      toolCalls.push({ name: name || "ferramenta_desconhecida", ok, summary: resumirResultadoFerramenta(name, result, args) });
+      const toolCallId = String(call?.id || ("alfred-tool-" + crypto.randomUUID())).slice(0, 200);
+      toolCalls.push({ name: name || "ferramenta_desconhecida", ok, toolCallId: ok ? toolCallId : undefined, evidence: ok ? { toolCallId } : undefined, errorCode: result?.code || undefined, summary: resumirResultadoFerramenta(name, result, args) });
       const serialized = serializeToolResult(result, maxToolResultChars);
       history.push({
         role: "tool",
-        tool_call_id: String(call?.id || ("alfred-tool-" + toolCalls.length)).slice(0, 200),
+        tool_call_id: toolCallId,
         name: name || "ferramenta_desconhecida",
         content: serialized,
       });
