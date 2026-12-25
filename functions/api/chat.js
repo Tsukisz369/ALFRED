@@ -713,7 +713,8 @@ async function handleChatRequest(context, requestAudit = {}) {
       intelligenceRoute: requestAudit.intelligenceRoute || "deep",
       logicalAlias,
       agentRoles: { enabled: agentRolesEnabled, plannerAlias: agentRolesEnabled ? planningRoute?.alias : null, plannerProvider: agentRolesEnabled ? planningRoute?.provider : null, plannerModel: agentRolesEnabled ? planningRoute?.model : null, plannerMethod, executorAlias: logicalAlias, assessor: agentRolesEnabled ? "heuristic" : null },
-      completion,\n      verification: { ...assessCriticalEvidence({ prompt: mensagemAtual, evidence: requestAudit.evidence || [], toolCalls: result.toolCalls || [] }), required: criticalVerificationRequired },\n      datasets: requestAudit.datasets || {},
+      completion,
+      verification: { ...assessCriticalEvidence({ prompt: mensagemAtual, evidence: requestAudit.evidence || [], toolCalls: result.toolCalls || [] }), required: criticalVerificationRequired },\n      datasets: requestAudit.datasets || {},
     },
   }), { headers });
 }
