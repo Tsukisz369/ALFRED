@@ -68,7 +68,8 @@ export function getReadySteps(plan) {
 }
 
 export function refreshTaskState(plan) {
-  if (plan.steps.every(step=>step.status==="succeeded")) return "completed";
+  if (plan.steps.every(step=>step.status==="succeeded" && step.evidence && (step.evidence.toolCallId || step.evidence.d1Log || step.evidence.httpStatus || step.evidence.url))) return "completed";
+  if (plan.steps.some(step=>step.status==="succeeded" && !step.evidence)) return "needs_reconciliation";
   if (plan.steps.some(step=>step.status==="needs_reconciliation")) return "needs_reconciliation";
   if (plan.steps.some(step=>step.status==="waiting_approval")) return "waiting_approval";
   if (plan.steps.some(step=>step.status==="failed")) return "failed";
