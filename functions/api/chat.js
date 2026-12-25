@@ -248,7 +248,7 @@ async function callOpenAICompatible(baseUrl, token, model, messages, systemPromp
   const history = [];
   if (systemPrompt) history.push({ role: "system", content: String(systemPrompt).slice(0, 30000) });
   for (const item of messages) history.push({ role: item.role, content: item.content });
-  const response = await fetch(endpoint, {
+  const response = await providerTransport.fetch(credentialAlias, credentialProvider, endpoint, {
     method: "POST", signal: AbortSignal.timeout(9500),
     headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
     body: JSON.stringify({ model, messages: history, max_tokens: Math.max(128, Math.min(10000, Number(maxOutputTokens) || 1800)), temperature: 0.2 })
@@ -569,6 +569,7 @@ async function handleChatRequest(context, requestAudit = {}) {
         provider: "Venice.ai", model, messages: mensagensParaProvedor, system: systemPromptEfetivo,
         maxOutputTokens: outputLimit,
         toolContext: ferramentasDesativadas ? null : { request, env, forceContext7, disableWebSearch: pesquisaJaTemResultados },
+        providerTransport, credentialAlias: logicalAlias, credentialProvider: "venice",
         endpoint, headers: {},
       });
     } else if (provider === "openai_compatible") {
@@ -581,6 +582,7 @@ async function handleChatRequest(context, requestAudit = {}) {
         system: systemPromptEfetivo,
         maxOutputTokens: outputLimit,
         toolContext: ferramentasDesativadas ? null : { request, env, forceContext7, disableWebSearch: pesquisaJaTemResultados },
+        providerTransport, credentialAlias: logicalAlias, credentialProvider: "openai_compatible",
         endpoint,
         headers: {},
       });
@@ -759,17 +761,14 @@ export function extrairTextoAntigravity(data) {
   return text.trim();
 }
 
-async function callAntigravity(key, model, messages, system, maxOutputTokens = 1800) {
-  const token = String(key || "").trim();
-  if (!token) throw new Error("GEMINI_API_KEY não está configurada para o Antigravity.");
+async function callAntigravity(providerTransport, alias, model, messages, system, maxOutputTokens = 1800) {
   const input = formatarHistoricoAntigravity(messages, system);
   const totalBudget = maxOutputTokens >= 3000 ? 40000 : 24000;
-  const r = await fetch("https://generativelanguage.googleapis.com/v1beta/interactions", {
+  const r = await providerTransport.fetch(alias, "antigravity", "https://generativelanguage.googleapis.com/v1beta/interactions", {
     method: "POST",
     signal: AbortSignal.timeout(18000),
     headers: {
       "Content-Type": "application/json",
-      "x-goog-api-key": token,
       "Api-Revision": "2026-05-20",
     },
     body: JSON.stringify({
@@ -814,7 +813,7 @@ export const GEMINI_ACCOUNT_TOOLS = Object.freeze([
   { name: "home_control_device", description: "Controla uma entidade permitida do Home Assistant. Toda ação que altera um dispositivo exige autorização explícita da pessoa usuária para a ação exata; consultas de estado usam home_list_devices.", parameters: { type: "OBJECT", properties: { entity_id: { type: "STRING" }, service: { type: "STRING" }, volume_level: { type: "NUMBER" }, source: { type: "STRING" }, confirmed: { type: "BOOLEAN", description: "true somente quando a pessoa pediu explicitamente esta ação exata nesta conversa." } }, required: ["entity_id", "service", "confirmed"] } },
 ]);
 
-async function callGemini(key, model, messages, system, maxOutputTokens = 1800, toolContext = null) {
+async function callGemini(providerTransport, alias, model, messages, system, maxOutputTokens = 1800, toolContext = null) {
   const history = messages.map(m => ({
     role: m.role === "assistant" ? "model" : "user",
     parts: [{ text: m.content }],
@@ -830,10 +829,10 @@ async function callGemini(key, model, messages, system, maxOutputTokens = 1800, 
     : system;
 
   for (let round = 0; round <= (toolContext ? MAX_TOOL_ROUNDS : 0); round++) {
-    const r = await fetch(url, {
+    const r = await providerTransport.fetch(alias, "gemini", url, {
       method: "POST",
       signal: AbortSignal.timeout(20000),
-      headers: { "Content-Type": "application/json", "x-goog-api-key": key },
+      headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         contents: history,
         systemInstruction: systemWithTools ? { parts: [{ text: systemWithTools }] } : undefined,
@@ -928,7 +927,7 @@ export function parsearArgumentosFerramenta(value) {
 }
 
 async function callOpenAICompatibleWithTools({
-  provider, model, messages, system, maxOutputTokens, toolContext, endpoint, headers = {}, rateLimits = null, maxRounds = MAX_TOOL_ROUNDS, maxToolResultChars = 18000,
+  provider, model, messages, system, maxOutputTokens, toolContext, endpoint, headers = {}, providerTransport, credentialAlias = "general", credentialProvider, rateLimits = null, maxRounds = MAX_TOOL_ROUNDS, maxToolResultChars = 18000,
 }) {
   const baseMessages = [];
   const context7Ativo = Boolean(String(toolContext?.env?.CONTEXT7_API_KEY || "").trim());
@@ -968,7 +967,7 @@ async function callOpenAICompatibleWithTools({
       if (toolsEnabled && round === 0 && /tool|function|unsupported|not support|does not support|invalid.*(tool|function)/i.test(error.message)) {
         // Alguns modelos publicados em provedores compatíveis não implementam function calling.
         // A conversa normal continua sem ferramenta, sem quebrar o fallback do frontend.
-        const retry = await fetch(endpoint, {
+        const retry = await providerTransport.fetch(credentialAlias, credentialProvider, endpoint, {
           method: "POST",
           signal: AbortSignal.timeout(provider === "OpenRouter" && model === "amazon/ergo-1.0" ? 65000 : 20000),
           headers: { "Content-Type": "application/json", ...headers },
@@ -1049,40 +1048,36 @@ async function callOpenAICompatibleWithTools({
   };
 }
 
-async function callGroq(key, model, messages, system, maxOutputTokens = 1800, toolContext = null) {
+async function callGroq(providerTransport, alias, model, messages, system, maxOutputTokens = 1800, toolContext = null) {
   return callOpenAICompatibleWithTools({
-    provider: "Groq", model, messages, system, maxOutputTokens, toolContext,
+    provider: "Groq", model, messages, system, maxOutputTokens, toolContext, providerTransport, credentialAlias: alias, credentialProvider: "groq",
     endpoint: "https://api.groq.com/openai/v1/chat/completions",
-    headers: { Authorization: "Bearer " + key },
+    headers: {},
     rateLimits: extrairCabecalhosLimiteGroq,
     maxRounds: MAX_TOOL_ROUNDS,
     maxToolResultChars: 4000,
   });
 }
 
-async function callOpenRouter(key, model, messages, system, maxOutputTokens = 1500, toolContext = null) {
-  const token = normalizarChaveOmniRoute(key);
-  if (!token) throw new Error("OPENROUTER_API_KEY está vazia no ambiente do Cloudflare.");
+async function callOpenRouter(providerTransport, alias, model, messages, system, maxOutputTokens = 1500, toolContext = null) {
   return callOpenAICompatibleWithTools({
-    provider: "OpenRouter", model, messages, system, maxOutputTokens, toolContext,
+    provider: "OpenRouter", model, messages, system, maxOutputTokens, toolContext, providerTransport, credentialAlias: alias, credentialProvider: "openrouter",
     endpoint: "https://openrouter.ai/api/v1/chat/completions",
     headers: {
-      Authorization: "Bearer " + token,
       "HTTP-Referer": "https://www.kimpierre.com.br/alfred",
       "X-Title": "Alfred Butler",
     },
   });
 }
 
-async function callOmniRoute(key, model, messages, system, maxOutputTokens = 1800, toolContext = null) {
+async function callOmniRoute(providerTransport, alias, model, messages, system, maxOutputTokens = 1800, toolContext = null) {
   const baseUrl = normalizarBaseOmniRoute(toolContext?.env?.OMNIROUTE_BASE_URL);
   const token = String(key || "").trim().replace(/^Bearer\s+/i, "");
   if (!token) throw new Error("OMNIROUTE_API_KEY está vazia no ambiente do Cloudflare.");
   return callOpenAICompatibleWithTools({
-    provider: "OmniRoute", model, messages, system, maxOutputTokens, toolContext,
+    provider: "OmniRoute", model, messages, system, maxOutputTokens, toolContext, providerTransport, credentialAlias: alias, credentialProvider: "omniroute",
     endpoint: baseUrl + "/chat/completions",
     headers: {
-      Authorization: "Bearer " + token,
       "HTTP-Referer": "https://alfred.kimpierre.com.br",
       "X-Title": "Alfred Butler",
     },
@@ -1091,15 +1086,15 @@ async function callOmniRoute(key, model, messages, system, maxOutputTokens = 180
   });
 }
 
-async function callCohere(key, model, messages, system, maxOutputTokens = 1800) {
+async function callCohere(providerTransport, alias, model, messages, system, maxOutputTokens = 1800) {
   const msgs = [];
   if (system) msgs.push({ role: "system", content: system });
   msgs.push(...messages);
 
-  const r = await fetch("https://api.cohere.com/v2/chat", {
+  const r = await providerTransport.fetch(alias, "cohere", "https://api.cohere.com/v2/chat", {
     method: "POST",
     signal: AbortSignal.timeout(20000),
-    headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
+    headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ model, messages: msgs, max_tokens: maxOutputTokens, temperature: 0.2 }),
   });
 
@@ -1120,15 +1115,15 @@ async function callCohere(key, model, messages, system, maxOutputTokens = 1800) 
   };
 }
 
-async function callMiniMax(key, model, messages, system, maxOutputTokens = 1500) {
+async function callMiniMax(providerTransport, alias, model, messages, system, maxOutputTokens = 1500) {
   const msgs = [];
   if (system) msgs.push({ role: "system", name: "alfred_sys", content: system });
   messages.forEach(m => msgs.push({ ...m, name: m.role === "assistant" ? "alfred" : "user" }));
 
-  const r = await fetch("https://api.minimax.io/v1/text/chatcompletion_v2", {
+  const r = await providerTransport.fetch(alias, "minimax", "https://api.minimax.io/v1/text/chatcompletion_v2", {
     method: "POST",
     signal: AbortSignal.timeout(20000),
-    headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
+    headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ model, messages: msgs, max_tokens: maxOutputTokens, temperature: 0.2 }),
   });
 
