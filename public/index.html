@@ -3500,22 +3500,30 @@ async function chamarBackend(mensagens, infoModelo, contextoBusca, opcoes = {}) 
   try {
     onStage({ title:"Enviando contexto ao provedor", detail:"Solicitação enviada para " + (PROVIDERS[provider]?.nome || provider) + ", modelo " + String(model) + "." });
     const suportaSse = typeof ReadableStream !== "undefined" && typeof TextDecoder !== "undefined";
-    const r = await fetch("/api/chat", {
+    const payloadChat = {
+      messages: mensagens, provider, model, systemPrompt: sistema,
+      language: localStorage.getItem("alfred-language") || "pt-BR",
+      forceContext7: opcoes.simpleConversation !== true && /\bcontext7\b/i.test([...mensagens].reverse().find(m => m.role === "user")?.content || ""),
+      simpleConversation: opcoes.simpleConversation === true,
+      skipMKQA: tentados.size > 1 || opcoes.simpleConversation === true,
+      cognitiveProfile: opcoes.cognitiveProfile || "auto",
+      allowStrictNlu: opcoes.allowStrictNlu === true,
+      stream: suportaSse,
+    };
+    const fazerRequisicaoChat = stream => fetch("/api/chat", {
       method: "POST",
-      headers: { "Content-Type": "application/json", ...(suportaSse ? { "Accept": "text/event-stream, application/json" } : {}) },
+      headers: { "Content-Type": "application/json", ...(stream ? { "Accept": "text/event-stream, application/json" } : {}) },
       credentials: "same-origin",
       signal: AbortSignal.timeout(Math.min(timeoutClienteMs, Math.max(1000, deadlineAt - Date.now()))),
-      body: JSON.stringify({
-        messages: mensagens, provider, model, systemPrompt: sistema,
-        language: localStorage.getItem("alfred-language") || "pt-BR",
-        forceContext7: opcoes.simpleConversation !== true && /\bcontext7\b/i.test([...mensagens].reverse().find(m => m.role === "user")?.content || ""),
-        simpleConversation: opcoes.simpleConversation === true,
-        skipMKQA: tentados.size > 1 || opcoes.simpleConversation === true,
-        cognitiveProfile: opcoes.cognitiveProfile || "auto",
-        allowStrictNlu: opcoes.allowStrictNlu === true,
-        stream: suportaSse,
-      }),
+      body: JSON.stringify({ ...payloadChat, stream }),
     });
+    let r;
+    try { r = await fazerRequisicaoChat(suportaSse); }
+    catch (networkError) {
+      if (!suportaSse) throw networkError;
+      onStage({ title: "Fallback JSON", detail: "Streaming indisponível na conexão; repetindo a solicitação no formato JSON compatível." });
+      r = await fazerRequisicaoChat(false);
+    }
 
     if (!r.ok) {
       const payloadErro = await r.clone().json().catch(() => null);
@@ -3548,7 +3556,12 @@ async function chamarBackend(mensagens, infoModelo, contextoBusca, opcoes = {}) 
           onStage({ title: "Fluxo interrompido", detail: "A conexão foi interrompida após o início da resposta; preservando o texto já recebido." });
           return { text: String(opcoes.streamingPartial || ""), provider, model, streamInterrupted: true };
         }
-        throw streamError;
+        try {
+          onStage({ title: "Fallback JSON", detail: "O navegador ou a rede não conseguiu consumir SSE; repetindo a solicitação no formato JSON." });
+          const fallbackResponse = await fazerRequisicaoChat(false);
+          if (!fallbackResponse.ok) throw streamError;
+          dados = await fallbackResponse.json();
+        } catch { throw streamError; }
       }
     } else {
       try { dados = await r.json(); }
