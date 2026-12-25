@@ -357,7 +357,7 @@ export async function callCloudflareWorkersAI({
         }
         const toolCallId = String(call?.id || ("cloudflare-tool-" + crypto.randomUUID())).slice(0, 200);
         const pending = resultData?.status === "awaiting_state_token";
-        toolCalls.push({ name: name || "ferramenta_desconhecida", ok, status: pending ? "pending" : ok ? "completed" : "failed", toolCallId: ok || pending ? toolCallId : undefined, evidence: ok ? { toolCallId } : undefined, errorCode: resultData?.code || undefined, summary: resumirResultadoFerramenta(name, resultData, args) });
+        toolCalls.push({ name: name || "ferramenta_desconhecida", ok, status: pending ? "prepared" : ok ? "completed" : "failed", toolCallId: ok || pending ? toolCallId : undefined, evidence: ok ? { toolCallId } : undefined, errorCode: resultData?.code || undefined, summary: resumirResultadoFerramenta(name, resultData, args) });
         let content = JSON.stringify(resultData);
         if (content.length > 12000) content = JSON.stringify({ truncated: true, excerpt: content.slice(0, 11500) });
         history.push({
