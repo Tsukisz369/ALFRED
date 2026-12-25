@@ -87,7 +87,7 @@ export function createAlfredSseResponse(stream, { provider, model, route, onComp
         let item = stream.first;
         while (item && !item.done) { text += item.text; send({ type: "delta", text: item.text }); item = await stream.next(); if (item.usage) usage = item.usage; }
         const result = await onComplete?.({ text, usage });
-        send({ type: "done", text: result?.text ?? text, provider, model: result?.model || model, usage: result?.usage || usage, audit: result?.audit || { intelligenceRoute: route }, execution: result?.execution || { provider, model, authoritative: true }, toolCalls: [] });
+        send({ type: "done", text: result?.text ?? text, tokens: result?.tokens ?? (usage?.totalTokens || null), neurons: result?.neurons, provider, model: result?.model || model, usage: result?.usage || usage, rateLimits: result?.rateLimits || null, finishReason: result?.finishReason || usage?.finishReason || null, audit: result?.audit || { intelligenceRoute: route }, execution: result?.execution || { provider, model, authoritative: true }, toolCalls: result?.toolCalls || [] });
       } catch (error) {
         send({ type: "error", message: String(error?.message || "A conexão de geração foi interrompida.").slice(0, 500) });
       } finally { try { controller.close(); } catch {} }

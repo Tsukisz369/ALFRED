@@ -1,4 +1,4 @@
-import { callCloudflareWorkersAI, resolverModeloCloudflare, reservarCotaCloudflare, reconciliarCotaCloudflare } from "../_cloudflare-ai.js";
+import { callCloudflareWorkersAI, resolverModeloCloudflare, reservarCotaCloudflare, reconciliarCotaCloudflare, estimarNeuronasCloudflare } from "../_cloudflare-ai.js";
 import { normalizarBaseOmniRoute, normalizarChaveOmniRoute } from "../_chat-omniroute.js";
 import { json, getUser, rateLimit } from "../_auth.js";
 import { executarFerramentaAlfred } from "./assistant-tools.js";
@@ -500,7 +500,10 @@ async function handleChatRequest(context, requestAudit = {}) {
           provider, model, route: requestAudit.intelligenceRoute || intelligenceRoute.route,
           onComplete: async ({ text, usage }) => {
             const totalTokens = Number(usage?.totalTokens || Math.ceil(String(text || "").length / 4)) || 1;
+            const completionTokens = Number(usage?.completionTokens || Math.ceil(String(text || "").length / 4)) || 1;
+            const neurons = provider === "cloudflare" ? estimarNeuronasCloudflare(model, mensagensParaProvedor, systemPromptEfetivo, completionTokens) : undefined;
             if (groqReservation) { try { await reconciliarCotaGroq(env.DB, groqReservation, totalTokens); } catch (error) { console.warn("Falha ao reconciliar cota Groq após SSE:", error); } }
+            if (cloudflareReservation) { try { await reconciliarCotaCloudflare(env.DB, cloudflareReservation, neurons || cloudflareReservation.reserveNeurons); } catch (error) { console.warn("Falha ao reconciliar cota Cloudflare após SSE:", error); } }
             if (provider !== "groq" && provider !== "cloudflare" && env.ALFRED_KV) { try { await env.ALFRED_KV.put(usageKey, String(currentUsage + totalTokens), { expirationTtl: 60 * 60 * 25 }); } catch {} }
             if (env.DB) {
               const traceTask = summarizeTraceInput(lastUserMessage);
@@ -510,7 +513,7 @@ async function handleChatRequest(context, requestAudit = {}) {
             const executionIdentity = buildExecutionIdentityResponse(lastUserMessage, provider, model);
             const audit = { phase: "resposta_concluida", elapsedMs: Math.max(0, Date.now() - Number(requestAudit.startedAt || Date.now())), intelligenceRoute: requestAudit.intelligenceRoute || intelligenceRoute.route, datasets: requestAudit.datasets || {} };
             marcarFase("resposta_concluida", { provider, model });
-            return { text: executionIdentity?.text || text, model, usage: { totalTokens, source: usage?.totalTokens ? "provider_usage" : "estimated_text", promptTokens: usage?.promptTokens || null, completionTokens: usage?.completionTokens || null }, execution: executionIdentity || { provider, model, authoritative: true }, audit };
+            return { text: executionIdentity?.text || text, model, tokens: totalTokens, neurons, finishReason: usage?.finishReason || null, usage: { totalTokens, source: usage?.totalTokens ? "provider_usage" : "estimated_text", promptTokens: usage?.promptTokens || null, completionTokens }, execution: executionIdentity || { provider, model, authoritative: true }, audit };
           },
         });
       }
