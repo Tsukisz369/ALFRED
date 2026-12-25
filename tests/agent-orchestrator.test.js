@@ -43,8 +43,11 @@ test("recalcula estado sem declarar sucesso prematuro",()=>{
   const plan=validateTaskPlan(valid());
   assert.equal(refreshTaskState(plan),"queued");
   plan.steps[0].status="succeeded";
+  assert.equal(refreshTaskState(plan),"needs_reconciliation");
   assert.equal(getReadySteps(plan)[0].id,"review");
+  plan.steps[0].evidence={toolCallId:"call-1"};
   plan.steps[1].status="succeeded";
+  plan.steps[1].evidence={d1Log:true};
   assert.equal(refreshTaskState(plan),"completed");
 });
 test("instruções do coordenador exigem evidência e aprovação",()=>{
