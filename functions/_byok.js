@@ -1,5 +1,5 @@
 const HEADER_NAME = "X-Alfred-Provider-Key";
-const HEADER_PROVIDERS = new Set(["gemini", "groq", "openrouter", "cohere", "minimax"]);
+const HEADER_PROVIDERS = new Set(["gemini", "groq", "openrouter", "cohere", "minimax", "venice"]);
 
 export function resolveProviderCredential({ request, provider, env = {} } = {}) {
   const allowed = HEADER_PROVIDERS.has(String(provider || ""));
@@ -18,6 +18,7 @@ export function resolveProviderCredential({ request, provider, env = {} } = {}) 
     openrouter: env.OPENROUTER_API_KEY,
     cohere: env.COHERE_API_KEY,
     minimax: env.MINIMAX_API_KEY,
+    venice: env.VENICE_API_KEY,
   };
   return { ok: true, key: envKeys[provider] || null, source: envKeys[provider] ? "environment" : "missing", byok: false };
 }
