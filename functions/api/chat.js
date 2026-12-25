@@ -279,7 +279,7 @@ async function handleChatRequest(context, requestAudit = {}) {
   else backgroundMemoryWrite.catch(() => {});
   const criticalVerificationRequired = shouldVerifyCritical(mensagemAtual, classifyIntelligenceRoute(mensagemAtual).route);
   const criticalVerificationInstructions = criticalVerificationRequired
-    ? "\\n\\nMODO CONSELHO: para esta tarefa crítica, diferencie fatos verificados de inferências; use somente evidências efetivamente presentes no turno, não invente fontes e declare explicitamente o que não pôde ser verificado."
+    ? "\n\nMODO CONSELHO: para esta tarefa crítica, diferencie fatos verificados de inferências; use somente evidências efetivamente presentes no turno, não invente fontes e declare explicitamente o que não pôde ser verificado."
     : "";
   const intelligenceRoute = classifyIntelligenceRoute(mensagemAtual);
   const mensagemTrivial = isTrivialConversationMessage(mensagemAtual);
