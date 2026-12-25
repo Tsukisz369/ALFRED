@@ -1019,7 +1019,7 @@ async function callOpenAICompatibleWithTools({
             ok = !(result && typeof result === "object" && result.error) && result?.status !== "awaiting_state_token";
           }
         } catch (error) {
-          result = { error: String(error?.message || error).slice(0, 500) };
+          result = { error: String(error?.message || error).slice(0, 500), code: error?.code || undefined };
         }
       }
       const toolCallId = String(call?.id || ("alfred-tool-" + crypto.randomUUID())).slice(0, 200);
