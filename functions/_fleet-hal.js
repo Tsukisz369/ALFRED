@@ -32,7 +32,9 @@ export function validateManifest(manifest) {
         if (spec.min !== undefined && !Number.isFinite(spec.min)) errors.push("parameter_min_invalid");
         if (spec.max !== undefined && !Number.isFinite(spec.max)) errors.push("parameter_max_invalid");
         if (spec.min !== undefined && spec.max !== undefined && spec.min > spec.max) errors.push("parameter_range_invalid");
+        if (!spec.type) errors.push("parameter_type_required");
         if (spec.type && !["number", "integer", "boolean", "string"].includes(spec.type)) errors.push("parameter_type_invalid");
+        if ((spec.min !== undefined || spec.max !== undefined) && !["number", "integer"].includes(spec.type)) errors.push("parameter_limits_require_numeric_type");
       }
     }
   }
