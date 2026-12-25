@@ -3761,7 +3761,16 @@ function adicionarMensagem(msg) {
   if (eAlfred && msg.thinkingTrace?.length) {
     const ms = Math.max(0, Number(msg.thinkingDurationMs || 0));
     const tempo = ms < 1000 ? "menos de 1 s" : (ms / 1000).toFixed(1).replace(".", ",") + " s";
-    pensamentoHTML = '<details class="resumo-pensamento"><summary><i data-lucide="brain"></i><span>Processado em ' + tempo + '</span><i data-lucide="chevron-right" class="seta-pensamento"></i></summary><div class="etapas-pensamento">' + msg.thinkingTrace.map((etapa,i) => {
+    const etapasRastreio = msg.thinkingTrace.filter((etapa,index,lista) => {
+      const titulo = String(etapa?.title || "");
+      const detalhe = String(etapa?.detail || "");
+      if (!/provedor|provider|modelo|model/i.test(titulo + " " + detalhe)) return true;
+      const chave = (titulo + "|" + detalhe).toLocaleLowerCase("pt-BR").replace(/\s+/g, " ").trim();
+      return !lista.slice(Math.max(0,index-3),index).some(anterior =>
+        (String(anterior?.title || "") + "|" + String(anterior?.detail || "")).toLocaleLowerCase("pt-BR").replace(/\s+/g, " ").trim() === chave
+      );
+    });
+    pensamentoHTML = '<details class="resumo-pensamento" data-default-collapsed="true" aria-label="Detalhes do processamento, recolhidos por padrão"><summary><i data-lucide="brain"></i><span>Processado em ' + tempo + '</span><i data-lucide="chevron-right" class="seta-pensamento"></i></summary><div class="etapas-pensamento">' + etapasRastreio.map((etapa,i) => {
       const duracaoMs = Number(etapa.durationMs);
       const duracao = Number.isFinite(duracaoMs) ? (duracaoMs < 1000 ? "menos de 1 s" : (duracaoMs / 1000).toFixed(1).replace(".", ",") + " s") : "";
       return '<div class="etapa-pensamento"><span class="marcador-etapa">' + (i+1) + '</span><div><strong>' + escaparHtml(etapa.title) + (duracao ? ' · ' + duracao : '') + '</strong>' + (etapa.detail ? '<small>' + escaparHtml(etapa.detail) + '</small>' : "") + '</div></div>';
@@ -5503,7 +5512,7 @@ botaoInstalacao?.addEventListener("click",async()=>{
 });
 document.getElementById("install-app-dismiss")?.addEventListener("click",()=>ocultarAvisoInstalacao(true));
 if("serviceWorker" in navigator && location.protocol==="https:"){
-  window.addEventListener("load",()=>navigator.serviceWorker.register("/service-worker.js",{scope:"/"}).catch(error=>console.warn("PWA indisponível:",error)));
+  window.addEventListener("load",()=>navigator.serviceWorker.register("/service-worker.js?v=40",{scope:"/"}).catch(error=>console.warn("PWA indisponível:",error)));
 }
 window.matchMedia("(display-mode: standalone)").addEventListener?.("change",()=>{atualizarModoAplicativo();if(appInstalado())ocultarAvisoInstalacao(false);});
 

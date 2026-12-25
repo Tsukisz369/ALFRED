@@ -17,6 +17,7 @@ import { classifyIntelligenceRoute, selectIntelligentHistory } from "../_intelli
 import { openProviderTextStream, createAlfredSseResponse } from "../_chat-sse.js";
 import { loadEpisodicFacts, storeEpisodicFact } from "../_episodic-memory.js";
 import { shouldVerifyCritical, assessCriticalEvidence } from "../_critical-verification.js";
+import { buildIdentitySystemPrompt, buildContextualGreeting, guardFastPathResponse } from "../_identity-core.js";
 /**
  * Alfred — Worker Backend (Cloudflare Pages Functions)
  * Arquivo: functions/api/chat.js
@@ -264,6 +265,16 @@ async function handleChatRequest(context, requestAudit = {}) {
   }
 
   const { messages, systemPrompt, language } = body;
+  const identityLocale = typeof language === "string" ? language : "pt-BR";
+  const identityNow = new Date(Number(requestAudit.startedAt) || Date.now());
+  const submittedProfile = body.profile && typeof body.profile === "object" ? body.profile : {};
+  const identityProfile = {
+    name: user.name,
+    preferredName: submittedProfile.preferredName || submittedProfile.displayName,
+    formOfAddress: submittedProfile.formOfAddress || submittedProfile.treatment,
+    timezone: body.timezone || submittedProfile.timezone || "America/Sao_Paulo",
+  };
+  const identitySystemPrompt = buildIdentitySystemPrompt(identityProfile, identityLocale, identityNow);
   let model = String(body.model || "");
   let provider = String(body.provider || "");
   if (!messages || !provider || !model) {
@@ -337,7 +348,7 @@ async function handleChatRequest(context, requestAudit = {}) {
     let intent = null;
     try { intent = await classifyIntent(env.DB, user.id, mensagemAtual); } catch (error) { console.warn("NLU local indisponível; perfil restrito permanece sem LLM:", error?.message || error); }
     const builtinResponses = {
-      greeting: "Olá. Estou à disposição. O que deseja fazer?",
+      greeting: buildContextualGreeting(identityProfile, identityLocale, identityNow),
       thanks: "Às ordens. Fico à disposição.",
       help: "Posso conversar, pesquisar, analisar arquivos e imagens, trabalhar com o GitHub conectado, criar lembretes e acionar integrações autorizadas. Neste perfil, respondo somente por regras e intenções treinadas.",
       open_developer: "O modo desenvolvedor não está disponível nesta versão do ALFRED.",
@@ -347,7 +358,8 @@ async function handleChatRequest(context, requestAudit = {}) {
     const text = trained ? intent.response_text : builtinResponses[intent?.intent] || (intent?.confidence >= 0.42
       ? "Reconheci a intenção “" + intent.intent + "” com confiança " + intent.confidence + ", mas ainda não há uma ação determinística vinculada a ela. Treine uma resposta ou vincule um conector nas configurações."
       : "O perfil Restrito / Algorítmico não encontrou uma regra ou intenção treinada com confiança suficiente. Mude para Auto ou Contextual / Generativo para usar um modelo de linguagem.");
-    return json({text,provider:"rules",model:"alfred-nlu-tfidf-v1",execution:{provider:"rules",model:"alfred-nlu-tfidf-v1",authoritative:true},cognitive:{...cognitive,intent:intent?.intent||"general",confidence:intent?.confidence||0,method:intent?.method||"no_match"},toolCalls:[],usage:{prompt_tokens:0,completion_tokens:0,total_tokens:0},finishReason:"rule_match"});
+    const guardedRuleText = guardFastPathResponse(text, identityProfile, identityLocale, identityNow).text;
+    return json({text:guardedRuleText,provider:"rules",model:"alfred-nlu-tfidf-v1",execution:{provider:"rules",model:"alfred-nlu-tfidf-v1",authoritative:true},cognitive:{...cognitive,intent:intent?.intent||"general",confidence:intent?.confidence||0,method:intent?.method||"no_match"},toolCalls:[],usage:{prompt_tokens:0,completion_tokens:0,total_tokens:0},finishReason:"rule_match"});
   }
   requestAudit.intelligenceRoute = intelligenceRoute.route;
   // Saudações e agradecimentos não precisam carregar o histórico inteiro.
@@ -434,14 +446,16 @@ async function handleChatRequest(context, requestAudit = {}) {
   const agentRolePlan = plannerResult?.plan || null;
   const plannerMethod = plannerResult?.method || null;
   const roleInstructions = agentRolesEnabled ? buildRoleInstructions(agentRolePlan, idiomaPersona) : "";
-  const personaBase = "Você é Alfred Pennyworth, mordomo britânico culto, discreto e perspicaz, com a eficiência analítica de J.A.R.V.I.S. Fale de si no masculino, mantenha cordialidade sem subserviência e use o vocativo senhor apenas ocasionalmente. Não afirme possuir consciência, sentimentos ou experiências próprias.";
-  const systemPromptEfetivo = mensagemConversacionalSimples
-    ? personaBase + " Responda exclusivamente em " + idiomaPersona + ". Seja natural, conciso e atento ao contexto; dispense fórmulas de abertura e encerramento." + episodicContext.prompt
+  const personaBase = "Você é ALFRED, mordomo britânico culto, discreto e perspicaz, com a eficiência analítica de J.A.R.V.I.S. Mantenha cordialidade natural, humor seco sutil e eficiência direta. Não afirme possuir consciência, sentimentos ou experiências próprias.";
+  const routeInstructions = mensagemConversacionalSimples
+    ? personaBase + " Responda de modo natural, conciso e atento ao contexto; dispense fórmulas automáticas de abertura e encerramento." + episodicContext.prompt
     : String(systemPrompt || "") + episodicContext.prompt + criticalVerificationInstructions + contextoMKQA + promptCompletude + promptIdioma + promptQualidade + promptFluxoDesenvolvimento + promptContext7Obrigatorio + promptFerramentasCloudflare + promptPerfilCognitivo + "\n\n" + roleInstructions + buildCoordinatorInstructions() + buildGovernancePrompt({ task: cognitive.task || cognitive.profile, toolsEnabled: !(mensagemTrivial || body.disableTools === true) });
+  // Identity Core is invariant: optional fast-path context may be omitted, never this prompt.
+  const systemPromptEfetivo = identitySystemPrompt + "\n\n" + routeInstructions;
   const ferramentasDesativadas = mensagemConversacionalSimples || body.disableTools === true;
   const streamRequested = body.stream === true || String(request.headers.get("Accept") || "").includes("text/event-stream");
   const streamRequiresTools = /\b(pesquis|busc|procure|consulte|web|not[ií]cias|fonte|refer[eê]ncia|cite|github|drive|gmail|arquivo|reposit[oó]rio|commit|pull request|navegue|lembrete|dispositivo|home assistant|context7)\b/i.test(String(mensagemAtual));
-  const streamSafe = streamRequested && !forceContext7 && !pedidoPesquisaAcademica && !streamRequiresTools;
+  const streamSafe = streamRequested && logicalAlias !== "fast" && !forceContext7 && !pedidoPesquisaAcademica && !streamRequiresTools;
   marcarFase("preparacao_do_provedor", { provider, model });
   let groqReservation = null;
   let cloudflareReservation = null;
@@ -689,10 +703,14 @@ async function handleChatRequest(context, requestAudit = {}) {
     }
   }
   const executionIdentity = buildExecutionIdentityResponse(lastUserMessage, provider, effectiveModel);
-  const completion = assessExecution({ text: result.text, toolCalls: result.toolCalls || [], plan: agentRolePlan });
+  const responseBeforeGuard = executionIdentity?.text || result.text;
+  const fastPathGuard = logicalAlias === "fast"
+    ? guardFastPathResponse(responseBeforeGuard, identityProfile, identityLocale, identityNow)
+    : { text: responseBeforeGuard, intercepted: false, reason: null };
+  const completion = assessExecution({ text: fastPathGuard.text, toolCalls: result.toolCalls || [], plan: agentRolePlan });
   marcarFase("resposta_concluida", { provider, model: effectiveModel });
   return new Response(JSON.stringify({
-    text: executionIdentity?.text || result.text,
+    text: fastPathGuard.text,
     tokens: result.tokens,
     usage: {
       totalTokens: Number(result.tokens || 0) || null,
@@ -714,6 +732,7 @@ async function handleChatRequest(context, requestAudit = {}) {
       logicalAlias,
       agentRoles: { enabled: agentRolesEnabled, plannerAlias: agentRolesEnabled ? planningRoute?.alias : null, plannerProvider: agentRolesEnabled ? planningRoute?.provider : null, plannerModel: agentRolesEnabled ? planningRoute?.model : null, plannerMethod, executorAlias: logicalAlias, assessor: agentRolesEnabled ? "heuristic" : null },
       completion,
+      responseGuard: { intercepted: fastPathGuard.intercepted, reason: fastPathGuard.reason },
       verification: { ...assessCriticalEvidence({ prompt: mensagemAtual, evidence: requestAudit.evidence || [], toolCalls: result.toolCalls || [] }), required: criticalVerificationRequired },
       datasets: requestAudit.datasets || {},
     },
