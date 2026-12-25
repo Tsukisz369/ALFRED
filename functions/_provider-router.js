@@ -36,8 +36,14 @@ export function createProviderTransport({ request, env = {} } = {}) {
   }
   return Object.freeze({
     isConfigured(provider) {
-      if (provider === "cloudflare") return Boolean(env.AI && typeof env.AI.run === "function");
-      return Boolean(credential(provider));
+      if (provider === "cloudflare") {
+        const supplied = String(request?.headers?.get("X-Alfred-Provider-Key") || "");
+        if (supplied) throw new Error("BYOK não é compatível com este provedor.");
+        return Boolean(env.AI && typeof env.AI.run === "function");
+      }
+      const supplied = String(request?.headers?.get("X-Alfred-Provider-Key") || "");
+      const envName = ENV_KEYS[provider === "antigravity" ? "gemini" : provider];
+      return Boolean(supplied || (envName && env[envName]));
     },
     async fetch(alias, provider, input, init = {}) {
       if (!["planning", "general", "fast"].includes(alias)) throw new Error("Alias de execução inválido.");
