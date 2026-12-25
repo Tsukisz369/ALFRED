@@ -5,7 +5,7 @@ function normalize(value) {
 }
 
 export function shouldUseAgentRoles(route, prompt) {
-  return route?.route === "deep" && normalize(prompt).length >= 80;
+  return route?.route === "deep" && normalize(prompt).length >= 40;
 }
 
 export function buildAgentRolePlan(prompt) {
