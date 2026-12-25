@@ -308,18 +308,14 @@ async function handleChatRequest(context, requestAudit = {}) {
   }
   const providerTransport = createProviderTransport({ request, env });
   // Saudações priorizam provedores com melhor aderência à persona; BYOK nunca é redirecionado.
-  if (mensagemTrivial && !requestHasByok && !env.ALFRED_FAST_PROVIDER) {
+  if (mensagemTrivial && !requestHasByok) {
     try {
-      if (provider !== "gemini" && provider !== "groq") {
-        if (providerTransport.isConfigured("gemini")) {
-          provider = "gemini";
-          model = String(env.ALFRED_GREETING_GEMINI_MODEL || "gemini-3.5-flash-lite");
-        } else if (providerTransport.isConfigured("groq")) {
-          provider = "groq";
-          model = String(env.ALFRED_GREETING_GROQ_MODEL || "openai/gpt-oss-20b");
-        }
-      } else if (provider === "gemini" && !model) {
+      if (providerTransport.isConfigured("gemini")) {
+        provider = "gemini";
         model = String(env.ALFRED_GREETING_GEMINI_MODEL || "gemini-3.5-flash-lite");
+      } else if (providerTransport.isConfigured("groq")) {
+        provider = "groq";
+        model = String(env.ALFRED_GREETING_GROQ_MODEL || "openai/gpt-oss-20b");
       }
     } catch (error) {
       console.warn("Greeting provider preference unavailable; keeping configured fast route:", error?.message || error);
