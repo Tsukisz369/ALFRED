@@ -18,5 +18,6 @@ test("completion assessment requires verifiable evidence for tool executions", (
   const assessed = assessExecution({ text: "Resposta", toolCalls: [{ ok: true, evidence: { toolCallId: "call-123" } }] });
   assert.equal(assessed.status, "completed");
   assert.equal(assessed.verified, true);
+  assert.equal(assessExecution({ text: "Resposta", toolCalls: [{ ok: false, status: "pending" }] }).status, "needs_evidence");
   assert.equal(assessExecution({ text: "Resposta", toolCalls: [{ ok: false, errorCode: "stale_state" }] }).status, "unverified");
 });
