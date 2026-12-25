@@ -21,7 +21,7 @@ test("backend fast path trims history, skips MKQA and disables tool execution", 
   assert.match(source, /skipped_trivial_message/);
   assert.match(source, /toolContext: ferramentasDesativadas \? null/);
   assert.match(source, /tools: ferramentasDesativadas \? \[\]/);
-  assert.match(source, /const systemPromptEfetivo = mensagemTrivial/);
+  assert.match(source, /const systemPromptEfetivo = identitySystemPrompt/);
   assert.match(source, /reservarCotaGroq\(env\.DB, model, mensagensParaProvedor/);
 });
 
