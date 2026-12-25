@@ -124,13 +124,13 @@ export async function executarFerramentaAlfred(name, args = {}, context) {
     const step=ready.find(item=>!args.step_id||item.id===String(args.step_id))||null;
     if(!step)throw new Error("A etapa solicitada não está pronta.");
     if(!READ_ONLY_TOOLS.has(step.tool)&&!APPROVAL_TOOLS.has(step.tool))throw new Error("Ferramenta não permitida.");
-    if(step.requiresApproval&&args.confirmed!==true){
+    if(step.requiresApproval&&!step.approvedAt&&args.confirmed!==true){
       step.status="waiting_approval";task.status="waiting_approval";
       await context.env.DB.prepare("UPDATE alfred_agent_tasks SET status=?,plan_json=?,updated_at=? WHERE id=? AND user_id=?").bind(task.status,JSON.stringify({version:task.version,steps:task.steps}),new Date().toISOString(),task.id,actor.id).run();
       return {...summarizeTask(task),approvalRequired:{stepId:step.id,tool:step.tool,title:step.title},message:"Aguardando confirmação explícita para esta ação externa."};
     }
     const expected=storedTaskCheckpoint(row); // exact persisted checkpoint, before in-memory approval transitions
-    if(step.requiresApproval)step.approvedAt=new Date().toISOString();
+    if(step.requiresApproval&&!step.approvedAt)step.approvedAt=new Date().toISOString();
     step.status="running";step.startedAt=new Date().toISOString();step.attempts+=1;task.status="running";
     const running=JSON.stringify({version:task.version,steps:task.steps});
     const claim=await context.env.DB.prepare("UPDATE alfred_agent_tasks SET status=?,plan_json=?,updated_at=? WHERE id=? AND user_id=? AND plan_json=?")
