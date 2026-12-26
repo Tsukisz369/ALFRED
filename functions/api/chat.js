@@ -298,9 +298,11 @@ async function handleChatRequest(context, requestAudit = {}) {
     ? "\n\nMODO CONSELHO: para esta tarefa crítica, diferencie fatos verificados de inferências; use somente evidências efetivamente presentes no turno, não invente fontes e declare explicitamente o que não pôde ser verificado."
     : "";
   const intelligenceRoute = classifyIntelligenceRoute(mensagemAtual);
-  const mensagemTrivial = isTrivialConversationMessage(mensagemAtual);
-  const mensagemConversacionalSimples = isSimpleConversationalMessage(mensagemAtual) && body.disableTools !== false;
-  const logicalAlias = mensagemConversacionalSimples || intelligenceRoute.route === "fast" ? "fast" : "general";
+  const mensagemNormalizadaIdentidade = String(mensagemAtual).toLocaleLowerCase("pt-BR").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  const perguntaIdentidade = /\b(?:quem sou eu|who am i|qual (?:e )?meu nome|como (?:eu )?me chamo|what is my name|me conhece|voce me conhece|o que voce sabe sobre mim|what do you know about me)\b/i.test(mensagemNormalizadaIdentidade);
+  const mensagemTrivial = !perguntaIdentidade && isTrivialConversationMessage(mensagemAtual);
+  const mensagemConversacionalSimples = !perguntaIdentidade && isSimpleConversationalMessage(mensagemAtual) && body.disableTools !== false;
+  const logicalAlias = perguntaIdentidade ? "general" : mensagemConversacionalSimples || intelligenceRoute.route === "fast" ? "fast" : "general";
   const requestHasByok = Boolean(request.headers.get("X-Alfred-Provider-Key"));
   const selectedRoute = resolveProviderAlias({ alias: logicalAlias, selectedProvider: provider, selectedModel: model, env });
   if (requestHasByok && selectedRoute.provider !== provider) return json({ error: "A chave BYOK desta requisição pertence ao provedor selecionado; desative a substituição de provedor do alias ou remova o BYOK." }, 400);
@@ -312,8 +314,8 @@ async function handleChatRequest(context, requestAudit = {}) {
     if (provider === "openai_compatible" && env.ALFRED_OPENAI_COMPATIBLE_MODEL) model = String(env.ALFRED_OPENAI_COMPATIBLE_MODEL);
   }
   const providerTransport = createProviderTransport({ request, env });
-  // Saudações priorizam provedores com melhor aderência à persona; BYOK nunca é redirecionado.
-  if (mensagemTrivial && !requestHasByok) {
+  // Identidade e saudações priorizam provedores aderentes à persona; BYOK nunca é redirecionado.
+  if ((mensagemTrivial || perguntaIdentidade) && !requestHasByok) {
     try {
       if (providerTransport.isConfigured("gemini")) {
         provider = "gemini";
