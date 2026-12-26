@@ -65,7 +65,7 @@ test("a tentativa inicial Gemini recebe até 25 s somente em alta complexidade",
 
 test("HTTP 413 do preflight Groq TPM aciona failover, não erro terminal", async () => {
   const auth = await readFile(new URL("../functions/_auth.js", import.meta.url), "utf8");
-  assert.match(backend, /upstreamCode: "GROQ_TPM_BUDGET"/);
+  assert.match(backend, /upstreamCode = status === 413[\s\S]*"GROQ_TPM_BUDGET"/);
   assert.match(backend, /retryable: true/);
   assert.match(html, /r\.status === 413 && payloadErro\?\.upstreamCode === "GROQ_TPM_BUDGET"/);
   assert.match(html, /erroHttp\.retryable = payloadErro\?\.retryable === true/);
@@ -115,7 +115,7 @@ test("shared route limits include Retry-After and profile budgets", async () => 
   assert.match(auth, /deep: \{ limit: 20, windowSeconds: 60 \}/);
   assert.match(auth, /checkSharedRateLimit/);
   assert.match(chat, /rateProfileName/);
-  assert.match(chat, /Retry-After/);
+  assert.match(chat, /routeLocalRate\.headers/);
 });
 
 test("auth keeps explicit session revocation and does not grant admin via profile fields", async () => {
