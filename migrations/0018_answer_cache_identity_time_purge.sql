@@ -7,6 +7,7 @@ WHERE lower(replace(replace(replace(replace(replace(replace(replace(replace(repl
   LIKE '%quem sou eu%'
   OR lower(replace(coalesce(question,''),'á','a')) LIKE '%ola alfred, como esta hoje%'
   OR lower(coalesce(question,'')) LIKE '%who am i%'
+  OR lower(replace(replace(coalesce(question,''),'é','e'),'ê','e')) LIKE '%qual e o meu nome%'
   OR lower(coalesce(question,'')) LIKE '%qual meu nome%'
   OR lower(coalesce(question,'')) LIKE '%como me chamo%'
   OR lower(coalesce(question,'')) LIKE '%me conhece%'
@@ -29,5 +30,5 @@ WHERE lower(replace(replace(replace(replace(replace(replace(replace(replace(repl
   OR lower(coalesce(question,'')) LIKE '%what day is it%'
   OR lower(coalesce(answer,'')) LIKE '%nao tenho acesso a informacoes pessoais%'
   OR lower(coalesce(answer,'')) LIKE '%nao tenho informacoes pessoais sobre voce%'
-  OR lower(coalesce(answer,'')) LIKE '%voce e o usuario que esta interagindo comigo%'
+  OR lower(replace(replace(coalesce(answer,''),'ê','e'),'é','e')) LIKE '%voce e o usuario que esta interagindo comigo%'
   OR lower(coalesce(answer,'')) LIKE '%i do not have access to personal information%';
