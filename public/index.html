@@ -2537,8 +2537,12 @@ function planoModelosAutomatico(texto, modo) {
   const candidatos = ordem.map(([provider, preset]) => ({ ...resolverModelo(preset), provider, preset }));
   const elegivel = candidatos.find(x => {
     const status = estado.statusApis[x.provider];
-    const configurado = status !== "nao_configurado" && status !== "erro" && status !== "limitado" && !atingiuLimite(x.provider);
-    return configurado && (x.provider === "cloudflare" || Boolean(window.__alfredProviderConfigured?.[x.provider]) || status === "ativo");
+    if (status === "nao_configurado" || status === "erro" || status === "limitado" || atingiuLimite(x.provider)) return false;
+    const credenciaisConhecidas = window.__alfredProviderConfigured;
+    if (credenciaisConhecidas && typeof credenciaisConhecidas === "object") return Boolean(credenciaisConhecidas[x.provider]);
+    // Compatibilidade com ambientes antigos, nos quais o status de API ativo
+    // era a única confirmação de credencial; nunca presume um segredo pelo catálogo.
+    return x.provider === "cloudflare" || status === "ativo";
   });
   return { nivel, candidatos, escolhido: elegivel || candidatos[0] };
 }
