@@ -3,7 +3,7 @@ export async function onRequestPost({ request, env }) {
   if (!sameOrigin(request)) return json({ error: "Origem não permitida." }, 403);
   if (!env.DB) return json({ error: "Banco de dados não configurado." }, 503);
   const rate = await rateLimit(request, env, "login", 10, 900);
-  if (!rate.ok) return json({ error: "Muitas tentativas de login. Aguarde 15 minutos." }, 429);
+  if (!rate.ok) return json({ error: "Muitas tentativas de login. Aguarde o prazo indicado antes de tentar novamente." }, 429, rate.headers);
   let body;
   try { body = await request.json(); } catch { return json({ error: "Dados inválidos." }, 400); }
   const email = String(body.email || "").trim().toLowerCase();
