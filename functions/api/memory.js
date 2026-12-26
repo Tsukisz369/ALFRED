@@ -14,7 +14,7 @@ export async function onRequestGet({ request, env }) {
   const user = await getUser(request, env);
   if (!user) return json({ error: "Não autenticado." }, 401);
   const rate = await rateLimit(request, env, `memory-read:${user.id}`, 60, 60);
-  if (!rate.ok) return json({ error: "Muitas consultas à memória. Aguarde um pouco." }, 429);
+  if (!rate.ok) return json({ error: "Muitas consultas à memória. Aguarde um pouco." }, 429, rate.headers);
   try {
     const url = new URL(request.url);
     const q = clean(url.searchParams.get("q"), 220).toLocaleLowerCase("pt-BR");
@@ -46,7 +46,7 @@ export async function onRequestPost({ request, env }) {
   const user = await getUser(request, env);
   if (!user) return json({ error: "Não autenticado." }, 401);
   const rate = await rateLimit(request, env, `memory-write:${user.id}`, 40, 3600);
-  if (!rate.ok) return json({ error: "Limite de registros atingido." }, 429);
+  if (!rate.ok) return json({ error: "Limite de registros atingido." }, 429, rate.headers);
   let body;
   try { body = await request.json(); } catch { return json({ error: "Dados inválidos." }, 400); }
   try {
