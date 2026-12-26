@@ -115,8 +115,10 @@ test("shared route limits include Retry-After and profile budgets", async () => 
   assert.match(auth, /standard: \{ limit: 45, windowSeconds: 60 \}/);
   assert.match(auth, /deep: \{ limit: 20, windowSeconds: 60 \}/);
   assert.match(auth, /checkSharedRateLimit/);
+  assert.match(auth, /"Retry-After": String\(retryAfter\)/);
   assert.match(chat, /rateProfileName/);
   assert.match(chat, /routeLocalRate\.headers/);
+  assert.match(chat, /sharedRate\.headers/);
 });
 
 test("auth keeps explicit session revocation and does not grant admin via profile fields", async () => {
