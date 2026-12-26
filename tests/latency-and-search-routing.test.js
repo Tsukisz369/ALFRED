@@ -27,7 +27,7 @@ test("roteamento limita a cascata por orçamento de tempo sem descartar provedor
 });
 
 test("timeouts de provedor não permitem uma única tentativa bloquear o chat por 45–90 segundos", () => {
-  assert.match(html, /const timeoutClienteMs = provider === "openrouter" \? 12000 : 15000/);
+  assert.match(html, /const timeoutClienteMs = tentativaInicialProfunda \\? 25000 : provider === "gemini" \\? 12000/);
   assert.match(backend, /AbortSignal\.timeout\(20000\)/);
   assert.match(backend, /AbortSignal\.timeout\(18000\)/);
   assert.doesNotMatch(html, /AbortSignal\.timeout\(provider === "gemini" \? 90000/);
@@ -52,7 +52,7 @@ test("auto de alta complexidade evita OpenRouter pago e tenta Gemini, Groq e Coh
 
 test("tentativa individual tem timeout curto e timeout não dispara repetição JSON", () => {
   assert.match(html, /const PROVIDER_CHAIN_BUDGET_MS = 60000/);
-  assert.match(html, /const timeoutClienteMs = provider === "openrouter" \? 12000 : 15000/);
+  assert.match(html, /const timeoutClienteMs = tentativaInicialProfunda \\? 25000 : provider === "gemini" \\? 12000/);
   assert.match(html, /networkError\?\.name === "TimeoutError" \|\| networkError\?\.name === "AbortError"\) throw networkError/);
   assert.match(html, /streamError\?\.name === "TimeoutError" \|\| streamError\?\.name === "AbortError"\) throw streamError/);
 });
