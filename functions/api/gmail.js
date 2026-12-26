@@ -37,7 +37,7 @@ export async function onRequestGet({ request, env }) {
   const user = await getUser(request, env);
   if (!user) return json({ error: "Não autenticado." }, 401);
   const rate = await rateLimit(request, env, "gmail-read:" + user.id, 30, 60);
-  if (!rate.ok) return json({ error: "Limite de consultas Gmail atingido." }, 429);
+  if (!rate.ok) return json({ error: "Limite de consultas Gmail atingido." }, 429, rate.headers);
   const cfg = config(env);
   if (!cfg.configured) return json({ ...cfg, connected: false, status: "not_configured" });
   const url = new URL(request.url), action = url.searchParams.get("action") || "status";
@@ -81,7 +81,7 @@ export async function onRequestPost({ request, env }) {
   const user = await getUser(request, env);
   if (!user) return json({ error: "Não autenticado." }, 401);
   const rate = await rateLimit(request, env, "gmail-draft:" + user.id, 10, 3600);
-  if (!rate.ok) return json({ error: "Limite de rascunhos Gmail atingido." }, 429);
+  if (!rate.ok) return json({ error: "Limite de rascunhos Gmail atingido." }, 429, rate.headers);
   if (!config(env).configured) return json({ error: "Conector Gmail não configurado." }, 503);
   let body; try { body = await request.json(); } catch { return json({ error: "JSON inválido." }, 400); }
   const to = String(body.to || "").trim().slice(0, 320), subject = String(body.subject || "").trim().slice(0, 300), text = String(body.text || "").slice(0, 20000);
