@@ -24,7 +24,7 @@ export async function onRequestGet({ request, env }) {
   const user = await getUser(request, env);
   if (!user) return json({ error: "Não autenticado." }, 401);
   const rate = await rateLimit(request, env, `groq-models:${user.id}`, 20, 60);
-  if (!rate.ok) return json({ error: "Limite temporário de consultas ao catálogo atingido." }, 429);
+  if (!rate.ok) return json({ error: "Limite temporário de consultas ao catálogo atingido." }, 429, rate.headers);
   const key = String(env.GROQ_API_KEY || "").trim();
   if (!key) return json({ error: "GROQ_API_KEY não está configurada." }, 503);
   try {
