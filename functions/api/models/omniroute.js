@@ -47,7 +47,7 @@ export async function onRequestGet({ request, env }) {
     const payload = await response.json().catch(() => ({}));
     if (!response.ok) {
       const detail = payload?.error?.message || payload?.error || payload?.message || `HTTP ${response.status}`;
-      return json({ error: `OmniRoute Models API: ${String(detail).slice(0, 350)}` }, response.status === 429 ? 429 : 502);
+      return json({ error: `OmniRoute Models API: ${String(detail).slice(0, 350)}` }, response.status === 429 ? 429 : 502, response.status === 429 && response.headers.get("Retry-After") ? { "Retry-After": response.headers.get("Retry-After") } : {});
     }
     return json({ models: normalizarModelosOmniRoute(payload), fetchedAt: new Date().toISOString() });
   } catch (error) {
