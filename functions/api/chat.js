@@ -17,7 +17,7 @@ import { classifyIntelligenceRoute, selectIntelligentHistory } from "../_intelli
 import { openProviderTextStream, createAlfredSseResponse } from "../_chat-sse.js";
 import { loadEpisodicFacts, storeEpisodicFact } from "../_episodic-memory.js";
 import { shouldVerifyCritical, assessCriticalEvidence } from "../_critical-verification.js";
-import { buildIdentitySystemPrompt, enforceLocalGreeting } from "../_identity-core.js";
+import { buildIdentitySystemPrompt, enforceLocalGreeting, enforceProfileTreatment } from "../_identity-core.js";
 /**
  * Alfred — Worker Backend (Cloudflare Pages Functions)
  * Arquivo: functions/api/chat.js
@@ -267,14 +267,35 @@ async function handleChatRequest(context, requestAudit = {}) {
   const { messages, systemPrompt, language } = body;
   const identityLocale = typeof language === "string" ? language : "pt-BR";
   const submittedProfile = body.profile && typeof body.profile === "object" ? body.profile : {};
+  // Always load the authenticated user's saved profile from D1. Never depend on
+  // the browser sending it (the fast path intentionally sends a minimal payload).
+  let savedProfile = {};
+  try {
+    savedProfile = await env.DB.prepare(
+      "SELECT display_name, gender_identity, treatment, occupation, education, interests, goals, about, country_region, birth_date, preferred_language FROM user_profiles WHERE user_id = ?"
+    ).bind(user.id).first() || {};
+  } catch (profileError) {
+    console.warn("Could not load saved user profile for chat:", profileError?.message || profileError);
+  }
+  const profileSource = { ...submittedProfile, ...savedProfile };
+  const profileContext = request.cf || {};
   const identityProfile = {
-    // Authenticated account data is authoritative; display preferences are per-user.
-    name: user.name || user.preferredName || submittedProfile.name || submittedProfile.full_name || "",
-    preferredName: submittedProfile.preferredName || submittedProfile.displayName || user.preferredName || "",
-    honorific: submittedProfile.honorific || user.honorific || "",
-    formOfAddress: submittedProfile.formOfAddress || submittedProfile.treatment || user.formOfAddress || "",
-    locale: submittedProfile.locale || user.locale || identityLocale,
-    timezone: body.timezone || submittedProfile.timezone || user.timezone || user.timeZone || "America/Bahia",
+    ...profileSource,
+    name: user.name || submittedProfile.name || submittedProfile.full_name || "",
+    preferredName: profileSource.display_name || submittedProfile.preferredName || submittedProfile.displayName || user.preferredName || user.name || "",
+    treatment: profileSource.treatment || submittedProfile.honorific || submittedProfile.formOfAddress || user.honorific || user.formOfAddress || "",
+    honorific: profileSource.treatment || submittedProfile.honorific || submittedProfile.formOfAddress || user.honorific || user.formOfAddress || "",
+    gender_identity: profileSource.gender_identity || "",
+    country_region: profileSource.country_region || "",
+    birth_date: profileSource.birth_date || "",
+    occupation: profileSource.occupation || "",
+    education: profileSource.education || "",
+    interests: profileSource.interests || "",
+    goals: profileSource.goals || "",
+    about: profileSource.about || "",
+    locale: profileSource.preferred_language || submittedProfile.locale || user.locale || identityLocale,
+    timezone: body.timezone || profileContext.timezone || submittedProfile.timezone || user.timezone || user.timeZone || "America/Bahia",
+    context: { country: profileContext.country || "", region: profileContext.region || "", timezone: profileContext.timezone || "" },
   };
   const identitySystemPrompt = buildIdentitySystemPrompt(identityProfile, identityLocale, {
     timezone: identityProfile.timezone || "America/Bahia",
@@ -715,6 +736,8 @@ async function handleChatRequest(context, requestAudit = {}) {
   if (mensagemTrivial || mensagemConversacionalSimples) {
     result.text = enforceLocalGreeting(result.text, new Date(), identityProfile.timezone || "America/Bahia");
   }
+  // Apply the saved form of address consistently to greetings and direct vocatives.
+  result.text = enforceProfileTreatment(result.text, identityProfile);
   const effectiveModel = result.model || model;
   const lastUserMessage = [...messages].reverse().find(message => message?.role === "user")?.content || "";
   // Trace sem conteúdo de conversa: somente métricas técnicas agregáveis.
