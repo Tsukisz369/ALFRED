@@ -72,7 +72,7 @@ export async function readRepoFile(row,token,path,branch=row.default_branch) {
 
 export async function onRequestGet({request,env}) {
   const user=await getUser(request,env); if(!user)return json({error:"Não autenticado."},401);
-  const rate=await rateLimit(request,env,`github:${user.id}`,50,60);if(!rate.ok)return json({error:"Limite de operações GitHub atingido. Aguarde um minuto."},429);
+  const rate=await rateLimit(request,env,`github:${user.id}`,50,60);if(!rate.ok)return json({error:"Limite de operações GitHub atingido. Aguarde o prazo indicado antes de tentar novamente."},429,rate.headers);
   if(!env.GITHUB_TOKEN_ENCRYPTION_KEY)return json({connected:false,configured:false,error:"Integração GitHub aguardando a chave de criptografia no Cloudflare."});
   try{
     const row=await getConnection(env.DB,user.id); if(!row)return json({connected:false,configured:true});
