@@ -274,9 +274,12 @@ async function handleChatRequest(context, requestAudit = {}) {
     honorific: submittedProfile.honorific || user.honorific || "",
     formOfAddress: submittedProfile.formOfAddress || submittedProfile.treatment || user.formOfAddress || "",
     locale: submittedProfile.locale || user.locale || identityLocale,
-    timezone: body.timezone || submittedProfile.timezone || user.timezone || user.timeZone || "America/Sao_Paulo",
+    timezone: body.timezone || submittedProfile.timezone || user.timezone || user.timeZone || "America/Bahia",
   };
-  const identitySystemPrompt = buildIdentitySystemPrompt(identityProfile, identityLocale);
+  const identitySystemPrompt = buildIdentitySystemPrompt(identityProfile, identityLocale, {
+    timezone: identityProfile.timezone || "America/Bahia",
+    now: new Date(),
+  });
   let model = String(body.model || "");
   let provider = String(body.provider || "");
   if (!messages || !provider || !model) {
