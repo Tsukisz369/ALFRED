@@ -106,7 +106,7 @@ export function enforceProfileTreatment(text, profile = {}) {
   }
   // If a short greeting omits the preferred name, preserve the mandatory title.
   const greetingOnly = new RegExp(`^(\\s*(?:boa madrugada|bom dia|boa tarde|boa noite|ol[aá])\\s*)([.!?])`, "i");
-  result = result.replace(greetingOnly, (_match, prefix, punctuation) => prefix.replace(/\\s+$/, "") + ", " + honorific + punctuation);
+  result = result.replace(greetingOnly, (_match, prefix, punctuation) => prefix.trimEnd() + ", " + honorific + punctuation);
   return result;
 }
 
