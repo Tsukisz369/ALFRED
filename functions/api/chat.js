@@ -255,7 +255,6 @@ export function extrairCabecalhosLimiteGroq(headers) {
 
 async function handleChatRequest(context, requestAudit = {}) {
   const { request, env } = context;
-  const { forceContext7 = false } = requestAudit;
   const marcarFase = (phase, extra = {}) => Object.assign(requestAudit, { phase, ...extra });
   marcarFase("autenticacao");
   const user = await getUser(request, env);
@@ -322,7 +321,6 @@ async function handleChatRequest(context, requestAudit = {}) {
   }
   if (!Array.isArray(messages) || messages.length > 100 || messages.some(m => !m || !["user", "assistant"].includes(m.role) || typeof m.content !== "string" || m.content.length > 30000)) return json({ error: "Histórico de mensagens inválido." }, 400);
 
-  const forceContext7 = !mensagemConversacionalSimples && body.forceContext7 === true && /\\bcontext7\\b/i.test(String(mensagemAtual));
   const mensagemAtual = [...messages].reverse().find(message => message.role === "user")?.content || "";
   const episodicContext = await loadEpisodicFacts(env.DB, user.id, 10);
   const sourceMessageId = String(request.headers.get("X-Request-Id") || "").slice(0, 120) || null;
