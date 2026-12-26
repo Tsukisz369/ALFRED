@@ -98,7 +98,6 @@ export function enforceProfileTreatment(text, profile = {}) {
     Doutor: "doutor", Doutora: "doutora", Mestre: "mestre",
   })[treatment] || treatment;
   const escapedName = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const escapedTreatment = honorific.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   const vocative = new RegExp(`(\\b(?:boa madrugada|bom dia|boa tarde|boa noite|ol[aá]|certamente|claro|pois n[aã]o),\\s*)(?!(?:sr\\.?|sra\\.?|senhor|senhora|senhorita|doutor|doutora|mestre)\\b)(${escapedName})\\b`, "i");
   result = result.replace(vocative, (_match, prefix, matchedName) => prefix + honorific + " " + matchedName);
   const bareVocative = new RegExp(`(^|[.!?]\\s*)(${escapedName})(?=[,!.?])`, "i");
@@ -142,5 +141,5 @@ export function buildIdentitySystemPrompt(profile = {}, locale = "pt", clock = {
     : key === "es"
       ? ` Dirígete a la persona por su nombre preferido y respeta estrictamente el tratamiento guardado. Nombre: "${name}"; tratamiento obligatorio: "${treatment}".`
       : ` Dirija-se à pessoa pelo nome preferido e respeite rigorosamente a forma de tratamento salva. Nome preferido: "${name}"; tratamento obrigatório: "${treatment}".`;
-  return `${persona}${addressInstruction} Responda em ${language}.${clockInstruction}${profileBlock ? "\\n\\n" + profileBlock : ""}`;
+  return `${persona}${addressInstruction} Responda em ${language}.${clockInstruction}${profileBlock ? "\n\n" + profileBlock : ""}`;
 }
