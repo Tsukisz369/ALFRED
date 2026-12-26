@@ -531,8 +531,6 @@ async function handleChatRequest(context, requestAudit = {}) {
     }
     if (!groqReservation.ok) {
       const error = groqReservation.error || "A solicitação não cabe na janela de tokens por minuto da Groq.";
-      // Permite que a cascata tente outro provedor em vez de devolver 413 ao
-      // navegador como se o trabalho inteiro tivesse falhado.
       return json({
         error,
         provider,
