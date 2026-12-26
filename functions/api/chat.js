@@ -184,6 +184,15 @@ export async function reservarCotaGroq(db, model, messages, maxOutputTokens, sys
   }
   const inputChars = (Array.isArray(messages) ? messages : []).reduce((sum, m) => sum + String(m?.content || "").length, 0) + String(systemPrompt || "").length;
   const inputTokens = Math.ceil(inputChars / 4);
+  const GROQ_INPUT_TOKEN_BUDGET = 6000;
+  if (inputTokens > GROQ_INPUT_TOKEN_BUDGET) {
+    return {
+      ok: false,
+      status: 413,
+      code: "GROQ_TPM_BUDGET",
+      error: `O contexto foi estimado em ${inputTokens.toLocaleString("pt-BR")} tokens e excede o orçamento preventivo de ${GROQ_INPUT_TOKEN_BUDGET.toLocaleString("pt-BR")} tokens de entrada para Groq. A cascata deve seguir para outro provedor.`,
+    };
+  }
   const requestedOutput = Number(maxOutputTokens) || 1800;
   // Function calling usa duas requisições: entrada repetida, duas saídas e até 2.000 tokens de retorno.
   let toolCalling = Boolean(enableTools);
@@ -547,16 +556,20 @@ async function handleChatRequest(context, requestAudit = {}) {
       return json({ error: "Não foi possível consultar/reservar a cota global da Groq no D1. A chamada foi interrompida para não ultrapassar os limites da organização." }, 503);
     }
     if (!groqReservation.ok) {
+      const status = groqReservation.status || 413;
       const error = groqReservation.error || "A solicitação não cabe na janela de tokens por minuto da Groq.";
+      const upstreamCode = status === 413
+        ? "GROQ_TPM_BUDGET"
+        : status === 429 ? "GROQ_RATE_LIMIT" : "GROQ_REQUEST_REJECTED";
       return json({
         error,
         provider,
         model,
-        upstreamStatus: groqReservation.status || 413,
-        upstreamCode: "GROQ_TPM_BUDGET",
-        retryable: true,
+        upstreamStatus: status,
+        upstreamCode,
+        retryable: status === 413 || status === 429,
         quota: GROQ_MODEL_LIMITS[model] || null,
-      }, groqReservation.status || 413);
+      }, status);
     }
     // O orçamento da Groq é ajustado à janela TPM específica do modelo.
   }
