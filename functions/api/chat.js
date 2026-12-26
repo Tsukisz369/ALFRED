@@ -713,7 +713,9 @@ async function handleChatRequest(context, requestAudit = {}) {
   }
 
   if (mensagemTrivial || mensagemConversacionalSimples) {
-    result.text = enforceLocalGreeting(result.text, new Date(), identityProfile.timezone || "America/Bahia");\n  }\n  const effectiveModel = result.model || model;
+    result.text = enforceLocalGreeting(result.text, new Date(), identityProfile.timezone || "America/Bahia");
+  }
+  const effectiveModel = result.model || model;
   const lastUserMessage = [...messages].reverse().find(message => message?.role === "user")?.content || "";
   // Trace sem conteúdo de conversa: somente métricas técnicas agregáveis.
   if (env.DB) {
