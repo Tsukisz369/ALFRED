@@ -252,7 +252,7 @@ async function handleChatRequest(context, requestAudit = {}) {
   if (!user) return json({ error: "Não autenticado." }, 401);
   marcarFase("limite_de_uso");
   const rate = await rateLimit(request, env, `chat:${user.id}`, 30, 60);
-  if (!rate.ok) return json({ error: "Você atingiu o limite de 30 mensagens por minuto. Aguarde um pouco." }, 429);
+  if (!rate.ok) return json({ error: "Você atingiu o limite de mensagens por minuto. Aguarde o prazo indicado antes de tentar novamente." }, 429, rate.headers);
   const headers = { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" };
 
   marcarFase("leitura_da_solicitacao");
