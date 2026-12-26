@@ -17,7 +17,7 @@ import { classifyIntelligenceRoute, selectIntelligentHistory } from "../_intelli
 import { openProviderTextStream, createAlfredSseResponse } from "../_chat-sse.js";
 import { loadEpisodicFacts, storeEpisodicFact } from "../_episodic-memory.js";
 import { shouldVerifyCritical, assessCriticalEvidence } from "../_critical-verification.js";
-import { buildIdentitySystemPrompt } from "../_identity-core.js";
+import { buildIdentitySystemPrompt, enforceLocalGreeting } from "../_identity-core.js";
 /**
  * Alfred — Worker Backend (Cloudflare Pages Functions)
  * Arquivo: functions/api/chat.js
@@ -299,7 +299,7 @@ async function handleChatRequest(context, requestAudit = {}) {
     : "";
   const intelligenceRoute = classifyIntelligenceRoute(mensagemAtual);
   const mensagemNormalizadaIdentidade = String(mensagemAtual).toLocaleLowerCase("pt-BR").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-  const perguntaIdentidade = /\b(?:quem sou eu|who am i|qual (?:e )?(?:o )?meu nome|como (?:eu )?me chamo|what is my name|me conhece|voce me conhece|o que voce sabe sobre mim|o que voce lembra de mim|what do you know about me|what do you remember about me)\b/i.test(mensagemNormalizadaIdentidade);
+  const perguntaIdentidade = /\b(?:quem sou eu|voce sabe quem eu sou|sabe quem eu sou|voce sabe meu nome|sabe meu nome|quem e kim|who am i|do you know who i am|do you know me|what is my name|qual (?:e )?(?:o )?meu nome|como (?:eu )?me chamo|me conhece|voce me conhece|o que voce sabe sobre mim|o que voce lembra de mim|what do you know about me|what do you remember about me)\b/i.test(mensagemNormalizadaIdentidade);
   const mensagemTrivial = !perguntaIdentidade && isTrivialConversationMessage(mensagemAtual);
   const mensagemConversacionalSimples = !perguntaIdentidade && isSimpleConversationalMessage(mensagemAtual) && body.disableTools !== false;
   const logicalAlias = perguntaIdentidade ? "general" : mensagemConversacionalSimples || intelligenceRoute.route === "fast" ? "fast" : "general";
@@ -317,10 +317,13 @@ async function handleChatRequest(context, requestAudit = {}) {
   // Identidade e saudações priorizam provedores aderentes à persona; BYOK nunca é redirecionado.
   if ((mensagemTrivial || perguntaIdentidade) && !requestHasByok) {
     try {
-      if (providerTransport.isConfigured("gemini")) {
+      // Identity requests use an explicit capability order, never the generic auto alias order.
+      const identityProviderOrder = ["gemini", "groq", "cloudflare"];
+      const identityProvider = identityProviderOrder.find(candidate => providerTransport.isConfigured(candidate));
+      if (identityProvider === "gemini") {
         provider = "gemini";
         model = String(env.ALFRED_GREETING_GEMINI_MODEL || "gemini-3.5-flash-lite");
-      } else if (providerTransport.isConfigured("groq")) {
+      } else if (identityProvider === "groq") {
         provider = "groq";
         model = String(env.ALFRED_GREETING_GROQ_MODEL || "openai/gpt-oss-20b");
       }
@@ -411,10 +414,10 @@ async function handleChatRequest(context, requestAudit = {}) {
   const pedidoPesquisaAcademica = /\b(fontes? academ|artigos? academ|bibliografia|teses?|dissertacoes?|estudos? historiograficos?|pesquise fontes?)\b/.test(mensagemNormalizadaPesquisa);
   marcarFase("consulta_mkqa", { provider, model });
   const perguntaSobreConversa = mensagemAtual.length <= 280 && /\b(?:chat|conversa|resposta|respondeu|cortou|cortada|nome|alfred|vc|você)\b/i.test(mensagemAtual);
-  if (mensagemConversacionalSimples || mensagemTrivial || perguntaSobreConversa) {
+  if (mensagemConversacionalSimples || mensagemTrivial || perguntaSobreConversa || perguntaIdentidade) {
     auditoriaMKQA = {
       dataset: "MKQA", attempted: false, status: "skipped_conversational_message",
-      reason: "Mensagem conversacional ou sobre o próprio chat: MKQA não é pertinente e embeddings não se justificam.",
+      reason: perguntaIdentidade ? "Pergunta de identidade pessoal: MKQA não é pertinente e foi explicitamente desativada." : "Mensagem conversacional ou sobre o próprio chat: MKQA não é pertinente e embeddings não se justificam.",
       language: idiomaSolicitado, matches: 0, candidates: 0, method: null,
     };
   } else if (body.skipMKQA !== true && pedidoPesquisaAcademica) {
@@ -468,9 +471,11 @@ async function handleChatRequest(context, requestAudit = {}) {
   const plannerMethod = plannerResult?.method || null;
   const roleInstructions = agentRolesEnabled ? buildRoleInstructions(agentRolePlan, idiomaPersona) : "";
   const personaBase = "Você é ALFRED, mordomo britânico culto, discreto e perspicaz, com a eficiência analítica de J.A.R.V.I.S. Mantenha cordialidade natural, humor seco sutil e eficiência direta. Não afirme possuir consciência, sentimentos ou experiências próprias.";
-  const routeInstructions = mensagemConversacionalSimples
-    ? personaBase + " Responda de modo natural, conciso e atento ao contexto; dispense fórmulas automáticas de abertura e encerramento." + episodicContext.prompt
-    : String(systemPrompt || "") + episodicContext.prompt + criticalVerificationInstructions + contextoMKQA + promptCompletude + promptIdioma + promptQualidade + promptFluxoDesenvolvimento + promptContext7Obrigatorio + promptFerramentasCloudflare + promptPerfilCognitivo + "\n\n" + roleInstructions + buildCoordinatorInstructions() + buildGovernancePrompt({ task: cognitive.task || cognitive.profile, toolsEnabled: !(mensagemTrivial || body.disableTools === true) });
+  const routeInstructions = perguntaIdentidade
+    ? personaBase + " Responda à pergunta de identidade usando somente o contexto pessoal explicitamente fornecido abaixo. Não diga que não tem acesso a informações pessoais quando houver dados no contexto. Não use datasets, MKQA, memória episódica ou ferramentas nesta resposta.\n\nCONTEXTO PESSOAL AUTORIZADO:\n" + String(systemPrompt || "")
+    : mensagemConversacionalSimples
+      ? personaBase + " Responda de modo natural, conciso e atento ao contexto; dispense fórmulas automáticas de abertura e encerramento."
+      : String(systemPrompt || "") + episodicContext.prompt + criticalVerificationInstructions + contextoMKQA + promptCompletude + promptIdioma + promptQualidade + promptFluxoDesenvolvimento + promptContext7Obrigatorio + promptFerramentasCloudflare + promptPerfilCognitivo + "\n\n" + roleInstructions + buildCoordinatorInstructions() + buildGovernancePrompt({ task: cognitive.task || cognitive.profile, toolsEnabled: !(mensagemTrivial || body.disableTools === true) });
   // Identity Core is invariant: optional fast-path context may be omitted, never this prompt.
   const systemPromptEfetivo = identitySystemPrompt + "\n\n" + routeInstructions;
   const ferramentasDesativadas = mensagemConversacionalSimples || body.disableTools === true;
@@ -707,6 +712,9 @@ async function handleChatRequest(context, requestAudit = {}) {
     } catch {}
   }
 
+  if (mensagemTrivial || mensagemConversacionalSimples) {
+    result.text = enforceLocalGreeting(result.text, new Date(), identityProfile.timezone || "America/Bahia");
+  }
   const effectiveModel = result.model || model;
   const lastUserMessage = [...messages].reverse().find(message => message?.role === "user")?.content || "";
   // Trace sem conteúdo de conversa: somente métricas técnicas agregáveis.

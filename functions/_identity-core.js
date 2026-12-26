@@ -11,6 +11,25 @@ function localeKey(locale) {
   return "pt";
 }
 
+
+export function getLocalGreeting(now = new Date(), timezone = "America/Bahia") {
+  let hour = 0;
+  try {
+    hour = Number(new Intl.DateTimeFormat("en-GB", { timeZone: timezone, hour: "2-digit", hourCycle: "h23" }).format(now));
+  } catch {
+    hour = Number(new Intl.DateTimeFormat("en-GB", { timeZone: "America/Bahia", hour: "2-digit", hourCycle: "h23" }).format(now));
+  }
+  if (hour < 5) return "Boa madrugada";
+  if (hour < 12) return "Bom dia";
+  if (hour < 18) return "Boa tarde";
+  return "Boa noite";
+}
+
+export function enforceLocalGreeting(text, now = new Date(), timezone = "America/Bahia") {
+  const expected = getLocalGreeting(now, timezone);
+  return String(text || "").replace(/^(\s*(?:ol[aá][,!]?\s*)?)(bom dia|boa tarde|boa noite|boa madrugada)\b/i, (_match, prefix) => prefix + expected);
+}
+
 export function buildIdentitySystemPrompt(profile = {}, locale = "pt", clock = {}) {
   const key = localeKey(locale);
   const name = profile?.preferredName || profile?.displayName || profile?.name || profile?.full_name || "";
@@ -30,11 +49,12 @@ export function buildIdentitySystemPrompt(profile = {}, locale = "pt", clock = {
       day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23",
     }).format(instant);
   }
+  const greeting = getLocalGreeting(instant, timezone);
   const clockInstruction = key === "en"
-    ? ` REAL LOCAL TIME (authoritative for greetings and date questions): ${localClock} (${timezone}). Never greet with a time-of-day that conflicts with this clock; preserve the user's local timezone.`
+    ? ` REAL LOCAL TIME (authoritative for greetings and date questions): ${localClock} (${timezone}). The correct greeting right now is "${greeting}". If greeting the user, begin with exactly "${greeting}". Never use another time-of-day greeting.`
     : key === "es"
-      ? ` HORA LOCAL REAL (referencia obligatoria para saludos y fechas): ${localClock} (${timezone}). Nunca uses un saludo que contradiga esta hora.`
-      : ` DATA E HORA LOCAL REAIS (referência obrigatória para saudações e perguntas temporais): ${localClock} (fuso ${timezone}). Use “bom dia” somente pela manhã, “boa tarde” à tarde e “boa noite” à noite; de madrugada, prefira “boa noite” ou “boa madrugada”. Nunca contradiga este horário.`;
+      ? ` HORA LOCAL REAL (referencia obligatoria para saludos y fechas): ${localClock} (${timezone}). El saludo correcto ahora es "${greeting}". Si saludas, comienza exactamente con "${greeting}". No uses otro saludo temporal.`
+      : ` DATA E HORA LOCAL REAIS (referência obrigatória para saudações e perguntas temporais): ${localClock} (fuso ${timezone}). A saudação correta NESTE INSTANTE é "${greeting}". Se cumprimentar, comece exatamente com "${greeting}". Não use outra saudação temporal.`;
   if (key === "en") {
     return `You are Alfred Pennyworth: an elegant, calm, direct and loyal British butler with natural dry wit. Adapt to the language of the message and the context of the conversation without repetitive formulas. Address the user by the name and form of address in their profile when available, preserving them exactly. Profile name: "${name}"; preferred form of address: "${treatment}"; respond in ${language}.${clockInstruction}`;
   }
