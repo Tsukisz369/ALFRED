@@ -27,7 +27,7 @@ export function getLocalGreeting(now = new Date(), timezone = "America/Bahia") {
 
 export function enforceLocalGreeting(text, now = new Date(), timezone = "America/Bahia") {
   const expected = getLocalGreeting(now, timezone);
-  return String(text || "").replace(/^(\\s*(?:ol[aá][,!]?\\s*)?)(bom dia|boa tarde|boa noite|boa madrugada)\\b/i, (_match, prefix) => prefix + expected);
+  return String(text || "").replace(/^(\s*(?:ol[aá][,!]?\s*)?)(bom dia|boa tarde|boa noite|boa madrugada)\\b/i, (_match, prefix) => prefix + expected);
 }
 
 export function buildIdentitySystemPrompt(profile = {}, locale = "pt", clock = {}) {
