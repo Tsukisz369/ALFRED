@@ -63,7 +63,7 @@ export async function onRequestGet({ request, env }) {
   const user = await getUser(request, env);
   if (!user) return json({ error: "Não autenticado." }, 401);
   const rate = await rateLimit(request, env, `self-awareness:${user.id}`, 20, 60);
-  if (!rate.ok) return json({ error: "Muitas consultas. Aguarde um pouco." }, 429);
+  if (!rate.ok) return json({ error: "Muitas consultas. Aguarde um pouco." }, 429, rate.headers);
   try {
     await ensureTables(env.DB);
     const report = await inspect(env, user);
@@ -83,7 +83,7 @@ export async function onRequestPost({ request, env }) {
   const user = await getUser(request, env);
   if (!user) return json({ error: "Não autenticado." }, 401);
   const rate = await rateLimit(request, env, `self-proposal:${user.id}`, 10, 3600);
-  if (!rate.ok) return json({ error: "Limite de propostas atingido. Tente mais tarde." }, 429);
+  if (!rate.ok) return json({ error: "Limite de propostas atingido. Tente mais tarde." }, 429, rate.headers);
   let body;
   try { body = await request.json(); } catch { return json({ error: "Dados inválidos." }, 400); }
   const title = String(body.title || "").trim().slice(0, 120);
