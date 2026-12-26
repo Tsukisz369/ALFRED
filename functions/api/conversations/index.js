@@ -12,7 +12,7 @@ export async function onRequestPost({ request, env }) {
   const user = await getUser(request, env);
   if (!user) return json({ error: "Não autenticado." }, 401);
   const rate = await rateLimit(request, env, `save:${user.id}`, 30, 60);
-  if (!rate.ok) return json({ error: "Muitas gravações. Aguarde um pouco." }, 429);
+  if (!rate.ok) return json({ error: "Muitas gravações. Aguarde um pouco." }, 429, rate.headers);
   let body;
   try { body = await request.json(); } catch { return json({ error: "Dados inválidos." }, 400); }
   const id = String(body.id || "");
