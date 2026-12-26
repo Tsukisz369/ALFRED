@@ -54,7 +54,7 @@ test("service worker v44 forces activation, claims clients and removes old shell
   assert.match(sw, /clients\.claim\(\)/);
   assert.match(sw, /key\.startsWith\(CACHE_PREFIX\).*key !== CACHE_NAME/);
   assert.match(sw, /voice-stream\.js\?v=42/);
-  assert.match(html, /service-worker\.js\?v=43/);
+  assert.match(html, /service-worker\.js\?v=44/);
   assert.match(html, /voice-stream\.js\?v=42/);
   assert.match(html, /updateViaCache:"none"/);
 });
