@@ -529,7 +529,20 @@ async function handleChatRequest(context, requestAudit = {}) {
       console.error("Falha ao reservar cota global Groq:", quotaError);
       return json({ error: "Não foi possível consultar/reservar a cota global da Groq no D1. A chamada foi interrompida para não ultrapassar os limites da organização." }, 503);
     }
-    if (!groqReservation.ok) return json({ error: groqReservation.error, provider, model, quota: GROQ_MODEL_LIMITS[model] || null }, groqReservation.status);
+    if (!groqReservation.ok) {
+      const error = groqReservation.error || "A solicitação não cabe na janela de tokens por minuto da Groq.";
+      // Permite que a cascata tente outro provedor em vez de devolver 413 ao
+      // navegador como se o trabalho inteiro tivesse falhado.
+      return json({
+        error,
+        provider,
+        model,
+        upstreamStatus: groqReservation.status || 413,
+        upstreamCode: "GROQ_TPM_BUDGET",
+        retryable: true,
+        quota: GROQ_MODEL_LIMITS[model] || null,
+      }, groqReservation.status || 413);
+    }
     // O orçamento da Groq é ajustado à janela TPM específica do modelo.
   }
 
