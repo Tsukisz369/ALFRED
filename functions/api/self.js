@@ -41,7 +41,7 @@ export async function onRequestGet({ request, env }) {
   const user = await getUser(request, env);
   if (!user) return json({ error: "Não autenticado." }, 401);
   const rate = await rateLimit(request, env, `self-knowledge:${user.id}`, 8, 60);
-  if (!rate.ok) return json({ error: "Aguarde um minuto antes de atualizar o autoconhecimento." }, 429);
+  if (!rate.ok) return json({ error: "Aguarde um minuto antes de atualizar o autoconhecimento." }, 429, rate.headers);
 
   if (!env.DB || !env.GITHUB_TOKEN_ENCRYPTION_KEY) {
     return json({ available: false, githubConnected: false, reason: "A integração GitHub ou sua chave de criptografia ainda não está configurada.", deploymentStatus: "not_connected" });
