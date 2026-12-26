@@ -60,6 +60,7 @@ test("tentativa individual tem timeout curto e timeout não dispara repetição 
 test("a tentativa inicial Gemini recebe até 25 s somente em alta complexidade", () => {
   assert.match(html, /initialAttempt: true/);
   assert.match(html, /highComplexity: infoModelo\.nivelComplexidade === "alta"/);
+  assert.match(html, /const timeoutClienteMs = tentativaInicialProfunda \\? 25000/);
   assert.match(html, /const tentativaInicialProfunda = Boolean\(opcoes\.initialAttempt && opcoes\.highComplexity && provider === "gemini"\)/);
 });
 
