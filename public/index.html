@@ -3450,7 +3450,7 @@ async function chamarBackend(mensagens, infoModelo, contextoBusca, opcoes = {}) 
   const onStage = typeof opcoes.onStage === "function" ? opcoes.onStage : () => {};
   // Um provedor não pode consumir sozinho o orçamento da cascata.
   const tentativaInicialProfunda = Boolean(opcoes.initialAttempt && opcoes.highComplexity && provider === "gemini");
-  const timeoutClienteMs = tentativaInicialProfunda ? 25000 : provider === "openrouter" ? 12000 : 15000;
+  const timeoutClienteMs = tentativaInicialProfunda ? 25000 : provider === "gemini" ? 12000 : provider === "openrouter" ? 10000 : 15000;
 
     const registrarAuditoriaDoServidor = payload => {
       const qa = payload?.audit?.datasets?.mkqa;
