@@ -262,7 +262,7 @@ async function handleChatRequest(context, requestAudit = {}) {
   marcarFase("limite_de_uso");
   // A rota recebe um teto conservador antes de ler o corpo. A política
   // diferenciada é aplicada depois da classificação da mensagem.
-  const rate = await rateLimit(request, env, `chat:${user.id}`, 45, 60);
+  const rate = await rateLimit(request, env, `chat:${user.id}`, 120, 60);
   if (!rate.ok) return json({ error: "Você atingiu o limite de mensagens por minuto. Aguarde o prazo indicado antes de tentar novamente." }, 429, rate.headers);
   const headers = { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" };
 
@@ -332,9 +332,11 @@ async function handleChatRequest(context, requestAudit = {}) {
     ? "\n\nMODO CONSELHO: para esta tarefa crítica, diferencie fatos verificados de inferências; use somente evidências efetivamente presentes no turno, não invente fontes e declare explicitamente o que não pôde ser verificado."
     : "";
   const intelligenceRoute = classifyIntelligenceRoute(mensagemAtual);
-  const rateProfileName = intelligenceRoute.route === "deep"
-    ? "deep"
-    : intelligenceRoute.route === "fast" ? "fast" : "standard";
+  const pedidoPesquisaRateLimit = /\b(?:pesquis|fontes?|bibliografia|artigos?|acad[eê]mic|crossref|openalex|scielo|bdtd|teses?|disserta[cç][oõ]es?)\b/i.test(mensagemAtual);
+  const rateProfileName = pedidoPesquisaRateLimit
+    ? "research"
+    : intelligenceRoute.route === "deep" ? "deep"
+      : intelligenceRoute.route === "fast" ? "fast" : "standard";
   const rateProfile = resolveRateLimitProfile(rateProfileName);
   if (rateProfile) {
     const sharedRate = await checkSharedRateLimit(
