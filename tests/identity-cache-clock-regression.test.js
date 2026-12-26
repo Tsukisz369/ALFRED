@@ -4,7 +4,7 @@ import { isAnswerCacheQuestionRestricted, isSafeAnswerCacheEntry, isSafeAnswerCa
 import { buildIdentitySystemPrompt } from "../functions/_identity-core.js";
 
 test("identity, greetings and temporal questions bypass answer cache", () => {
-  for (const q of ["Quem sou eu?", "QUAL É O MEU NOME?", "Como me chamo?", "Me conhece?", "O que você sabe sobre mim?", "Who am I?", "What is my name?", "Bom dia", "Boa tarde", "Boa noite", "Como está hoje?", "Que horas são?", "Que dia é hoje?"]) {
+  for (const q of ["Quem sou eu?", "Quem é você?", "Me fale sobre você", "QUAL É O MEU NOME?", "Como me chamo?", "Me conhece?", "O que você sabe sobre mim?", "Who am I?", "What is my name?", "Bom dia", "Boa tarde", "Boa noite", "Como está hoje?", "Que horas são?", "Que dia é hoje?"]) {
     assert.equal(isAnswerCacheQuestionRestricted(q), true, q);
     assert.equal(isSafeAnswerCacheWrite({ question:q, answer:"Resposta válida e longa o suficiente.", model:"granite-4", provider:"cloudflare" }), false, q);
   }
