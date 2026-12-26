@@ -9,7 +9,7 @@ export async function onRequestGet({ request, env }) {
   const user = await getUser(request, env);
   if (!user) return json({ error: "Não autenticado." }, 401);
   const rate = await rateLimit(request, env, `data-export:${user.id}`, 5, 3600);
-  if (!rate.ok) return json({ error: "Limite de exportações atingido. Tente novamente mais tarde." }, 429);
+  if (!rate.ok) return json({ error: "Limite de exportações atingido. Tente novamente mais tarde." }, 429, rate.headers);
   try {
     const [account, conversations, profile, memories, events, feedback, preferences, tasks, files, github, drive, evaluations] = await Promise.all([
       env.DB.prepare("SELECT id,email,name,created_at FROM users WHERE id=?").bind(user.id).first(),
