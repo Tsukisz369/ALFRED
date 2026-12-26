@@ -12,7 +12,7 @@ export async function onRequestGet({ request, env }) {
   const user = await getUser(request, env);
   if (!user) return json({ error: "Não autenticado." }, 401);
   const rate = await rateLimit(request, env, "connectors:" + user.id, 30, 60);
-  if (!rate.ok) return json({ error: "Muitas consultas ao hub de conectores." }, 429);
+  if (!rate.ok) return json({ error: "Muitas consultas ao hub de conectores." }, 429, rate.headers);
   const [github, drive, home, gmail] = await Promise.all([
     hasRow(env.DB, "github_connections", user.id),
     hasRow(env.DB, "drive_connections", user.id),
