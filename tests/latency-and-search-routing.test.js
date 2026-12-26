@@ -66,7 +66,7 @@ test("a tentativa inicial Gemini recebe até 25 s somente em alta complexidade",
 
 test("HTTP 413 do preflight Groq TPM aciona failover, não erro terminal", async () => {
   const auth = await readFile(new URL("../functions/_auth.js", import.meta.url), "utf8");
-  assert.match(backend, /upstreamCode = status === 413[\s\S]*"GROQ_TPM_BUDGET"/);
+  assert.match(backend, /const upstreamCode = status === 413[\s\S]*"GROQ_TPM_BUDGET"/);
   assert.match(backend, /retryable: true/);
   assert.match(html, /r\.status === 413 && payloadErro\?\.upstreamCode === "GROQ_TPM_BUDGET"/);
   assert.match(html, /erroHttp\.retryable = payloadErro\?\.retryable === true/);
