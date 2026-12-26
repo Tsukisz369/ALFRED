@@ -5518,7 +5518,7 @@ botaoInstalacao?.addEventListener("click",async()=>{
 });
 document.getElementById("install-app-dismiss")?.addEventListener("click",()=>ocultarAvisoInstalacao(true));
 if("serviceWorker" in navigator && location.protocol==="https:"){
-  window.addEventListener("load",()=>navigator.serviceWorker.register("/service-worker.js?v=42",{scope:"/",updateViaCache:"none"}).then(registration=>registration.update()).catch(error=>console.warn("PWA indisponível:",error)));
+  window.addEventListener("load",()=>navigator.serviceWorker.register("/service-worker.js?v=43",{scope:"/",updateViaCache:"none"}).then(registration=>registration.update()).catch(error=>console.warn("PWA indisponível:",error)));
 }
 window.matchMedia("(display-mode: standalone)").addEventListener?.("change",()=>{atualizarModoAplicativo();if(appInstalado())ocultarAvisoInstalacao(false);});
 
