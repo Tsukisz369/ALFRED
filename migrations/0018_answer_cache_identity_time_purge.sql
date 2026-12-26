@@ -5,6 +5,7 @@ WHERE lower(replace(replace(replace(replace(replace(replace(replace(replace(repl
   coalesce(question, '') || ' ' || coalesce(answer, ''),
   'á','a'),'à','a'),'ã','a'),'â','a'),'é','e'),'ê','e'),'í','i'),'ó','o'),'ô','o'),'ú','u'))
   LIKE '%quem sou eu%'
+  OR lower(replace(coalesce(question,''),'á','a')) LIKE '%ola alfred, como esta hoje%'
   OR lower(coalesce(question,'')) LIKE '%who am i%'
   OR lower(coalesce(question,'')) LIKE '%qual meu nome%'
   OR lower(coalesce(question,'')) LIKE '%como me chamo%'
