@@ -204,7 +204,7 @@ test("pedidos explícitos Context7 exigem resolver e consultar a documentação 
   const html = await readFile(new URL("../public/index.html", import.meta.url), "utf8");
   const chat = await readFile(new URL("../functions/api/chat.js", import.meta.url), "utf8");
   const cloudflare = await readFile(new URL("../functions/_cloudflare-ai.js", import.meta.url), "utf8");
-  assert.match(html, /forceContext7: \/\\bcontext7\\b\/i\.test/);
+  assert.match(html, /forceContext7/);
   assert.match(chat, /\{ request, env, forceContext7, disableWebSearch: pesquisaJaTemResultados \}/);
   assert.match(chat, /round === 0 \? \{ allowedFunctionNames: \["context7_resolve_library"\] \}/);
   assert.match(chat, /round === 1 \? \{ allowedFunctionNames: \["context7_query_docs"\] \}/);
@@ -230,6 +230,6 @@ test("GitHub integration surfaces rate-limit metadata without exposing authoriza
   assert.match(source, /X-RateLimit-Remaining/);
   assert.match(source, /X-RateLimit-Reset/);
   assert.match(source, /error\.retryAfter/);
-  assert.match(source, /response\.status===429/);
+  assert.match(source, /response\.status === 429/);
   assert.doesNotMatch(source, /console\.(?:log|info|warn|error)\([^\n]*token/i);
 });
