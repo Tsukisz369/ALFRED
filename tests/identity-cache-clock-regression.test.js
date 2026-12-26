@@ -35,6 +35,6 @@ test("Bahia greeting is computed in code and wrong greetings are corrected", () 
 });
 
 test("identity question phrasing used in production logs is recognized", () => {
-  const normalized = "Você sabe quem eu sou?".normalize("NFD").replace(/[\u0300-\\u036f]/g, "").toLowerCase();
+  const normalized = "Você sabe quem eu sou?".normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
   assert.match(normalized, /\b(?:voce sabe quem eu sou|sabe quem eu sou)\b/);
 });
