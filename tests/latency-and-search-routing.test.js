@@ -72,3 +72,35 @@ test("HTTP 413 do preflight Groq TPM aciona failover, não erro terminal", async
   assert.match(auth, /Retry-After/);
   assert.match(auth, /X-RateLimit-Remaining/);
 });
+
+
+test("rate limiter has differentiated budgets for fast, standard and deep chat routes", async () => {
+  const auth = await readFile(new URL("../functions/_auth.js", import.meta.url), "utf8");
+  const chat = await readFile(new URL("../functions/api/chat.js", import.meta.url), "utf8");
+  assert.match(auth, /fast: \{ limit: 90, windowSeconds: 60 \}/);
+  assert.match(auth, /standard: \{ limit: 45, windowSeconds: 60 \}/);
+  assert.match(auth, /deep: \{ limit: 20, windowSeconds: 60 \}/);
+  assert.match(auth, /export async function checkSharedRateLimit/);
+  assert.match(chat, /checkSharedRateLimit\(/);
+  assert.match(chat, /rateProfileName/);
+});
+
+test("session cleanup is scoped to an expired presented token and logout revokes it", async () => {
+  const auth = await readFile(new URL("../functions/_auth.js", import.meta.url), "utf8");
+  const logout = await readFile(new URL("../functions/api/auth/logout.js", import.meta.url), "utf8");
+  assert.match(auth, /DELETE FROM sessions WHERE token_hash = \? AND expires_at <= \?/);
+  assert.match(auth, /export async function revokeSession/);
+  assert.match(logout, /await revokeSession\(request, env\)/);
+  assert.match(auth, /export async function requireAdmin/);
+});
+
+test("profile treatment, temporal greeting and identity cache invariants remain present", async () => {
+  const identity = await readFile(new URL("../functions/_identity-core.js", import.meta.url), "utf8");
+  const html = await readFile(new URL("../public/index.html", import.meta.url), "utf8");
+  const chat = await readFile(new URL("../functions/api/chat.js", import.meta.url), "utf8");
+  assert.match(identity, /export function buildUserProfilePromptBlock/);
+  assert.match(identity, /export function enforceProfileTreatment/);
+  assert.match(identity, /export function getLocalGreeting/);
+  assert.match(html, /--bg-0:\s*#000000/);
+  assert.match(chat, /Pergunta de identidade pessoal: MKQA não é pertinente/);
+});
