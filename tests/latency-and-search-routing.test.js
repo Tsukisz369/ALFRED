@@ -27,7 +27,7 @@ test("roteamento limita a cascata por orçamento de tempo sem descartar provedor
 });
 
 test("timeouts de provedor não permitem uma única tentativa bloquear o chat por 45–90 segundos", () => {
-  assert.match(html, /const timeoutClienteMs = tentativaInicialProfunda \\? 25000 : provider === "gemini" \\? 12000/);
+  assert.match(html, /tentativaInicialProfunda \? 25000 : provider === "gemini" \? 12000/);
   assert.match(backend, /AbortSignal\.timeout\(20000\)/);
   assert.match(backend, /AbortSignal\.timeout\(18000\)/);
   assert.doesNotMatch(html, /AbortSignal\.timeout\(provider === "gemini" \? 90000/);
@@ -69,7 +69,7 @@ test("HTTP 413 do preflight Groq TPM aciona failover, não erro terminal", async
   assert.match(backend, /retryable: true/);
   assert.match(html, /r\.status === 413 && payloadErro\?\.upstreamCode === "GROQ_TPM_BUDGET"/);
   assert.match(html, /erroHttp\.retryable = payloadErro\?\.retryable === true/);
-  assert.match(auth, /Retry-After/);
+  assert.match(auth, /"Retry-After": String\(retryAfter\)/);
   assert.match(auth, /X-RateLimit-Remaining/);
 });
 
