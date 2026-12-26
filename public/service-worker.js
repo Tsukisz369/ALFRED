@@ -1,4 +1,4 @@
-const CACHE_NAME = "alfred-shell-v43";
+const CACHE_NAME = "alfred-shell-v44";
 const CACHE_PREFIX = "alfred-shell-";
 const SHELL = [
   "/",
