@@ -1,6 +1,6 @@
 import { callCloudflareWorkersAI, resolverModeloCloudflare, reservarCotaCloudflare, reconciliarCotaCloudflare, estimarNeuronasCloudflare } from "../_cloudflare-ai.js";
 import { normalizarBaseOmniRoute } from "../_chat-omniroute.js";
-import { json, getUser, rateLimit, resolveRateLimitProfile } from "../_auth.js";
+import { json, getUser, rateLimit, resolveRateLimitProfile, checkSharedRateLimit } from "../_auth.js";
 import { executarFerramentaAlfred } from "./assistant-tools.js";
 import { resumirResultadoFerramenta } from "../_tool-audit.js";
 import { recuperarContextoMKQA } from "../_qa-context.js";
@@ -324,18 +324,15 @@ async function handleChatRequest(context, requestAudit = {}) {
     : "";
   const intelligenceRoute = classifyIntelligenceRoute(mensagemAtual);
   const rateProfile = resolveRateLimitProfile("chat:" + (intelligenceRoute.route === "deep" ? "deep" : intelligenceRoute.route === "fast" ? "fast" : "standard"));
-  if (rateProfile && env.ALFRED_KV) {
-    // This second bucket is shared through KV when configured; the existing
-    // isolate limiter remains the baseline protection if KV is unavailable.
-    const key = "rate:route:" + user.id + ":" + (intelligenceRoute.route || "standard");
-    try {
-      const current = Number(await env.ALFRED_KV.get(key) || 0);
-      if (current >= rateProfile.limit) {
-        return json({ error: "O limite temporário desta categoria de solicitação foi atingido. Aguarde antes de tentar novamente." }, 429, { "Retry-After": "60", "X-RateLimit-Limit": String(rateProfile.limit), "X-RateLimit-Remaining": "0" });
-      }
-      await env.ALFRED_KV.put(key, String(current + 1), { expirationTtl: rateProfile.windowSeconds });
-    } catch (error) {
-      console.warn("Rate-limit de rota compartilhado indisponível; mantendo limite local:", String(error?.message || error).slice(0, 160));
+  if (rateProfile) {
+    const sharedRate = await checkSharedRateLimit(
+      env.ALFRED_KV,
+      "rate:route:" + user.id + ":" + (intelligenceRoute.route || "standard"),
+      rateProfile.limit,
+      rateProfile.windowSeconds,
+    );
+    if (!sharedRate.ok) {
+      return json({ error: "O limite temporário desta categoria de solicitação foi atingido. Aguarde o prazo indicado antes de tentar novamente." }, 429, sharedRate.headers);
     }
   }
   const mensagemNormalizadaIdentidade = String(mensagemAtual).toLocaleLowerCase("pt-BR").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
