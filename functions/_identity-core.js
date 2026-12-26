@@ -92,7 +92,7 @@ export function enforceProfileTreatment(text, profile = {}) {
   let result = String(text || "");
   const name = firstValue(profile, ["display_name", "preferredName", "displayName", "name"]);
   const treatment = firstValue(profile, ["treatment", "honorific", "formOfAddress", "address"]);
-  if (!name || !treatment || /^voc[eê]$/i.test(treatment)) return result;
+  if (!treatment || /^voc[eê]$/i.test(treatment)) return result;
   const honorific = ({
     Senhor: "senhor", Senhora: "senhora", Senhorita: "senhorita",
     Doutor: "doutor", Doutora: "doutora", Mestre: "mestre",
