@@ -56,7 +56,7 @@ export async function onRequestPost({ request, env }) {
   const user = await getUser(request, env);
   if (!user) return json({ error: "Não autenticado." }, 401);
   const rate = await rateLimit(request, env, `evaluation:${user.id}`, 5, 300);
-  if (!rate.ok) return json({ error: "Aguarde antes de executar outra bateria de testes." }, 429);
+  if (!rate.ok) return json({ error: "Aguarde antes de executar outra bateria de testes." }, 429, rate.headers);
   const started = Date.now();
   try {
     await ensure(env.DB);
