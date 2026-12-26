@@ -73,7 +73,7 @@ export async function traduzirLoteGoogle(texts, target, fetchImpl = fetch) {
 export async function onRequestPost({ request, env }) {
   if (!sameOrigin(request)) return json({ error: "Origem não permitida." }, 403);
   const limit = await rateLimit(request, env, "translate", 80, 60);
-  if (!limit.ok) return json({ error: "Limite temporário de tradução atingido." }, 429);
+  if (!limit.ok) return json({ error: "Limite temporário de tradução atingido." }, 429, limit.headers);
 
   let body;
   try { body = await request.json(); } catch { return json({ error: "Solicitação inválida." }, 400); }
