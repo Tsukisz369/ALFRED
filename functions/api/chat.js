@@ -366,7 +366,7 @@ async function handleChatRequest(context, requestAudit = {}) {
     catch { return json({ error: "A URL do provedor OpenAI-compatible deve ser HTTPS e não pode conter credenciais." }, 400); }
   }
   const cognitive = classifyCognitiveProfile(mensagemAtual, strictNluEnabled ? body.cognitiveProfile : "auto", { allowStrictNlu: strictNluEnabled });
-  if (strictNluEnabled && cognitive.profile === "restricted") {
+  if (strictNluEnabled && cognitive.profile === "restricted" && !perguntaIdentidade) {
     let intent = null;
     try { intent = await classifyIntent(env.DB, user.id, mensagemAtual); } catch (error) { console.warn("NLU local indisponível; perfil restrito permanece sem LLM:", error?.message || error); }
     const builtinResponses = {
