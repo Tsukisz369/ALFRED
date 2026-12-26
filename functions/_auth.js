@@ -60,6 +60,14 @@ export async function requireAdmin(context) {
   return row?.role === "admin" ? user : null;
 }
 
+export async function requireOwner(context) {
+  const user = await getUser(context.request, context.env);
+  if (!user) return null;
+  if (String(context.env.ALFRED_OWNER_USER_ID || "") === String(user.id)) return user;
+  const row = await context.env.DB?.prepare("SELECT role FROM users WHERE id = ?").bind(user.id).first().catch(() => null);
+  return row?.role === "owner" || row?.role === "admin" ? user : null;
+}
+
 export async function revokeSession(request, env) {
   const cookie = request.headers.get("Cookie") || "";
   const match = cookie.match(new RegExp(`(?:^|;\\s*)${COOKIE}=([a-f0-9]{64})(?:;|$)`));
