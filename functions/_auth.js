@@ -78,16 +78,13 @@ export async function rateLimit(request, env, scope, limit, windowSeconds, nowMs
     bucket = { windowStart: now, hits: 0, windowMs };
   }
   bucket.hits += 1;
-  // Reinsere para manter a ordem LRU e limitar memória em isolates de longa vida.
   rateLimitBuckets.delete(key);
   rateLimitBuckets.set(key, bucket);
 
   rateLimitCalls += 1;
   if (rateLimitCalls % 128 === 0 || rateLimitBuckets.size > RATE_LIMIT_MAX_BUCKETS) {
     for (const [bucketKey, value] of rateLimitBuckets) {
-      if (now - value.windowStart >= value.windowMs || now < value.windowStart) {
-        rateLimitBuckets.delete(bucketKey);
-      }
+      if (now - value.windowStart >= value.windowMs || now < value.windowStart) rateLimitBuckets.delete(bucketKey);
       if (rateLimitBuckets.size <= RATE_LIMIT_MAX_BUCKETS) break;
     }
     while (rateLimitBuckets.size > RATE_LIMIT_MAX_BUCKETS) {
@@ -97,14 +94,22 @@ export async function rateLimit(request, env, scope, limit, windowSeconds, nowMs
     }
   }
 
+  const remaining = Math.max(0, limit - bucket.hits);
+  const retryAfter = Math.max(1, Math.ceil((bucket.windowStart + windowMs - now) / 1000));
   return {
     ok: bucket.hits <= limit,
-    remaining: Math.max(0, limit - bucket.hits),
+    remaining,
+    retryAfter,
+    headers: {
+      "Retry-After": String(retryAfter),
+      "X-RateLimit-Limit": String(Math.max(0, Number(limit) || 0)),
+      "X-RateLimit-Remaining": String(remaining),
+      "X-RateLimit-Reset": String(Math.ceil((bucket.windowStart + windowMs) / 1000)),
+    },
     backend: "worker-memory",
     approximate: true,
   };
 }
-
 export async function verifyTurnstile(request, env, token) {
   if (!env.TURNSTILE_SECRET_KEY || !env.TURNSTILE_SITE_KEY) return { ok: false, unavailable: true };
   if (!token || typeof token !== "string" || token.length > 2048) return { ok: false };
