@@ -1,0 +1,25 @@
+-- Remove historical cache entries whose question or answer is personal, temporal,
+-- or the generic identity-refusal text that caused the production poisoning.
+DELETE FROM alfred_answer_cache
+WHERE lower(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(
+  coalesce(question, '') || ' ' || coalesce(answer, ''),
+  'á','a'),'à','a'),'ã','a'),'â','a'),'é','e'),'ê','e'),'í','i'),'ó','o'),'ô','o'),'ú','u'))
+  LIKE '%quem sou eu%'
+  OR lower(coalesce(question,'')) LIKE '%who am i%'
+  OR lower(coalesce(question,'')) LIKE '%qual meu nome%'
+  OR lower(coalesce(question,'')) LIKE '%como me chamo%'
+  OR lower(coalesce(question,'')) LIKE '%me conhece%'
+  OR lower(coalesce(question,'')) LIKE '%o que voce sabe sobre mim%'
+  OR lower(coalesce(question,'')) LIKE '%bom dia%'
+  OR lower(coalesce(question,'')) LIKE '%boa tarde%'
+  OR lower(coalesce(question,'')) LIKE '%boa noite%'
+  OR lower(coalesce(question,'')) LIKE '%como esta hoje%'
+  OR lower(coalesce(question,'')) LIKE '%que horas%'
+  OR lower(coalesce(question,'')) LIKE '%que dia%'
+  OR lower(coalesce(question,'')) LIKE '%what is my name%'
+  OR lower(coalesce(question,'')) LIKE '%what time is it%'
+  OR lower(coalesce(question,'')) LIKE '%what day is it%'
+  OR lower(coalesce(answer,'')) LIKE '%nao tenho acesso a informacoes pessoais%'
+  OR lower(coalesce(answer,'')) LIKE '%nao tenho informacoes pessoais sobre voce%'
+  OR lower(coalesce(answer,'')) LIKE '%voce e o usuario que esta interagindo comigo%'
+  OR lower(coalesce(answer,'')) LIKE '%i do not have access to personal information%';
