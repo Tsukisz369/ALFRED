@@ -55,7 +55,7 @@ export async function onRequestPost({request,env}) {
       upstreamStatus: response.status,
       serverTiming: serverTiming ? serverTiming.slice(0, 500) : null
     };
-    if (!response.ok) return json({ error: result.error?.message || `Gemini respondeu HTTP ${response.status}`, model, timings }, response.status === 429 ? 429 : 502);
+    if (!response.ok) return json({ error: result.error?.message || `Gemini respondeu HTTP ${response.status}`, model, timings }, response.status === 429 ? 429 : 502, response.status === 429 && response.headers.get("Retry-After") ? { "Retry-After": response.headers.get("Retry-After") } : {});
     const text = result.candidates?.[0]?.content?.parts?.map(p => p.text || "").join("").trim();
     if (!text) return json({ error: "O modelo não retornou uma análise utilizável.", model, timings, finishReason: result.candidates?.[0]?.finishReason || null }, 502);
     return json({
