@@ -13,7 +13,7 @@ export async function onRequestGet({ request, env }) {
   const user = await getUser(request, env);
   if (!user) return json({ error: "Não autenticado." }, 401);
   const rate = await rateLimit(request, env, "youtube:" + user.id, 30, 60);
-  if (!rate.ok) return json({ error: "Limite de consultas ao YouTube atingido." }, 429);
+  if (!rate.ok) return json({ error: "Limite de consultas ao YouTube atingido." }, 429, rate.headers);
   if (!env.YOUTUBE_API_KEY) return json({ configured: false, status: "not_configured", missing: ["YOUTUBE_API_KEY"] });
   const url = new URL(request.url), action = url.searchParams.get("action") || "search";
   try {

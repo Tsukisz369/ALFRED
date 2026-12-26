@@ -31,7 +31,7 @@ export async function onRequestGet({ request, env }) {
   const user = await getUser(request, env);
   if (!user) return json({ error: "Não autenticado." }, 401);
   const rate = await rateLimit(request, env, `omniroute-models:${user.id}`, 20, 60);
-  if (!rate.ok) return json({ error: "Limite temporário de consultas ao catálogo OmniRoute atingido." }, 429);
+  if (!rate.ok) return json({ error: "Limite temporário de consultas ao catálogo OmniRoute atingido." }, 429, rate.headers);
 
   const key = normalizarChaveOmniRoute(env.OMNIROUTE_API_KEY);
   if (!key) return json({ error: "OMNIROUTE_API_KEY não está configurada." }, 503);
@@ -47,7 +47,7 @@ export async function onRequestGet({ request, env }) {
     const payload = await response.json().catch(() => ({}));
     if (!response.ok) {
       const detail = payload?.error?.message || payload?.error || payload?.message || `HTTP ${response.status}`;
-      return json({ error: `OmniRoute Models API: ${String(detail).slice(0, 350)}` }, response.status === 429 ? 429 : 502);
+      return json({ error: `OmniRoute Models API: ${String(detail).slice(0, 350)}` }, response.status === 429 ? 429 : 502, response.status === 429 && response.headers.get("Retry-After") ? { "Retry-After": response.headers.get("Retry-After") } : {});
     }
     return json({ models: normalizarModelosOmniRoute(payload), fetchedAt: new Date().toISOString() });
   } catch (error) {

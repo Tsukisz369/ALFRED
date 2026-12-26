@@ -2527,16 +2527,12 @@ function classificarComplexidadePergunta(texto, modo) {
 function planoModelosAutomatico(texto, modo) {
   const nivel = classificarComplexidadePergunta(texto, modo);
   const trabalhoAgente = /\b(código|codigo|programação|programacao|programar|depurar|debug|depuração|refatorar|refatoração|repositório|repositorio|pull request|code review|revisão de código|arquitetura de software|multimodelo|roteamento inteligente|fallback autom[aá]tico|implemente|implementar|construa|construir|teste o projeto|corrija o projeto|corrigir bug|erro de compilação|stack trace|terminal|agente de código)\b/i.test(texto);
-  // A seleção automática considera saúde recente e alterna provedores reais, não apenas modelos do mesmo serviço.
+  // Trabalhos de código pedem raciocínio e inspeção antes de qualquer tentativa paga.
   const planos = {
     baixa: [["cloudflare", "cloudflare-granite4"], ["gemini", "gemini-lite-35"], ["groq", "groq-gemma"], ["cohere", "cohere-r7b"]],
     media: [["cloudflare", "cloudflare-glm47"], ["gemini", "gemini-lite-35"], ["groq", "groq-gemma"], ["cohere", "cohere-r7b"]],
-    // Tarefas complexas começam por provedores com modelos de alta capacidade
-    // sem depender de créditos do OpenRouter ou de uma tentativa lenta no Workers AI.
     alta: [["gemini", "gemini-flash"], ["groq", "groq-mistral"], ["cohere", "cohere-r7b"], ["cloudflare", "cloudflare-gptoss20b"]],
   };
-  // Modelos pagos do OpenRouter nunca são candidatos automáticos. O gateway
-  // gratuito permanece apenas como alternativa final da cascata.
   const ordem = planos[nivel];
   const candidatos = ordem.map(([provider, preset]) => ({ ...resolverModelo(preset), provider, preset }));
   const elegivel = candidatos.find(x => estado.statusApis[x.provider] !== "nao_configurado"
@@ -3046,6 +3042,8 @@ async function enviarMensagem(texto) {
       let textoStreamingPreview = "";
       resposta = await chamarBackend(mensagensParaResposta, infoModelo, contextoBusca, {
         permitirFallback: true,
+        initialAttempt: true,
+        highComplexity: infoModelo.nivelComplexidade === "alta",
         tentados: new Set(),
         fallbackOrder: infoModelo.fallbackOrder,
         cognitiveProfile: perfilCognitivo,
@@ -3178,7 +3176,19 @@ async function enviarMensagem(texto) {
 
 function diagnosticarFalha(err, provider) {
   const nomeProvider = PROVIDERS[provider]?.nome || provider;
-  const msg = err?.message || "Erro desconhecido";
+  const msg = String(err?.message || "Erro desconhecido");
+  if (err?.upstreamCode === "GROQ_TPM_BUDGET") {
+    return "Groq: o contexto excedeu o orçamento preventivo de 6.000 tokens de entrada; Alfred encaminhará a tarefa ao próximo provedor.";
+  }
+  if (err?.upstreamStatus === 429) {
+    return `${nomeProvider}: limite temporário do provedor atingido. A cascata tentará uma alternativa. ${msg}`;
+  }
+  if (err?.upstreamStatus === 402) {
+    return `${nomeProvider}: saldo/créditos insuficientes. A rota automática evitará novos modelos pagos. ${msg}`;
+  }
+  if (err?.name === "TimeoutError" || err?.name === "AbortError") {
+    return `${nomeProvider}: a tentativa excedeu o prazo configurado; Alfred seguirá para o próximo provedor. ${msg}`;
+  }
   if (/failed to fetch|networkerror|load failed/i.test(msg)) {
     return `${nomeProvider}: falha de rede ou conexão com /api/chat (${msg})`;
   }
@@ -3449,7 +3459,8 @@ async function chamarBackend(mensagens, infoModelo, contextoBusca, opcoes = {}) 
   const permitirFallback = Boolean(opcoes.permitirFallback);
   const onStage = typeof opcoes.onStage === "function" ? opcoes.onStage : () => {};
   // Um provedor não pode consumir sozinho o orçamento da cascata.
-  const timeoutClienteMs = provider === "openrouter" ? 12000 : 15000;
+  const tentativaInicialProfunda = Boolean(opcoes.initialAttempt && opcoes.highComplexity && provider === "gemini");
+  const timeoutClienteMs = tentativaInicialProfunda ? 25000 : provider === "gemini" ? 12000 : provider === "openrouter" ? 12000 : 15000;
 
     const registrarAuditoriaDoServidor = payload => {
       const qa = payload?.audit?.datasets?.mkqa;
@@ -3479,7 +3490,7 @@ async function chamarBackend(mensagens, infoModelo, contextoBusca, opcoes = {}) 
         const proximoModelo = resolverModelo(preferenciaParaProvider(provFallback));
         atualizarBarraStatus(proximoModelo);
         onStage({ title:"Alternativa de provedor", detail:"O limite de " + (PROVIDERS[provider]?.nome || provider) + " foi atingido. Próxima tentativa: " + (PROVIDERS[provFallback]?.nome || provFallback) + " · " + String(proximoModelo.model || "modelo padrão") + "." });
-        return chamarBackend(mensagens, proximoModelo, contextoBusca, { permitirFallback, tentados, fallbackOrder, onStage, deadlineAt, cognitiveProfile: opcoes.cognitiveProfile, allowStrictNlu: opcoes.allowStrictNlu === true, simpleConversation: opcoes.simpleConversation === true, comFerramentas: opcoes.comFerramentas, onDelta: opcoes.onDelta, onMeta: opcoes.onMeta });
+        return chamarBackend(mensagens, proximoModelo, contextoBusca, { permitirFallback, tentados, fallbackOrder, onStage, deadlineAt, cognitiveProfile: opcoes.cognitiveProfile, allowStrictNlu: opcoes.allowStrictNlu === true, simpleConversation: opcoes.simpleConversation === true, comFerramentas: opcoes.comFerramentas, onDelta: opcoes.onDelta, onMeta: opcoes.onMeta, highComplexity: opcoes.highComplexity });
       }
     }
     return await respostaDeContingencia(mensagens, contextoBusca);
@@ -3545,16 +3556,20 @@ async function chamarBackend(mensagens, infoModelo, contextoBusca, opcoes = {}) 
       const payloadErro = await r.clone().json().catch(() => null);
       registrarAuditoriaDoServidor(payloadErro);
       const detalheErro = await extrairDetalheErro(r);
-      if (r.status === 429 || r.status === 402) {
+      if (r.status === 429 || r.status === 402 || (r.status === 413 && payloadErro?.upstreamCode === "GROQ_TPM_BUDGET")) {
         falhouPorLimite = true;
         atualizarStatusApi(provider, "limitado", r.status === 402
           ? "Créditos/saldo insuficientes (HTTP 402); modelo pago indisponível. A rota automática usará alternativas gratuitas."
-          : detalheErro);
+          : r.status === 413
+            ? "O prompt excede a janela TPM deste modelo Groq; a solicitação será encaminhada ao próximo provedor."
+            : detalheErro);
       } else {
         atualizarStatusApi(provider, "erro", detalheErro);
       }
       const erroHttp = new Error(detalheErro);
       erroHttp.upstreamStatus = r.status;
+      erroHttp.upstreamCode = payloadErro?.upstreamCode || null;
+      erroHttp.retryable = payloadErro?.retryable === true || r.status === 429 || r.status === 402 || (r.status === 413 && payloadErro?.upstreamCode === "GROQ_TPM_BUDGET");
       erroHttp.provider = provider;
       erroHttp.model = model;
       throw erroHttp;
@@ -3661,7 +3676,7 @@ async function chamarBackend(mensagens, infoModelo, contextoBusca, opcoes = {}) 
         const modeloAlternativo = resolverModelo(preferenciaParaProvider(proximo));
         atualizarBarraStatus(modeloAlternativo);
         onStage({ title:"Modelo indisponível", detail:(PROVIDERS[provider]?.nome || provider) + " · " + String(model) + " recusou a solicitação. Próxima tentativa: " + (PROVIDERS[proximo]?.nome || proximo) + " · " + String(modeloAlternativo.model || "modelo padrão") + "." });
-        return chamarBackend(mensagens, modeloAlternativo, contextoBusca, { permitirFallback, tentados, fallbackOrder, onStage, deadlineAt, cognitiveProfile: opcoes.cognitiveProfile, allowStrictNlu: opcoes.allowStrictNlu === true, simpleConversation: opcoes.simpleConversation === true, comFerramentas: opcoes.comFerramentas });
+        return chamarBackend(mensagens, modeloAlternativo, contextoBusca, { permitirFallback, tentados, fallbackOrder, onStage, deadlineAt, cognitiveProfile: opcoes.cognitiveProfile, allowStrictNlu: opcoes.allowStrictNlu === true, simpleConversation: opcoes.simpleConversation === true, comFerramentas: opcoes.comFerramentas, highComplexity: opcoes.highComplexity });
       }
     }
     if (pedidoJuridico && recusaGenerica) {
@@ -3705,6 +3720,13 @@ async function chamarBackend(mensagens, infoModelo, contextoBusca, opcoes = {}) 
   } catch (err) {
     const diagnostico = diagnosticarFalha(err, provider);
     const codigoTecnico = err?.upstreamStatus ? "HTTP " + err.upstreamStatus : (err?.name === "TimeoutError" ? "tempo esgotado" : "falha na solicitação");
+    if (err?.retryable === true || err?.upstreamStatus === 429 || err?.upstreamStatus === 402 || (err?.upstreamStatus === 413 && err?.upstreamCode === "GROQ_TPM_BUDGET")) {
+      falhouPorLimite = true;
+      const motivo = err?.upstreamCode === "GROQ_TPM_BUDGET"
+        ? "O prompt ultrapassou o orçamento TPM deste modelo Groq; seguindo para outro provedor."
+        : diagnostico;
+      atualizarStatusApi(provider, "limitado", motivo);
+    }
     const detalheTecnico = String(diagnostico || err?.message || "erro não identificado").slice(0, 500);
     onStage({ title:"Tentativa malsucedida", detail:(PROVIDERS[provider]?.nome || provider) + " · modelo " + String(model) + " falhou (" + codigoTecnico + "): " + detalheTecnico + ". O Alfred registrou a falha e avaliará a próxima alternativa." });
     console.error(`Erro ${provider}:`, err);
@@ -3724,7 +3746,7 @@ async function chamarBackend(mensagens, infoModelo, contextoBusca, opcoes = {}) 
         const proximoModelo = resolverModelo(preferenciaParaProvider(provFallback));
         atualizarBarraStatus(proximoModelo);
         onStage({ title:"Provedor alternativo", detail:(PROVIDERS[provider]?.nome || provider) + " · " + String(model) + " não respondeu. Próxima tentativa: " + (PROVIDERS[provFallback]?.nome || provFallback) + " · " + String(proximoModelo.model || "modelo padrão") + "." });
-        return chamarBackend(mensagens, proximoModelo, contextoBusca, { permitirFallback, tentados, fallbackOrder, onStage, deadlineAt, cognitiveProfile: opcoes.cognitiveProfile, allowStrictNlu: opcoes.allowStrictNlu === true, simpleConversation: opcoes.simpleConversation === true, comFerramentas: opcoes.comFerramentas });
+        return chamarBackend(mensagens, proximoModelo, contextoBusca, { permitirFallback, tentados, fallbackOrder, onStage, deadlineAt, cognitiveProfile: opcoes.cognitiveProfile, allowStrictNlu: opcoes.allowStrictNlu === true, simpleConversation: opcoes.simpleConversation === true, comFerramentas: opcoes.comFerramentas, highComplexity: opcoes.highComplexity });
       }
     }
 
@@ -5518,7 +5540,7 @@ botaoInstalacao?.addEventListener("click",async()=>{
 });
 document.getElementById("install-app-dismiss")?.addEventListener("click",()=>ocultarAvisoInstalacao(true));
 if("serviceWorker" in navigator && location.protocol==="https:"){
-  window.addEventListener("load",()=>navigator.serviceWorker.register("/service-worker.js?v=43",{scope:"/",updateViaCache:"none"}).then(registration=>registration.update()).catch(error=>console.warn("PWA indisponível:",error)));
+  window.addEventListener("load",()=>navigator.serviceWorker.register("/service-worker.js?v=44",{scope:"/",updateViaCache:"none"}).then(registration=>registration.update()).catch(error=>console.warn("PWA indisponível:",error)));
 }
 window.matchMedia("(display-mode: standalone)").addEventListener?.("change",()=>{atualizarModoAplicativo();if(appInstalado())ocultarAvisoInstalacao(false);});
 

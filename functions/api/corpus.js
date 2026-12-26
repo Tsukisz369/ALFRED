@@ -27,7 +27,7 @@ export async function onRequestGet({ request, env }) {
   const user = await getUser(request, env);
   if (!user) return json({ error: "Não autenticado." }, 401);
   const rate = await rateLimit(request, env, "corpus:" + user.id, 30, 60);
-  if (!rate.ok) return json({ error: "Limite de consultas ao catálogo atingido." }, 429);
+  if (!rate.ok) return json({ error: "Limite de consultas ao catálogo atingido." }, 429, rate.headers);
   const url = new URL(request.url);
   const query = String(url.searchParams.get("q") || "").trim().slice(0, 300);
   if (query.length < 3) return json({ collections: [], query, searched: false });

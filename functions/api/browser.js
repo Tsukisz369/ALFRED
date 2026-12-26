@@ -9,7 +9,7 @@ export async function onRequestPost(context) {
   if (!user) return json({ error: "Não autenticado." }, 401);
 
   const rate = await rateLimit(request, env, `browser:${user.id}`, 5, 60);
-  if (!rate.ok) return json({ error: "Limite de navegação atingido. Aguarde um minuto." }, 429);
+  if (!rate.ok) return json({ error: "Limite de navegação atingido. Aguarde um minuto." }, 429, rate.headers);
 
   if (!env.ALFRED_BROWSER) {
     return json({ error: "O navegador ainda não foi conectado. Configure o Service Binding ALFRED_BROWSER na Cloudflare." }, 503);

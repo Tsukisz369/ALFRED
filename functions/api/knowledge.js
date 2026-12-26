@@ -54,7 +54,7 @@ export async function onRequestGet({request,env}) {
 export async function onRequestPost({request,env}) {
   if(!sameOrigin(request))return json({error:"Origem não permitida."},403);
   const user=await getUser(request,env);if(!user)return json({error:"Não autenticado."},401);
-  const rate=await rateLimit(request,env,`knowledge:${user.id}`,10,3600);if(!rate.ok)return json({error:"Limite de contribuições atingido."},429);
+  const rate=await rateLimit(request,env,`knowledge:${user.id}`,10,3600);if (!rate.ok) return json({error:"Limite de contribuições atingido."}, 429, rate.headers);
   let b;try{b=await request.json();}catch{return json({error:"Dados inválidos."},400);}
   const question=clean(b.question,500),answer=clean(b.answer,5000),sourceUrl=clean(b.source_url,1000),sourceTitle=clean(b.source_title,300);
   if(question.length<5||answer.length<10||!validUrl(sourceUrl))return json({error:"Informe pergunta, resposta e URL de fonte válida."},400);

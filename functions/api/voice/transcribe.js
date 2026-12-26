@@ -5,7 +5,7 @@ export async function onRequestPost({request,env}) {
   const user=await getUser(request,env);
   if(!user) return json({error:"Não autenticado."},401);
   const rate=await rateLimit(request,env,"voice-transcribe:"+user.id,20,60);
-  if(!rate.ok) return json({error:"Limite temporário de transcrições atingido."},429);
+  if (!rate.ok) return json({error:"Limite temporário de transcrições atingido."}, 429, rate.headers);
   if(!env.AI) return json({error:"O serviço de reconhecimento de voz do Cloudflare não está disponível."},503);
   let form;
   try { form=await request.formData(); } catch { return json({error:"Áudio inválido."},400); }

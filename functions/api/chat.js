@@ -1,6 +1,6 @@
 import { callCloudflareWorkersAI, resolverModeloCloudflare, reservarCotaCloudflare, reconciliarCotaCloudflare, estimarNeuronasCloudflare } from "../_cloudflare-ai.js";
 import { normalizarBaseOmniRoute } from "../_chat-omniroute.js";
-import { json, getUser, rateLimit } from "../_auth.js";
+import { json, getUser, rateLimit, resolveRateLimitProfile, checkSharedRateLimit } from "../_auth.js";
 import { executarFerramentaAlfred } from "./assistant-tools.js";
 import { resumirResultadoFerramenta } from "../_tool-audit.js";
 import { recuperarContextoMKQA } from "../_qa-context.js";
@@ -184,6 +184,15 @@ export async function reservarCotaGroq(db, model, messages, maxOutputTokens, sys
   }
   const inputChars = (Array.isArray(messages) ? messages : []).reduce((sum, m) => sum + String(m?.content || "").length, 0) + String(systemPrompt || "").length;
   const inputTokens = Math.ceil(inputChars / 4);
+  const GROQ_INPUT_TOKEN_BUDGET = 6000;
+  if (inputTokens > GROQ_INPUT_TOKEN_BUDGET) {
+    return {
+      ok: false,
+      status: 413,
+      code: "GROQ_TPM_BUDGET",
+      error: `O contexto foi estimado em ${inputTokens.toLocaleString("pt-BR")} tokens e excede o orçamento preventivo de ${GROQ_INPUT_TOKEN_BUDGET.toLocaleString("pt-BR")} tokens de entrada para Groq. A cascata deve seguir para outro provedor.`,
+    };
+  }
   const requestedOutput = Number(maxOutputTokens) || 1800;
   // Function calling usa duas requisições: entrada repetida, duas saídas e até 2.000 tokens de retorno.
   let toolCalling = Boolean(enableTools);
@@ -251,8 +260,10 @@ async function handleChatRequest(context, requestAudit = {}) {
   const user = await getUser(request, env);
   if (!user) return json({ error: "Não autenticado." }, 401);
   marcarFase("limite_de_uso");
-  const rate = await rateLimit(request, env, `chat:${user.id}`, 30, 60);
-  if (!rate.ok) return json({ error: "Você atingiu o limite de 30 mensagens por minuto. Aguarde um pouco." }, 429);
+  // A rota recebe um teto conservador antes de ler o corpo. A política
+  // diferenciada é aplicada depois da classificação da mensagem.
+  const rate = await rateLimit(request, env, `chat:${user.id}`, 120, 60);
+  if (!rate.ok) return json({ error: "Você atingiu o limite de mensagens por minuto. Aguarde o prazo indicado antes de tentar novamente." }, 429, rate.headers);
   const headers = { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" };
 
   marcarFase("leitura_da_solicitacao");
@@ -321,6 +332,33 @@ async function handleChatRequest(context, requestAudit = {}) {
     ? "\n\nMODO CONSELHO: para esta tarefa crítica, diferencie fatos verificados de inferências; use somente evidências efetivamente presentes no turno, não invente fontes e declare explicitamente o que não pôde ser verificado."
     : "";
   const intelligenceRoute = classifyIntelligenceRoute(mensagemAtual);
+  const pedidoPesquisaRateLimit = /\b(?:pesquis|fontes?|bibliografia|artigos?|acad[eê]mic|crossref|openalex|scielo|bdtd|teses?|disserta[cç][oõ]es?)\b/i.test(mensagemAtual);
+  const rateProfileName = pedidoPesquisaRateLimit
+    ? "research"
+    : intelligenceRoute.route === "deep" ? "deep"
+      : intelligenceRoute.route === "fast" ? "fast" : "standard";
+  const rateProfile = resolveRateLimitProfile(rateProfileName);
+  if (rateProfile) {
+    const routeLocalRate = await rateLimit(
+      request,
+      env,
+      "chat-route:" + user.id + ":" + rateProfileName,
+      rateProfile.limit,
+      rateProfile.windowSeconds,
+    );
+    if (!routeLocalRate.ok) {
+      return json({ error: "O limite temporário desta categoria de solicitação foi atingido. Aguarde o prazo indicado antes de tentar novamente." }, 429, routeLocalRate.headers);
+    }
+    const sharedRate = await checkSharedRateLimit(
+      env.ALFRED_KV,
+      "rate:route:" + user.id + ":" + rateProfileName,
+      rateProfile.limit,
+      rateProfile.windowSeconds,
+    );
+    if (!sharedRate.ok) {
+      return json({ error: "O limite compartilhado desta categoria de solicitação foi atingido. Aguarde o prazo indicado antes de tentar novamente." }, 429, sharedRate.headers);
+    }
+  }
   const mensagemNormalizadaIdentidade = String(mensagemAtual).toLocaleLowerCase("pt-BR").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
   const perguntaIdentidade = /\b(?:quem sou eu|voce sabe quem eu sou|sabe quem eu sou|voce sabe meu nome|sabe meu nome|quem e kim|who am i|do you know who i am|do you know me|what is my name|qual (?:e )?(?:o )?meu nome|como (?:eu )?me chamo|me conhece|voce me conhece|o que voce sabe sobre mim|o que voce lembra de mim|what do you know about me|what do you remember about me)\b/i.test(mensagemNormalizadaIdentidade);
   const mensagemTrivial = !perguntaIdentidade && isTrivialConversationMessage(mensagemAtual);
@@ -529,7 +567,22 @@ async function handleChatRequest(context, requestAudit = {}) {
       console.error("Falha ao reservar cota global Groq:", quotaError);
       return json({ error: "Não foi possível consultar/reservar a cota global da Groq no D1. A chamada foi interrompida para não ultrapassar os limites da organização." }, 503);
     }
-    if (!groqReservation.ok) return json({ error: groqReservation.error, provider, model, quota: GROQ_MODEL_LIMITS[model] || null }, groqReservation.status);
+    if (!groqReservation.ok) {
+      const status = groqReservation.status || 413;
+      const error = groqReservation.error || "A solicitação não cabe na janela de tokens por minuto da Groq.";
+      const upstreamCode = status === 413
+        ? "GROQ_TPM_BUDGET"
+        : status === 429 ? "GROQ_RATE_LIMIT" : "GROQ_REQUEST_REJECTED";
+      return json({
+        error,
+        provider,
+        model,
+        upstreamStatus: status,
+        upstreamCode,
+        retryable: status === 413 || status === 429,
+        quota: GROQ_MODEL_LIMITS[model] || null,
+      }, status);
+    }
     // O orçamento da Groq é ajustado à janela TPM específica do modelo.
   }
 

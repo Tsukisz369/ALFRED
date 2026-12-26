@@ -16,7 +16,7 @@ export async function onRequestPost({request,env}) {
   const user = await getUser(request, env);
   if (!user) return json({ error: "Não autenticado." }, 401);
   const rate = await rateLimit(request, env, `vision:${user.id}`, 8, 3600);
-  if (!rate.ok) return json({ error: "Limite de análises visuais atingido nesta hora." }, 429);
+  if (!rate.ok) return json({ error: "Limite de análises visuais atingido nesta hora." }, 429, rate.headers);
   if (!env.GEMINI_API_KEY) return json({ error: "A análise visual precisa de uma chave Gemini configurada no Cloudflare." }, 503);
   let body;
   try { body = await request.json(); } catch { return json({ error: "Pedido inválido." }, 400); }
@@ -55,7 +55,7 @@ export async function onRequestPost({request,env}) {
       upstreamStatus: response.status,
       serverTiming: serverTiming ? serverTiming.slice(0, 500) : null
     };
-    if (!response.ok) return json({ error: result.error?.message || `Gemini respondeu HTTP ${response.status}`, model, timings }, response.status === 429 ? 429 : 502);
+    if (!response.ok) return json({ error: result.error?.message || `Gemini respondeu HTTP ${response.status}`, model, timings }, response.status === 429 ? 429 : 502, response.status === 429 && response.headers.get("Retry-After") ? { "Retry-After": response.headers.get("Retry-After") } : {});
     const text = result.candidates?.[0]?.content?.parts?.map(p => p.text || "").join("").trim();
     if (!text) return json({ error: "O modelo não retornou uma análise utilizável.", model, timings, finishReason: result.candidates?.[0]?.finishReason || null }, 502);
     return json({

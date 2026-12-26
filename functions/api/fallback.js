@@ -51,7 +51,7 @@ export function buildFallbackHistory(messages,prompt) {
 
 export async function onRequestPost({request,env}) {
   const user=await getUser(request,env); if(!user)return json({error:"Não autenticado."},401);
-  const rate=await rateLimit(request,env,`fallback:${user.id}`,60,60); if(!rate.ok)return json({error:"Limite temporário atingido."},429);
+  const rate=await rateLimit(request,env,`fallback:${user.id}`,60,60); if (!rate.ok) return json({error:"Limite temporário atingido."}, 429, rate.headers);
   let body; try{body=await request.json();}catch{return json({error:"Pedido inválido."},400);}
   const prompt=String(body.prompt||"").trim().slice(0,2000);
   const extraContext=String(body.context||"").slice(0,10000);

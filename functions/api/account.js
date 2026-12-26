@@ -5,7 +5,7 @@ export async function onRequestDelete({ request, env }) {
   const user = await getUser(request, env);
   if (!user) return json({ error: "Não autenticado." }, 401);
   const rate = await rateLimit(request, env, `account-delete:${user.id}`, 2, 3600);
-  if (!rate.ok) return json({ error: "Limite de tentativas atingido." }, 429);
+  if (!rate.ok) return json({ error: "Limite de tentativas atingido." }, 429, rate.headers);
   let body;
   try { body = await request.json(); } catch { return json({ error: "Dados inválidos." }, 400); }
   if (body.confirmation !== "EXCLUIR MINHA CONTA") {

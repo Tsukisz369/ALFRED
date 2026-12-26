@@ -23,7 +23,7 @@ export async function onRequestGet({ request, env }) {
   const user = await getUser(request, env);
   if (!user) return json({ error: "Não autenticado." }, 401);
   const rate = await rateLimit(request, env, `answer-cache-read:${user.id}`, 90, 60);
-  if (!rate.ok) return json({ error: "Muitas consultas à memória de respostas." }, 429);
+  if (!rate.ok) return json({ error: "Muitas consultas à memória de respostas." }, 429, rate.headers);
   try {
     const url = new URL(request.url);
     const question = clean(url.searchParams.get("q"), 1000);
@@ -50,7 +50,7 @@ export async function onRequestPost({ request, env }) {
   const user = await getUser(request, env);
   if (!user) return json({ error: "Não autenticado." }, 401);
   const rate = await rateLimit(request, env, `answer-cache-write:${user.id}`, 120, 3600);
-  if (!rate.ok) return json({ error: "Limite de gravações da memória de respostas atingido." }, 429);
+  if (!rate.ok) return json({ error: "Limite de gravações da memória de respostas atingido." }, 429, rate.headers);
   let body;
   try { body = await request.json(); } catch { return json({ error: "Dados inválidos." }, 400); }
   const question = clean(body.question, 1000);

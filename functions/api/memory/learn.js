@@ -10,7 +10,7 @@ export async function onRequestPost({request,env}) {
   const user=await getUser(request,env);
   if(!user) return json({error:"Não autenticado."},401);
   const limit=await rateLimit(request,env,"memory-auto-learn:"+user.id,20,3600);
-  if(!limit.ok) return json({error:"Limite de aprendizagem atingido."},429);
+  if (!limit.ok) return json({error:"Limite de aprendizagem atingido."}, 429, limit.headers);
   let body; try{body=await request.json()}catch{return json({error:"JSON inválido."},400)}
   const source=String(body.user_text||"").trim().slice(0,1200);
   if(!source || source.length>1200 || BLOCKED.test(source) || !EXPLICIT.test(source)) return json({ok:true,stored:false,reason:"not_explicit_or_sensitive"});

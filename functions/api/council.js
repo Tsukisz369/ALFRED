@@ -9,7 +9,7 @@ export async function onRequestPost({ request, env }) {
   const user = await getUser(request, env);
   if (!user) return json({ error:"Não autenticado." },401);
   const rate = await rateLimit(request, env, `council:${user.id}`, 8, 60);
-  if (!rate.ok) return json({ error:"Limite de auditorias atingido. Aguarde um minuto." },429);
+  if (!rate.ok) return json({ error:"Limite de auditorias atingido. Aguarde um minuto." }, 429, rate.headers);
   let body;
   try { body = await request.json(); }
   catch { return json({ error:"Body JSON inválido." },400); }
