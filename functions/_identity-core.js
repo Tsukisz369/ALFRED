@@ -69,7 +69,13 @@ export function buildUserProfilePromptBlock(profile = {}, clock = {}) {
       birthdayToday = birthDate.slice(5) === local.month + "-" + local.day;
     } catch {}
   }
-  const lines = fields.map(([label, value]) => "- " + label + ": " + JSON.stringify(value));
+  // Keep the always-on identity context useful but bounded: long free-text
+  // fields must not turn every greeting into an 8k-token prompt.
+  const lines = fields.map(([label, value]) => {
+    const limit = label === "Outras informações" ? 600 : label === "Interesses" || label === "Objetivos com o Alfred" ? 400 : 240;
+    const compact = value.length > limit ? value.slice(0, limit).trimEnd() + "…" : value;
+    return "- " + label + ": " + JSON.stringify(compact);
+  }).join("\n").slice(0, 3000).split("\n");
   const treatment = firstValue(profile, ["treatment", "honorific", "formOfAddress", "address"]);
   const treatmentRules = treatment && !/^voc[eê]$/i.test(treatment)
     ? `REGRA OBRIGATÓRIA DE TRATAMENTO: use consistentemente "${treatment}" como forma de tratamento ao se dirigir à pessoa. Em português, flexione naturalmente (por exemplo, "Senhor" → "senhor"/"Sr."; "Senhora" → "senhora"/"Sra."). Não omita nem substitua por tratamento incompatível. Preserve o nome preferido quando usar vocativo.`

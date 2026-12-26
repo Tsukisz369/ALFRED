@@ -2531,9 +2531,13 @@ function planoModelosAutomatico(texto, modo) {
   const planos = {
     baixa: [["cloudflare", "cloudflare-granite4"], ["gemini", "gemini-lite-35"], ["groq", "groq-gemma"], ["cohere", "cohere-r7b"]],
     media: [["cloudflare", "cloudflare-glm47"], ["gemini", "gemini-lite-35"], ["groq", "groq-gemma"], ["cohere", "cohere-r7b"]],
-    alta: [["cloudflare", "cloudflare-gptoss20b"], ["gemini", "gemini-flash"], ["groq", "groq-mistral"], ["cohere", "cohere-r7b"]],
+    // Tarefas complexas começam por provedores com modelos de alta capacidade
+    // sem depender de créditos do OpenRouter ou de uma tentativa lenta no Workers AI.
+    alta: [["gemini", "gemini-flash"], ["groq", "groq-mistral"], ["cohere", "cohere-r7b"], ["cloudflare", "cloudflare-gptoss20b"]],
   };
-  const ordem = trabalhoAgente ? [["openrouter", "openrouter-ergo"], ...planos[nivel]] : planos[nivel];
+  // Modelos pagos do OpenRouter nunca são candidatos automáticos. O gateway
+  // gratuito permanece apenas como alternativa final da cascata.
+  const ordem = planos[nivel];
   const candidatos = ordem.map(([provider, preset]) => ({ ...resolverModelo(preset), provider, preset }));
   const elegivel = candidatos.find(x => estado.statusApis[x.provider] !== "nao_configurado"
     && estado.statusApis[x.provider] !== "erro"
@@ -2559,7 +2563,10 @@ function selecionarModelo(modo, preferencia, texto = "") {
   if (modo === "imagem") return { provider: "hf", model: "image", especial: "imagem" };
   const plano = planoModelosAutomatico(texto, modo);
   const escolhido = plano.escolhido;
-  return {...escolhido, nivelComplexidade:plano.nivel, fallbackOrder:[...new Set(["cloudflare", "gemini", "groq", "cohere", "openrouter", "antigravity", "omniroute"])]};
+  const ordemFallback = plano.nivel === "alta"
+    ? ["gemini", "groq", "cohere", "cloudflare", "openrouter", "antigravity", "omniroute"]
+    : ["cloudflare", "gemini", "groq", "cohere", "openrouter", "antigravity", "omniroute"];
+  return {...escolhido, nivelComplexidade:plano.nivel, fallbackOrder:[...new Set([escolhido.provider, ...ordemFallback])]};
 }
 
 function resolverModelo(pref) {
@@ -2574,6 +2581,9 @@ function resolverModelo(pref) {
 function preferenciaParaProvider(provider) {
   const modelos = PROVIDERS[provider]?.modelos;
   if (!modelos) return "auto";
+  // OpenRouter é fallback somente pelo endpoint gratuito; nunca selecione
+  // amazon/ergo-1.0 automaticamente, pois exige créditos pré-pagos.
+  if (provider === "openrouter" && modelos["openrouter-free"]) return "openrouter-free";
   const primeiraChave = Object.keys(modelos)[0];
   return primeiraChave || "auto";
 }
@@ -3178,12 +3188,12 @@ function diagnosticarFalha(err, provider) {
   return `${nomeProvider}: ${msg}`;
 }
 
-const MAX_PROVIDER_ATTEMPTS = 8;
-const PROVIDER_CHAIN_BUDGET_MS = 40000;
+const MAX_PROVIDER_ATTEMPTS = 7;
+const PROVIDER_CHAIN_BUDGET_MS = 60000;
 
 async function proximoProviderFallback(tentados, fallbackOrder = [], onStage = () => {}, deadlineAt = Date.now() + PROVIDER_CHAIN_BUDGET_MS) {
   if (Date.now() >= deadlineAt - 1000) {
-    onStage({ title:"Orçamento de tempo esgotado", detail:"O Alfred encerrou a cascata ao atingir o orçamento de 40 segundos, sem continuar aguardando provedores indisponíveis." });
+    onStage({ title:"Orçamento de tempo esgotado", detail:"O Alfred encerrou a cascata ao atingir o orçamento global de 60 segundos, sem continuar aguardando provedores indisponíveis." });
     return null;
   }
   if (tentados.size >= MAX_PROVIDER_ATTEMPTS) {
@@ -3192,7 +3202,7 @@ async function proximoProviderFallback(tentados, fallbackOrder = [], onStage = (
   }
   // Registra também os provedores ignorados, para que o histórico mostre se
   // foram tentados, já tinham sido tentados ou não estavam aptos/configurados.
-  const prioridade = [...new Set([...fallbackOrder, "cloudflare", "gemini", "groq", "cohere", "openrouter", "antigravity", "omniroute"])];
+  const prioridade = [...new Set([...fallbackOrder, "gemini", "groq", "cohere", "cloudflare", "openrouter", "antigravity", "omniroute"])];
   const ignorados = [];
   for (const nome of prioridade) {
     const status = estado.statusApis[nome];
@@ -3435,11 +3445,11 @@ async function consumirRespostaSse(response, onDelta, onMeta) {
 }
 async function chamarBackend(mensagens, infoModelo, contextoBusca, opcoes = {}) {
   const { provider, model } = infoModelo;
-  const orcamentoModelo = provider === "openrouter" && model === "amazon/ergo-1.0" ? 90000 : PROVIDER_CHAIN_BUDGET_MS;
-  const deadlineAt = Number.isFinite(opcoes.deadlineAt) ? opcoes.deadlineAt : Date.now() + orcamentoModelo;
+  const deadlineAt = Number.isFinite(opcoes.deadlineAt) ? opcoes.deadlineAt : Date.now() + PROVIDER_CHAIN_BUDGET_MS;
   const permitirFallback = Boolean(opcoes.permitirFallback);
   const onStage = typeof opcoes.onStage === "function" ? opcoes.onStage : () => {};
-  const timeoutClienteMs = 40000;
+  // Um provedor não pode consumir sozinho o orçamento da cascata.
+  const timeoutClienteMs = provider === "openrouter" ? 12000 : 15000;
 
     const registrarAuditoriaDoServidor = payload => {
       const qa = payload?.audit?.datasets?.mkqa;
@@ -3494,7 +3504,7 @@ async function chamarBackend(mensagens, infoModelo, contextoBusca, opcoes = {}) 
       ? `\n\nESTADO DO AUTOCONHECIMENTO: ${autoconhecimento.reason}`
       : "";
   const sistema = opcoes.simpleConversation === true
-    ? "Você é Alfred, mordomo polido do Senhor/Patrão Kim; fale de si sempre no masculino e responda naturalmente em português brasileiro."
+    ? "Você é Alfred Pennyworth, mordomo britânico polido, discreto e prestativo. Siga a forma de tratamento e o perfil individual já fornecidos no contexto de identidade do servidor; fale de si no masculino e responda naturalmente no idioma selecionado."
     : PROMPT_SISTEMA + personalizacao + contextoAlfred + contextoCodigo + (contextoBusca ? `\n\nCONTEXTO E REFERÊNCIAS RECUPERADAS:\n${contextoBusca}` : "");
   const textoEntrada = sistema + mensagens.map(m => m.content || "").join("");
 
@@ -3524,8 +3534,10 @@ async function chamarBackend(mensagens, infoModelo, contextoBusca, opcoes = {}) 
     let r;
     try { r = await fazerRequisicaoChat(suportaSse); }
     catch (networkError) {
-      if (!suportaSse) throw networkError;
-      onStage({ title: "Fallback JSON", detail: "Streaming indisponível na conexão; repetindo a solicitação no formato JSON compatível." });
+      // Timeout é falha real da tentativa: repetir a mesma chamada em JSON
+      // apenas duplica o consumo e rouba o tempo dos provedores seguintes.
+      if (!suportaSse || networkError?.name === "TimeoutError" || networkError?.name === "AbortError") throw networkError;
+      onStage({ title: "Fallback JSON", detail: "A conexão falhou antes de receber uma resposta; repetindo uma vez em JSON compatível." });
       r = await fazerRequisicaoChat(false);
     }
 
@@ -3533,9 +3545,11 @@ async function chamarBackend(mensagens, infoModelo, contextoBusca, opcoes = {}) 
       const payloadErro = await r.clone().json().catch(() => null);
       registrarAuditoriaDoServidor(payloadErro);
       const detalheErro = await extrairDetalheErro(r);
-      if (r.status === 429) {
+      if (r.status === 429 || r.status === 402) {
         falhouPorLimite = true;
-        atualizarStatusApi(provider, "limitado", detalheErro);
+        atualizarStatusApi(provider, "limitado", r.status === 402
+          ? "Créditos/saldo insuficientes (HTTP 402); modelo pago indisponível. A rota automática usará alternativas gratuitas."
+          : detalheErro);
       } else {
         atualizarStatusApi(provider, "erro", detalheErro);
       }
@@ -3560,8 +3574,9 @@ async function chamarBackend(mensagens, infoModelo, contextoBusca, opcoes = {}) 
           onStage({ title: "Fluxo interrompido", detail: "A conexão foi interrompida após o início da resposta; preservando o texto já recebido." });
           return { text: String(opcoes.streamingPartial || ""), provider, model, streamInterrupted: true };
         }
+        if (streamError?.name === "TimeoutError" || streamError?.name === "AbortError") throw streamError;
         try {
-          onStage({ title: "Fallback JSON", detail: "O navegador ou a rede não conseguiu consumir SSE; repetindo a solicitação no formato JSON." });
+          onStage({ title: "Fallback JSON", detail: "A conexão SSE falhou antes de qualquer conteúdo; repetindo uma vez em JSON." });
           const fallbackResponse = await fazerRequisicaoChat(false);
           if (!fallbackResponse.ok) throw streamError;
           dados = await fallbackResponse.json();
@@ -3669,7 +3684,7 @@ async function chamarBackend(mensagens, infoModelo, contextoBusca, opcoes = {}) 
       usoTokens.completionTokens != null ? "saída: " + String(usoTokens.completionTokens) : "",
     ].filter(Boolean);
     registrarUso(provider, tokensRecebidos, textoEntrada, textoResposta);
-    const filaRoteamento = [...new Set([...fallbackOrder, "cloudflare", "gemini", "groq", "cohere", "openrouter", "antigravity", "omniroute"])];
+    const filaRoteamento = [...new Set([...fallbackOrder, "gemini", "groq", "cohere", "cloudflare", "openrouter", "antigravity", "omniroute"])];
     const naoTentadosAposSucesso = filaRoteamento.filter(nome => !tentados.has(nome)).map(nome => PROVIDERS[nome]?.nome || nome);
     const provedorEfetivo = String(dados.execution?.provider || dados.provider || provider).toLowerCase();
     const modeloEfetivo = String(dados.execution?.model || dados.model || model);
@@ -5503,7 +5518,7 @@ botaoInstalacao?.addEventListener("click",async()=>{
 });
 document.getElementById("install-app-dismiss")?.addEventListener("click",()=>ocultarAvisoInstalacao(true));
 if("serviceWorker" in navigator && location.protocol==="https:"){
-  window.addEventListener("load",()=>navigator.serviceWorker.register("/service-worker.js?v=42",{scope:"/",updateViaCache:"none"}).then(registration=>registration.update()).catch(error=>console.warn("PWA indisponível:",error)));
+  window.addEventListener("load",()=>navigator.serviceWorker.register("/service-worker.js?v=43",{scope:"/",updateViaCache:"none"}).then(registration=>registration.update()).catch(error=>console.warn("PWA indisponível:",error)));
 }
 window.matchMedia("(display-mode: standalone)").addEventListener?.("change",()=>{atualizarModoAplicativo();if(appInstalado())ocultarAvisoInstalacao(false);});
 
