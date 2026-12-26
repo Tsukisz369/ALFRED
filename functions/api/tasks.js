@@ -90,7 +90,7 @@ const TYPES=new Set(["reminder","weekly_review","integration_audit","knowledge_r
 const clean=(v,n=180)=>String(v??"").trim().slice(0,n);
 export async function onRequestGet({request,env}) {
   const user=await getUser(request,env);if(!user)return json({error:"Não autenticado."},401);
-  const limit=await rateLimit(request,env,"tasks-read:"+user.id,60,60);if(!limit.ok)return json({error:"Muitas consultas a tarefas."},429);
+  const limit=await rateLimit(request,env,"tasks-read:"+user.id,60,60);if (!limit.ok) return json({error:"Muitas consultas a tarefas."}, 429, limit.headers);
   if(new URL(request.url).searchParams.get("agent")==="1")return handleAgentTaskGet(request,env,user);
   const rows=await env.DB.prepare("SELECT id,task_type,title,cadence,active,next_run_at,last_run_at,created_at,updated_at FROM alfred_tasks WHERE user_id=? ORDER BY next_run_at ASC LIMIT 100").bind(user.id).all();
   return json({tasks:rows.results||[]});
@@ -98,12 +98,12 @@ export async function onRequestGet({request,env}) {
 export async function onRequestPost({request,env}) {
   if(!sameOrigin(request))return json({error:"Origem não permitida."},403);
   const user=await getUser(request,env);if(!user)return json({error:"Não autenticado."},401);
-  const limit=await rateLimit(request,env,"tasks-write:"+user.id,20,3600);if(!limit.ok)return json({error:"Limite de criação de tarefas atingido."},429);
+  const limit=await rateLimit(request,env,"tasks-write:"+user.id,20,3600);if (!limit.ok) return json({error:"Limite de criação de tarefas atingido."}, 429, limit.headers);
   let body;try{body=await request.json();}catch{return json({error:"JSON inválido."},400);}
   const action=clean(body.action,40);
   if(action.startsWith("agent_")){
     const agentLimit=await rateLimit(request,env,"agent-task:"+user.id,20,60);
-    if(!agentLimit.ok)return json({error:"Limite de operações de agente atingido."},429);
+    if (!agentLimit.ok) return json({error:"Limite de operações de agente atingido."}, 429, agentLimit.headers);
     return handleAgentTaskPost(body,request,env,user);
   }
   const id=clean(body.id,80);
