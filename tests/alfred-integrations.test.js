@@ -223,3 +223,13 @@ test("erros dos provedores são exibidos com diagnóstico técnico no histórico
   assert.match(html, /const detalheTecnico = String\(diagnostico \|\| err\?\.message/);
   assert.match(html, /falhou \(" \+ codigoTecnico \+ "\): " \+ detalheTecnico/);
 });
+
+
+test("GitHub integration surfaces rate-limit metadata without exposing authorization credentials", async () => {
+  const source = await readFile(new URL("../functions/api/github.js", import.meta.url), "utf8");
+  assert.match(source, /X-RateLimit-Remaining/);
+  assert.match(source, /X-RateLimit-Reset/);
+  assert.match(source, /error\.retryAfter/);
+  assert.match(source, /response\.status===429/);
+  assert.doesNotMatch(source, /console\.(?:log|info|warn|error)\([^\n]*token/i);
+});
