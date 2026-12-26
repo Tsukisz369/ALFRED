@@ -1,6 +1,6 @@
 import { callCloudflareWorkersAI, resolverModeloCloudflare, reservarCotaCloudflare, reconciliarCotaCloudflare, estimarNeuronasCloudflare } from "../_cloudflare-ai.js";
 import { normalizarBaseOmniRoute } from "../_chat-omniroute.js";
-import { json, getUser, rateLimit } from "../_auth.js";
+import { json, getUser, rateLimit, resolveRateLimitProfile } from "../_auth.js";
 import { executarFerramentaAlfred } from "./assistant-tools.js";
 import { resumirResultadoFerramenta } from "../_tool-audit.js";
 import { recuperarContextoMKQA } from "../_qa-context.js";
@@ -251,7 +251,9 @@ async function handleChatRequest(context, requestAudit = {}) {
   const user = await getUser(request, env);
   if (!user) return json({ error: "Não autenticado." }, 401);
   marcarFase("limite_de_uso");
-  const rate = await rateLimit(request, env, `chat:${user.id}`, 30, 60);
+  // A rota recebe um teto conservador antes de ler o corpo. A política
+  // diferenciada é aplicada depois da classificação da mensagem.
+  const rate = await rateLimit(request, env, `chat:${user.id}`, 45, 60);
   if (!rate.ok) return json({ error: "Você atingiu o limite de mensagens por minuto. Aguarde o prazo indicado antes de tentar novamente." }, 429, rate.headers);
   const headers = { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" };
 
@@ -321,6 +323,21 @@ async function handleChatRequest(context, requestAudit = {}) {
     ? "\n\nMODO CONSELHO: para esta tarefa crítica, diferencie fatos verificados de inferências; use somente evidências efetivamente presentes no turno, não invente fontes e declare explicitamente o que não pôde ser verificado."
     : "";
   const intelligenceRoute = classifyIntelligenceRoute(mensagemAtual);
+  const rateProfile = resolveRateLimitProfile("chat:" + (intelligenceRoute.route === "deep" ? "deep" : intelligenceRoute.route === "fast" ? "fast" : "standard"));
+  if (rateProfile && env.ALFRED_KV) {
+    // This second bucket is shared through KV when configured; the existing
+    // isolate limiter remains the baseline protection if KV is unavailable.
+    const key = "rate:route:" + user.id + ":" + (intelligenceRoute.route || "standard");
+    try {
+      const current = Number(await env.ALFRED_KV.get(key) || 0);
+      if (current >= rateProfile.limit) {
+        return json({ error: "O limite temporário desta categoria de solicitação foi atingido. Aguarde antes de tentar novamente." }, 429, { "Retry-After": "60", "X-RateLimit-Limit": String(rateProfile.limit), "X-RateLimit-Remaining": "0" });
+      }
+      await env.ALFRED_KV.put(key, String(current + 1), { expirationTtl: rateProfile.windowSeconds });
+    } catch (error) {
+      console.warn("Rate-limit de rota compartilhado indisponível; mantendo limite local:", String(error?.message || error).slice(0, 160));
+    }
+  }
   const mensagemNormalizadaIdentidade = String(mensagemAtual).toLocaleLowerCase("pt-BR").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
   const perguntaIdentidade = /\b(?:quem sou eu|voce sabe quem eu sou|sabe quem eu sou|voce sabe meu nome|sabe meu nome|quem e kim|who am i|do you know who i am|do you know me|what is my name|qual (?:e )?(?:o )?meu nome|como (?:eu )?me chamo|me conhece|voce me conhece|o que voce sabe sobre mim|o que voce lembra de mim|what do you know about me|what do you remember about me)\b/i.test(mensagemNormalizadaIdentidade);
   const mensagemTrivial = !perguntaIdentidade && isTrivialConversationMessage(mensagemAtual);
