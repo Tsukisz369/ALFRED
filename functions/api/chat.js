@@ -412,7 +412,7 @@ async function handleChatRequest(context, requestAudit = {}) {
   // Isso reduz tokens e evita recuperação de dados pessoais ou datasets sem pertinência.
   const mensagensParaProvedor = mensagemTrivial
     ? [{ role: "user", content: mensagemAtual }]
-    : mensagemConversacionalSimples ? selectIntelligentHistory(messages, "fast", { maxMessages: 6, maxChars: 9000 })
+    : mensagemConversacionalSimples ? selectIntelligentHistory(messages, "fast", { maxMessages: 3, maxChars: 2400 })
       : selectIntelligentHistory(messages, intelligenceRoute.route, { maxMessages: intelligenceRoute.route === "deep" ? 18 : 10 });
   // Respostas rápidas recebem orçamento compacto; tarefas profundas preservam contexto e orçamento.
   const outputLimit = mensagemTrivial ? 128 : mensagemConversacionalSimples ? 256
