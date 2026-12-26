@@ -323,11 +323,14 @@ async function handleChatRequest(context, requestAudit = {}) {
     ? "\n\nMODO CONSELHO: para esta tarefa crítica, diferencie fatos verificados de inferências; use somente evidências efetivamente presentes no turno, não invente fontes e declare explicitamente o que não pôde ser verificado."
     : "";
   const intelligenceRoute = classifyIntelligenceRoute(mensagemAtual);
-  const rateProfile = resolveRateLimitProfile("chat:" + (intelligenceRoute.route === "deep" ? "deep" : intelligenceRoute.route === "fast" ? "fast" : "standard"));
+  const rateProfileName = intelligenceRoute.route === "deep"
+    ? "deep"
+    : intelligenceRoute.route === "fast" ? "fast" : "standard";
+  const rateProfile = resolveRateLimitProfile(rateProfileName);
   if (rateProfile) {
     const sharedRate = await checkSharedRateLimit(
       env.ALFRED_KV,
-      "rate:route:" + user.id + ":" + (intelligenceRoute.route || "standard"),
+      "rate:route:" + user.id + ":" + rateProfileName,
       rateProfile.limit,
       rateProfile.windowSeconds,
     );
