@@ -20,7 +20,7 @@ test("roteamento limita a cascata por orçamento de tempo sem descartar provedor
   assert.match(html, /const PROVIDER_CHAIN_BUDGET_MS = 60000/);
   assert.match(html, /const deadlineAt = Number\.isFinite\(opcoes\.deadlineAt\)/);
   assert.match(html, /deadlineAt - Date\.now\(\)/);
-  assert.match(html, /return chamarBackend\(mensagens, proximoModelo, contextoBusca, \{ permitirFallback, tentados, fallbackOrder, onStage, deadlineAt, cognitiveProfile: opcoes\.cognitiveProfile \}\)/);
+  assert.match(html, /return chamarBackend\(mensagens, proximoModelo, contextoBusca, \{ permitirFallback, tentados, fallbackOrder, onStage, deadlineAt, cognitiveProfile: opcoes\.cognitiveProfile[\s\S]*highComplexity: opcoes\.highComplexity \}\)/);
   assert.doesNotMatch(html, /status === "erro"\) motivo = "falha recente/);
   assert.doesNotMatch(html, /falhaEspecificaDoModeloGroq/);
   assert.match(html, /alta: \[\["gemini", "gemini-flash"\], \["groq", "groq-mistral"\], \["cohere", "cohere-r7b"\], \["cloudflare", "cloudflare-gptoss20b"\]\]/);
@@ -55,4 +55,22 @@ test("tentativa individual tem timeout curto e timeout não dispara repetição 
   assert.match(html, /const timeoutClienteMs = provider === "openrouter" \? 12000 : 15000/);
   assert.match(html, /networkError\?\.name === "TimeoutError" \|\| networkError\?\.name === "AbortError"\) throw networkError/);
   assert.match(html, /streamError\?\.name === "TimeoutError" \|\| streamError\?\.name === "AbortError"\) throw streamError/);
+});
+
+
+test("a tentativa inicial Gemini recebe até 25 s somente em alta complexidade", () => {
+  assert.match(html, /initialAttempt: true/);
+  assert.match(html, /highComplexity: infoModelo\.nivelComplexidade === "alta"/);
+  assert.match(html, /const tentativaInicialProfunda = Boolean\(opcoes\.initialAttempt && opcoes\.highComplexity && provider === "gemini"\)/);
+  assert.match(html, /const timeoutClienteMs = tentativaInicialProfunda \? 25000 : provider === "gemini" \? 12000/);
+});
+
+test("HTTP 413 do preflight Groq TPM aciona failover, não erro terminal", async () => {
+  const auth = await readFile(new URL("../functions/_auth.js", import.meta.url), "utf8");
+  assert.match(backend, /upstreamCode: "GROQ_TPM_BUDGET"/);
+  assert.match(backend, /retryable: true/);
+  assert.match(html, /r\.status === 413 && payloadErro\?\.upstreamCode === "GROQ_TPM_BUDGET"/);
+  assert.match(html, /erroHttp\.retryable = payloadErro\?\.retryable === true/);
+  assert.match(auth, /Retry-After/);
+  assert.match(auth, /X-RateLimit-Remaining/);
 });
