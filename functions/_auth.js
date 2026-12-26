@@ -55,9 +55,11 @@ export async function requireUser(context) {
 // e-mail, perfil ou de qualquer campo controlado pelo navegador.
 export async function requireAdmin(context) {
   const user = await getUser(context.request, context.env);
-  if (!user || !context.env.DB) return null;
+  if (!user) return null;
+  if (String(context.env.ALFRED_OWNER_USER_ID || "") === String(user.id)) return user;
+  if (!context.env.DB) return null;
   const row = await context.env.DB.prepare("SELECT role FROM users WHERE id = ?").bind(user.id).first().catch(() => null);
-  return row?.role === "admin" ? user : null;
+  return row?.role === "admin" || row?.role === "owner" ? user : null;
 }
 
 export async function requireOwner(context) {
