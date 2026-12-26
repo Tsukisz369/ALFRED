@@ -3714,6 +3714,13 @@ async function chamarBackend(mensagens, infoModelo, contextoBusca, opcoes = {}) 
   } catch (err) {
     const diagnostico = diagnosticarFalha(err, provider);
     const codigoTecnico = err?.upstreamStatus ? "HTTP " + err.upstreamStatus : (err?.name === "TimeoutError" ? "tempo esgotado" : "falha na solicitação");
+    if (err?.retryable === true || err?.upstreamStatus === 429 || err?.upstreamStatus === 402 || (err?.upstreamStatus === 413 && err?.upstreamCode === "GROQ_TPM_BUDGET")) {
+      falhouPorLimite = true;
+      const motivo = err?.upstreamCode === "GROQ_TPM_BUDGET"
+        ? "O prompt ultrapassou o orçamento TPM deste modelo Groq; seguindo para outro provedor."
+        : diagnostico;
+      atualizarStatusApi(provider, "limitado", motivo);
+    }
     const detalheTecnico = String(diagnostico || err?.message || "erro não identificado").slice(0, 500);
     onStage({ title:"Tentativa malsucedida", detail:(PROVIDERS[provider]?.nome || provider) + " · modelo " + String(model) + " falhou (" + codigoTecnico + "): " + detalheTecnico + ". O Alfred registrou a falha e avaliará a próxima alternativa." });
     console.error(`Erro ${provider}:`, err);
