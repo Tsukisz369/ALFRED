@@ -299,7 +299,7 @@ async function handleChatRequest(context, requestAudit = {}) {
     : "";
   const intelligenceRoute = classifyIntelligenceRoute(mensagemAtual);
   const mensagemNormalizadaIdentidade = String(mensagemAtual).toLocaleLowerCase("pt-BR").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-  const perguntaIdentidade = /\b(?:quem sou eu|who am i|qual (?:e )?meu nome|como (?:eu )?me chamo|what is my name|me conhece|voce me conhece|o que voce sabe sobre mim|what do you know about me)\b/i.test(mensagemNormalizadaIdentidade);
+  const perguntaIdentidade = /\b(?:quem sou eu|who am i|qual (?:e )?(?:o )?meu nome|como (?:eu )?me chamo|what is my name|me conhece|voce me conhece|o que voce sabe sobre mim|o que voce lembra de mim|what do you know about me|what do you remember about me)\b/i.test(mensagemNormalizadaIdentidade);
   const mensagemTrivial = !perguntaIdentidade && isTrivialConversationMessage(mensagemAtual);
   const mensagemConversacionalSimples = !perguntaIdentidade && isSimpleConversationalMessage(mensagemAtual) && body.disableTools !== false;
   const logicalAlias = perguntaIdentidade ? "general" : mensagemConversacionalSimples || intelligenceRoute.route === "fast" ? "fast" : "general";
