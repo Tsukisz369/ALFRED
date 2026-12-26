@@ -76,15 +76,16 @@ export function sessionCookie(value = "", clear = false) {
  // não um contador global entre isolates/regiões.
 const RATE_LIMIT_MAX_BUCKETS = 5000;
 const RATE_LIMIT_PROFILES = Object.freeze({
-  "chat:fast": { limit: 90, windowSeconds: 60 },
-  "chat:standard": { limit: 45, windowSeconds: 60 },
-  "chat:deep": { limit: 20, windowSeconds: 60 },
-  "chat:research": { limit: 12, windowSeconds: 60 },
+  fast: { limit: 90, windowSeconds: 60 },
+  standard: { limit: 45, windowSeconds: 60 },
+  deep: { limit: 20, windowSeconds: 60 },
+  research: { limit: 12, windowSeconds: 60 },
 });
 
-export function resolveRateLimitProfile(scope) {
-  return RATE_LIMIT_PROFILES[String(scope || "")] || null;
+export function resolveRateLimitProfile(route) {
+  return RATE_LIMIT_PROFILES[String(route || "")] || null;
 }
+
 const rateLimitBuckets = new Map();
 let rateLimitCalls = 0;
 
@@ -157,14 +158,13 @@ export async function checkSharedRateLimit(kv, key, limit, windowSeconds, nowSec
         "X-RateLimit-Reset": String(bucket.windowStart + ttl),
       },
       backend: "kv-fixed-window",
-      approximate: false,
+      approximate: true,
     };
   } catch {
-    // Fail open to the local approximate limiter: KV outages should not block
-    // valid conversations or turn a platform dependency into a hard outage.
     return { ok: true, skipped: true, backend: "worker-memory", approximate: true };
   }
 }
+
 export async function verifyTurnstile(request, env, token) {
   if (!env.TURNSTILE_SECRET_KEY || !env.TURNSTILE_SITE_KEY) return { ok: false, unavailable: true };
   if (!token || typeof token !== "string" || token.length > 2048) return { ok: false };
