@@ -3546,16 +3546,20 @@ async function chamarBackend(mensagens, infoModelo, contextoBusca, opcoes = {}) 
       const payloadErro = await r.clone().json().catch(() => null);
       registrarAuditoriaDoServidor(payloadErro);
       const detalheErro = await extrairDetalheErro(r);
-      if (r.status === 429 || r.status === 402) {
+      if (r.status === 429 || r.status === 402 || (r.status === 413 && payloadErro?.upstreamCode === "GROQ_TPM_BUDGET")) {
         falhouPorLimite = true;
         atualizarStatusApi(provider, "limitado", r.status === 402
           ? "Créditos/saldo insuficientes (HTTP 402); modelo pago indisponível. A rota automática usará alternativas gratuitas."
-          : detalheErro);
+          : r.status === 413
+            ? "O prompt excede a janela TPM deste modelo Groq; a solicitação será encaminhada ao próximo provedor."
+            : detalheErro);
       } else {
         atualizarStatusApi(provider, "erro", detalheErro);
       }
       const erroHttp = new Error(detalheErro);
       erroHttp.upstreamStatus = r.status;
+      erroHttp.upstreamCode = payloadErro?.upstreamCode || null;
+      erroHttp.retryable = payloadErro?.retryable === true || r.status === 429 || r.status === 402 || (r.status === 413 && payloadErro?.upstreamCode === "GROQ_TPM_BUDGET");
       erroHttp.provider = provider;
       erroHttp.model = model;
       throw erroHttp;
