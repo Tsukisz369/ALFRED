@@ -339,6 +339,16 @@ async function handleChatRequest(context, requestAudit = {}) {
       : intelligenceRoute.route === "fast" ? "fast" : "standard";
   const rateProfile = resolveRateLimitProfile(rateProfileName);
   if (rateProfile) {
+    const routeLocalRate = await rateLimit(
+      request,
+      env,
+      "chat-route:" + user.id + ":" + rateProfileName,
+      rateProfile.limit,
+      rateProfile.windowSeconds,
+    );
+    if (!routeLocalRate.ok) {
+      return json({ error: "O limite temporário desta categoria de solicitação foi atingido. Aguarde o prazo indicado antes de tentar novamente." }, 429, routeLocalRate.headers);
+    }
     const sharedRate = await checkSharedRateLimit(
       env.ALFRED_KV,
       "rate:route:" + user.id + ":" + rateProfileName,
@@ -346,7 +356,7 @@ async function handleChatRequest(context, requestAudit = {}) {
       rateProfile.windowSeconds,
     );
     if (!sharedRate.ok) {
-      return json({ error: "O limite temporário desta categoria de solicitação foi atingido. Aguarde o prazo indicado antes de tentar novamente." }, 429, sharedRate.headers);
+      return json({ error: "O limite compartilhado desta categoria de solicitação foi atingido. Aguarde o prazo indicado antes de tentar novamente." }, 429, sharedRate.headers);
     }
   }
   const mensagemNormalizadaIdentidade = String(mensagemAtual).toLocaleLowerCase("pt-BR").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
