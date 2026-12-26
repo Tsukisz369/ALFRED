@@ -13,7 +13,7 @@ function localeKey(locale) {
 
 export function buildIdentitySystemPrompt(profile = {}, locale = "pt", clock = {}) {
   const key = localeKey(locale);
-  const name = profile?.preferredName ?? profile?.displayName ?? profile?.name ?? profile?.full_name ?? "";
+  const name = profile?.preferredName || profile?.displayName || profile?.name || profile?.full_name || "";
   const treatment = profile?.honorific ?? profile?.formOfAddress ?? profile?.treatment ?? profile?.address ?? "";
   const language = LANGUAGE[key];
   const timezone = String(clock?.timezone || profile?.timezone || "America/Bahia");
