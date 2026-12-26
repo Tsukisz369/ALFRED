@@ -168,7 +168,7 @@ export async function onRequestPost({request,env}) {
   if(!env.GITHUB_TOKEN_ENCRYPTION_KEY)return json({error:"Configure GITHUB_TOKEN_ENCRYPTION_KEY no Cloudflare para habilitar a integração."},503);
   let body;try{body=await request.json();}catch{return json({error:"Dados inválidos."},400);}
   if(!env.GITHUB_TOKEN_ENCRYPTION_KEY)return json({error:"Configure GITHUB_TOKEN_ENCRYPTION_KEY no Cloudflare para habilitar a integração."},503);
-  const rate=await rateLimit(request,env,"github-connect:"+user.id,5,3600);if(!rate.ok)return json({error:"Limite de tentativas de conexão GitHub atingido."},429);
+  const rate=await rateLimit(request,env,"github-connect:"+user.id,5,3600);if(!rate.ok)return json({error:"Limite de tentativas de conexão GitHub atingido."},429,rate.headers);
   const token=String(body.token||"").trim(),owner=String(body.owner||"").trim(),repo=String(body.repo||"").trim();
   if(token.length<20||token.length>500||! /^[A-Za-z0-9-]+$/.test(owner)||! /^[A-Za-z0-9_.-]+$/.test(repo))return json({error:"Informe um token válido e o proprietário/repositório."},400);
   try{
