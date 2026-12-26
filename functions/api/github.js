@@ -43,7 +43,19 @@ function validPath(path) {
 export async function githubFetch(url,token,options={}) {
   const response=await fetch(url,{...options,headers:{...apiHeaders(token),...(options.headers||{})},signal:AbortSignal.timeout(20000)});
   let data={};try{data=await response.json();}catch{}
-  if(!response.ok) throw new Error(data.message||"GitHub respondeu HTTP "+response.status);
+  if(!response.ok) {
+    const retryAfter = response.headers.get("Retry-After");
+    const remaining = response.headers.get("X-RateLimit-Remaining");
+    const reset = response.headers.get("X-RateLimit-Reset");
+    const error = new Error(data.message || "GitHub respondeu HTTP " + response.status);
+    error.status = response.status;
+    error.retryAfter = retryAfter && /^\d+$/.test(retryAfter) ? Number(retryAfter) : null;
+    error.rateLimit = {
+      remaining: remaining === null ? null : Number(remaining),
+      resetAt: reset && /^\d+$/.test(reset) ? new Date(Number(reset) * 1000).toISOString() : null,
+    };
+    throw error;
+  }
   return data;
 }
 export function repoApi(row, suffix) {
@@ -147,7 +159,7 @@ export async function onRequestGet({request,env}) {
     if(!path)return json({connected:true,configured:true,repository:row.repo_owner+"/"+row.repo_name,branch:requestedBranch});
     if(!validPath(path))return json({error:"Caminho de arquivo inválido."},400);
     return json({file:{...(await readRepoFile(row,token,path,requestedBranch)),branch:requestedBranch,repository:row.repo_owner+"/"+row.repo_name}});
-  }catch(error){return json({error:"Não foi possível consultar o GitHub.",detail:error.message},502);}
+  }catch(error){const status=error.status===403||error.status===429?error.status:502;return json({error:"Não foi possível consultar o GitHub.",detail:String(error.message||"Falha no serviço GitHub.").slice(0,240),rateLimit:error.rateLimit||null},status,error.retryAfter?{"Retry-After":String(error.retryAfter)}:{});}
 }
 
 export async function onRequestPost({request,env}) {
@@ -171,7 +183,7 @@ export async function onRequestPost({request,env}) {
       ON CONFLICT(user_id) DO UPDATE SET repo_owner=excluded.repo_owner,repo_name=excluded.repo_name,default_branch=excluded.default_branch,encrypted_token=excluded.encrypted_token,iv=excluded.iv,updated_at=excluded.updated_at
     `).bind(user.id,owner,repo,repository.default_branch||"main",encrypted.encrypted_token,encrypted.iv,new Date().toISOString()).run();
     return json({ok:true,connected:true,account:account.login,repository:owner+"/"+repo,branch:repository.default_branch||"main"});
-  }catch(error){return json({error:"Não foi possível conectar ao GitHub.",detail:error.message},502);}
+  }catch(error){const status=error.status===403||error.status===429?error.status:502;return json({error:"Não foi possível conectar ao GitHub.",detail:String(error.message||"Falha no serviço GitHub.").slice(0,240),rateLimit:error.rateLimit||null},status,error.retryAfter?{"Retry-After":String(error.retryAfter)}:{});}
 }
 
 export async function onRequestDelete({request,env}) {
