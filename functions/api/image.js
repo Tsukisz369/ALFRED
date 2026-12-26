@@ -5,7 +5,7 @@ export async function onRequestPost({ request, env }) {
   if (!user) return json({ error: "Não autenticado." }, 401);
   if (!env.AI) return json({ error: "Workers AI ainda não está conectado. Configure o binding AI no projeto Pages." }, 503);
   const rate = await rateLimit(request, env, `image:${user.id}`, 2, 60);
-  if (!rate.ok) return json({ error: "Aguarde antes de gerar outra imagem." }, 429);
+  if (!rate.ok) return json({ error: "Aguarde antes de gerar outra imagem." }, 429, rate.headers);
 
   let body;
   try { body = await request.json(); } catch { return json({ error: "Pedido inválido." }, 400); }
