@@ -2535,15 +2535,9 @@ function planoModelosAutomatico(texto, modo) {
   };
   const ordem = planos[nivel];
   const candidatos = ordem.map(([provider, preset]) => ({ ...resolverModelo(preset), provider, preset }));
-  const elegivel = candidatos.find(x => {
-    const status = estado.statusApis[x.provider];
-    if (status === "nao_configurado" || status === "erro" || status === "limitado" || atingiuLimite(x.provider)) return false;
-    const credenciaisConhecidas = window.__alfredProviderConfigured;
-    if (credenciaisConhecidas && typeof credenciaisConhecidas === "object") return Boolean(credenciaisConhecidas[x.provider]);
-    // Compatibilidade com ambientes antigos, nos quais o status de API ativo
-    // era a única confirmação de credencial; nunca presume um segredo pelo catálogo.
-    return x.provider === "cloudflare" || status === "ativo";
-  });
+  const elegivel = candidatos.find(x => estado.statusApis[x.provider] !== "nao_configurado"
+    && estado.statusApis[x.provider] !== "erro"
+    && estado.statusApis[x.provider] !== "limitado" && !atingiuLimite(x.provider));
   return { nivel, candidatos, escolhido: elegivel || candidatos[0] };
 }
 
@@ -3466,7 +3460,7 @@ async function chamarBackend(mensagens, infoModelo, contextoBusca, opcoes = {}) 
   const onStage = typeof opcoes.onStage === "function" ? opcoes.onStage : () => {};
   // Um provedor não pode consumir sozinho o orçamento da cascata.
   const tentativaInicialProfunda = Boolean(opcoes.initialAttempt && opcoes.highComplexity && provider === "gemini");
-  const timeoutClienteMs = tentativaInicialProfunda ? 25000 : provider === "gemini" ? 12000 : provider === "openrouter" ? 10000 : 15000;
+  const timeoutClienteMs = tentativaInicialProfunda ? 25000 : provider === "gemini" ? 12000 : provider === "openrouter" ? 12000 : 15000;
 
     const registrarAuditoriaDoServidor = payload => {
       const qa = payload?.audit?.datasets?.mkqa;
