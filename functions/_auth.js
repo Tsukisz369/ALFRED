@@ -75,6 +75,16 @@ export function sessionCookie(value = "", clear = false) {
  // gravações que o chat precisa para funcionar. É uma proteção best-effort,
  // não um contador global entre isolates/regiões.
 const RATE_LIMIT_MAX_BUCKETS = 5000;
+const RATE_LIMIT_PROFILES = Object.freeze({
+  "chat:fast": { limit: 90, windowSeconds: 60 },
+  "chat:standard": { limit: 45, windowSeconds: 60 },
+  "chat:deep": { limit: 20, windowSeconds: 60 },
+  "chat:research": { limit: 12, windowSeconds: 60 },
+});
+
+export function resolveRateLimitProfile(scope) {
+  return RATE_LIMIT_PROFILES[String(scope || "")] || null;
+}
 const rateLimitBuckets = new Map();
 let rateLimitCalls = 0;
 
