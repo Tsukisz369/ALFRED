@@ -1,5 +1,5 @@
 import { json, sameOrigin, getUser, rateLimit } from "../_auth.js";
-import { isSafeAnswerCacheEntry, isSafeAnswerCacheWrite } from "../_answer-cache-policy.js";
+import { isAnswerCacheQuestionRestricted, isSafeAnswerCacheEntry, isSafeAnswerCacheWrite } from "../_answer-cache-policy.js";
 
 function clean(value, limit) { return String(value ?? "").trim().slice(0, limit); }
 function normalizeQuestion(value) {
@@ -14,7 +14,7 @@ async function hashQuestion(value) {
 }
 
 export async function discardUnsafeCachedAnswer(db, userId, questionHash, row, allowStrictNlu = false) {
-  if (isSafeAnswerCacheEntry({ answer:row?.answer, model:row?.model, provider:row?.provider, fallback:false }, { allowStrictNlu })) return false;
+  if (isSafeAnswerCacheEntry({ question:row?.question, answer:row?.answer, model:row?.model, provider:row?.provider, fallback:false }, { allowStrictNlu })) return false;
   await db.prepare("DELETE FROM alfred_answer_cache WHERE user_id=? AND question_hash=?").bind(userId, questionHash).run();
   return true;
 }
@@ -28,7 +28,7 @@ export async function onRequestGet({ request, env }) {
     const url = new URL(request.url);
     const question = clean(url.searchParams.get("q"), 1000);
     const allowStrictNlu = url.searchParams.get("allowStrictNlu") === "true";
-    if (question.length < 4) return json({ hit: false });
+    if (question.length < 4 || isAnswerCacheQuestionRestricted(question)) return json({ hit: false, skipped: true, reason: "personal_or_temporal_question" });
     const hash = await hashQuestion(question);
     const row = await env.DB.prepare(`SELECT question,answer,model,provider,sources_json,created_at
       FROM alfred_answer_cache WHERE user_id=? AND question_hash=?
@@ -61,7 +61,7 @@ export async function onRequestPost({ request, env }) {
   const status = body.status == null ? 200 : Number(body.status);
   const sources = Array.isArray(body.sources) ? body.sources.slice(0, 8) : [];
   if (question.length < 4 || answer.length < 10) return json({ error: "Pergunta ou resposta insuficiente para armazenar." }, 400);
-  if (!isSafeAnswerCacheWrite({ answer, model, provider, fallback, status })) return json({ ok:true, skipped:true, reason:"unsafe_answer" });
+  if (!isSafeAnswerCacheWrite({ question, answer, model, provider, fallback, status })) return json({ ok:true, skipped:true, reason:"unsafe_answer" });
   if (/\b(api[_ -]?key|senha|password|token secreto|chave privada)\b/i.test(question)) return json({ ok: true, skipped: true });
   try {
     const now = new Date().toISOString();
