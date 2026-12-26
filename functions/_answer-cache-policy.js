@@ -4,12 +4,26 @@ const FALLBACK_PROVIDER_MARKERS = /^(?:rules|local|fallback|memoria|alfred-core)
 const SUPPORTED_LLM_PROVIDERS = new Set(["gemini", "antigravity", "groq", "openrouter", "minimax", "cohere", "venice", "openai_compatible", "omniroute", "cloudflare"]);
 const ERROR_RESPONSE_MARKERS = /^(?:peço perdão.*não consegui concluir|não foi possível concluir|não foi possível (?:realizar|responder|processar)|falha interna no processamento|os provedores de ia estão indisponíveis|serviço temporariamente indisponível|não consegui (?:concluir|processar)|ocorreu um erro ao processar)/i;
 
-export function isSafeAnswerCacheEntry({ answer = "", model = "", provider = "", fallback = false, status = 200 } = {}, { allowStrictNlu = false } = {}) {
+// Cache is deliberately excluded whenever correctness depends on the current person or clock.
+function normalizeCacheText(value) {
+  return String(value || "").toLocaleLowerCase("pt-BR").normalize("NFD")
+    .replace(/[\\u0300-\\u036f]/g, "").replace(/[^a-z0-9 ]/g, " ")
+    .replace(/\\s+/g, " ").trim();
+}
+const PERSONAL_OR_TEMPORAL_QUESTION = /\\b(?:quem sou eu|who am i|qual (?:e )?meu nome|como (?:eu )?me chamo|what is my name|what s my name|me conhece|voce me conhece|o que voce sabe sobre mim|what do you know about me|bom dia|boa tarde|boa noite|boa madrugada|como esta hoje|como voce esta|como vai voce|how are you today|que horas|que dia (?:e hoje|hoje)|qual (?:e )?a data|data de hoje|horario local|hora local|onde estou|minha localizacao|where am i|what time is it|what day is it)\\b/i;
+const GENERIC_IDENTITY_REFUSAL = /(?:nao tenho acesso a (?:suas? )?informacoes pessoais|nao tenho informacoes pessoais sobre voce|nao sei (?:quem voce e|seu nome)|voce e o usuario que esta interagindo comigo|you are the user interacting with me|i do not have access to personal information|i don t have access to personal information|i don t know your name)/i;
+
+export function isAnswerCacheQuestionRestricted(question = "") {
+  return PERSONAL_OR_TEMPORAL_QUESTION.test(normalizeCacheText(question));
+}
+
+export function isSafeAnswerCacheEntry({ question = "", answer = "", model = "", provider = "", fallback = false, status = 200 } = {}, { allowStrictNlu = false } = {}) {
   const text = String(answer || "").trim();
   const modelId = String(model || "").trim();
   const providerId = String(provider || "").trim().toLowerCase();
   const httpStatus = Number(status);
   if (!text || !modelId || !SUPPORTED_LLM_PROVIDERS.has(providerId) || fallback === true) return false;
+  if (isAnswerCacheQuestionRestricted(question) || GENERIC_IDENTITY_REFUSAL.test(normalizeCacheText(text))) return false;
   if (Number.isFinite(httpStatus) && (httpStatus < 200 || httpStatus >= 300)) return false;
   if (FALLBACK_MODEL_MARKERS.test(modelId) || FALLBACK_PROVIDER_MARKERS.test(providerId)) return false;
   if (/deterministic-research-synthesis|local-conversation/i.test(text)) return false;
