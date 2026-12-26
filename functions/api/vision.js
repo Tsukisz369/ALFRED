@@ -16,7 +16,7 @@ export async function onRequestPost({request,env}) {
   const user = await getUser(request, env);
   if (!user) return json({ error: "Não autenticado." }, 401);
   const rate = await rateLimit(request, env, `vision:${user.id}`, 8, 3600);
-  if (!rate.ok) return json({ error: "Limite de análises visuais atingido nesta hora." }, 429);
+  if (!rate.ok) return json({ error: "Limite de análises visuais atingido nesta hora." }, 429, rate.headers);
   if (!env.GEMINI_API_KEY) return json({ error: "A análise visual precisa de uma chave Gemini configurada no Cloudflare." }, 503);
   let body;
   try { body = await request.json(); } catch { return json({ error: "Pedido inválido." }, 400); }
