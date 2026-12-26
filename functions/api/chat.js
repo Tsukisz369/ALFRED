@@ -277,14 +277,16 @@ async function handleChatRequest(context, requestAudit = {}) {
   } catch (profileError) {
     console.warn("Could not load saved user profile for chat:", profileError?.message || profileError);
   }
-  const profileSource = { ...submittedProfile, ...savedProfile };
+  // Prefer the saved D1 row as a whole; only use submitted profile data when
+  // this account has no persisted profile row yet.
+  const profileSource = Object.keys(savedProfile).length ? savedProfile : submittedProfile;
   const profileContext = request.cf || {};
   const identityProfile = {
     ...profileSource,
-    name: user.name || submittedProfile.name || submittedProfile.full_name || "",
-    preferredName: profileSource.display_name || submittedProfile.preferredName || submittedProfile.displayName || user.preferredName || user.name || "",
-    treatment: profileSource.treatment || submittedProfile.honorific || submittedProfile.formOfAddress || user.honorific || user.formOfAddress || "",
-    honorific: profileSource.treatment || submittedProfile.honorific || submittedProfile.formOfAddress || user.honorific || user.formOfAddress || "",
+    name: user.name || user.full_name || "",
+    preferredName: profileSource.display_name || user.preferredName || user.name || "",
+    treatment: profileSource.treatment || user.honorific || user.formOfAddress || "",
+    honorific: profileSource.treatment || user.honorific || user.formOfAddress || "",
     gender_identity: profileSource.gender_identity || "",
     country_region: profileSource.country_region || "",
     birth_date: profileSource.birth_date || "",
@@ -293,7 +295,7 @@ async function handleChatRequest(context, requestAudit = {}) {
     interests: profileSource.interests || "",
     goals: profileSource.goals || "",
     about: profileSource.about || "",
-    locale: profileSource.preferred_language || submittedProfile.locale || user.locale || identityLocale,
+    locale: profileSource.preferred_language || user.locale || identityLocale,
     timezone: body.timezone || profileContext.timezone || submittedProfile.timezone || user.timezone || user.timeZone || "America/Bahia",
     context: { country: profileContext.country || "", region: profileContext.region || "", timezone: profileContext.timezone || "" },
   };
