@@ -133,6 +133,38 @@ export async function rateLimit(request, env, scope, limit, windowSeconds, nowMs
     approximate: true,
   };
 }
+
+export async function checkSharedRateLimit(kv, key, limit, windowSeconds, nowSeconds = Math.floor(Date.now() / 1000)) {
+  if (!kv || !key) return { ok: true, skipped: true };
+  const ttl = Math.max(1, Number(windowSeconds) || 60);
+  const max = Math.max(1, Number(limit) || 1);
+  try {
+    const raw = await kv.get(key);
+    let bucket = raw ? JSON.parse(raw) : null;
+    if (!bucket || bucket.windowStart + ttl <= nowSeconds || bucket.windowStart > nowSeconds) {
+      bucket = { windowStart: nowSeconds, hits: 0 };
+    }
+    bucket.hits += 1;
+    await kv.put(key, JSON.stringify(bucket), { expirationTtl: ttl });
+    const remaining = Math.max(0, max - bucket.hits);
+    const retryAfter = Math.max(1, bucket.windowStart + ttl - nowSeconds);
+    return {
+      ok: bucket.hits <= max, remaining, retryAfter,
+      headers: {
+        "Retry-After": String(retryAfter),
+        "X-RateLimit-Limit": String(max),
+        "X-RateLimit-Remaining": String(remaining),
+        "X-RateLimit-Reset": String(bucket.windowStart + ttl),
+      },
+      backend: "kv-fixed-window",
+      approximate: false,
+    };
+  } catch {
+    // Fail open to the local approximate limiter: KV outages should not block
+    // valid conversations or turn a platform dependency into a hard outage.
+    return { ok: true, skipped: true, backend: "worker-memory", approximate: true };
+  }
+}
 export async function verifyTurnstile(request, env, token) {
   if (!env.TURNSTILE_SECRET_KEY || !env.TURNSTILE_SITE_KEY) return { ok: false, unavailable: true };
   if (!token || typeof token !== "string" || token.length > 2048) return { ok: false };
