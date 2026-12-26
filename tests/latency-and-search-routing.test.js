@@ -17,13 +17,13 @@ test("pesquisa previamente executada remove web_search do conjunto de ferramenta
 test("roteamento limita a cascata por orçamento de tempo sem descartar provedores elegíveis e preserva alternativas após falhas transitórias", () => {
   assert.match(html, /const MAX_PROVIDER_ATTEMPTS = 7/);
   assert.match(html, /if \(tentados\.size >= MAX_PROVIDER_ATTEMPTS\)/);
-  assert.match(html, /const PROVIDER_CHAIN_BUDGET_MS = 40000/);
+  assert.match(html, /const PROVIDER_CHAIN_BUDGET_MS = 60000/);
   assert.match(html, /const deadlineAt = Number\.isFinite\(opcoes\.deadlineAt\)/);
   assert.match(html, /deadlineAt - Date\.now\(\)/);
   assert.match(html, /return chamarBackend\(mensagens, proximoModelo, contextoBusca, \{ permitirFallback, tentados, fallbackOrder, onStage, deadlineAt, cognitiveProfile: opcoes\.cognitiveProfile \}\)/);
   assert.doesNotMatch(html, /status === "erro"\) motivo = "falha recente/);
   assert.doesNotMatch(html, /falhaEspecificaDoModeloGroq/);
-  assert.match(html, /fallbackOrder:\[\.\.\.new Set\(\["cloudflare", "gemini", "groq", "cohere"/);
+  assert.match(html, /alta: \[\["gemini", "gemini-flash"\], \["groq", "groq-mistral"\], \["cohere", "cohere-r7b"\], \["cloudflare", "cloudflare-gptoss20b"\]\]/);
 });
 
 test("timeouts de provedor não permitem uma única tentativa bloquear o chat por 45–90 segundos", () => {
@@ -37,4 +37,22 @@ test("resultados acadêmicos previamente anexados não acionam nova pesquisa do 
   assert.match(backend, /const pesquisaJaTemResultados = pedidoPesquisaAcademica \|\| \/RESULTADOS REAIS DA PESQUISA\//);
   assert.match(backend, /disableWebSearch: pesquisaJaTemResultados/);
   assert.match(backend, /ferramentasDisponiveis\(env, \{ disableWebSearch: pesquisaJaTemResultados \}\)/);
+});
+
+
+test("auto de alta complexidade evita OpenRouter pago e tenta Gemini, Groq e Cohere antes de Cloudflare", () => {
+  const start = html.indexOf("function planoModelosAutomatico");
+  const end = html.indexOf("function selecionarModelo", start);
+  const planner = html.slice(start, end);
+  assert.match(planner, /alta: \[\["gemini", "gemini-flash"\], \["groq", "groq-mistral"\], \["cohere", "cohere-r7b"\], \["cloudflare", "cloudflare-gptoss20b"\]\]/);
+  assert.doesNotMatch(planner, /\[\["openrouter", "openrouter-ergo"\]/);
+  assert.match(html, /if \(provider === "openrouter" && modelos\["openrouter-free"\]\) return "openrouter-free"/);
+  assert.match(html, /r\.status === 429 \|\| r\.status === 402/);
+});
+
+test("tentativa individual tem timeout curto e timeout não dispara repetição JSON", () => {
+  assert.match(html, /const PROVIDER_CHAIN_BUDGET_MS = 60000/);
+  assert.match(html, /const timeoutClienteMs = provider === "openrouter" \? 12000 : 15000/);
+  assert.match(html, /networkError\?\.name === "TimeoutError" \|\| networkError\?\.name === "AbortError"\) throw networkError/);
+  assert.match(html, /streamError\?\.name === "TimeoutError" \|\| streamError\?\.name === "AbortError"\) throw streamError/);
 });
