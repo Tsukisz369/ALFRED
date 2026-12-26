@@ -255,6 +255,7 @@ export function extrairCabecalhosLimiteGroq(headers) {
 
 async function handleChatRequest(context, requestAudit = {}) {
   const { request, env } = context;
+  const { forceContext7 = false } = requestAudit;
   const marcarFase = (phase, extra = {}) => Object.assign(requestAudit, { phase, ...extra });
   marcarFase("autenticacao");
   const user = await getUser(request, env);
