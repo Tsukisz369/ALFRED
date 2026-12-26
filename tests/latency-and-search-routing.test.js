@@ -104,3 +104,38 @@ test("profile treatment, temporal greeting and identity cache invariants remain 
   assert.match(html, /--bg-0:\s*#000000/);
   assert.match(chat, /Pergunta de identidade pessoal: MKQA não é pertinente/);
 });
+
+
+test("shared route limits include Retry-After and profile budgets", async () => {
+  const auth = await readFile(new URL("../functions/_auth.js", import.meta.url), "utf8");
+  const chat = await readFile(new URL("../functions/api/chat.js", import.meta.url), "utf8");
+  assert.match(auth, /fast: \{ limit: 90, windowSeconds: 60 \}/);
+  assert.match(auth, /standard: \{ limit: 45, windowSeconds: 60 \}/);
+  assert.match(auth, /deep: \{ limit: 20, windowSeconds: 60 \}/);
+  assert.match(auth, /checkSharedRateLimit/);
+  assert.match(chat, /rateProfileName/);
+  assert.match(chat, /Retry-After/);
+});
+
+test("auth keeps explicit session revocation and does not grant admin via profile fields", async () => {
+  const auth = await readFile(new URL("../functions/_auth.js", import.meta.url), "utf8");
+  const logout = await readFile(new URL("../functions/api/auth/logout.js", import.meta.url), "utf8");
+  assert.match(auth, /export async function revokeSession/);
+  assert.match(auth, /export async function requireAdmin/);
+  assert.match(auth, /export async function requireOwner/);
+  assert.match(auth, /SELECT role FROM users WHERE id = \?/);
+  assert.match(logout, /await revokeSession\(request, env\)/);
+});
+
+test("profile identity, Bahia greeting and all-black design safeguards remain", async () => {
+  const identity = await readFile(new URL("../functions/_identity-core.js", import.meta.url), "utf8");
+  const html = await readFile(new URL("../public/index.html", import.meta.url), "utf8");
+  const chat = await readFile(new URL("../functions/api/chat.js", import.meta.url), "utf8");
+  assert.match(identity, /export function buildUserProfilePromptBlock/);
+  assert.match(identity, /export function enforceProfileTreatment/);
+  assert.match(identity, /export function getLocalGreeting/);
+  assert.match(identity, /America\/Bahia/);
+  assert.match(html, /--bg-0:\s*#000000/);
+  assert.match(chat, /Pergunta de identidade pessoal: MKQA não é pertinente/);
+  assert.match(chat, /SELECT display_name, gender_identity, treatment/);
+});
