@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { ferramentasDisponiveis } from "../functions/api/chat.js";
+import { ferramentasDisponiveis, reservarCotaGroq } from "../functions/api/chat.js";
 
 const html = await readFile(new URL("../public/index.html", import.meta.url), "utf8");
 const backend = await readFile(new URL("../functions/api/chat.js", import.meta.url), "utf8");
@@ -80,6 +80,7 @@ test("rate limiter has differentiated budgets for fast, standard and deep chat r
   assert.match(auth, /fast: \{ limit: 90, windowSeconds: 60 \}/);
   assert.match(auth, /standard: \{ limit: 45, windowSeconds: 60 \}/);
   assert.match(auth, /deep: \{ limit: 20, windowSeconds: 60 \}/);
+  assert.match(auth, /research: \{ limit: 12, windowSeconds: 60 \}/);
   assert.match(auth, /export async function checkSharedRateLimit/);
   assert.match(chat, /checkSharedRateLimit\(/);
   assert.match(chat, /rateProfileName/);
@@ -138,4 +139,29 @@ test("profile identity, Bahia greeting and all-black design safeguards remain", 
   assert.match(html, /--bg-0:\s*#000000/);
   assert.match(chat, /Pergunta de identidade pessoal: MKQA não é pertinente/);
   assert.match(chat, /SELECT display_name, gender_identity, treatment/);
+});
+
+
+test("Groq refuses prompts above the 6000-token input budget before using D1", async () => {
+  const result = await reservarCotaGroq(
+    null,
+    "openai/gpt-oss-20b",
+    [{ role: "user", content: "x".repeat(24004) }],
+    128,
+    "",
+    Date.now(),
+    false,
+  );
+  assert.equal(result.ok, false);
+  assert.equal(result.status, 413);
+  assert.equal(result.code, "GROQ_TPM_BUDGET");
+  assert.match(result.error, /6\.000 tokens de entrada/);
+});
+
+test("provider feedback explains timeout, HTTP 429, credits and Groq context budget", async () => {
+  const html = await readFile(new URL("../public/index.html", import.meta.url), "utf8");
+  assert.match(html, /err\?\.upstreamCode === "GROQ_TPM_BUDGET"/);
+  assert.match(html, /limite temporário do provedor atingido/i);
+  assert.match(html, /saldo\/créditos insuficientes/i);
+  assert.match(html, /tentativa excedeu o prazo configurado/i);
 });
