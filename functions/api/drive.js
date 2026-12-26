@@ -31,7 +31,7 @@ async function google(url,token,options={}) {
  }
 export async function onRequestGet({request,env}){
  const user=await getUser(request,env);if(!user)return json({error:"Não autenticado."},401);
- const readRate=await rateLimit(request,env,`drive-read:${user.id}`,60,60);if(!readRate.ok)return json({error:"Limite de consultas ao Google Drive atingido. Aguarde um minuto."},429);
+ const readRate=await rateLimit(request,env,`drive-read:${user.id}`,60,60);if (!readRate.ok) return json({error:"Limite de consultas ao Google Drive atingido. Aguarde um minuto."}, 429, readRate.headers);
  const config=configuration(env);if(!config.configured)return json({...config,connected:false});
  await ensure(env.DB);const url=new URL(request.url),action=url.searchParams.get("action")||"status";
  if(action==="connect"){
@@ -124,7 +124,7 @@ export async function onRequestPost({request,env}){
  if(!sameOrigin(request))return json({error:"Origem não permitida."},403);
  const user=await getUser(request,env);if(!user)return json({error:"Não autenticado."},401);
  const config=configuration(env);if(!config.configured)return json({error:config.message,missing:config.missing,invalid:config.invalid},503);
- const rate=await rateLimit(request,env,"drive:"+user.id,30,3600);if(!rate.ok)return json({error:"Limite de operações Drive atingido."},429);
+ const rate=await rateLimit(request,env,"drive:"+user.id,30,3600);if (!rate.ok) return json({error:"Limite de operações Drive atingido."}, 429, rate.headers);
 
  let form;
  try{form=await request.formData()}catch{return json({error:"Não foi possível ler o arquivo enviado."},400)}
@@ -166,7 +166,7 @@ export async function onRequestDelete({request,env}){
  const user=await getUser(request,env);if(!user)return json({error:"Não autenticado."},401);
  const url=new URL(request.url),id=url.searchParams.get("id");
  const rate=await rateLimit(request,env,"drive-delete:"+user.id,30,3600);
- if(!rate.ok)return json({error:"Limite de operações Drive atingido."},429);
+ if (!rate.ok) return json({error:"Limite de operações Drive atingido."}, 429, rate.headers);
  try{
   if(!id){
    await ensure(env.DB);
