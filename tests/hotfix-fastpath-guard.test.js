@@ -44,12 +44,12 @@ test("voice module cleans legacy floating pills and only mounts in the composer"
   assert.doesNotMatch(source, /position:\s*"fixed"|textContent\s*=\s*"Voz: desligada"|textContent\s*=\s*"Ouvir"/);
 });
 
-test("service worker v42 forces activation, claims clients and removes old shell caches", async () => {
+test("service worker v43 forces activation, claims clients and removes old shell caches", async () => {
   const [sw, html] = await Promise.all([
     readFile(new URL("public/service-worker.js", ROOT), "utf8"),
     readFile(new URL("public/index.html", ROOT), "utf8"),
   ]);
-  assert.match(sw, /alfred-shell-v42/);
+  assert.match(sw, /alfred-shell-v43/);
   assert.match(sw, /skipWaiting\(\)/);
   assert.match(sw, /clients\.claim\(\)/);
   assert.match(sw, /key\.startsWith\(CACHE_PREFIX\).*key !== CACHE_NAME/);
