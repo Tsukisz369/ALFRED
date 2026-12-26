@@ -184,7 +184,7 @@ test("pedidos explícitos de Context7 ignoram cache e exigem execução de ferra
 
 test("fallback automático não fica preso à Cloudflare e percorre outros provedores", async () => {
   const html = await readFile(new URL("../public/index.html", import.meta.url), "utf8");
-  assert.match(html, /fallbackOrder:\[\.\.\.new Set\(\["cloudflare", "gemini", "groq", "cohere", "openrouter", "minimax", "antigravity", "omniroute"\]\)\]/);
+  assert.match(html, /fallbackOrder:\[\.\.\.new Set\(\[escolhido\.provider, \.\.\.ordemFallback\]\)\]/);
   assert.match(html, /const prioridade = \[\.\.\.new Set\(\[\.\.\.fallbackOrder, "gemini", "groq", "cohere", "cloudflare", "openrouter", "antigravity", "omniroute"\]\)\]/);
   assert.match(html, /async function proximoProviderFallback\(tentados, fallbackOrder = \[\], onStage = \(\) => \{\}, deadlineAt = Date\.now\(\) \+ PROVIDER_CHAIN_BUDGET_MS\)/);
   assert.match(html, /const MAX_PROVIDER_ATTEMPTS = 7/);
