@@ -3,7 +3,7 @@ const TASKS=new Set(["general","research","coding","reasoning","creative","trans
 export async function onRequestPost({request,env}){
  if(!sameOrigin(request))return json({error:"Origem não permitida."},403);
  const user=await getUser(request,env); if(!user)return json({error:"Não autenticado."},401);
- const rate=await rateLimit(request,env,"learning-quality:"+user.id,20,3600); if(!rate.ok)return json({error:"Limite atingido."},429);
+ const rate=await rateLimit(request,env,"learning-quality:"+user.id,20,3600); if (!rate.ok) return json({error:"Limite atingido."}, 429, rate.headers);
  let b;try{b=await request.json()}catch{return json({error:"JSON inválido."},400)}
  const rawModel=String(b.model||"").trim().slice(0,120), provider=String(b.provider||"").trim().toLowerCase().slice(0,40);
  const aliases={"cloudflare-glm47":"cloudflare:cloudflare-glm47","cloudflare-gemma4":"cloudflare:cloudflare-gemma4","cloudflare-gptoss20b":"cloudflare:cloudflare-gptoss20b","cloudflare-granite4":"cloudflare:cloudflare-granite4","cloudflare-phonellm":"cloudflare:cloudflare-phonellm"};
