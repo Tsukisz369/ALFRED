@@ -98,10 +98,15 @@ export function enforceProfileTreatment(text, profile = {}) {
     Doutor: "doutor", Doutora: "doutora", Mestre: "mestre",
   })[treatment] || treatment;
   const escapedName = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const vocative = new RegExp(`(\\b(?:boa madrugada|bom dia|boa tarde|boa noite|ol[aá]|certamente|claro|pois n[aã]o),\\s*)(?!(?:sr\\.?|sra\\.?|senhor|senhora|senhorita|doutor|doutora|mestre)\\b)(${escapedName})\\b`, "i");
-  result = result.replace(vocative, (_match, prefix, matchedName) => prefix + honorific + " " + matchedName);
-  const bareVocative = new RegExp(`(^|[.!?]\\s*)(${escapedName})(?=[,!.?])`, "i");
-  result = result.replace(bareVocative, (_match, prefix, matchedName) => prefix + honorific + " " + matchedName);
+  if (name) {
+    const vocative = new RegExp(`(\\b(?:boa madrugada|bom dia|boa tarde|boa noite|ol[aá]|certamente|claro|pois n[aã]o),\\s*)(?!(?:sr\\.?|sra\\.?|senhor|senhora|senhorita|doutor|doutora|mestre)\\b)(${escapedName})\\b`, "i");
+    result = result.replace(vocative, (_match, prefix, matchedName) => prefix + honorific + " " + matchedName);
+    const bareVocative = new RegExp(`(^|[.!?]\\s*)(${escapedName})(?=[,!.?])`, "i");
+    result = result.replace(bareVocative, (_match, prefix, matchedName) => prefix + honorific + " " + matchedName);
+  }
+  // If a short greeting omits the preferred name, preserve the mandatory title.
+  const greetingOnly = new RegExp(`^(\\s*(?:boa madrugada|bom dia|boa tarde|boa noite|ol[aá])\\s*)([.!?])`, "i");
+  result = result.replace(greetingOnly, (_match, prefix, punctuation) => prefix.replace(/\\s+$/, "") + ", " + honorific + punctuation);
   return result;
 }
 
