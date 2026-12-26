@@ -27,7 +27,7 @@ test("roteamento limita a cascata por orçamento de tempo sem descartar provedor
 });
 
 test("timeouts de provedor não permitem uma única tentativa bloquear o chat por 45–90 segundos", () => {
-  assert.match(html, /provider === "antigravity" \? 15000 : provider === "openrouter" && model === "amazon\/ergo-1\.0" \? 65000 : 18000/);
+  assert.match(html, /const timeoutClienteMs = provider === "openrouter" \\? 12000 : 15000/);
   assert.match(backend, /AbortSignal\.timeout\(20000\)/);
   assert.match(backend, /AbortSignal\.timeout\(18000\)/);
   assert.doesNotMatch(html, /AbortSignal\.timeout\(provider === "gemini" \? 90000/);
