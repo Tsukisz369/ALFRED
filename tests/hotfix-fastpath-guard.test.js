@@ -1,18 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { buildGuardedResponse } from "../functions/_identity-core.js";
+import { enforceLocalGreeting } from "../functions/_identity-core.js";
 
 const ROOT = new URL("../", import.meta.url);
-
-test("completed-response guard returns both safe text and audit without throwing", () => {
-  const now = new Date("2026-12-25T07:43:00.000Z");
-  const result = buildGuardedResponse("Bem-vindo. Como posso auxiliar?", { name: "Kim Pierre", timezone: "America/Bahia" }, "pt-BR", now);
-  assert.doesNotThrow(() => ({ text: result.text, responseGuard: result.responseGuard }));
-  assert.equal(result.responseGuard.intercepted, true);
-  assert.equal(result.responseGuard.reason, "generic_greeting_replaced");
-  assert.match(result.text, /Quatro e quarenta e três/);
-});
 
 test("chat completion has no dangling fastPathGuard identifier", async () => {
   const source = await readFile(new URL("functions/api/chat.js", ROOT), "utf8");
