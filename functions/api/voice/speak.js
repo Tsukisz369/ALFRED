@@ -22,7 +22,7 @@ export async function onRequestPost({request,env}) {
   const user=await getUser(request,env);
   if(!user) return json({error:"Não autenticado."},401);
   const rate=await rateLimit(request,env,"voice-speak:"+user.id,30,60);
-  if(!rate.ok) return json({error:"Limite temporário de síntese de voz atingido."},429);
+  if (!rate.ok) return json({error:"Limite temporário de síntese de voz atingido."}, 429, rate.headers);
   if(!env.AI) return json({error:"O serviço de voz do Cloudflare não está disponível."},503);
   let body; try{body=await request.json();}catch{return json({error:"Pedido inválido."},400);}
   const text=String(body.text||"").replace(/https?:\/\/\S+/g," ").replace(/[#*_>]/g," ").replace(/\s+/g," ").trim().slice(0,4500);
