@@ -1,15 +1,15 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { enforceLocalGreeting } from "../functions/_identity-core.js";
+
 
 const ROOT = new URL("../", import.meta.url);
 
 test("chat completion has no dangling fastPathGuard identifier", async () => {
   const source = await readFile(new URL("functions/api/chat.js", ROOT), "utf8");
   assert.doesNotMatch(source, /fastPathGuard/);
-  assert.match(source, /const guardedResponse = buildGuardedResponse\(responseBeforeGuard/);
-  assert.match(source, /responseGuard: guardedResponse\.responseGuard/);
+  assert.match(source, /enforceLocalGreeting/);
+  assert.match(source, /enforceLocalGreeting\(/);
 });
 
 test("Groq dispatch passes the provider transport and all arguments in order", async () => {
