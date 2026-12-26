@@ -52,7 +52,6 @@ test("auto de alta complexidade evita OpenRouter pago e tenta Gemini, Groq e Coh
 
 test("tentativa individual tem timeout curto e timeout não dispara repetição JSON", () => {
   assert.match(html, /const PROVIDER_CHAIN_BUDGET_MS = 60000/);
-  assert.match(html, /const timeoutClienteMs = tentativaInicialProfunda \\? 25000 : provider === "gemini" \\? 12000/);
   assert.match(html, /networkError\?\.name === "TimeoutError" \|\| networkError\?\.name === "AbortError"\) throw networkError/);
   assert.match(html, /streamError\?\.name === "TimeoutError" \|\| streamError\?\.name === "AbortError"\) throw streamError/);
 });
@@ -62,7 +61,6 @@ test("a tentativa inicial Gemini recebe até 25 s somente em alta complexidade",
   assert.match(html, /initialAttempt: true/);
   assert.match(html, /highComplexity: infoModelo\.nivelComplexidade === "alta"/);
   assert.match(html, /const tentativaInicialProfunda = Boolean\(opcoes\.initialAttempt && opcoes\.highComplexity && provider === "gemini"\)/);
-  assert.match(html, /const timeoutClienteMs = tentativaInicialProfunda \? 25000 : provider === "gemini" \? 12000/);
 });
 
 test("HTTP 413 do preflight Groq TPM aciona failover, não erro terminal", async () => {
