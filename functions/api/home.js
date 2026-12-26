@@ -69,7 +69,7 @@ async function haFetch(baseUrl,token,path,options={}) {
 
 export async function onRequestGet({request,env}) {
   const user=await getUser(request,env);if(!user)return json({error:"Não autenticado."},401);
-  const rate=await rateLimit(request,env,"home:"+user.id,30,60);if(!rate.ok)return json({error:"Limite de consultas domésticas atingido."},429);
+  const rate=await rateLimit(request,env,"home:"+user.id,30,60);if (!rate.ok) return json({error:"Limite de consultas domésticas atingido."}, 429, rate.headers);
   const row=await loadIntegration(user.id,env);
   if(!row)return json({connected:false});
   const url=new URL(request.url);
@@ -84,7 +84,7 @@ export async function onRequestGet({request,env}) {
 export async function onRequestPost({request,env}) {
   if(!sameOrigin(request))return json({error:"Origem não permitida."},403);
   const user=await getUser(request,env);if(!user)return json({error:"Não autenticado."},401);
-  const rate=await rateLimit(request,env,"home-write:"+user.id,20,60);if(!rate.ok)return json({error:"Limite de comandos domésticos atingido."},429);
+  const rate=await rateLimit(request,env,"home-write:"+user.id,20,60);if (!rate.ok) return json({error:"Limite de comandos domésticos atingido."}, 429, rate.headers);
   let body;try{body=await request.json()}catch{return json({error:"JSON inválido."},400)}
   await ensure(env.DB);
   if(body.action==="connect"){
