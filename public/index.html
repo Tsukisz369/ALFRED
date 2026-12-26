@@ -3182,7 +3182,19 @@ async function enviarMensagem(texto) {
 
 function diagnosticarFalha(err, provider) {
   const nomeProvider = PROVIDERS[provider]?.nome || provider;
-  const msg = err?.message || "Erro desconhecido";
+  const msg = String(err?.message || "Erro desconhecido");
+  if (err?.upstreamCode === "GROQ_TPM_BUDGET") {
+    return "Groq: o contexto excedeu o orçamento preventivo de 6.000 tokens de entrada; Alfred encaminhará a tarefa ao próximo provedor.";
+  }
+  if (err?.upstreamStatus === 429) {
+    return `${nomeProvider}: limite temporário do provedor atingido. A cascata tentará uma alternativa. ${msg}`;
+  }
+  if (err?.upstreamStatus === 402) {
+    return `${nomeProvider}: saldo/créditos insuficientes. A rota automática evitará novos modelos pagos. ${msg}`;
+  }
+  if (err?.name === "TimeoutError" || err?.name === "AbortError") {
+    return `${nomeProvider}: a tentativa excedeu o prazo configurado; Alfred seguirá para o próximo provedor. ${msg}`;
+  }
   if (/failed to fetch|networkerror|load failed/i.test(msg)) {
     return `${nomeProvider}: falha de rede ou conexão com /api/chat (${msg})`;
   }
