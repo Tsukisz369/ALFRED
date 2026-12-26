@@ -25,11 +25,12 @@ export async function hashPassword(password, saltHex) {
 }
 
 export async function createSession(userId, db) {
+  if (!userId || !db) throw new Error("Não foi possível criar a sessão.");
   const raw = bytesToHex(crypto.getRandomValues(new Uint8Array(32)));
   const tokenHash = await sha256(raw);
   const expires = new Date(Date.now() + SESSION_DAYS * 86400000).toISOString();
   await db.prepare("INSERT INTO sessions (token_hash, user_id, expires_at) VALUES (?, ?, ?)").bind(tokenHash, userId, expires).run();
-  return ` ${COOKIE}=${raw}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${SESSION_DAYS * 86400}`.trim();
+  return sessionCookie(raw);
 }
 
 export async function getUser(request, env) {
@@ -38,13 +39,25 @@ export async function getUser(request, env) {
   const match = cookie.match(new RegExp(`(?:^|;\\s*)${COOKIE}=([a-f0-9]{64})(?:;|$)`));
   if (!match) return null;
   const tokenHash = await sha256(match[1]);
-  const row = await env.DB.prepare(`SELECT users.id, users.email, users.name FROM sessions JOIN users ON users.id = sessions.user_id WHERE sessions.token_hash = ? AND sessions.expires_at > ?`).bind(tokenHash, new Date().toISOString()).first();
-  return row || null;
+  const now = new Date().toISOString();
+  const row = await env.DB.prepare(`SELECT users.id, users.email, users.name FROM sessions JOIN users ON users.id = sessions.user_id WHERE sessions.token_hash = ? AND sessions.expires_at > ?`).bind(tokenHash, now).first();
+  if (row) return row;
+  // Remove apenas a sessão vencida associada ao token apresentado.
+  try { await env.DB.prepare("DELETE FROM sessions WHERE token_hash = ? AND expires_at <= ?").bind(tokenHash, now).run(); } catch {}
+  return null;
 }
 
 export async function requireUser(context) {
+  return getUser(context.request, context.env);
+}
+
+// Guard administrativo explícito. Nenhum privilégio é inferido do nome,
+// e-mail, perfil ou de qualquer campo controlado pelo navegador.
+export async function requireAdmin(context) {
   const user = await getUser(context.request, context.env);
-  return user;
+  if (!user || !context.env.DB) return null;
+  const row = await context.env.DB.prepare("SELECT role FROM users WHERE id = ?").bind(user.id).first().catch(() => null);
+  return row?.role === "admin" ? user : null;
 }
 
 export async function revokeSession(request, env) {
