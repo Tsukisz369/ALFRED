@@ -15,7 +15,7 @@ async function ensureIdentityTable(db) {
 export async function onRequestPost({ request, env }) {
   if (!sameOrigin(request)) return json({ error: "Origem não permitida." }, 403);
   const rate = await rateLimit(request, env, "supabase-login", 20, 60);
-  if (!rate.ok) return json({ error: "Muitas tentativas de autenticação. Aguarde um minuto." }, 429);
+  if (!rate.ok) return json({ error: "Muitas tentativas de autenticação. Aguarde um minuto." }, 429, rate.headers);
   if (!env.DB || !env.SUPABASE_URL || !env.SUPABASE_ANON_KEY) {
     return json({ error: "Login externo ainda não foi configurado no Cloudflare." }, 503);
   }
