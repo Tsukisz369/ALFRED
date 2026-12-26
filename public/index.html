@@ -2527,19 +2527,19 @@ function classificarComplexidadePergunta(texto, modo) {
 function planoModelosAutomatico(texto, modo) {
   const nivel = classificarComplexidadePergunta(texto, modo);
   const trabalhoAgente = /\b(código|codigo|programação|programacao|programar|depurar|debug|depuração|refatorar|refatoração|repositório|repositorio|pull request|code review|revisão de código|arquitetura de software|multimodelo|roteamento inteligente|fallback autom[aá]tico|implemente|implementar|construa|construir|teste o projeto|corrija o projeto|corrigir bug|erro de compilação|stack trace|terminal|agente de código)\b/i.test(texto);
-  // A seleção automática considera saúde recente e alterna provedores reais, não apenas modelos do mesmo serviço.
+  // Trabalhos de código pedem raciocínio e inspeção antes de qualquer tentativa paga.
   const planos = {
     baixa: [["cloudflare", "cloudflare-granite4"], ["gemini", "gemini-lite-35"], ["groq", "groq-gemma"], ["cohere", "cohere-r7b"]],
     media: [["cloudflare", "cloudflare-glm47"], ["gemini", "gemini-lite-35"], ["groq", "groq-gemma"], ["cohere", "cohere-r7b"]],
-    // Tarefas profundas priorizam raciocínio, sem presumir que o primeiro
-    // serviço configurado está saudável.
     alta: [["gemini", "gemini-flash"], ["groq", "groq-mistral"], ["cohere", "cohere-r7b"], ["cloudflare", "cloudflare-gptoss20b"]],
   };
   const ordem = planos[nivel];
   const candidatos = ordem.map(([provider, preset]) => ({ ...resolverModelo(preset), provider, preset }));
-  const elegivel = candidatos.find(x => estado.statusApis[x.provider] !== "nao_configurado"
-    && estado.statusApis[x.provider] !== "erro"
-    && estado.statusApis[x.provider] !== "limitado" && !atingiuLimite(x.provider));
+  const elegivel = candidatos.find(x => {
+    const status = estado.statusApis[x.provider];
+    const configurado = status !== "nao_configurado" && status !== "erro" && status !== "limitado" && !atingiuLimite(x.provider);
+    return configurado && (x.provider === "cloudflare" || Boolean(window.__alfredProviderConfigured?.[x.provider]) || status === "ativo");
+  });
   return { nivel, candidatos, escolhido: elegivel || candidatos[0] };
 }
 
