@@ -2531,12 +2531,10 @@ function planoModelosAutomatico(texto, modo) {
   const planos = {
     baixa: [["cloudflare", "cloudflare-granite4"], ["gemini", "gemini-lite-35"], ["groq", "groq-gemma"], ["cohere", "cohere-r7b"]],
     media: [["cloudflare", "cloudflare-glm47"], ["gemini", "gemini-lite-35"], ["groq", "groq-gemma"], ["cohere", "cohere-r7b"]],
-    // Tarefas complexas começam por provedores com modelos de alta capacidade
-    // sem depender de créditos do OpenRouter ou de uma tentativa lenta no Workers AI.
+    // Tarefas profundas priorizam raciocínio, sem presumir que o primeiro
+    // serviço configurado está saudável.
     alta: [["gemini", "gemini-flash"], ["groq", "groq-mistral"], ["cohere", "cohere-r7b"], ["cloudflare", "cloudflare-gptoss20b"]],
   };
-  // Modelos pagos do OpenRouter nunca são candidatos automáticos. O gateway
-  // gratuito permanece apenas como alternativa final da cascata.
   const ordem = planos[nivel];
   const candidatos = ordem.map(([provider, preset]) => ({ ...resolverModelo(preset), provider, preset }));
   const elegivel = candidatos.find(x => estado.statusApis[x.provider] !== "nao_configurado"
@@ -3046,6 +3044,8 @@ async function enviarMensagem(texto) {
       let textoStreamingPreview = "";
       resposta = await chamarBackend(mensagensParaResposta, infoModelo, contextoBusca, {
         permitirFallback: true,
+        initialAttempt: true,
+        highComplexity: infoModelo.nivelComplexidade === "alta",
         tentados: new Set(),
         fallbackOrder: infoModelo.fallbackOrder,
         cognitiveProfile: perfilCognitivo,
@@ -3449,7 +3449,8 @@ async function chamarBackend(mensagens, infoModelo, contextoBusca, opcoes = {}) 
   const permitirFallback = Boolean(opcoes.permitirFallback);
   const onStage = typeof opcoes.onStage === "function" ? opcoes.onStage : () => {};
   // Um provedor não pode consumir sozinho o orçamento da cascata.
-  const timeoutClienteMs = provider === "openrouter" ? 12000 : 15000;
+  const tentativaInicialProfunda = Boolean(opcoes.initialAttempt && opcoes.highComplexity && provider === "gemini");
+  const timeoutClienteMs = tentativaInicialProfunda ? 25000 : provider === "openrouter" ? 12000 : 15000;
 
     const registrarAuditoriaDoServidor = payload => {
       const qa = payload?.audit?.datasets?.mkqa;
@@ -3479,7 +3480,7 @@ async function chamarBackend(mensagens, infoModelo, contextoBusca, opcoes = {}) 
         const proximoModelo = resolverModelo(preferenciaParaProvider(provFallback));
         atualizarBarraStatus(proximoModelo);
         onStage({ title:"Alternativa de provedor", detail:"O limite de " + (PROVIDERS[provider]?.nome || provider) + " foi atingido. Próxima tentativa: " + (PROVIDERS[provFallback]?.nome || provFallback) + " · " + String(proximoModelo.model || "modelo padrão") + "." });
-        return chamarBackend(mensagens, proximoModelo, contextoBusca, { permitirFallback, tentados, fallbackOrder, onStage, deadlineAt, cognitiveProfile: opcoes.cognitiveProfile, allowStrictNlu: opcoes.allowStrictNlu === true, simpleConversation: opcoes.simpleConversation === true, comFerramentas: opcoes.comFerramentas, onDelta: opcoes.onDelta, onMeta: opcoes.onMeta });
+        return chamarBackend(mensagens, proximoModelo, contextoBusca, { permitirFallback, tentados, fallbackOrder, onStage, deadlineAt, cognitiveProfile: opcoes.cognitiveProfile, allowStrictNlu: opcoes.allowStrictNlu === true, simpleConversation: opcoes.simpleConversation === true, comFerramentas: opcoes.comFerramentas, onDelta: opcoes.onDelta, onMeta: opcoes.onMeta, highComplexity: opcoes.highComplexity });
       }
     }
     return await respostaDeContingencia(mensagens, contextoBusca);
@@ -3661,7 +3662,7 @@ async function chamarBackend(mensagens, infoModelo, contextoBusca, opcoes = {}) 
         const modeloAlternativo = resolverModelo(preferenciaParaProvider(proximo));
         atualizarBarraStatus(modeloAlternativo);
         onStage({ title:"Modelo indisponível", detail:(PROVIDERS[provider]?.nome || provider) + " · " + String(model) + " recusou a solicitação. Próxima tentativa: " + (PROVIDERS[proximo]?.nome || proximo) + " · " + String(modeloAlternativo.model || "modelo padrão") + "." });
-        return chamarBackend(mensagens, modeloAlternativo, contextoBusca, { permitirFallback, tentados, fallbackOrder, onStage, deadlineAt, cognitiveProfile: opcoes.cognitiveProfile, allowStrictNlu: opcoes.allowStrictNlu === true, simpleConversation: opcoes.simpleConversation === true, comFerramentas: opcoes.comFerramentas });
+        return chamarBackend(mensagens, modeloAlternativo, contextoBusca, { permitirFallback, tentados, fallbackOrder, onStage, deadlineAt, cognitiveProfile: opcoes.cognitiveProfile, allowStrictNlu: opcoes.allowStrictNlu === true, simpleConversation: opcoes.simpleConversation === true, comFerramentas: opcoes.comFerramentas, highComplexity: opcoes.highComplexity });
       }
     }
     if (pedidoJuridico && recusaGenerica) {
