@@ -230,6 +230,6 @@ test("GitHub integration surfaces rate-limit metadata without exposing authoriza
   assert.match(source, /X-RateLimit-Remaining/);
   assert.match(source, /X-RateLimit-Reset/);
   assert.match(source, /error\.retryAfter/);
-  assert.match(source, /response\.status === 429/);
+  assert.match(source, /response\.status === 429 \? 429 : 502/);
   assert.doesNotMatch(source, /console\.(?:log|info|warn|error)\([^\n]*token/i);
 });
