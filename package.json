@@ -10,7 +10,7 @@
     "benchmark": "node scripts/benchmarks/run-evals.mjs"
   },
   "devDependencies": {
-    "wrangler": "4.176.0"
+    "wrangler": "4.177.0"
   },
   "type": "module"
 }
